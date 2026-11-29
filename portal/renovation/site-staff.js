@@ -10,10 +10,11 @@ window.RenoSiteStaff=(()=>{
  async function load(c){
   ctx=c;const id=++ver,el=document.getElementById('site-staff');if(!el)return;
   if(!c.project||!['confirmed','executing','accepted'].includes(c.project.state)){el.innerHTML='<p class="muted">合同确认后可以指定施工监理。</p>';badge(0);return;}
-  const [sup,ent]=await Promise.all([c.sb.from('renovation_site_supervisors').select('*').eq('project_id',c.project.id).order('created_at'),c.sb.from('renovation_site_entries').select('*').eq('project_id',c.project.id).order('created_at',{ascending:false}).limit(120)]);
+  const [sup,ent,all]=await Promise.all([c.sb.from('renovation_site_supervisors').select('*').eq('project_id',c.project.id).order('created_at'),c.sb.from('renovation_site_entries').select('*').eq('project_id',c.project.id).order('created_at',{ascending:false}).limit(120),
+   c.sb.from('renovation_site_entries').select('supervisor_id,kind,on_date,status,data,resolved_at,created_at').eq('project_id',c.project.id).limit(5000)]);
   if(id!==ver)return;
   if(sup.error||ent.error){el.innerHTML='<p class="muted">施工监理功能需要先在 Supabase 运行 renovation_site_supervision_migration.sql。</p>';badge(0);return;}
-  data={sups:sup.data||[],entries:ent.data||[],urls:{}};
+  data={sups:sup.data||[],entries:ent.data||[],all:all.error?null:(all.data||[]),urls:{}};
   const paths=[...new Set(data.entries.slice(0,40).flatMap(e=>(e.photos||[]).map(p=>p.path)))];
   if(paths.length){try{const {data:u}=await c.sb.storage.from('renovation-fulfillment').createSignedUrls(paths,3600);for(const x of u||[])if(x.signedUrl)data.urls[x.path]=x.signedUrl;}catch(e){}}
   if(id!==ver)return;render();
@@ -39,8 +40,17 @@ window.RenoSiteStaff=(()=>{
    </div>
    ${waiting.length?`<div class="work-terms"><b>等${manager?'你':'店长'}确认（${waiting.length}）</b><ul class="site-staff-log">${waiting.map(e=>`${line(e)}${manager?`<div class="fx-form" data-sid="${e.id}"><div class="fx-fields"><label>说明（驳回必填）<input data-sf="review_note"></label></div><div class="fx-actions"><button type="button" data-sact="confirm" data-id="${e.id}">属实，确认</button><button type="button" class="secondary" data-sact="reject" data-id="${e.id}">驳回</button></div></div>`:''}`).join('')}</ul><p class="muted">只有确认为「施工方」原因的延误才扣监理工期分；确认的停工期间不算延误、不用交日志。</p></div>`:''}
    ${issues.length?`<div class="work-terms"><b>未处理的问题（${issues.length}）</b><ul class="site-staff-log">${issues.map(line).join('')}</ul></div>`:''}
+   ${scores()}
    <div class="work-terms"><b>工地记录</b>${data.entries.length?`<ul class="site-staff-log">${data.entries.filter(e=>!(['delay','pause'].includes(e.kind)&&e.status==='open')).slice(0,40).map(e=>`${line(e)}${manager&&e.kind==='inspection'&&e.data?.pass&&e.status!=='rejected'?`<details><summary>抽查：这个验收不算通过</summary><div class="fx-form" data-sid="${e.id}"><div class="fx-fields"><label>原因<input data-sf="review_note"></label></div><div class="fx-actions"><button type="button" class="secondary" data-sact="reject" data-id="${e.id}">抽查不通过</button></div></div></details>`:''}`).join('')}</ul>`:'<p class="muted">监理还没有交记录。</p>'}</div>`;
   if(!locked)candidates(el);
+ }
+ // 监理考核分（试行，只显示，不影响管理费）
+ function scores(){
+  if(!window.RenoSiteScore||!data.all||!data.sups.length)return '';
+  const today=new Date(Date.now()+8*3600e3).toISOString().slice(0,10),N={schedule:'工期',inspection:'验收一次通过',issues:'问题处理',logs:'工地日志',owner:'业主评价'};
+  return `<div class="work-terms"><b>监理考核（试行，只显示分数，暂不影响管理费）</b><ul class="site-staff-log">${data.sups.map(s=>{const r=RenoSiteScore.score(s,data.all,today);
+   return `<li><b>${E(s.name)}</b>${s.active?'':' · 已结束'} · <b>${r.total} 分</b> <span class="muted">（挂钩后对应发放 ${r.band}% 的考核部分管理费）</span><br>${Object.keys(N).map(k=>`<span>${N[k]} ${r.weights[k]}%：${r.parts[k]?`${r.parts[k].score} 分 · ${E(r.parts[k].detail)}`:k==='owner'?'未接入':'暂无数据，不计'}</span>`).join('<br>')}</li>`;}).join('')}</ul>
+   <p class="muted">没有数据的项不计分，其余按比重折成百分制。只扣店长确认为施工方原因（或被驳回）的延误；确认的停工不算缺日志；验收以每个节点第一次为准，店长抽查驳回也算不通过。</p></div>`;
  }
  // 打开标签就列出公司所有施工监理：名字、电话、正在管几个工地，点「指定」即可
  async function candidates(el){
