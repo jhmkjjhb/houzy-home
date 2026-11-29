@@ -121,7 +121,7 @@ const selSub = s => s.kind === 'project' ? E(s.address || '') : s.kind === 'orde
 const cur = () => form.sel?.kind === 'store' ? form.cur : (form.sel?.currency || 'MYR');
 function blankForm() {
   const one = T.projects.length === 1 && T.role === 'supervisor' ? { ...T.projects[0] } : null;
-  return { sel: one, q: '', all: false, hits: null, cur: 'MYR', parts: [{ wo: '', amount: '' }], category: '', payee: '', bank: '', sst: '', doc_type: '', doc_no: '', spent_on: today(), note: '', files: [], paid: false, paid_on: today(), paid_ref: '', proof: null };
+  return { sel: one, q: '', all: false, hits: null, cur: 'MYR', parts: [{ wo: '', amount: '' }], category: '', payee: '', bank: '', sst: '', doc_type: '', doc_no: '', spent_on: today(), note: '', files: [], paid: false, paid_on: today(), paid_ref: '', proof: null, ai: null, aiBusy: false, aiHits: null };
 }
 function pickHTML(list, attr) { return list.map((s, i) => `<button type="button" class="btn sec" ${attr}="${i}" style="display:block;width:100%;text-align:left;margin:0 0 6px;min-height:0;padding:8px 10px"><span class="tag">${KIND[s.kind]}</span> <b>${selLabel(s)}</b><small style="display:block;color:var(--muted);font-size:12px">${selSub(s)}</small></button>`).join(''); }
 function drawHits() {
@@ -142,6 +142,50 @@ function choose(s) {
   if (s.kind === 'store') f.cur = /singapore|新加坡|\bsg\b/i.test(s.name) ? 'SGD' : 'MYR';
   drawNew();
 }
+// ---------- AI 读单据：读出收款人、单据号、日期、金额等，只填还空着的格子；用单据上的单号 / 客户名 / 地址 / 电话推荐挂哪一单 ----------
+function aiHTML() {
+  const f = form, imgs = f.files.filter(x => /^image\//.test(x.file.type));
+  if (!imgs.length) return '';
+  const a = f.ai, C = cur();
+  return `<div class="card" style="background:#fbf7ee;border-color:#e6d9b8;margin:0 0 10px;padding:10px">
+   <button type="button" class="btn sec" data-ai ${f.aiBusy ? 'disabled' : ''} style="width:100%">${f.aiBusy ? 'AI 正在读单据…（约 10–30 秒）' : a ? '🤖 再读一次' : '🤖 AI 读单据，帮我填'}</button>
+   ${a ? `<p class="hint" style="margin:8px 0 0">AI 读到：${[a.payee && '收款人 ' + E(a.payee), a.doc_no && '单据号 ' + E(a.doc_no), a.date && '日期 ' + E(a.date), a.total != null && '金额 ' + E(a.currency === 'SGD' ? 'SGD ' : a.currency === 'MYR' ? 'RM ' : '') + E(a.total), a.sst != null && 'SST ' + E(a.sst)].filter(Boolean).join(' · ') || '没读出内容'}${a.summary ? '<br>' + E(a.summary) : ''}</p>
+     ${a.notes ? `<p class="hint" style="margin:4px 0 0;color:#9a5b00">⚠ ${E(a.notes)}</p>` : ''}
+     ${f.sel && a.currency !== 'other' && a.currency !== C ? `<p class="hint" style="margin:4px 0 0;color:#b42318">⚠ 单据是 ${E(a.currency)}，这一单是 ${E(C)}，请确认选对了单。</p>` : ''}
+     <p class="hint" style="margin:4px 0 0">只填了还空着的格子。<b>提交前请逐项核对</b>，AI 可能读错。</p>` : `<p class="hint" style="margin:6px 0 0">会读出收款人、单据号、日期、金额，${f.sel ? '' : '并按单据上的单号 / 客户名 / 地址推荐是哪一单，'}每次调用会花一点 AI 费用。</p>`}
+   ${!f.sel && f.aiHits ? (f.aiHits.length ? `<p class="hint" style="margin:8px 0 4px">AI 推荐（按单据上的信息找到）：</p>${pickHTML(f.aiHits, 'data-aihit')}` : '<p class="hint" style="margin:6px 0 0">单据上没找到能对上的单号 / 客户，请在下面搜。</p>') : ''}</div>`;
+}
+const dataURL = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
+async function readByAI() {
+  const f = form; f.aiBusy = true; drawNew();
+  try {
+    const images = [];
+    for (const x of f.files.filter(x => /^image\//.test(x.file.type)).slice(0, 3)) images.push(await dataURL(await shrink(x.file)));
+    const { data, error } = await sb.functions.invoke('expense-receipt-ai', { body: { images } });
+    if (error) {
+      let m = 'AI 读单据失败，请稍后再试，或直接手动填。';
+      if (error.context?.status === 404) m = 'AI 读单据还没开通，请先手动填。';
+      else if (error.name === 'FunctionsFetchError') m = '连不上 AI 服务，请检查网络，或直接手动填。';
+      else try { const d = await error.context?.json(); m = d?.error || m; } catch (e) {}
+      throw new Error(m);
+    }
+    const a = data; if (form !== f) return; f.ai = a;
+    if (!f.payee.trim() && a.payee) f.payee = a.payee;
+    if (!f.bank.trim() && a.bank) f.bank = a.bank;
+    if (!f.doc_no.trim() && a.doc_no) f.doc_no = a.doc_no;
+    if (!f.doc_type && a.doc_type) f.doc_type = a.doc_type;
+    if (a.date && f.spent_on === today() && a.date <= today()) f.spent_on = a.date;
+    if (f.doc_type === 'invoice' && !String(f.sst).trim() && a.sst != null) f.sst = String(a.sst);
+    if (f.parts.length === 1 && !String(f.parts[0].amount).trim() && a.total != null && (!f.sel || a.currency === cur())) f.parts[0].amount = String(a.total);
+    if (!f.sel && a.clues.length) {
+      const seen = new Set(), hits = [];
+      for (const q of a.clues) { if (hits.length >= 5) break; for (const h of await rpc('renovation_expense_search', { p_q: q, p_all: true })) { const k = h.kind + h.id; if (!seen.has(k) && hits.length < 5) { seen.add(k); hits.push(h); } } }
+      f.aiHits = hits;
+    } else if (!f.sel) f.aiHits = [];
+    say('AI 已读完单据，请核对自动填的内容。');
+  } catch (e) { say(e.message || String(e), true); }
+  finally { f.aiBusy = false; if (form === f && tab === 'new') drawNew(); }
+}
 function drawNew() {
   const f = form, s = f.sel, proj = s?.kind === 'project' ? s : null, wos = proj ? proj.work_orders : [], total = f.parts.reduce((t, p) => t + (Number(p.amount) || 0), 0), C = cur();
   const cats = s?.kind === 'store' ? [] : Object.keys(CAT).filter(k => k !== 'overhead');
@@ -152,6 +196,9 @@ function drawNew() {
     : `<input data-search value="${E(f.q)}" placeholder="搜合同号 / 单号 / 客户名 / 电话后 4 位 / 地址" style="display:block;width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid #d0c8b8;border-radius:10px" autocomplete="off">
       <label style="display:flex;gap:6px;align-items:center;margin:6px 0 0"><input type="checkbox" data-all ${f.all ? 'checked' : ''} style="width:18px;height:18px;margin:0"> 包括已完工很久的单</label>
       <div id="hits"></div>
+      <div class="row" style="margin-top:10px"><label class="btn sec" style="text-align:center;color:var(--green)">📷 先拍单据，让 AI 帮你找是哪一单<input type="file" accept="image/*" capture="environment" data-shot hidden></label></div>
+      ${f.files.length ? `<div class="shots">${f.files.map((x, i) => `<div>${x.url ? `<img src="${x.url}" alt="">` : 'PDF'}<button type="button" data-unshot="${i}" aria-label="删除">×</button></div>`).join('')}</div>` : ''}
+      ${aiHTML()}
       ${T.stores.length ? `<p class="hint" style="margin-top:8px">不属于任何订单：</p>${pickHTML(T.stores.map(x => ({ kind: 'store', id: x.id, name: x.name })), 'data-store')}` : ''}`}
    ${s ? `
    ${cats.length ? `<label>类别<div class="pick">${cats.map(k => `<button type="button" data-cat="${k}" class="${f.category === k ? 'on' : ''}">${CAT[k]}</button>`).join('')}</div></label>` : ''}
@@ -165,6 +212,7 @@ function drawNew() {
    <label>单据照片（必须，最多 8 张）</label>
    <div class="shots">${f.files.map((x, i) => `<div>${x.url ? `<img src="${x.url}" alt="">` : 'PDF'}<button type="button" data-unshot="${i}" aria-label="删除">×</button></div>`).join('')}</div>
    <div class="row"><label class="btn sec" style="text-align:center;color:var(--green)">📷 拍照<input type="file" accept="image/*" capture="environment" data-shot hidden></label><label class="btn sec" style="text-align:center;color:var(--green)">从相册 / 文件选<input type="file" accept="image/*,application/pdf" multiple data-shot hidden></label></div>
+   ${aiHTML()}
    <label>备注<textarea data-f="note" rows="2" maxlength="500" placeholder="例：二楼主卧瓷砖尾款">${E(f.note)}</textarea></label>
    ${isFin() ? `<div class="card" style="background:#f3f8f4;border-color:#cfe6d7;margin:0 0 10px"><label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px;margin:0"><input type="checkbox" data-paid ${f.paid ? 'checked' : ''} style="width:20px;height:20px;margin:0"> 这笔公司已经付了（财务直接登记，不用批准）</label>
      ${f.paid ? `<div class="row" style="margin-top:10px"><label>付款日期<input type="date" data-f="paid_on" value="${E(f.paid_on)}"></label><label>转账参考号<input data-f="paid_ref" value="${E(f.paid_ref)}" maxlength="120"></label></div><label class="btn sec" style="text-align:center;color:var(--green);margin:0">${f.proof ? '✓ 已选转账截图' : '上传转账截图（或填参考号）'}<input type="file" accept="image/*,application/pdf" data-proof hidden></label>` : ''}</div>` : ''}
@@ -208,6 +256,8 @@ $('view').addEventListener('click', e => {
   else if (b.hasAttribute('data-split')) { e.preventDefault(); form.parts.push({ wo: '', amount: '' }); drawNew(); }
   else if (b.dataset.unsplit !== undefined) { form.parts.splice(+b.dataset.unsplit, 1); drawNew(); }
   else if (b.hasAttribute('data-submit')) submitForm(b);
+  else if (b.hasAttribute('data-ai')) { if (!form.aiBusy) readByAI(); }
+  else if (b.dataset.aihit !== undefined) choose({ ...form.aiHits[+b.dataset.aihit] });
 });
 // 照片指纹（SHA-256）：同一张照片换个人再报也能认出来
 async function fingerprint(file) { try { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join(''); } catch (e) { return null; } }
