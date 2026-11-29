@@ -244,9 +244,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;letter
       // 在 Google Ads 建好「WhatsApp Click」转化后，把 AW- 编号和转化标签填在这里；留空就不加载任何跟踪代码
       window.HOUZY_ADS = { id: 'AW-18514639316', whatsappLabel: 'AgCTCM7I_aIdENTzu_xE' };
       window.HOUZY_WA_NUMBERS = ['60105898786'];  // 人工客服号
-      // Enable the new consultation link only after its Business auto-reply has been tested.
+      // Business short link supplied by HOUZY; WhatsApp auto-reply is configured in the Business app.
       window.HOUZY_AUTO_WA_LINK = 'https://wa.me/message/QGHOL7T7XDZEL1';
-      window.HOUZY_AUTO_WA_ENABLED = false;
+      window.HOUZY_AUTO_WA_ENABLED = true;
       (function () {
         var cfg = window.HOUZY_ADS;
         window.dataLayer = window.dataLayer || [];
@@ -381,9 +381,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;letter
       <div class="ct">
         <div><p class="s soft" data-i18n="h7_f_showroom">Showroom</p><p>141, Jalan Mutiara Emas 10/19,<br>Taman Mount Austin, 81100 Johor Bahru,<br>Johor Darul Takzim, Malaysia</p><p data-i18n="h7_hours">Daily 10:00 – 19:30</p><a class="btn" href="https://maps.google.com/?q=141+Jalan+Mutiara+Emas+10/19+Taman+Mount+Austin+81100+Johor+Bahru+Johor+Malaysia" target="_blank" rel="noopener" data-i18n="map_cta">Open in Google Maps</a></div>
         <div><p class="s soft">WhatsApp</p><div class="wa-choices">
-          <a class="wa-choice auto hidden" data-auto-wa target="_blank" rel="noopener"><b data-i18n="wa_auto_title">Automatic consultation</b><span data-i18n="wa_auto_desc">Send a message to start your renovation enquiry</span></a>
+          <a class="wa-choice auto hidden" data-auto-wa target="_blank" rel="noopener"><b data-i18n="wa_auto_title">Renovation enquiry</b><span data-i18n="wa_auto_desc">Send a message with your home type and renovation needs</span></a>
           <a class="wa-choice" href="https://wa.me/60105898786" target="_blank" rel="noopener"><b data-i18n="wa_human_title">Talk to our team</b><span data-i18n="wa_human_desc">Speak directly with HOUZY staff</span><small>+60 10-589 8786</small></a>
-        </div><p class="wa-hint hidden" data-auto-wa-hint data-i18n="wa_send_hint">Send the message in WhatsApp to receive an automatic reply.</p></div>
+        </div><p class="wa-hint hidden" data-auto-wa-hint data-i18n="wa_send_hint">Please send your message after WhatsApp opens.</p></div>
       </div>
     </section>
   </main>
@@ -444,7 +444,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;letter
 </footer>
 
 <nav class="mnav" id="mnav" aria-label="Menu"><button class="x" id="mclose" type="button" aria-label="Close">×</button><a class="mportal" href="/portal/login.html" data-i18n="nav_portal">Customer Portal</a><div id="mnavBody"></div><div class="mlang s"><button type="button" onclick="setLanguage('en')">EN</button><button type="button" onclick="setLanguage('zh-CN')">简</button><button type="button" onclick="setLanguage('zh-TW')">繁</button><button type="button" onclick="setLanguage('ms')">BM</button><button type="button" onclick="setLanguage('th')">ไทย</button></div></nav>
-<div class="mbar s" id="mbar"><a class="hidden" data-auto-wa target="_blank" rel="noopener" data-i18n="wa_auto_short">Auto reply</a><a href="https://wa.me/60105898786" target="_blank" rel="noopener" data-i18n="wa_human_short">WhatsApp staff</a><a class="k" href="#contact" data-i18n="nav_book">Book</a></div>
+<div class="mbar s" id="mbar"><a class="hidden" data-auto-wa target="_blank" rel="noopener" data-i18n="wa_auto_short">Enquire</a><a href="https://wa.me/60105898786" target="_blank" rel="noopener" data-i18n="wa_human_short">WhatsApp staff</a><a class="k" href="#contact" data-i18n="nav_book">Book</a></div>
 
     <!-- i18n -->
     <script>
@@ -854,7 +854,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;letter
 /* New homepage strings (5 languages), merged into the existing i18n table. */
 const homeV7Translations = {
   en:{pkg_quote:'Priced by area & style',pkg_est:'Get a free estimate',h7_h1:'A home worth living in, beyond the render',h7_tag_sub:'HOUZY HOME · One-stop home renovation, Johor Bahru',
-      wa_auto_title:'Automatic consultation',wa_auto_desc:'Send a message to start your renovation enquiry',wa_human_title:'Talk to our team',wa_human_desc:'Speak directly with HOUZY staff',wa_send_hint:'Send the message in WhatsApp to receive an automatic reply.',wa_auto_short:'Auto reply',wa_human_short:'WhatsApp staff',
+      wa_auto_title:'Renovation enquiry',wa_auto_desc:'Send a message with your home type and renovation needs',wa_human_title:'Talk to our team',wa_human_desc:'Speak directly with HOUZY staff',wa_send_hint:'Please send your message after WhatsApp opens.',wa_auto_short:'Enquire',wa_human_short:'WhatsApp staff',
       h7_morning:'Morning — it starts with a kitchen that just works',h7_afternoon:'Afternoon — a place for everyone at home',h7_evening:'After work — the light you want to hurry home to',h7_night:'Late at night — time for the home to grow quiet',
       h7_open:'Showroom open · until 7:30 pm',h7_before:'Showroom opens at 10:00 am',h7_closed:'Showroom closed · opens 10:00 am tomorrow',
       h7_lead:'Design, materials and build —<br>one team, all the way home.',h7_b1:'Materials direct from our Foshan factory',h7_b2:'10 build stages · 43 checkpoints',h7_b3:'20 years of full-home renovation',
@@ -864,7 +864,7 @@ const homeV7Translations = {
       h7_hening:'',h7_kayu:'',h7_krim:'',h7_senja:'',h7_serambi:'',h7_batu:'',
       h7_f_showroom:'Showroom',h7_f_follow:'Follow',h7_f_contact:'Contact',h7_f_more:'More',h7_hours:'Daily 10:00 – 19:30',h7_from:'From {p}'},
   'zh-CN':{pkg_quote:'按面积与风格报价',pkg_est:'发户型图免费估价',h7_h1:'家，不该只活在效果图里',h7_tag_sub:'HOUZY HOME · 新山一站式家居整装',
-      wa_auto_title:'装修咨询 · 自动回复',wa_auto_desc:'发送消息，开始了解装修需求',wa_human_title:'联系人工客服',wa_human_desc:'直接与 HOUZY 员工沟通',wa_send_hint:'在 WhatsApp 中发送消息后，才会收到自动回复。',wa_auto_short:'自动回复',wa_human_short:'人工客服',
+      wa_auto_title:'装修咨询',wa_auto_desc:'发送消息，说明房型与装修需求',wa_human_title:'联系人工客服',wa_human_desc:'直接与 HOUZY 员工沟通',wa_send_hint:'打开 WhatsApp 后，请按发送开始咨询。',wa_auto_short:'装修咨询',wa_human_short:'人工客服',
       h7_morning:'早晨，从一个顺手好用的厨房开始',h7_afternoon:'午后，让家里每个人都有自己的位置',h7_evening:'下班了，总有一盏想早点回去的灯',h7_night:'夜深了，家该安静下来',
       h7_open:'展厅营业中 · 至 19:30',h7_before:'展厅 10:00 开门',h7_closed:'展厅已打烊 · 明早 10:00',
       h7_lead:'设计、选材到施工，<br>一个团队陪你住进去。',h7_b1:'佛山工厂直供材料',h7_b2:'10 道工序 · 43 个验收点',h7_b3:'20 年全案整装经验',
@@ -874,7 +874,7 @@ const homeV7Translations = {
       h7_hening:'静白',h7_kayu:'原木',h7_krim:'奶油',h7_senja:'暮金',h7_serambi:'廊下',h7_batu:'石墨',
       h7_f_showroom:'展厅',h7_f_follow:'关注',h7_f_contact:'联系',h7_f_more:'更多',h7_hours:'每天 10:00 – 19:30',h7_from:'{p} 起'},
   'zh-TW':{pkg_quote:'按面積與風格報價',pkg_est:'發戶型圖免費估價',h7_h1:'家，不該只活在效果圖裡',h7_tag_sub:'HOUZY HOME · 新山一站式家居整裝',
-      wa_auto_title:'裝修諮詢 · 自動回覆',wa_auto_desc:'傳送訊息，開始了解裝修需求',wa_human_title:'聯絡人工客服',wa_human_desc:'直接與 HOUZY 員工溝通',wa_send_hint:'在 WhatsApp 傳送訊息後，才會收到自動回覆。',wa_auto_short:'自動回覆',wa_human_short:'人工客服',
+      wa_auto_title:'裝修諮詢',wa_auto_desc:'傳送訊息，說明房型與裝修需求',wa_human_title:'聯絡人工客服',wa_human_desc:'直接與 HOUZY 員工溝通',wa_send_hint:'開啟 WhatsApp 後，請按傳送開始諮詢。',wa_auto_short:'裝修諮詢',wa_human_short:'人工客服',
       h7_morning:'早晨，從一個順手好用的廚房開始',h7_afternoon:'午後，讓家裡每個人都有自己的位置',h7_evening:'下班了，總有一盞想早點回去的燈',h7_night:'夜深了，家該安靜下來',
       h7_open:'展廳營業中 · 至 19:30',h7_before:'展廳 10:00 開門',h7_closed:'展廳已打烊 · 明早 10:00',
       h7_lead:'設計、選材到施工，<br>一個團隊陪你住進去。',h7_b1:'佛山工廠直供材料',h7_b2:'10 道工序 · 43 個驗收點',h7_b3:'20 年全案整裝經驗',
@@ -884,7 +884,7 @@ const homeV7Translations = {
       h7_hening:'靜白',h7_kayu:'原木',h7_krim:'奶油',h7_senja:'暮金',h7_serambi:'廊下',h7_batu:'石墨',
       h7_f_showroom:'展廳',h7_f_follow:'關注',h7_f_contact:'聯絡',h7_f_more:'更多',h7_hours:'每天 10:00 – 19:30',h7_from:'{p} 起'},
   ms:{pkg_quote:'Harga ikut keluasan & gaya',pkg_est:'Dapatkan anggaran percuma',h7_h1:'Rumah untuk didiami, bukan sekadar render',h7_tag_sub:'HOUZY HOME · Ubah suai rumah sehenti, Johor Bahru',
-      wa_auto_title:'Konsultasi automatik',wa_auto_desc:'Hantar mesej untuk mulakan pertanyaan ubah suai',wa_human_title:'Hubungi pasukan kami',wa_human_desc:'Berbual terus dengan kakitangan HOUZY',wa_send_hint:'Hantar mesej di WhatsApp untuk menerima balasan automatik.',wa_auto_short:'Balasan automatik',wa_human_short:'Staf WhatsApp',
+      wa_auto_title:'Pertanyaan ubah suai',wa_auto_desc:'Hantar mesej tentang jenis rumah dan keperluan anda',wa_human_title:'Hubungi pasukan kami',wa_human_desc:'Berbual terus dengan kakitangan HOUZY',wa_send_hint:'Sila hantar mesej selepas WhatsApp dibuka.',wa_auto_short:'Tanya kami',wa_human_short:'Staf WhatsApp',
       h7_morning:'Pagi — bermula dengan dapur yang mudah digunakan',h7_afternoon:'Petang — ruang untuk setiap ahli keluarga',h7_evening:'Selepas kerja — lampu yang membuat anda mahu cepat pulang',h7_night:'Lewat malam — masa untuk rumah menjadi tenang',
       h7_open:'Bilik pameran dibuka · hingga 7:30 mlm',h7_before:'Bilik pameran dibuka 10:00 pagi',h7_closed:'Bilik pameran ditutup · dibuka 10:00 pagi esok',
       h7_lead:'Reka bentuk, bahan dan pembinaan —<br>satu pasukan hingga anda berpindah masuk.',h7_b1:'Bahan terus dari kilang Foshan kami',h7_b2:'10 peringkat kerja · 43 titik semakan',h7_b3:'20 tahun pengalaman ubah suai penuh',
@@ -894,7 +894,7 @@ const homeV7Translations = {
       h7_hening:'',h7_kayu:'',h7_krim:'',h7_senja:'',h7_serambi:'',h7_batu:'',
       h7_f_showroom:'Bilik Pameran',h7_f_follow:'Ikuti',h7_f_contact:'Hubungi',h7_f_more:'Lagi',h7_hours:'Setiap hari 10:00 – 19:30',h7_from:'Dari {p}'},
   th:{pkg_quote:'ราคาตามพื้นที่และสไตล์',pkg_est:'ขอประเมินราคาฟรี',h7_h1:'บ้านที่อยู่ได้จริง ไม่ใช่แค่ภาพเรนเดอร์',h7_tag_sub:'HOUZY HOME · รีโนเวทบ้านครบวงจร ยะโฮร์บาห์รู',
-      wa_auto_title:'ปรึกษาเรื่องรีโนเวท · ตอบกลับอัตโนมัติ',wa_auto_desc:'ส่งข้อความเพื่อเริ่มพูดคุยเรื่องรีโนเวท',wa_human_title:'คุยกับทีมงาน',wa_human_desc:'ติดต่อพนักงาน HOUZY โดยตรง',wa_send_hint:'ส่งข้อความใน WhatsApp แล้วจึงจะได้รับข้อความตอบกลับอัตโนมัติ',wa_auto_short:'ตอบกลับอัตโนมัติ',wa_human_short:'คุยกับทีมงาน',
+      wa_auto_title:'ปรึกษาเรื่องรีโนเวท',wa_auto_desc:'ส่งข้อความเกี่ยวกับประเภทบ้านและความต้องการ',wa_human_title:'คุยกับทีมงาน',wa_human_desc:'ติดต่อพนักงาน HOUZY โดยตรง',wa_send_hint:'กรุณาส่งข้อความหลังจากเปิด WhatsApp',wa_auto_short:'สอบถาม',wa_human_short:'คุยกับทีมงาน',
       h7_morning:'ยามเช้า เริ่มจากครัวที่ใช้งานง่าย',h7_afternoon:'ยามบ่าย ให้ทุกคนในบ้านมีมุมของตัวเอง',h7_evening:'เลิกงานแล้ว มีไฟดวงหนึ่งที่อยากรีบกลับไปหา',h7_night:'ดึกแล้ว ถึงเวลาที่บ้านจะเงียบสงบ',
       h7_open:'โชว์รูมเปิดอยู่ · ถึง 19:30 น.',h7_before:'โชว์รูมเปิด 10:00 น.',h7_closed:'โชว์รูมปิดแล้ว · เปิดพรุ่งนี้ 10:00 น.',
       h7_lead:'ออกแบบ เลือกวัสดุ จนถึงก่อสร้าง<br>ทีมเดียวดูแลจนคุณย้ายเข้าอยู่',h7_b1:'วัสดุส่งตรงจากโรงงานฝอซาน',h7_b2:'10 ขั้นตอน · 43 จุดตรวจรับ',h7_b3:'ประสบการณ์รีโนเวททั้งหลัง 20 ปี',
