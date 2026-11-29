@@ -101,7 +101,7 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-doc]
 // ---------- 栏目 ----------
 const isMgr = () => MANAGER.includes(T.role), isFin = () => !!T.finance;
 function tabs() {
-  const list = [['new', '请款'], ['mine', '我的请款'], ...(isMgr() ? [['approve', '待批准']] : []), ...(isFin() ? [['pay', '待付款']] : []), ...(isMgr() || isFin() ? [['profit', '每单利润'], ['month', '门店月账']] : []), ...(isFin() ? [['people', '人员看板']] : [])];
+  const list = [['new', '请款'], ['mine', '我的请款'], ...(isMgr() ? [['approve', '待批准']] : []), ...(isFin() ? [['pay', '待付款']] : []), ...(isMgr() || isFin() ? [['board', '看板'], ['profit', '每单利润'], ['month', '门店月账']] : []), ...(isFin() ? [['people', '人员看板']] : [])];
   $('tabs').innerHTML = list.map(([k, n]) => `<button type="button" data-tab="${k}" class="${tab === k ? 'on' : ''}">${n}${counts[k] ? `<b>${counts[k]}</b>` : ''}</button>`).join('');
 }
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; say(''); show(); } });
@@ -331,6 +331,81 @@ $('view').addEventListener('click', e => {
 // ---------- 每单利润 ----------
 let OV = null;
 const pct = (a, b) => b > 0 ? Math.round(a / b * 1000) / 10 + '%' : '—';
+// ---------- 看板：本月收支和上月比、近 12 个月趋势、应收未收（已竣工仍欠款的排最前）----------
+// 数据全部来自 renovation_finance_overview（和「每单利润」「门店月账」同一份），马币和新币分开，不相加。
+let boardStore = '';
+const ym = d => d.toISOString().slice(0, 7);
+const monthsBack = n => { const d = new Date(Date.now() + 8 * 36e5), out = []; d.setUTCDate(1); for (let i = n - 1; i >= 0; i--) { const x = new Date(d); x.setUTCMonth(d.getUTCMonth() - i); out.push(ym(x)); } return out; };
+function boardSums(ms, cur, mon) {
+  const r = { income: 0, cost: 0 };
+  ms.filter(m => m.currency === cur && m.month === mon).forEach(m => { r.income += Number(m.income); r.cost += Number(m.project_cost) + Number(m.order_cost) + Number(m.overhead); });
+  r.net = r.income - r.cost; return r;
+}
+function delta(now, before, goodUp, cur) {
+  if (!before) return now ? '<span class="hint">上月没有数据</span>' : '';
+  const pct = (now - before) / Math.abs(before) * 100, up = pct >= 0, good = up === goodUp;
+  return `<span style="font-size:12px;color:${Math.abs(pct) < 0.5 ? 'var(--muted)' : good ? 'var(--ok)' : 'var(--red)'}">${up ? '▲' : '▼'} ${Math.abs(pct).toFixed(0)}%（上月 ${money(before, cur)}）</span>`;
+}
+function trendSVG(rows, cur) {
+  const W = innerWidth < 600 ? 360 : 640, H = innerWidth < 600 ? 200 : 220, L = 44, R = 46, Tp = 14, B = 28, max = Math.max(1, ...rows.flatMap(r => [r.income, r.cost])), step = (W - L - R) / Math.max(1, rows.length - 1);
+  const nice = (() => { const e = Math.pow(10, Math.floor(Math.log10(max))), f = max / e; return (f <= 2 ? 2 : f <= 5 ? 5 : 10) * e; })();
+  const x = i => L + i * step, y = v => Tp + (H - Tp - B) * (1 - v / nice), line = k => rows.map((r, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(r[k]).toFixed(1)}`).join('');
+  const short = v => v >= 1e6 ? (v / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : v >= 1e3 ? (v >= 1e4 ? Math.round(v / 1e3) : (v / 1e3).toFixed(1).replace(/\.0$/, '')) + 'k' : String(Math.round(v));
+  const grid = [0, .25, .5, .75, 1].map(t => `<line x1="${L}" x2="${W - R}" y1="${y(nice * t)}" y2="${y(nice * t)}" stroke="#e9e4d8" stroke-width="1"/><text x="${L - 6}" y="${y(nice * t) + 4}" text-anchor="end" font-size="11" fill="#5b6a62">${short(nice * t)}</text>`).join('');
+  const labels = rows.map((r, i) => (rows.length - 1 - i) % (W < 600 ? 3 : 2) === 0 ? `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#5b6a62">${r.month.slice(2).replace('-', '/')}</text>` : '').join('');
+  const last = rows.length - 1, end = (k, c, t) => `<circle cx="${x(last)}" cy="${y(rows[last][k])}" r="4" fill="${c}" stroke="#fff" stroke-width="2"/><text x="${x(last) + 8}" y="${y(rows[last][k]) + 4}" font-size="12" fill="#1f2d26">${t}</text>`;
+  const hits = rows.map((r, i) => `<rect data-tip="${i}" x="${x(i) - step / 2}" y="${Tp}" width="${step}" height="${H - Tp - B}" fill="transparent"/>`).join('');
+  return `<div style="position:relative"><svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:760px;display:block" role="img" aria-label="近 12 个月收入和支出趋势（${cur}）" data-trend="${cur}" data-w="${W}">${grid}${labels}
+    <line data-cross x1="0" x2="0" y1="${Tp}" y2="${H - B}" stroke="#9aa59f" stroke-width="1" visibility="hidden"/>
+    <path d="${line('income')}" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/><path d="${line('cost')}" fill="none" stroke="#e8762c" stroke-width="2" stroke-linejoin="round"/>
+    ${end('income', '#257de0', '收入')}${end('cost', '#e8762c', '支出')}${hits}</svg>
+    <div data-tipbox hidden style="position:absolute;top:0;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px;box-shadow:0 2px 8px #0002;white-space:nowrap"></div></div>
+   <p class="hint" style="margin:4px 0 0"><span style="display:inline-block;width:14px;height:2px;background:#257de0;vertical-align:middle"></span> 收入　<span style="display:inline-block;width:14px;height:2px;background:#e8762c;vertical-align:middle"></span> 支出（整装 + 订单 + 门店开销）</p>`;
+}
+let boardRows = {};
+VIEWS.board = async () => {
+  OV = await rpc('renovation_finance_overview', {});
+  const store = Object.fromEntries(T.all_stores.map(s => [s.id, s.name])), inStore = x => !boardStore || x.store_id === boardStore;
+  const ms = OV.months.filter(inStore), months = monthsBack(12), now = months[11], prev = months[10];
+  const curs = [...new Set(['MYR', ...ms.map(m => m.currency), ...OV.orders.filter(inStore).map(o => o.currency)])];
+  boardRows = {};
+  const owe = [...OV.projects.filter(inStore).map(p => ({ kind: '整装', no: p.contract_no, who: p.customer_name, store: store[p.store_id], cur: 'MYR', contract: +p.contract, got: +p.received, done: p.state === 'accepted', href: 'renovation.html#' + p.id })),
+    ...OV.orders.filter(inStore).map(o => ({ kind: '订单', no: o.order_no, who: o.customer_name, store: store[o.store_id], cur: o.currency, contract: +o.contract, got: +o.received, done: ['completed', 'closed'].includes(o.status), href: '' }))]
+    .map(x => ({ ...x, left: Math.round((x.contract - x.got) * 100) / 100 })).filter(x => x.left > 0.009).sort((a, b) => (b.done - a.done) || (b.left - a.left));
+  const owePay = cur => [...OV.projects.filter(inStore).map(p => ({ ...p, currency: 'MYR' })), ...OV.orders.filter(inStore)].filter(x => x.currency === cur);
+  const blocks = curs.map(cur => {
+    const a = boardSums(ms, cur, now), b = boardSums(ms, cur, prev), list = owePay(cur);
+    const recv = owe.filter(x => x.cur === cur).reduce((t, x) => t + x.left, 0), payable = list.reduce((t, x) => t + Number(x.committed) - Number(x.paid), 0), pend = list.reduce((t, x) => t + Number(x.pending), 0);
+    const rows = boardRows[cur] = months.map(m => ({ month: m, ...boardSums(ms, cur, m) }));
+    const has = rows.some(r => r.income || r.cost);
+    if (!has && !recv && !payable && !pend && (cur !== 'MYR' || curs.length > 1)) return '';
+    const m$ = v => money(v, cur);
+    return `<div class="card"><h2>${cur === 'MYR' ? '马币 RM' : cur}${boardStore ? ' · ' + E(store[boardStore]) : ' · 全部门店'}</h2>
+     <div class="tot" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><div><small>本月收入</small><b>${m$(a.income)}</b>${delta(a.income, b.income, true, cur)}</div><div><small>本月支出</small><b>${m$(a.cost)}</b>${delta(a.cost, b.cost, false, cur)}</div>
+      <div><small>本月结余</small><b class="${a.net < 0 ? 'bad' : ''}">${m$(a.net)}</b>${delta(a.net, b.net, true, cur)}</div>
+      <div><small>应收未收</small><b>${m$(recv)}</b><span class="hint">${owe.filter(x => x.cur === cur).length} 单</span></div>
+      <div><small>已批准还没付</small><b>${m$(payable)}</b><span class="hint">${pend ? '另有 ' + m$(pend) + ' 等店长批准' : '没有等批准的'}</span></div></div>
+     ${has ? trendSVG(rows, cur) : '<p class="hint">近 12 个月没有收支记录。</p>'}
+     <details style="margin-top:8px"><summary class="hint">看每月数字</summary><div class="scroll"><table class="resp"><thead><tr><th>月份</th><th>收入</th><th>支出</th><th>结余</th></tr></thead><tbody>${[...rows].reverse().map(r => `<tr><td>${E(r.month)}</td><td data-l="收入">${m$(r.income)}</td><td data-l="支出">${m$(r.cost)}</td><td data-l="结余" class="${r.net < 0 ? 'bad' : ''}">${m$(r.net)}</td></tr>`).join('')}</tbody></table></div></details></div>`;
+  }).join('');
+  const oweRow = x => `<tr><td>${x.href ? `<a class="link" href="${E(x.href)}">${E(x.no || '')}</a>` : E(x.no || '')} · ${E(x.who || '')}${x.done ? ' <span class="tag rejected">已完工仍欠款</span>' : ''}<br><small class="hint">${x.kind} · ${E(x.store || '')}</small></td><td data-l="合同 / 订单额">${money(x.contract, x.cur)}</td><td data-l="已收">${money(x.got, x.cur)}（${x.contract ? Math.round(x.got / x.contract * 100) : 0}%）</td><td data-l="还欠"><b class="${x.done ? 'bad' : ''}">${money(x.left, x.cur)}</b></td></tr>`;
+  $('view').innerHTML = `<div class="row" style="margin-bottom:8px"><label>门店<select data-bstore><option value="">全部门店</option>${T.all_stores.map(s => `<option value="${s.id}" ${boardStore === s.id ? 'selected' : ''}>${E(s.name)}</option>`).join('')}</select></label></div>
+   ${blocks}
+   <div class="card"><h2>应收未收（${owe.length} 单）</h2><p class="hint">合同 / 订单额减去已确认收款（扣退款）。<b>已竣工验收或已完成但还欠款的排最前面</b>，其余按欠款多少排。整装是按工程节点收款、没有到期日，所以这里不算拖了多少天。普通订单只算最近 120 天内的和有支出的。</p>
+    ${owe.length ? `<div class="scroll"><table class="resp"><thead><tr><th>单</th><th>合同 / 订单额</th><th>已收</th><th>还欠</th></tr></thead><tbody>${owe.slice(0, 30).map(oweRow).join('')}</tbody></table></div>${owe.length > 30 ? `<details><summary class="hint">还有 ${owe.length - 30} 单</summary><div class="scroll"><table class="resp"><tbody>${owe.slice(30).map(oweRow).join('')}</tbody></table></div></details>` : ''}` : '<p class="hint">没有欠款的单。</p>'}</div>
+   <p class="hint">收入按收款日期、支出按单据日期算，口径和「门店月账」一样；门店开销没有「已批准未付」的细分，所以「已批准还没付」只算挂在订单上的。这是管理账，报税还要会计按规定做。</p>`;
+};
+$('view').addEventListener('change', e => { if (tab === 'board' && e.target.matches('[data-bstore]')) { boardStore = e.target.value; guarded(VIEWS.board); } });
+$('view').addEventListener('pointermove', e => {
+  const svg = e.target.closest?.('svg[data-trend]'); if (!svg || tab !== 'board') return;
+  const box = svg.parentNode.querySelector('[data-tipbox]'), cross = svg.querySelector('[data-cross]'), r = e.target.closest('[data-tip]');
+  if (!r) { box.hidden = true; cross.setAttribute('visibility', 'hidden'); return; }
+  const row = boardRows[svg.dataset.trend][+r.dataset.tip], cx = +r.getAttribute('x') + +r.getAttribute('width') / 2, c = svg.dataset.trend;
+  cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.setAttribute('visibility', 'visible');
+  box.innerHTML = `<b>${E(row.month)}</b><br>收入 ${money(row.income, c)}<br>支出 ${money(row.cost, c)}<br>结余 <b>${money(row.net, c)}</b>`; box.hidden = false;
+  const px = cx / +svg.dataset.w * svg.getBoundingClientRect().width; box.style.left = Math.min(Math.max(0, px - box.offsetWidth / 2), svg.getBoundingClientRect().width - box.offsetWidth) + 'px'; box.style.top = '-4px';
+});
+$('view').addEventListener('pointerout', e => { const svg = e.target.closest?.('svg[data-trend]'); if (!svg || svg.contains(e.relatedTarget)) return; svg.parentNode.querySelector('[data-tipbox]').hidden = true; svg.querySelector('[data-cross]').setAttribute('visibility', 'hidden'); });
 VIEWS.profit = async () => {
   OV = await rpc('renovation_finance_overview', {});
   const ps = OV.projects, os = OV.orders, sum = k => ps.reduce((t, p) => t + Number(p[k]), 0), store = Object.fromEntries(T.all_stores.map(s => [s.id, s.name]));
@@ -418,7 +493,7 @@ $('view').addEventListener('change', e => { if (tab === 'people' && e.target.mat
     $('who').textContent = { finance: '公司财务：所有门店的付款和利润', supervisor: '监理：给自己的工地请款' }[T.role] || (isMgr() ? '店长 / 管理：批准请款、看利润' : '请款，并查看自己提交的记录');
     const want = new URLSearchParams(location.search).get('tab');
     const deep = new URLSearchParams(location.search).has('project') || new URLSearchParams(location.search).has('order');
-    tab = deep ? 'new' : want && (want !== 'pay' || isFin()) && (want !== 'approve' || isMgr()) && (want !== 'people' || isFin()) ? want : T.role === 'finance' ? 'pay' : 'new';
+    tab = deep ? 'new' : want && (want !== 'pay' || isFin()) && (want !== 'approve' || isMgr()) && (want !== 'people' || isFin()) && (want !== 'board' || isMgr() || isFin()) ? want : T.role === 'finance' ? 'pay' : 'new';
     await refreshCounts(); await show();
   } catch (e) { say(errText(e), true); $('view').innerHTML = ''; }
 })();
