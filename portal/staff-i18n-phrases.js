@@ -697,6 +697,12 @@
     '到货后客户直接签收完成': ['到貨後客戶直接簽收完成', 'The customer signs on delivery to complete', 'Pelanggan menandatangani semasa penghantaran untuk selesai', 'ลูกค้าเซ็นรับเมื่อสินค้าถึงเป็นอันเสร็จ'],
   };
 
+  // 带 {} 的句式：{} 处是数字、名字等数据，按位置填回译文里的 {1}{2}…（固定字多的句式先匹配）
+  // 补充翻译在 staff-i18n-more.js（要先于本文件加载）
+  for (const k in (window.STAFF_PHRASE_EXTRA || {})) if (!EXACT[k]) EXACT[k] = window.STAFF_PHRASE_EXTRA[k];
+  const PATTERNS = Object.keys(window.STAFF_PHRASE_PATTERNS || {}).map(k => [
+    new RegExp('^' + k.split('{}').map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('([\\s\\S]*?)') + '$'),
+    window.STAFF_PHRASE_PATTERNS[k], k.replace(/\{\}/g, '').length]).sort((x, y) => y[2] - x[2]);
   const PUNCT = { '，': ', ', '、': ', ', '；': '; ', '：': ': ', '（': ' (', '）': ')', '。': '. ', '「': '"', '」': '"' };
   const LANG_COL = { 'zh-TW': 0, en: 1, ms: 2, th: 3 };
   const CJK = '\\u4e00-\\u9fff';
@@ -711,6 +717,12 @@
     if (col === undefined || !/[一-鿿]/.test(text)) return text;
     const trimmed = text.trim();
     if (EXACT[trimmed]) return text.replace(trimmed, EXACT[trimmed][col]);
+    for (const [re, row] of PATTERNS) {
+      const m = trimmed.match(re);
+      if (m) return text.replace(trimmed, row[col].replace(/\{(\d)\}/g, (_, i) => m[+i] ? translate(m[+i]) : ''));
+    }
+    // 几句话写在同一段、中间换行的说明：按行分开逐句翻译
+    if (/\n/.test(trimmed)) return text.replace(trimmed, trimmed.split(/\s*\n\s*/).map(translate).join(lang === 'zh-TW' ? '' : ' '));
     // 中文日期(2026年10月20日 / 10月20日)改成日/月/年,免得"年""月"被当成单字翻译
     if (lang !== 'zh-TW') text = text
       .replace(/(\d{4})年(\d{1,2})月(\d{1,2})日/g, '$3/$2/$1')
