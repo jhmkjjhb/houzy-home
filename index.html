@@ -243,9 +243,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;letter
     <script>
       // 在 Google Ads 建好「WhatsApp Click」转化后，把 AW- 编号和转化标签填在这里；留空就不加载任何跟踪代码
       window.HOUZY_ADS = { id: 'AW-18514639316', whatsappLabel: 'AgCTCM7I_aIdENTzu_xE' };
-      window.HOUZY_WA_NUMBERS = ['60105898786'];  // 门店号
-      // Set the new consultation number only after its Business auto-reply has been tested.
-      window.HOUZY_AUTO_WA_NUMBER = '';
+      window.HOUZY_WA_NUMBERS = ['60105898786'];  // 人工客服号
+      // Enable the new consultation link only after its Business auto-reply has been tested.
+      window.HOUZY_AUTO_WA_LINK = 'https://wa.me/message/QGHOL7T7XDZEL1';
       window.HOUZY_AUTO_WA_ENABLED = false;
       (function () {
         var cfg = window.HOUZY_ADS;
@@ -269,7 +269,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;letter
           var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
           if (!a) return;
           var number = waNumber(a.href);
-          if (!number || window.HOUZY_WA_NUMBERS.indexOf(number) < 0) return;
+          var autoLink = window.HOUZY_AUTO_WA_ENABLED ? window.HOUZY_AUTO_WA_LINK : '';
+          if (window.HOUZY_WA_NUMBERS.indexOf(number) < 0 && !(autoLink && a.href.indexOf(autoLink) === 0)) return;
           var c = window.HOUZY_ADS;
           if (!c.id || !c.whatsappLabel) return;
           window.gtag('event', 'conversion', { send_to: c.id + '/' + c.whatsappLabel, transport_type: 'beacon' });
@@ -380,7 +381,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;letter
       <div class="ct">
         <div><p class="s soft" data-i18n="h7_f_showroom">Showroom</p><p>141, Jalan Mutiara Emas 10/19,<br>Taman Mount Austin, 81100 Johor Bahru,<br>Johor Darul Takzim, Malaysia</p><p data-i18n="h7_hours">Daily 10:00 – 19:30</p><a class="btn" href="https://maps.google.com/?q=141+Jalan+Mutiara+Emas+10/19+Taman+Mount+Austin+81100+Johor+Bahru+Johor+Malaysia" target="_blank" rel="noopener" data-i18n="map_cta">Open in Google Maps</a></div>
         <div><p class="s soft">WhatsApp</p><div class="wa-choices">
-          <a class="wa-choice auto hidden" data-auto-wa target="_blank" rel="noopener"><b data-i18n="wa_auto_title">Automatic consultation</b><span data-i18n="wa_auto_desc">Send a message to start your renovation enquiry</span><small data-auto-wa-number></small></a>
+          <a class="wa-choice auto hidden" data-auto-wa target="_blank" rel="noopener"><b data-i18n="wa_auto_title">Automatic consultation</b><span data-i18n="wa_auto_desc">Send a message to start your renovation enquiry</span></a>
           <a class="wa-choice" href="https://wa.me/60105898786" target="_blank" rel="noopener"><b data-i18n="wa_human_title">Talk to our team</b><span data-i18n="wa_human_desc">Speak directly with HOUZY staff</span><small>+60 10-589 8786</small></a>
         </div><p class="wa-hint hidden" data-auto-wa-hint data-i18n="wa_send_hint">Send the message in WhatsApp to receive an automatic reply.</p></div>
       </div>
@@ -904,26 +905,14 @@ const homeV7Translations = {
       h7_f_showroom:'โชว์รูม',h7_f_follow:'ติดตาม',h7_f_contact:'ติดต่อ',h7_f_more:'เพิ่มเติม',h7_hours:'ทุกวัน 10:00 – 19:30',h7_from:'เริ่มต้น {p}'}
 };
 Object.keys(homeV7Translations).forEach(l => Object.assign(i18n[l], homeV7Translations[l]));
-const autoWaNumber = String(window.HOUZY_AUTO_WA_NUMBER || '').replace(/\D/g, '');
-const autoWaReady = window.HOUZY_AUTO_WA_ENABLED === true && /^\d{8,15}$/.test(autoWaNumber) && autoWaNumber !== '60105898786';
-const autoWaMessage = {
-  en:'Hello HOUZY HOME, I would like a renovation consultation.',
-  'zh-CN':'你好，我想咨询装修。',
-  'zh-TW':'你好，我想諮詢裝修。',
-  ms:'Halo HOUZY HOME, saya ingin bertanya tentang ubah suai rumah.',
-  th:'สวัสดี HOUZY HOME ฉันต้องการปรึกษาเรื่องรีโนเวทบ้าน'
-};
-window.updateAutoWaLinks = function (lang) {
-  if (!autoWaReady) return;
-  const url = 'https://wa.me/' + autoWaNumber + '?text=' + encodeURIComponent(autoWaMessage[lang] || autoWaMessage.en);
-  document.querySelectorAll('[data-auto-wa]').forEach(link => link.href = url);
+const autoWaReady = window.HOUZY_AUTO_WA_ENABLED === true && /^https:\/\/wa\.me\/message\/[A-Z0-9]+$/.test(window.HOUZY_AUTO_WA_LINK || '');
+window.updateAutoWaLinks = function () {
+  if (autoWaReady) document.querySelectorAll('[data-auto-wa]').forEach(link => link.href = window.HOUZY_AUTO_WA_LINK);
 };
 if (autoWaReady) {
   document.querySelectorAll('[data-auto-wa]').forEach(link => link.classList.remove('hidden'));
-  document.querySelectorAll('[data-auto-wa-number]').forEach(el => el.textContent = '+' + autoWaNumber);
   document.querySelectorAll('[data-auto-wa-hint]').forEach(el => el.classList.remove('hidden'));
   document.getElementById('mbar')?.classList.add('has-auto-wa');
-  window.HOUZY_WA_NUMBERS.push(autoWaNumber);
 }
 const curLang = () => i18n[document.documentElement.lang] ? document.documentElement.lang : 'en';
 const tr = k => (i18n[curLang()] || i18n.en)[k] ?? i18n.en[k] ?? '';
