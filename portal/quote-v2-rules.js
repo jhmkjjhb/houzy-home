@@ -564,6 +564,15 @@
   ];
   // 手动增项：价目表没有的项目，员工自己填名称、单位、数量、单价和归属阶段
   const EXTRA_UNITS = ['项', '平方尺', '延尺', '个', '套', '樘', '处'];
+  // 人工增加项可填成本（只给员工看）：填了成本，售价按成本 × 1.43 取整到 RM10（约 30% 毛利，同木作橱柜 350→500）
+  const EXTRA_MARKUP = 1.43;
+  const extraSale = cost => Math.round(num(cost) * EXTRA_MARKUP / 10) * 10;
+  // 填了成本的人工增加项：成本合计、售价合计、毛利率（只算这些项，其他项目公司还没有成本）
+  function extraMargin(project) {
+    const xs = (project.extras || []).filter(x => num(x.cost) > 0);
+    const cost = xs.reduce((t, x) => t + num(x.qty) * num(x.cost), 0), sale = xs.reduce((t, x) => t + num(x.qty) * num(x.price), 0);
+    return { n: xs.length, cost: r2(cost), sale: r2(sale), pct: sale > 0 ? Math.round((sale - cost) / sale * 1000) / 10 : null };
+  }
 
   // 自动收的杂项（可对某单免收）
   // 三大类：硬装（施工工艺）、材料（主材 / 定制 / 产品）、软装（家具、窗帘、饰品）
@@ -1192,7 +1201,7 @@
       from_quote: { plan: pl.name || planId, at: new Date().toISOString() }
     };
   }
-  const api = { toReno, stageTitle, stagePart, groupOffs, lineParts, offsOf, importPlan, switchPlan, roomSnapshot, houseSnapshot, specApplies, CLS, clsOf, HOUSES, ROOMS, PACKS, GROUPS, HOUSE_ITEMS, HOUSE_GROUPS, EXTRA_UNITS, SPEC_CATS, SETTINGS, PRICE: P, STAGES, OPTION_PRICES, OPTION_REF, TILE_PIECE_PRICES, TILE_PIECE_REF, geo, inputsOf, packValues, houseValues, unitPrice, buildLines, totals, checks, specOf, stdOf, specKeysFor, specStatus, placesOf, plans, activePlan, LAYOUTS, layoutsFor, layoutRooms, DEFAULT_LAYOUT, roomsFor, kinOf, kinLabel, AUTO_FEES, wallUnconfirmed, SPACE_GROUPS, sortRooms, roomGroup, setPackFor, copyPack, copyRoom, newRoom, presetRooms, migrate, roomLabel, num, r2 };
+  const api = { toReno, stageTitle, stagePart, groupOffs, lineParts, offsOf, importPlan, switchPlan, roomSnapshot, houseSnapshot, specApplies, CLS, clsOf, HOUSES, ROOMS, PACKS, GROUPS, HOUSE_ITEMS, HOUSE_GROUPS, EXTRA_UNITS, EXTRA_MARKUP, extraSale, extraMargin, SPEC_CATS, SETTINGS, PRICE: P, STAGES, OPTION_PRICES, OPTION_REF, TILE_PIECE_PRICES, TILE_PIECE_REF, geo, inputsOf, packValues, houseValues, unitPrice, buildLines, totals, checks, specOf, stdOf, specKeysFor, specStatus, placesOf, plans, activePlan, LAYOUTS, layoutsFor, layoutRooms, DEFAULT_LAYOUT, roomsFor, kinOf, kinLabel, AUTO_FEES, wallUnconfirmed, SPACE_GROUPS, sortRooms, roomGroup, setPackFor, copyPack, copyRoom, newRoom, presetRooms, migrate, roomLabel, num, r2 };
   root.QV2 = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

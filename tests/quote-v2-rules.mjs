@@ -890,4 +890,15 @@ ok('成品保护按施工房间地面面积（平方尺）算，室外和没施�
   assert.equal(pr.qty, 120); assert.equal(pr.unitName, '平方尺');
 });
 
+ok('人工增加项填成本：售价按 ×1.43 取整到 RM10（约 30% 毛利），成本不出现在报价行里（报价单/PDF/客户链接都从报价行出）', () => {
+  assert.equal(Q.extraSale(12705), 18170);
+  assert.equal(Q.extraSale(720), 1030);
+  const p = project([], { extras: [{ name: '人字拼地板', unit: '项', stage: 'tile', qty: 1, cost: 12705, price: Q.extraSale(12705) }, { name: '镜子', unit: '项', stage: 'equip', qty: 2, cost: 1100, price: 1600 }, { name: '没填成本', unit: '项', stage: 'equip', qty: 1, price: 500 }] });
+  const m = Q.extraMargin(p);
+  assert.equal(m.n, 2); assert.equal(m.cost, 12705 + 2200); assert.equal(m.sale, 18170 + 3200);
+  assert.ok(m.pct > 29 && m.pct < 31, '毛利约 30%');
+  const lines = Q.buildLines(p);
+  assert.ok(lines.every(l => !('cost' in l)) && !JSON.stringify(lines).includes('12705'), '报价行不能带成本');
+  assert.equal(Q.extraMargin(project([])).pct, null);
+});
 console.log(`PASS: ${n} quote-v2 rule checks`);

@@ -555,7 +555,7 @@
 <script src="quote-v2-icons.js?v=20261115j"></script>
 <script src="quote-v2-tile-products.js?v=1"></script>
 <script src="quote-v2-pricebook.js?v=20261126onelay"></script>
-<script src="quote-v2-rules.js?v=20261127reno"></script>
+<script src="quote-v2-rules.js?v=20261130cost"></script>
 <script src="quote-v2-plan.js?v=20261120restore"></script>
 <script src="html2pdf.bundle.min.js?v=0.14.0"></script>
 <script src="quote-v2-i18n.js?v=20261127share"></script>
@@ -1884,7 +1884,7 @@
         <label class="fld">名称<input class="cust" style="min-width:180px" data-extra="${i}" data-ek="name" value="${esc(x.name)}" placeholder="例如：屋顶瓦片翻新"></label>
         <label class="fld">单位<select class="cust" data-extra="${i}" data-ek="unit">${Q.EXTRA_UNITS.map(u => `<option ${x.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></label>
         <label class="fld">归属阶段<select class="cust" data-extra="${i}" data-ek="stage">${STAGES.map(st => `<option value="${st.id}" ${x.stage === st.id ? 'selected' : ''}>${st.no}. ${st.name}</option>`).join('')}</select></label>
-        ${field('数量', esc(x.unit || '项'), stepper(`data-extra="${i}" data-ek="qty"`, x.qty ?? 1, 1))}${field('单价', 'RM/' + esc(x.unit || '项'), stepper(`data-extra="${i}" data-ek="price"`, x.price ?? 0, 50))}
+        ${field('数量', esc(x.unit || '项'), stepper(`data-extra="${i}" data-ek="qty"`, x.qty ?? 1, 1))}${field('成本（员工看）', 'RM/' + esc(x.unit || '项'), stepper(`data-extra="${i}" data-ek="cost"`, x.cost ?? 0, 50))}${field('单价', 'RM/' + esc(x.unit || '项'), stepper(`data-extra="${i}" data-ek="price"`, x.price ?? 0, 50))}
         <span class="mono" style="margin-left:auto;color:var(--accent);font-weight:700">${rm(num(x.qty) * num(x.price))}</span><button class="x" data-delextra="${i}" title="删除">✕</button></div></div>`).join('') + `<button class="btn" data-addextra="${rid || ''}">＋ 人工增加项</button>`;
   }
   // ---------- ③ 全屋 ----------
@@ -2161,6 +2161,8 @@
     }
     h += `</div>`;
     h += `<div class="card noprint"><b>有不确定的项目？</b><p class="hint" style="margin:4px 0 8px">价目表没有的、现场还要再看的，先人工增加一项，写清名称和暂定单价。</p>${extrasEditor('')}</div>`;
+    const EM = Q.extraMargin(P);
+    if (EM.n) h += `<div class="card noprint"><b>成本和毛利（只有员工看到，不进报价单、PDF 和客户链接）</b><p class="hint" style="margin:4px 0 0">填了成本的 ${EM.n} 项：成本 <span class="mono">${rm(EM.cost)}</span>，售价 <span class="mono">${rm(EM.sale)}</span>，毛利 <span class="mono">${rm(EM.sale - EM.cost)}</span>（${EM.pct ?? 0}%）。${EM.sale < T.direct ? '其他没填成本的项目不在内。' : ''}管理费、设计费、优惠另算。</p></div>`;
     const unpriced = [...new Set(lines.filter(l => PRICE[l.code].unpriced).map(l => l.code))];
     if (unpriced.length) h += `<div class="card noprint" id="price"><b>待核定单价（本单先填，公司价目表补好后自动带出）</b>${unpriced.map(c => `<div class="priceRow"><span>${esc(PRICE[c].name)}</span>${field('综合单价', 'RM/' + PRICE[c].unit, stepper(`data-price="${c}"`, (plan().prices || {})[c]?.lab ?? P.prices[c]?.lab ?? 0, 10))}</div>`).join('')}</div>`;
     h += `<h2>费用构成</h2><div class="bar">${T.byStage.map((s, i) => `<span title="${s.name}" style="width:${(s.total / Math.max(1, T.direct)) * 100}%;background:${STAGE_COLORS[(s.no - 1) % 9]}"></span>`).join('')}</div>
@@ -2955,7 +2957,7 @@
     else if (ds.door !== undefined) { r.doorList[+ds.door][ds.dk] = v; }
     else if (ds.pv) { r.vals = r.vals || {}; (r.vals[ds.pv] = r.vals[ds.pv] || {})[ds.pk] = v; }
     else if (ds.item !== undefined) { r.items[+ds.item][ds.ik] = v; }
-    else if (ds.extra !== undefined) { P.extras[+ds.extra][ds.ek] = v; }
+    else if (ds.extra !== undefined) { const x = P.extras[+ds.extra]; x[ds.ek] = v; if (ds.ek === 'cost' && num(v) > 0) x.price = Q.extraSale(v); }
     else if (ds.hv) { (P.house[ds.hv] = P.house[ds.hv] || {})[ds.hk] = v; }
     else if (ds.price !== undefined) { pobj('prices')[ds.price] = { mat: 0, aux: 0, waste: 0, lab: ds.priceM2 === '1' ? Math.round(num(v) / SQM * 1000000) / 1000000 : v }; (P.priceOverrideBookAt = P.priceOverrideBookAt || {})[ds.price] = P.pricebookAppliedAt || ''; }
     else if (el.hasAttribute('data-discount')) plan().discount = v;
