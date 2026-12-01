@@ -209,6 +209,7 @@ $('gen-contract').onclick=()=>guarded(async()=>{
  if(!project)throw new Error('请先填门店、合同编号、客户资料，点「保存项目草稿」');
  if(project.state!=='draft')throw new Error('合同已确认锁定，不能再生成');
  if(snapshot.contract_path&&!confirm('这个项目已经有合同PDF，用清单重新生成并替换？（已发起的签署链接会作废）'))return;
+ if(!snapshot.lines?.length)throw new Error('这个项目还没有工程清单，生成不了合同。请回报价器 ⑤ 报价单，点「📝 生成电子合同」重新转过来（报价总额不能是 RM 0）。');
  const result=updateTotals();if(result.errors.length)throw new Error(result.errors.join('；'));
  message('正在生成电子合同…');
  upload=await RenoContractGen.build({contract_no:project.contract_no,customer_name:project.customer_name,customer_phone:project.customer_phone,address:project.address},snapshot);
@@ -287,7 +288,9 @@ $('print-checklist').onclick=()=>guarded(async()=>{if(!snapshot.lines.length)thr
  // 有项目编号时先开项目，列表和待办在后台同时读，不用等
  const id=location.hash.slice(1),isNew=new URLSearchParams(location.search).get('new')==='1';
  const listJob=Promise.all([loadList(),refreshHome().catch(e=>message(e.message,true))]);
- if(isNew){await listJob;reset();if(new URLSearchParams(location.search).get('from')==='quote')fromQuote();return;}
+ // 报价器转过来的清单还没取（例如中途跳过登录页，网址参数丢了）：也自动带入
+ const pendingQuote=(()=>{try{const x=JSON.parse(localStorage.getItem('houzy-quote-to-reno')||'null');return !!x?.snapshot?.lines?.length&&Date.now()-x.at<864e5;}catch(e){return false;}})();
+ if(isNew||(pendingQuote&&!/^[0-9a-f-]{36}$/i.test(id))){await listJob;reset();if(pendingQuote||new URLSearchParams(location.search).get('from')==='quote')fromQuote();return;}
  if(/^[0-9a-f-]{36}$/i.test(id)){await openProject(id);listJob.catch(e=>message(e.message,true));}
  else{await listJob;message('每个项目只显示一张整装主单；点开后查看合同、清单与履约子单。');}
  }catch(e){message(e.message,true);$('new-project').disabled=true;}
