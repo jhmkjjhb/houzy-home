@@ -68,7 +68,7 @@ function render(){
  $('raw').textContent=snapshot.source_text||'暂无提取原文';
  $('warnings').innerHTML=(snapshot.warnings||[]).length?'<div class="warning"><b>导入核对提醒</b><ul>'+snapshot.warnings.map(w=>`<li>${esc(w)}</li>`).join('')+'</ul></div>':'';
  for(const id of ['discount','net','signed-on','add-line','add-material','add-payment','save'])$(id).disabled=!project||locked;
- $('contract-file').disabled=!!locked;
+ $('contract-file').disabled=!!locked;$('gen-contract').disabled=!!locked;
  $('view-contract').textContent=upload?'预览所选合同PDF':'查看归档合同';
  $('view-contract').disabled=!upload&&!snapshot.contract_path;
  $('confirm').disabled=!project||locked;$('split').disabled=!project||!['confirmed','executing'].includes(project.state);
@@ -160,14 +160,15 @@ async function unseal(sealed,buffer){
  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(sealed.iv)},key,bytes(sealed.data))));
 }
 // 报价器「转整装订单」：报价页把方案清单存在本机，这里预填客户资料和合同清单（还没存进系统，员工补合同编号后保存）
+let autoContract=false;
 function fromQuote(){
  let x=null;try{x=JSON.parse(localStorage.getItem('houzy-quote-to-reno')||'null');}catch(e){}
  if(!x?.snapshot?.lines?.length||Date.now()-x.at>864e5){message('没有找到刚转过来的报价，请回报价器重新点「转整装订单」。',true);return;}
  const i=x.info||{};$('customer-name').value=i.name||'';$('address').value=i.address||'';
  const ph=String(i.phone||'').trim();$('customer-phone').value=ph.startsWith('+')?ph:(C.normalizePhone(ph,'60')?'+'+C.normalizePhone(ph,'60'):ph);
- snapshot=Object.assign(blank(),x.snapshot);draftPaymentWeights=snapshot.payments.map(p=>Number(p.amount)||0);dirty=true;render();
+ autoContract=!!x.contract;if(!$('contract-no').value.trim()){const d=new Date(),p2=n=>String(n).padStart(2,'0');$('contract-no').value=`HZ-RC-${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}-${String(i.phone||'').replace(/\D/g,'').slice(-4)||'0000'}`;}snapshot=Object.assign(blank(),x.snapshot);draftPaymentWeights=snapshot.payments.map(p=>Number(p.amount)||0);dirty=true;render();
  try{localStorage.removeItem('houzy-quote-to-reno');}catch(e){}
- message(`已从报价「${x.snapshot.from_quote?.plan||''}」带入 ${snapshot.lines.length} 项，合同价 RM ${fmt(snapshot.net)}。请选门店、填合同编号，点「保存项目草稿」；再上传签署合同，点「保存核对版本」。`);
+ message((x.contract?'【生成电子合同】':'')+`已从报价「${x.snapshot.from_quote?.plan||''}」带入 ${snapshot.lines.length} 项，合同价 RM ${fmt(snapshot.net)}。请选门店、填合同编号，点「保存项目草稿」；再点「按清单生成电子合同」，发给业主在线签名（纸质已签的合同也可以直接上传）。`);
 }
 function reset(){RenoAdditions.clear();RenoDeductions.clear();additionData=null;deductionData=null;draftPaymentWeights=[];project=null;snapshot=blank();dirty=false;upload=null;work=[];for(const id of ['contract-no','customer-name','customer-phone','address','signed-on','contract-file'])$(id).value='';$('signed').checked=$('reviewed').checked=false;$('work-orders').innerHTML='';$('audit').innerHTML='';history.replaceState(null,'',location.pathname);render();}
 window.addEventListener('beforeunload',e=>{if(dirty||RenoAdditions.isDirty()||RenoDeductions.isDirty()){e.preventDefault();e.returnValue='';}});
@@ -187,6 +188,7 @@ $('create').onclick=()=>guarded(async()=>{
  const key=JSON.stringify(p);let id=sessionStorage.getItem('reno-create-'+key);if(!id){id=crypto.randomUUID();sessionStorage.setItem('reno-create-'+key,id);}
  const {data,error}=await sb.rpc('renovation_command',{p_id:id,p_revision:0,p_action:'create',p_data:p});if(error)throw error;
  project=data;render();history.replaceState(null,'','#'+project.id);await loadList();
+ if(autoContract&&snapshot.from_quote){autoContract=false;setTimeout(()=>$('gen-contract').click(),0);return;}
  message(upload?'项目草稿已保存，已选择的合同与清单已保留；请核对后点击“保存核对版本”归档。':'项目草稿已保存，可以选择合同PDF。');
 });
 $('contract-file').onchange=()=>guarded(async()=>{
@@ -201,6 +203,19 @@ $('contract-file').onchange=()=>guarded(async()=>{
   // Owner details only prefill the project fields; they are not copied into the contract snapshot.
   if(customer_name&&!$('customer-name').value.trim())$('customer-name').value=customer_name;if(customer_phone&&!$('customer-phone').value.trim())$('customer-phone').value=customer_phone;}
  upload=file;snapshot={...parsed,contract_path:''};draftPaymentWeights=snapshot.payments.map(p=>Number(p.amount)||0);dirty=true;render();message(`已提取${snapshot.lines.length}项。请核对原文、付款计划及质保，尚未归档或派工。`);
+});
+// 按清单一键生成未签名电子合同 PDF：生成后直接保存核对版本，员工再点「发起业主电子签署」
+$('gen-contract').onclick=()=>guarded(async()=>{
+ if(!project)throw new Error('请先填门店、合同编号、客户资料，点「保存项目草稿」');
+ if(project.state!=='draft')throw new Error('合同已确认锁定，不能再生成');
+ if(snapshot.contract_path&&!confirm('这个项目已经有合同PDF，用清单重新生成并替换？（已发起的签署链接会作废）'))return;
+ const result=updateTotals();if(result.errors.length)throw new Error(result.errors.join('；'));
+ message('正在生成电子合同…');
+ upload=await RenoContractGen.build({contract_no:project.contract_no,customer_name:project.customer_name,customer_phone:project.customer_phone,address:project.address},snapshot);
+ snapshot.contract_path=await archive(upload);upload=null;
+ await rpc('save',snapshot);dirty=false;await openProject(project.id);await loadList();
+ message('电子合同已生成并保存。可点「查看归档合同」核对，再点下方「发起业主电子签署」，把链接发给业主签名。');
+ document.getElementById('contract-esign')?.scrollIntoView({behavior:'smooth',block:'center'});
 });
 $('lines').oninput=e=>{const a=e.target.closest('[data-line]');if(!a||project?.state!=='draft')return;const l=snapshot.lines[+a.dataset.line],w=e.target.closest('[data-warranty]');if(w&&e.target.dataset.wkey){const k=e.target.dataset.wkey;l.warranties[+w.dataset.warranty][k]=k==='years'?(e.target.value===''?null:Number(e.target.value)):e.target.value;}else if(e.target.dataset.key){const k=e.target.dataset.key;l[k]=['qty','rate','page'].includes(k)?Number(e.target.value):e.target.value;a.querySelector('[data-amount]').textContent=fmt(l.qty*l.rate);}dirty=true;updateTotals(true);};
 $('lines').onclick=e=>{if(project?.state!=='draft')return;const b=e.target.closest('button');if(!b)return;const line=b.closest('[data-line]'),i=Number(line?.dataset.line);if(b.dataset.delete!==undefined)snapshot.lines.splice(i,1);else if(b.dataset.addWarranty!==undefined)snapshot.lines[i].warranties.push({component:'',years:null,source:''});else if(b.dataset.deleteWarranty!==undefined)snapshot.lines[i].warranties.splice(+b.dataset.deleteWarranty,1);else return;dirty=true;renderLines();updateTotals(true);};

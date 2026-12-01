@@ -677,16 +677,63 @@ CCTV 监控摄像头（含布线+主机分摊）	CCTV camera (wiring and recorde
   const formulaTerms = [
     ['地面 + 周长×上翻1尺 + 淋浴区墙 6×6','Floor area + perimeter × 1 ft upstand + shower wall 6 × 6 ft'],['地面 + 周长×上翻1 ft + 淋浴区墙 6×6','Floor area + perimeter × 1 ft upstand + shower wall 6 × 6 ft'],['地面 + 周长×上翻1尺 + 淋浴区墙 6×6 到顶','Floor area + perimeter × 1 ft upstand + shower wall to 6 × 6 ft ceiling'],['地面 + 周长×上翻1 ft + 淋浴区墙 6×6 到顶','Floor area + perimeter × 1 ft upstand + shower wall to 6 × 6 ft ceiling'],['地面 + 全部墙面','Floor area + all wall surfaces'],['各樘窗 宽×高 合计','Total window area (width × height)'],['各樘窗宽×高合计','Total window area (width × height)'],['各樘窗 宽×高','Window width × height'],['各樘窗宽合计','Total window width'],['各樘窗 周长合计','Total window perimeter'],['拆旧窗 = 窗数','Remove old windows = number of windows'],['有吊顶 → 窗帘盒 = 窗宽','With suspended ceiling → curtain pocket = window width'],['周长 × 2 尺宽 L-box','Perimeter × 2 ft-wide L-box'],['两层 = 周长 × 2','Two layers = perimeter × 2'],['= 周长 − 门宽','= perimeter − door width'],['周长 − 门宽','Perimeter − door width'],['= 周长','= perimeter'],['默认 = 周长 × 墙脚 3 尺高','Default = perimeter × 3 ft wall-base height'],['地面找平','Floor levelling'],['地砖面积','floor tile area'],['弧形造型长度','Curved-feature length'],['全天花刷漆','Paint entire ceiling'],['休息平台','Landing'],['墙面上翻','Wall upstand'],['淋浴区墙','Shower wall'],['上翻','upstand'],['地面','floor area'],['墙面','wall area'],['周长','perimeter'],['门宽','door width'],['窗数','number of windows'],['窗宽','window width'],['窗套长度','window-casing length'],['各樘窗','each window'],['宽×高','width × height'],['地面面积','floor area'],['墙砖面积','wall-tile area'],['旧天花面积','existing ceiling area'],['拆除面积','demolition area'],['拆墙面积（长 × 高）','Wall demolition area (length × height)'],['砌墙面积（长 × 高）','New masonry area (length × height)'],['隔墙面积（长 × 高）','Partition wall area (length × height)'],['拆墙面积','Wall demolition area'],['砌墙面积','New masonry area'],['隔墙面积','Partition wall area'],['厨房地面','kitchen floor area'],['操作区','work area'],['点位数','number of points'],['插座/开关点位','socket/switch points'],['灯位','light points'],['水点位','water points'],['立管处数','riser locations'],['每台一条专用回路','one dedicated circuit per unit'],['吊扇台数','number of ceiling fans'],['卫生间必配','required in each bathroom'],['拖把池进水','mop-sink water supply'],['吊柜长度','wall-cabinet length'],['柜内灯带','cabinet LED strip'],['窗洞','window opening'],['台面长度','countertop length'],['房间门数','number of room doors'],['拆旧门','remove old door'],['拆旧窗','remove old window'],['楼梯宽','stair width'],['踏步','stair tread'],['窗帘盒','curtain pocket'],['全天花','entire ceiling'],['长 × 高','length × height'],['签约定金','Contract signing deposit'],['水电隐蔽验收通过','After concealed electrical and plumbing inspection approval'],['泥水瓷砖验收通过','After masonry and tiling inspection approval'],['竣工验收交付','Upon final inspection and handover'],['验收通过','inspection approved']
   ];
-  const allTerms = [...pairs, ...catalog, ...exportTerms, ...specTerms, ...specTermsExtra, ...descriptionTerms, ...optionTerms, ...nameTerms, ...tileTerms, ...tileExtra, ...formulaTerms];
+  const uiExtra = [
+    ['报价器 · QUOTE STUDIO','QUOTE STUDIO'],['← 返回员工系统 / Staff System','← Staff System'],['▴ 收起','▴ Collapse'],['▾ 展开','▾ Expand'],['▾ 资料','▾ Details'],['收起 / 展开页头','Collapse / expand header'],
+    ['供应商询价','Supplier enquiry'],['打开供应商询价','Open supplier enquiry'],['供应商询价与成本比价','Supplier enquiry & cost comparison'],
+    ['打开我的云端报价（最多 3 份）','Open my cloud quotes (max 3)'],['我的云端报价（最多 3 份）','My cloud quotes (max 3)'],['我的云端报价','My cloud quotes'],['刷新','Refresh'],
+    ['读取失败：请先登录员工系统，再使用云端报价。','Could not load: log in to the staff system first to use cloud quotes.'],['保存当前报价到云端','Save current quote to cloud'],
+    ['连上云端后，每次修改几秒内自动同步（含平面图和照片），手机电脑都能打开；第 4 份须选择覆盖。','Once connected, every change syncs within seconds (including floor plans and photos) and opens on phone or computer. A 4th quote must overwrite one.'],
+    ['每个员工账号最多 3 份。新保存的轻量存档只含客户、项目、价格和方案，不含平面图或房间照片；仅打开时下载所选报价。覆盖前会再次确认。','Each staff account keeps up to 3 quotes. New saves hold client, items, prices and plans only, without floor plans or room photos. A quote downloads only when opened. Overwriting asks for confirmation.'],
+    ['无法读取最近保存时间。','Could not read the last save time.'],['发客户看（链接）','Send to client (link)'],['转整装订单','Convert to renovation order'],['全部收起','Collapse all'],['组内排序','Sort within group'],['按项目','By item'],['点每一组的标题看明细','Click a group title to see details'],['点金额可直接改合计（只改本方案）','Click an amount to edit the total (this plan only)'],
+    ['共管公寓','Condominium'],['普通公寓','Apartment'],['排屋 · 有地','Terrace house · Landed'],['半独立式 · 有地','Semi-detached · Landed'],['独立式 · 有地','Bungalow · Landed'],['联排分层','Townhouse'],
+    ['户型','Layout'],['楼层','Levels'],['单层','Single-storey'],['双层','Double-storey'],['三层','Triple-storey'],['可把文件拖到这里','Drag a file here'],['✎ 点名字可改名','✎ Click the name to rename'],['输入房间名称','Enter space name'],['这一组一起选做法','Choose the method for this group together'],
+    ['和其他室外一起选','Select with other outdoor areas'],['和其他厨房一起选','Select with other kitchens'],
+    ['点「＋ 人工增加项」自己填名称、数量、单价，会算进这间的小计。','Click “＋ Custom item” to enter a name, quantity and price; it is added to this space’s subtotal.'],
+    ['顶棚 + 玻璃围合成半室内空间；一般要物业/市政同意','Roof + glass enclosure creating a semi-indoor space; usually needs property/council approval'],
+    ['只填这间要做的，0 = 不做；动承重墙会自动加结构工程师（整单一次）','Fill in only the work for this space; 0 = none. Structural wall alteration adds a structural engineer automatically (once per quote)'],
+    ['材料在「④ 选材」定','Material is chosen under “④ Materials”'],['做法在「④ 选材」定','Method is chosen under “④ Materials”'],['门的款式在「④ 选材」定','Door style is chosen under “④ Materials”'],['玻璃和框在「④ 选材」定','Glass and frame are chosen under “④ Materials”'],['款式在「④ 选材」定','Style is chosen under “④ Materials”'],
+    ['墙脚返潮、发霉：铲到底层，做防水砂浆和防霉处理','Damp or mould at the wall base: scrape to the substrate, apply waterproof mortar and anti-mould treatment'],
+    ['新旧墙交接、开槽补墙处，批灰前挂网','Mesh at new/old wall joints and patched chases before skim coat'],
+    ['平顶、L-box、叠级、格栅、铝扣板等做法选上后在卡片里定；窗帘盒随「窗帘」自动加','Flat ceiling, L-box, stepped, grille or aluminium panel: choose the method in the card. Curtain pocket is added with “Curtains”'],
+    ['不做吊顶也可以单独选；石膏线、PU、铝合金在「④ 选材」里定','Can be chosen without a false ceiling; cornice, PU or aluminium is chosen under “④ Materials”'],
+    ['天花与墙交角的发光线条，含 220V 灯带；规格（大小号、单色/三色光）在「④ 选材」里定','Light profile at the ceiling–wall junction with 220V strip; size and light colour are chosen under “④ Materials”'],
+    ['网关和全屋调试在「③ 全屋」；智能开关在「插座开关+灯位」里填数量','Gateway and whole-home setup are under “③ Whole home”; enter smart switch quantities under “Sockets, switches & light points”'],
+    ['默认 = 各樘窗周长合计，可改','Default = total perimeter of all windows; editable'],['只填贴马赛克的那部分面积','Enter only the mosaic area'],
+    ['合并空间请按实际柜长填写；水槽和烟机按需选择。','For combined spaces enter the actual cabinet length; choose sink and hood as needed.'],['默认沿房间四周一圈','Default: around the full room perimeter'],
+    ['有地房屋拆地面、加建、木作多时建议做','Recommended for landed homes with floor demolition, extensions or lots of carpentry'],
+    ['大拆大改时代替按车清运；选了会提醒去掉自动的「建筑垃圾清运」','Replaces per-trip removal for major works; selecting it will remind you to remove the automatic “Construction-waste removal”'],
+    ['工程一切险，客户或物业要求时购买','Contractor’s all-risk insurance, when the client or property requires it'],
+    ['配电箱换位置：拆装、延长主线、重新接回路','Relocate DB box: remove and refit, extend main cable, reconnect circuits'],
+    ['智能开关、窗帘、传感器都要接网关；含 App 设置和回家/离家/睡眠等场景编程','Smart switches, curtains and sensors connect to the gateway; includes app setup and scene programming (home/away/sleep)'],
+    ['会自动加上扩建图纸及市政局申请；已经按房间加了「加建空间」的不要在这里重复','Extension drawings and council submission are added automatically; do not repeat if spaces are already marked as extensions'],
+    ['按实际地坪做法核价；户外瓷砖请另选「户外贴瓷砖」，避免重复计算面层','Priced by the actual slab method; choose “Outdoor tiling” separately for tiles to avoid double-counting the finish'],
+    ['参考现有户外防滑砖单价；若同一区域已在后院/车廊房间选「防滑地砖」，请勿重复选择','Based on the outdoor anti-slip tile price; do not select again if “Anti-slip floor tiles” is chosen in the backyard/car porch'],
+    ['按花坛长度、材料和造型详图核价；植物及灌溉另计','Priced by planter length, material and design drawing; plants and irrigation extra'],
+    ['铁花、大铁门、栏杆、木门翻新重刷；生锈的另选打磨除锈','Repaint grilles, gates, railings and timber doors; choose sanding/rust removal separately for rusty items'],
+    ['完工后喷涂治理并检测，适合有小孩、新做大量定制柜的家庭','Post-completion air treatment and testing; suits homes with children or lots of new custom cabinetry'],
+    ['设计费赠送（报价单照常列出，再全额减免）','Free design fee (listed on the quote, then fully waived)'],['优惠说明（报价单上显示）','Discount note (shown on quote)'],
+    ['硬装施工优惠 %','Build works discount %'],['材料优惠 %','Materials discount %'],['软装优惠 %','Furnishing discount %'],
+    ['填 10 = 打 9 折，按报价单「硬装 / 材料 / 软装」分类算。某一项单独优惠：在报价单上点那一项的金额。已给整组填了优惠价的组不再重复打折。','Enter 10 for 10% off, applied per quote category (build / materials / furnishing). For a single item, click its amount on the quote. Groups with their own discounted price are not discounted again.'],
+    ['（只改本方案；比例合计要 100%）','(This plan only; percentages must total 100%)'],['＋ 加一期','＋ Add instalment'],['删掉这一期','Remove this instalment'],['例如：赠送设计费、开业优惠','e.g. free design fee, opening promotion'],
+    ['搜索项目名称，例如：衣柜、三相电、600×1200','Search items, e.g. wardrobe, 3-phase power, 600×1200'],['联系电话 *','Phone number *'],['住宅地址 *','Home address *'],['客户姓名 *','Client name *'],['生成电子合同（业主在线签）','Create e-contract (owner signs online)'],['暂无云端保存记录。','No cloud saves yet.'],['正在读取最近保存时间…','Loading last save time…'],['请先登录员工系统，再使用云端报价。','Log in to the staff system first to use cloud quotes.']
+  ];
+  const allTerms = [...pairs, ...catalog, ...exportTerms, ...specTerms, ...specTermsExtra, ...descriptionTerms, ...optionTerms, ...nameTerms, ...tileTerms, ...tileExtra, ...formulaTerms, ...uiExtra];
   const dict = new Map(allTerms);
   const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const patternTerms = [...allTerms.filter(([zh]) => zh.length >= 3), ...optionTerms.filter(([zh]) => zh.length >= 2), ...tileTerms.filter(([zh]) => zh.length >= 2), ...formulaTerms.filter(([zh]) => zh.length >= 3)];
   const pattern = new RegExp(patternTerms.map(([zh]) => escapeRegExp(zh)).sort((a, b) => b.length - a.length).join('|'), 'g');
+  const shortPattern = new RegExp(allTerms.filter(([zh]) => zh.length === 2 && /^[\u3400-\u9fff]+$/.test(zh)).map(([zh]) => zh).join('|') || '(?!)', 'g');
   const originalText = new WeakMap(), originalAttr = new WeakMap();
   function translate(value) {
     if (!/[\u3400-\u9fff]/.test(value)) return value;
     const exact = dict.get(value.trim());
     if (exact) return value.replace(value.trim(), exact);
+    value = value.replace(/^读取失败：/, 'Could not load: ').replace(/最近云端保存：(.+?)（第\s*(\d+)\s*份）/, 'Last cloud save: $1 (slot $2)').replace(/ · 本机有修改，几秒后自动同步/, ' · local changes will sync in a few seconds').replace(/ · 当前报价已自动同步/, ' · this quote is synced').replace(/ · 当前报价还没连到云端/, ' · this quote is not linked to the cloud yet').replace(/^第\s*(\d+)\s*份 · /, 'Slot $1 · ').replace(/和其他(.+?)一起选/, (_, x) => 'Select together with other ' + (dict.get(x) || x).toLowerCase()).replace(/会排出\s*(\d+)\s*个空间：/, 'Will create $1 spaces: ').replace(/还没有\s*(.+?)平面图/, (_, l) => `No ${l.trim()} floor plan yet`).replace(/^\s*底层 Ground Floor\s*$/, 'Ground Floor')
+      .replace(/这间是加建部分（新建地基、墙、屋顶，按\s*([\d.]+)\s*平方尺算）/, 'This space is an extension (new foundation, walls and roof, priced at $1 sq ft)')
+      .replace(/^\s*第\s*(\d+)\s*期\s*$/, 'Instalment $1').replace(/\s*小计\s*$/, ' subtotal').replace(/(\d+)\s*楼\s*·\s*/, 'L$1 · ')
+      .replace(/管理费（硬装直接费 × %，软装不收）/, 'Management fee (build direct cost × %, furnishing excluded)').replace(/不可预见费（硬装直接费 × %）/, 'Contingency (build direct cost × %)')
+      .replace(/收设计费（有施工的室内面积\s*([\d.]+)\s*平方尺 × 单价）/, 'Design fee (indoor area with works $1 sq ft × rate)');
+    if (dict.get(value.trim())) return value.replace(value.trim(), dict.get(value.trim()));
     return value.replace(/^(\s*\d+\.\s*)(拆改与现场保护|水电隐蔽|防水|泥水瓷砖 \/ 地面|天花墙面|定制柜与门窗|设备安装与收尾|户外与外围工程|软装)$/, (_, no, label) => no + (dict.get(label) || label))
       .replace(/方案\s*([A-Z])(?![A-Z])/g, 'Plan $1').replace(/第\s*(\d+)\s*樘/g, 'Opening $1').replace(/卧室\s*(\d+)/g, 'Bedroom $1').replace(/卫生间\s*(\d+)/g, 'Bathroom $1')
       .replace(/(\d+)\s*房/g, '$1 bed').replace(/(\d+)\s*卫/g, '$1 bath').replace(/(\d+)\s*楼/g, 'Level $1').replace(/(\d+)\s*间/g, '$1 spaces').replace(/(\d+)\s*项/g, '$1 items').replace(/(\d+)\s*尺/g, '$1 ft')
@@ -700,6 +747,7 @@ CCTV 监控摄像头（含布线+主机分摊）	CCTV camera (wiring and recorde
       .replace(pattern, match => dict.get(match)).replace(/「([^」]+)」/g, (_, label) => `“${dict.get(label) || label}”`).replace(/^\s*已选\s*(\d+) items/, (_, n) => `Selected ${n} items`).replace(/这间完成/g, 'Complete space').replace(/一起选/g, 'Select together').replace(/下一间/g, 'Next space').replace(/(\d+) spaces\b/g, (_, n) => `${n} ${n === '1' ? 'space' : 'spaces'}`)
       .replace(/^\s*长\s*(\d+)/, 'Length $1').replace(/^\s*宽\s*(\d+)/, 'Width $1').replace(/^\s*墙面\s*(\d+)/, 'Wall area $1').replace(/周长\s*(\d+)/g, 'Perimeter $1')
       .replace(/楼梯/g, 'Staircase').replace(/储物间/g, 'Store room').replace(/阳台/g, 'Balcony').replace(/走廊/g, 'Corridor').replace(/玄关/g, 'Foyer')
+      .replace(shortPattern, m => dict.get(m))
       .replace(/（/g, ' (').replace(/）/g, ')').replace(/，/g, ', ').replace(/。/g, '.').replace(/；/g, '; ').replace(/：/g, ': ').replace(/”(?=[A-Z])/g, '” ').replace(/([A-Za-z])\(/g, '$1 (');
   }
   function auditCatalog() {
