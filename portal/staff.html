@@ -8077,6 +8077,7 @@ async function loadUsersPage() {
   }
 }
 
+let accountEmails = {};
 async function loadUsersData() {
   const [{ data, error }, { data: supRows }] = await Promise.all([
     sb.from('profiles').select('*')
@@ -8084,6 +8085,8 @@ async function loadUsersData() {
       .order('created_at', { ascending: false }).limit(500),
     sb.from('suppliers').select('user_id, supplier_code, product_types'),
   ]);
+  // 登录账号（邮箱）：区域经理以上能看到；数据库还没加这个功能时就不显示
+  sb.rpc('staff_account_emails').then(({ data: m }) => { if (m && typeof m === 'object') { accountEmails = m; renderUsersTable(filteredUsers); } }).catch(() => {});
   if (error) {
     document.getElementById('users-list').innerHTML =
       `<p class="text-red-500 text-sm">加载失败: ${error.message}</p>`;
@@ -8099,7 +8102,7 @@ async function loadUsersData() {
 function filterUsers(q) {
   const kw = q.toLowerCase();
   filteredUsers = kw
-    ? allUsers.filter(u => (u.name||'').toLowerCase().includes(kw) || (u.phone||'').includes(kw))
+    ? allUsers.filter(u => (u.name||'').toLowerCase().includes(kw) || (u.phone||'').includes(kw) || (accountEmails[u.id]||'').toLowerCase().includes(kw))
     : allUsers;
   renderUsersTable(filteredUsers);
 }
@@ -8140,6 +8143,7 @@ function renderUsersTable(users) {
         <div class="min-w-0 flex-1">
           <div class="font-semibold text-gray-800 truncate">${['general_manager','admin','superadmin'].includes(profile.role) ? `<a href="finance.html?tab=people&user=${u.id}" target="_blank" class="hover:underline" title="打开个人看板">${escHtml(u.name || '—')} <span class="text-xs font-normal text-emerald-700">看板 ›</span></a>` : escHtml(u.name || '—')}</div>
           ${(u.extra_roles || []).length ? `<div class="text-xs text-emerald-700 mt-0.5">兼任：${(u.extra_roles || []).map(x => EXTRA_ROLE_LABEL[x] || x).join('、')}</div>` : ''}
+          ${accountEmails[u.id] ? `<div class="text-xs text-gray-600 mt-0.5 break-all">登录账号：${escHtml(accountEmails[u.id])}</div>` : ''}
           <div class="text-xs text-gray-400 mt-0.5">${escHtml(u.phone || '无手机号')}</div>
         </div>
         <button onclick="toggleUserActive('${u.id}',${u.active})"
