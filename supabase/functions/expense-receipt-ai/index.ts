@@ -1,6 +1,7 @@
 // 请款「AI 读单据」：员工拍的发票 / 收据 / 签收单交给视觉模型，读出收款人、单据号、日期、金额、SST、银行账号，
 // 以及单据上能用来找订单的线索（单号、合同号、客户名、地址、电话）。结果只是建议，页面上要员工核对后才提交。
 // 只给已登录、在职、不是厂家 / 物流 / 仓库的账号用（每次调用要花 API 费用）。模型：有 DeepSeek 密钥用 DeepSeek，否则用项目现有的 OpenAI 密钥。
+// 收款也用它：body.kind='payment' 时读客户进款凭证（见 PAY_SCHEMA）。
 // 部署：supabase functions deploy expense-receipt-ai --no-verify-jwt
 const origins = new Set(['https://houzyhome.com', 'https://www.houzyhome.com', 'http://localhost:8799', 'http://127.0.0.1:8799']);
 const env = (k: string) => Deno.env.get(k) || '';
@@ -39,6 +40,42 @@ const SYSTEM = `你是马来西亚柔佛新山一家装修公司（HOUZY HOME / 
 - notes：一两句简体中文，说明看不清、可能读错、或金额对不上的地方；没有就空字符串。
 - 绝不编造：看不清就留空或 null。`;
 
+// 收款「AI 读进款单」（kind: 'payment'）：客户的转账截图 / 银行回单 / DuitNow / 支票照片，读出金额、日期、参考号、方式
+const PAY_SCHEMA = {
+  type: 'object', additionalProperties: false,
+  required: ['payer', 'amount', 'date', 'currency', 'reference', 'method', 'bank', 'notes'],
+  properties: {
+    payer: { type: 'string' },
+    amount: { anyOf: [{ type: 'number' }, { type: 'null' }] },
+    date: { anyOf: [{ type: 'string' }, { type: 'null' }] },
+    currency: { type: 'string', enum: ['MYR', 'SGD', 'other'] },
+    reference: { type: 'string' },
+    method: { type: 'string', enum: ['bank_transfer', 'ewallet', 'card', 'cash', 'unknown'] },
+    bank: { type: 'string' },
+    notes: { type: 'string' }
+  }
+};
+const PAY_SYSTEM = `你是马来西亚柔佛新山一家装修公司（HOUZY HOME SDN. BHD. / 合屋）的财务助理。员工上传的是客户付给 HOUZY 的进款凭证：网银转账截图、银行回单、DuitNow / FPX 截图、电子钱包截图、支票或现金收据照片。可能是英文、马来文或中文。
+规则：
+- payer：付款人（客户）的名字或账户名；读不出填空字符串。不要填 HOUZY。
+- amount：这笔实际转出 / 收到的金额，数字；读不出填 null。
+- date：转账 / 到账日期，YYYY-MM-DD（马来西亚常写 日/月/年）；读不出填 null。
+- currency：RM / MYR 填 MYR；S$ / SGD 填 SGD；其他填 other；没写默认 MYR。
+- reference：交易参考号 / Reference No. / Transaction ID / 支票号 / 收据号，原文照抄；有多个就用空格隔开；没有填空字符串。
+- method：网银转账、DuitNow、FPX、IBG、Instant Transfer、银行回单、支票 填 bank_transfer；Touch 'n Go / GrabPay / Boost 等电子钱包填 ewallet；刷卡单填 card；现金收据填 cash；看不出填 unknown。
+- bank：付款银行名（如 Maybank、CIMB、Public Bank）；没有填空字符串。
+- notes：一两句简体中文，说明看不清、可能读错、收款方好像不是 HOUZY、或交易状态不是成功的地方；没有就空字符串。
+- 绝不编造：看不清就留空或 null。`;
+function cleanPay(o: any) {
+  const s = (v: unknown, n: number) => String(v ?? '').trim().slice(0, n);
+  const num = (v: unknown) => typeof v === 'number' && isFinite(v) && v > 0 && v < 10_000_000 ? Math.round(v * 100) / 100 : null;
+  return {
+    payer: s(o?.payer, 120), amount: num(o?.amount), date: typeof o?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.date) ? o.date : null,
+    currency: ['MYR', 'SGD'].includes(o?.currency) ? o.currency : 'other', reference: s(o?.reference, 200),
+    method: ['bank_transfer', 'ewallet', 'card', 'cash'].includes(o?.method) ? o.method : '', bank: s(o?.bank, 80), notes: s(o?.notes, 300), engine: o?.engine || 'AI'
+  };
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get('origin');
   const cors: Record<string, string> = { 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info', 'Vary': 'Origin', 'Cache-Control': 'no-store', 'Content-Type': 'application/json' };
@@ -68,9 +105,11 @@ Deno.serve(async (req: Request) => {
     if (!m || m[2].length > MAX_B64) return reply(400, { error: '照片格式不对或太大' });
     imgs.push({ mime: m[1], data: m[2] });
   }
-  const r = dsKey ? await deepseek(dsKey, imgs) : await openai(openaiKey, imgs);
+  const pay = body?.kind === 'payment';
+  const spec = pay ? { system: PAY_SYSTEM, schema: PAY_SCHEMA, name: 'payment_slip', ask: '请读这张客户付款凭证，按要求输出 JSON。' } : null;
+  const r = dsKey ? await deepseek(dsKey, imgs, spec) : await openai(openaiKey, imgs, spec);
   if (r[0] !== 200) return reply(...r);
-  return reply(200, clean(r[1]));
+  return reply(200, pay ? cleanPay(r[1]) : clean(r[1]));
 });
 
 // 按约定整理字段，避免模型多给、给错类型
@@ -86,7 +125,8 @@ function clean(o: any) {
   };
 }
 
-async function openai(apiKey: string, imgs: { mime: string, data: string }[]): Promise<[number, any]> {
+type Spec = { system: string, schema: any, name: string, ask: string } | null;
+async function openai(apiKey: string, imgs: { mime: string, data: string }[], spec: Spec = null): Promise<[number, any]> {
   let r: Response;
   try {
     r = await fetch('https://api.openai.com/v1/responses', {
@@ -95,8 +135,8 @@ async function openai(apiKey: string, imgs: { mime: string, data: string }[]): P
       body: JSON.stringify({
         model: env('EXPENSE_AI_OPENAI_MODEL') || env('QUOTE_PLAN_OPENAI_MODEL') || 'gpt-6.1-terra',
         reasoning: { effort: 'low' }, max_output_tokens: 4000, store: false,
-        input: [{ role: 'system', content: SYSTEM }, { role: 'user', content: [...imgs.map(i => ({ type: 'input_image', image_url: `data:${i.mime};base64,${i.data}`, detail: 'high' })), { type: 'input_text', text: '请读这张付款单据。' }] }],
-        text: { format: { type: 'json_schema', name: 'expense_receipt', schema: SCHEMA, strict: true } }
+        input: [{ role: 'system', content: spec?.system || SYSTEM }, { role: 'user', content: [...imgs.map(i => ({ type: 'input_image', image_url: `data:${i.mime};base64,${i.data}`, detail: 'high' })), { type: 'input_text', text: spec?.ask || '请读这张付款单据。' }] }],
+        text: { format: { type: 'json_schema', name: spec?.name || 'expense_receipt', schema: spec?.schema || SCHEMA, strict: true } }
       })
     });
   } catch (_) { return [504, { error: 'AI 读单据超时，请再试一次' }]; }
@@ -114,8 +154,8 @@ async function openai(apiKey: string, imgs: { mime: string, data: string }[]): P
   catch (_) { return [500, { error: 'AI 返回的结果读不懂，请再试一次' }]; }
 }
 
-async function deepseek(apiKey: string, imgs: { mime: string, data: string }[]): Promise<[number, any]> {
-  const shape = `只输出一个 JSON 对象，不要其他文字，字段：${Object.keys(SCHEMA.properties).join('、')}。`;
+async function deepseek(apiKey: string, imgs: { mime: string, data: string }[], spec: Spec = null): Promise<[number, any]> {
+  const shape = `只输出一个 JSON 对象，不要其他文字，字段：${Object.keys((spec?.schema || SCHEMA).properties).join('、')}。`;
   let r: Response;
   try {
     r = await fetch('https://api.deepseek.com/chat/completions', {
@@ -123,7 +163,7 @@ async function deepseek(apiKey: string, imgs: { mime: string, data: string }[]):
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: 'deepseek-flash', stream: false, max_tokens: 4000, response_format: { type: 'json_object' },
-        messages: [{ role: 'system', content: SYSTEM + '\n' + shape }, { role: 'user', content: [...imgs.map(i => ({ type: 'image_url', image_url: { url: `data:${i.mime};base64,${i.data}` } })), { type: 'text', text: '请读这张付款单据。' }] }]
+        messages: [{ role: 'system', content: (spec?.system || SYSTEM) + '\n' + shape }, { role: 'user', content: [...imgs.map(i => ({ type: 'image_url', image_url: { url: `data:${i.mime};base64,${i.data}` } })), { type: 'text', text: spec?.ask || '请读这张付款单据。' }] }]
       })
     });
   } catch (_) { return [504, { error: 'AI 读单据超时，请再试一次' }]; }
