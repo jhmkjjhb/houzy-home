@@ -2587,6 +2587,9 @@ async function loadStores() {
     }
   }
 
+  // 国内公司（合屋整装）只用于财务请款，员工后台的门店下拉里不显示
+  stores = (stores || []).filter(s => !s.is_entity);
+
   // Country flag mapping by store code prefix
   const COUNTRY_FLAG = {
     '001':'🇲🇾', 'JBN':'🇲🇾', 'JB':'🇲🇾', 'KL':'🇲🇾', 'PG':'🇲🇾',

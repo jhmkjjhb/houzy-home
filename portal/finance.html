@@ -119,8 +119,8 @@ async function refreshCounts() {
 // ---------- 请款 ----------
 // 「这笔钱属于」：整装单 / 普通订单 / 门店开销。订单多了靠搜索；我负责的工地和最近请过款的单排在最前面。
 const KIND = { project: '整装单', order: '普通订单', store: '门店开销' };
-const selLabel = s => s.kind === 'store' ? `门店开销 · ${E(s.name)}` : `${E(s.no)} · ${E(s.customer_name || '')}`;
-const selSub = s => s.kind === 'project' ? E(s.address || '') : s.kind === 'order' ? [s.supplier && '厂家：' + E(s.supplier), s.description && E(s.description), s.currency !== 'MYR' && s.currency].filter(Boolean).join(' · ') : '房租、水电、办公、员工开销等，不挂订单';
+const selLabel = s => s.kind === 'store' ? (/国内|合屋整装/.test(s.name) ? `🇨🇳 国内公司开销 · ${E(s.name)}` : `门店开销 · ${E(s.name)}`) : `${E(s.no)} · ${E(s.customer_name || '')}`;
+const selSub = s => s.kind === 'project' ? E(s.address || '') : s.kind === 'order' ? [s.supplier && '厂家：' + E(s.supplier), s.description && E(s.description), s.currency !== 'MYR' && s.currency].filter(Boolean).join(' · ') : /国内|合屋整装/.test(s.name || '') ? '国内公司的采购、工资、费用等，人民币，不计入马来西亚门店' : '房租、水电、办公、员工开销等，不挂订单';
 const cur = () => form.sel?.kind === 'store' ? form.cur : (form.sel?.currency || 'MYR');
 function blankForm() {
   const one = T.projects.length === 1 && T.role === 'supervisor' ? { ...T.projects[0] } : null;
@@ -142,7 +142,7 @@ function choose(s) {
   const f = form; f.sel = s; f.parts = [{ wo: '', amount: f.parts.reduce((t, p) => t + (Number(p.amount) || 0), 0) || '' }];
   f.category = s.kind === 'store' ? 'overhead' : (f.category === 'overhead' ? '' : f.category);
   if (s.kind === 'order' && s.supplier && !f.payee) { f.payee = s.supplier; if (!f.category) f.category = 'subcontract'; }
-  if (s.kind === 'store') f.cur = /singapore|新加坡|\bsg\b/i.test(s.name) ? 'SGD' : 'MYR';
+  if (s.kind === 'store') f.cur = /国内|合屋整装/.test(s.name) ? 'CNY' : /singapore|新加坡|\bsg\b/i.test(s.name) ? 'SGD' : 'MYR';
   drawNew();
 }
 // ---------- AI 读单据：读出收款人、单据号、日期、金额等，只填还空着的格子；用单据上的单号 / 客户名 / 地址 / 电话推荐挂哪一单 ----------
@@ -195,7 +195,7 @@ function drawNew() {
   $('view').innerHTML = `<div class="card"><h2>新的请款</h2>
    <label>这笔钱属于</label>
    ${s ? `<div class="card" style="background:#f3f8f4;border-color:#cfe6d7;margin:0 0 10px;padding:10px"><div class="item-head"><b><span class="tag">${KIND[s.kind]}</span> ${selLabel(s)}</b><button type="button" class="btn sec" data-unpick style="min-height:32px;padding:4px 10px;font-size:13px">换一张</button></div><small style="color:var(--muted)">${selSub(s)}</small>
-      ${s.kind === 'store' ? `<label style="margin:8px 0 0">币种<select data-f="cur"><option value="MYR" ${f.cur === 'MYR' ? 'selected' : ''}>RM 马币</option><option value="SGD" ${f.cur === 'SGD' ? 'selected' : ''}>SGD 新币</option></select></label>` : ''}</div>`
+      ${s.kind === 'store' && f.cur === 'CNY' ? `<p class="hint" style="margin:8px 0 0">国内公司开销：币种人民币（CNY），由总经理批准、财务付款，不计入马来西亚门店利润。</p>` : s.kind === 'store' ? `<label style="margin:8px 0 0">币种<select data-f="cur"><option value="MYR" ${f.cur === 'MYR' ? 'selected' : ''}>RM 马币</option><option value="SGD" ${f.cur === 'SGD' ? 'selected' : ''}>SGD 新币</option></select></label>` : ''}</div>`
     : `<input data-search value="${E(f.q)}" placeholder="搜合同号 / 单号 / 客户名 / 电话后 4 位 / 地址" style="display:block;width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid #d0c8b8;border-radius:10px" autocomplete="off">
       <label style="display:flex;gap:6px;align-items:center;margin:6px 0 0"><input type="checkbox" data-all ${f.all ? 'checked' : ''} style="width:18px;height:18px;margin:0"> 包括已完工很久的单</label>
       <div id="hits"></div>
