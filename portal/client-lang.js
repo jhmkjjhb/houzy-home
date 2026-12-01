@@ -140,19 +140,35 @@
  '{}，到期日 {}':'{1}, due {2}','签约折后比例':'Discount rate at signing','施工工艺缺陷责任':'Workmanship defects','铺贴施工缺陷责任':'Tiling workmanship defects','水电隐蔽验收':'Concealed plumbing & electrical inspection','泥水瓷砖验收':'Masonry & tiling inspection',
  '柜体、板材、门板及五金':'Carcass, boards, doors & hardware','门板':'Doors','五金':'Hardware','天花':'Ceiling','电气':'Electrical','油漆':'Painting','门窗玻璃':'Windows, doors & glass','全屋定制':'Built-in carpentry','保护清洁':'Protection & cleaning',
  '已确认':'Confirmed','待门店确认':'Awaiting store confirmation','付款确认单':'Payment confirmation','尚欠合计 Outstanding':'Outstanding','合同价未识别，请手工核对':'Contract price not recognised','赠品及设计':'Gifts & design','全屋设计服务':'Full home design service','年':'yr',
+  // 客户整装页补充（12-01）
+  '{} · 原合同 {} 期':'{1} · Contract: {2} instalments','本期应付 {}':'Due this instalment {1}','本期已付 {}':'Paid this instalment {1}','本期还差 {}':'Remaining this instalment {1}',
+  'Download PDF / 下载本期付款单':'Download PDF','Download PDF / 下载本增项付款单':'Download PDF','已与门店同步':'Synced with store','每30分钟自动更新':'updates every 30 minutes',
+  '质保待核对':'Warranty to be confirmed','由报价转入，按签署合同核对':'From quotation; per the signed contract','全屋':'Whole home','竣工验收后起算':'Starts after completion acceptance',
  };
  const PAT=[];
  for(const k of Object.keys(T))if(k.includes('{}')){
   const re=new RegExp('^'+k.split('{}').map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('([\\s\\S]*?)')+'$');PAT.push([re,T[k],k.replace(/\{\}/g,'').length]);
  }
  PAT.sort((a,b)=>b[2]-a[2]); // 固定字多的句式先匹配，避免「{} 期」抢走「第 {} 期」
+ // 数据（清单项目名、付款节点名）：先查本表，再用报价器词表（quote-v2-i18n.js，页面有加载时），再取括号里的英文
+ const CJK=/[\u3400-\u9fff]/;
+ const piece=v=>{const t=String(v).trim();if(!t||!CJK.test(t))return null;if(T[t]!=null&&!t.includes('{}'))return T[t];
+  const Q=window.HOUZY_QUOTE_I18N;if(Q){const y=Q.translateLoose?.(t);if(y&&!CJK.test(y))return y;const x=Q.translate(t);if(x&&!CJK.test(x))return x;}
+  const paren=t.match(/[（(]([^（）()]*[A-Za-z][^（）()]*)[）)]/);if(paren){const e=paren[1].replace(/[\u3400-\u9fff]+/g,' ').replace(/\s+/g,' ').trim();if(e)return e;}
+  return null;};
+ const fill=v=>T[v.trim()]&&!v.includes('{}')?T[v.trim()]:(piece(v)??(CJK.test(v)&&v.trim()!==v0?tr(v.trim()):null)??v);
+ let v0=null;
  const tr=s=>{
-  if(T[s]!=null&&!s.includes('{}'))return T[s];
-  for(const [re,en] of PAT){const m=s.match(re);if(m)return en.replace(/\{(\d)\}/g,(_,i)=>{const v=m[+i]??'';return T[v.trim()]&&!v.includes('{}')?T[v.trim()]:v;});}
-  return null;
+  v0=s;if(T[s]!=null&&!s.includes('{}'))return T[s];
+  for(const [re,en] of PAT){const m=s.match(re);if(m)return en.replace(/\{(\d)\}/g,(_,i)=>fill(m[+i]??''));}
+  // 「A · B」「标签：值」逐段翻
+  if(/ · |：/.test(s)){let hit=false;const out=s.split(/( · |：)/).map(x=>{if(x===' · ')return x;if(x==='：')return ': ';const y=CJK.test(x)?(T[x.trim()]??(PAT.some(([re])=>re.test(x.trim()))?tr(x.trim()):piece(x))):null;if(y!=null){hit=true;return x.replace(x.trim(),y);}return x;}).join('');return hit?out:null;}
+  return piece(s);
  };
  const HAN=/[一-鿿]/;
- let lang=new URLSearchParams(location.search).get('lang')==='en'?'en':(localStorage.getItem(KEY)==='en'?'en':'zh');
+ // 页面 <html data-default-lang="en"> 时，客户没选过语言就默认英文
+ const q=new URLSearchParams(location.search).get('lang'),saved=localStorage.getItem(KEY);
+ let lang=q==='en'||q==='zh'?q:saved==='en'||saved==='zh'?saved:(document.documentElement.dataset.defaultLang==='en'?'en':'zh');
  const orig=new WeakMap(),attrs=['placeholder','title','aria-label','alt'];
  function text(n){
   if(!orig.has(n)){if(!HAN.test(n.nodeValue))return;orig.set(n,n.nodeValue);}

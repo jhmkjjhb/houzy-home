@@ -62,7 +62,7 @@ function render(){
  $('editor').hidden=false;$('list').hidden=true;$('back-list').hidden=false;$('new-project').hidden=true;const locked=project&&project.state!=='draft';
  if(project){$('contract-no').value=project.contract_no;$('customer-name').value=project.customer_name;$('customer-phone').value=project.customer_phone;$('address').value=project.address;$('store').value=project.store_id;}
  for(const id of ['store','contract-no','customer-name','customer-phone','address'])$(id).disabled=!!project;
- $('create').hidden=!!project;$('state').textContent=project?states[project.state]:'未保存';{const x=$('expense-link');if(x){x.hidden=!project||project.state==='draft';if(project)x.href='finance.html?project='+encodeURIComponent(project.id);}}$('revision').textContent=project?'云端版本 '+project.revision:'';
+ $('create').hidden=!!project;$('delete-draft').hidden=!project||project.state!=='draft';$('state').textContent=project?states[project.state]:'未保存';{const x=$('expense-link');if(x){x.hidden=!project||project.state==='draft';if(project)x.href='finance.html?project='+encodeURIComponent(project.id);}}$('revision').textContent=project?'云端版本 '+project.revision:'';
  $('title').textContent=project?project.contract_no:'新建整装订单';
  $('discount').value=snapshot.discount;$('net').value=snapshot.net;$('signed-on').value=snapshot.signed_on||'';
  $('raw').textContent=snapshot.source_text||'暂无提取原文';
@@ -180,6 +180,16 @@ $('back-list').onclick=()=>guarded(async()=>{
 });
 $('list').onclick=e=>{const b=e.target.closest('[data-open]');if(b)guarded(()=>openProject(b.dataset.open));};
 $('new-project').onclick=()=>{if((dirty||RenoAdditions.isDirty()||RenoDeductions.isDirty())&&!confirm('当前核对内容尚未保存，确定离开？'))return;reset();};
+// 删除草稿：只有合同草稿能删（数据库再检查一次：业主签过名、有收款支出等记录的不删）
+$('delete-draft').onclick=()=>guarded(async()=>{
+ if(!project||project.state!=='draft')throw new Error('只有合同草稿可以删除');
+ if(!confirm(`确定删除草稿「${project.contract_no} · ${project.customer_name}」？\n删除后在订单列表里看不到；已发出的签署链接也会失效。`))return;
+ const {error}=await sb.rpc('renovation_delete_draft',{p_id:project.id});
+ if(error)throw new Error(/renovation_delete_draft|function/i.test(error.message)&&!/[\u3400-\u9fff]/.test(error.message)?'删除功能还没开通：需要先在数据库运行 renovation_delete_draft_migration.sql':error.message);
+ dirty=false;RenoAdditions.clear?.();RenoDeductions.clear?.();
+ await loadList();reset();$('editor').hidden=true;$('list').hidden=false;$('back-list').hidden=true;$('new-project').hidden=false;$('title').textContent='整装主订单';window.RenoWorkspace?.setEditor(false);
+ message('草稿已删除。');window.scrollTo(0,0);
+});
 $('create').onclick=()=>guarded(async()=>{
  if(project)return;const p={store_id:$('store').value,contract_no:$('contract-no').value.trim(),customer_name:$('customer-name').value.trim(),customer_phone:$('customer-phone').value.trim(),address:$('address').value.trim()};
  if(Object.values(p).some(x=>!x))throw new Error('请补齐门店、合同编号、姓名、电话和施工地址');

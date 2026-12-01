@@ -62,7 +62,7 @@ window.RenoContractGen=(()=>{
   const dict=await loadI18n(),tr=dict?.translate,m=memo(),out=[],seen=new Set();
   for(const v of (snapshot?.lines||[]).map(l=>l.name).concat((snapshot?.payments||[]).map(p=>p.name))){
    if(!hasCJK(v)||m[v]||seen.has(v))continue;seen.add(v);
-   const x=tr?tr(String(v)):String(v);if(!hasCJK(x))continue;
+   const x=tr?tr(String(v)):String(v);if(!hasCJK(x))continue;const y=dict?.translateLoose?.(String(v));if(y&&!hasCJK(y))continue;
    const paren=String(v).match(/[（(]([^（）()]*[A-Za-z][^（）()]*)[）)]/);
    out.push({zh:v,guess:(paren?paren[1]:x).replace(/[㐀-鿿]+/g,' ').replace(/\s+/g,' ').trim()});
   }
@@ -72,7 +72,7 @@ window.RenoContractGen=(()=>{
  function html({contract_no,customer_name,customer_phone,address},s,lang='bi',tr=null){
   const EXTRA=[['设计及管理','Design & management'],['其他工程','Other works'],['其他','Others'],['金额取整差额','Rounding adjustment'],['报价单价取整','unit-price rounding'],['（产品赠送，收安装人工）',' (product free, installation charged)'],['赠送：','Free: '],['新增工项','Additional works'],['新增材料','Additional materials'],['平方尺','sq ft'],['平方米','m²'],['间','room'],['樘','set'],['套','set'],['个','pc'],['件','pc'],['片','pc'],['项','item'],['点','point'],['尺','ft'],['米','m']];
   const fix=v=>{let t=String(v??'');for(const [c,e] of EXTRA)if(t.includes(c))t=t.split(c).join(e);return t;};
-  const names=memo(),en=lang==='en',T=v=>{if(!hasCJK(v))return String(v??'');if(names[v])return names[v];const x=tr?tr(String(v)):String(v);return hasCJK(x)?fix(x):x;};
+  const names=memo(),en=lang==='en',T=v=>{if(!hasCJK(v))return String(v??'');if(names[v])return names[v];const y=window.HOUZY_QUOTE_I18N?.translateLoose?.(String(v));if(y&&!hasCJK(y))return y;const x=tr?tr(String(v)):String(v);return hasCJK(x)?fix(x):x;};
   const L=(cn,e)=>en?e:`${cn} ${e}`;
   const item=v=>{const t=T(v);return en?E(t):E(v)+(t&&t!==v&&!hasCJK(t)?`<div class="sm">${E(t)}</div>`:'');};
   const lines=s.lines||[],gross=lines.reduce((t,l)=>t+cents(l.qty*l.rate),0)/100,discount=Number(s.discount)||0,net=Number(s.net)||0;
