@@ -92,6 +92,20 @@
         </button>
         <p id="err" class="text-red-400 text-xs hidden"></p>
       </form>
+      <!-- 扫脸 / 指纹 / 手机解锁 PIN 登录（Passkey）：浏览器支持才显示 -->
+      <button type="button" id="pk-btn" onclick="doPasskeyLogin()" hidden
+              class="w-full mt-3 py-3 border border-gd/60 text-gd font-semibold rounded-lg hover:bg-white/5 transition text-sm">
+        🙂 扫脸 / 指纹登录 · Face ID / Fingerprint
+      </button>
+      <div id="pk-offer" hidden class="mt-4 p-4 rounded-lg border border-gd/50 bg-white/5 text-sm text-white">
+        <div class="font-semibold mb-1">下次用扫脸 / 指纹登录？</div>
+        <div class="text-gray-400 text-xs mb-3">Next time, sign in with Face ID, fingerprint or your phone's screen-lock PIN — no password. 只在这台手机 / 电脑上开启。</div>
+        <div class="flex gap-2">
+          <button type="button" onclick="enablePasskey()" id="pk-yes" class="flex-1 py-2 bg-gd text-hg font-bold rounded-lg">开启 Enable</button>
+          <button type="button" onclick="skipPasskey()" class="flex-1 py-2 border border-white/30 rounded-lg text-gray-300">以后再说 Later</button>
+        </div>
+        <p id="pk-msg" class="text-xs mt-2 text-gray-300"></p>
+      </div>
     </div>
     <div class="flex justify-between mt-4 text-sm">
       <a onclick="showForgot()" class="text-gray-400 cursor-pointer hover:text-gd transition" data-i18n="forgot_pw">忘记密码？</a>
@@ -255,11 +269,11 @@
   <p class="text-center text-gray-700 text-xs mt-2 opacity-50" data-i18n="click_to_home">点击空白处返回官网</p>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL = 'https://csabbxiijzghooppayae.supabase.co';
 const SB_KEY = 'sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH';
-const sb = supabase.createClient(SB_URL, SB_KEY);
+const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { experimental: { passkey: true } } });
 
 // ============================================================================
 // 5 语言 i18n 系统 (en / zh-CN / zh-TW / ms / th) — 用户 2026-06-02 全语言补齐
@@ -751,8 +765,54 @@ async function doLogin(e) {
     btn.textContent = t('login_btn'); btn.disabled = false;
     return;
   }
+  if (await offerPasskey()) return;
   redirect();
 }
+
+// ---------- 扫脸 / 指纹登录（Supabase Passkey，测试版）----------
+const pkSupported = () => !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+const PK_KEY = 'houzy-passkey-asked-';
+if (pkSupported()) document.getElementById('pk-btn').hidden = false;
+async function doPasskeyLogin() {
+  const b = document.getElementById('pk-btn'), err = document.getElementById('err');
+  err.classList.add('hidden'); b.disabled = true; const old = b.textContent; b.textContent = '请在手机 / 电脑上确认… Confirm on your device…';
+  const { error } = await sb.auth.signInWithPasskey();
+  b.disabled = false; b.textContent = old;
+  if (error) {
+    const m = error.message || '';
+    err.textContent = /abort|cancel|NotAllowed/i.test(m) ? '已取消。还没开启过扫脸登录的话，请先用邮箱和密码登录一次。 Cancelled — sign in with email & password first to enable it.'
+      : /disabled|not enabled|passkey/i.test(m) && /enable/i.test(m) ? '扫脸登录还没开通，请先用邮箱和密码登录。 Face ID sign-in is not enabled yet.'
+      : '扫脸登录没成功：' + m + '。请用邮箱和密码登录。';
+    err.classList.remove('hidden'); return;
+  }
+  try { const { data } = await sb.auth.getUser(); if (data?.user) localStorage.setItem(PK_KEY + data.user.id, 'done'); } catch (e) {}
+  redirect();
+}
+// 用密码登录成功后：这台设备还没问过，就问一次要不要开启（返回 true = 正在等用户选）
+async function offerPasskey() {
+  if (!pkSupported()) return false;
+  let uid = null; try { uid = (await sb.auth.getUser()).data?.user?.id; } catch (e) {}
+  if (!uid || localStorage.getItem(PK_KEY + uid)) return false;
+  try { if (window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable && !(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())) return false; } catch (e) {}
+  window.__pkUid = uid;
+  document.getElementById('form').classList.add('hidden'); document.getElementById('pk-btn').hidden = true;
+  document.getElementById('pk-offer').hidden = false;
+  return true;
+}
+async function enablePasskey() {
+  const y = document.getElementById('pk-yes'), msg = document.getElementById('pk-msg');
+  y.disabled = true; msg.textContent = '请在手机 / 电脑上确认（扫脸、指纹或解锁密码）… Confirm on your device…';
+  const { error } = await sb.auth.registerPasskey();
+  y.disabled = false;
+  if (error) {
+    msg.textContent = (/abort|cancel|NotAllowed/i.test(error.message || '') ? '已取消。' : '没开启成功：' + (error.message || '') + '。') + ' 先进入系统，下次登录还可以再开启。';
+    setTimeout(redirect, 2500); return;
+  }
+  localStorage.setItem(PK_KEY + window.__pkUid, 'done');
+  msg.textContent = '✓ 已开启！下次在这台设备上点「扫脸 / 指纹登录」就行。 Enabled!';
+  setTimeout(redirect, 1500);
+}
+function skipPasskey() { localStorage.setItem(PK_KEY + window.__pkUid, 'skip'); redirect(); }
 
 function showPanel(id) {
   ['login-panel','forgot-panel','reset-panel','reg-panel'].forEach(p => {
