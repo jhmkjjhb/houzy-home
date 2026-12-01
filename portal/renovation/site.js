@@ -19,6 +19,9 @@
   '交房验收':['全屋清洁完成','通水通电全部测试','门窗、五金正常','遗留问题全部处理']
  };
  let sb,el,auth=null,site=null,list=null,busy=false,fix=null,place='';
+ // 员工写的清单备注 / 做法（只读）。每个工地读一次，失败就不显示
+ let notes={},notesFor=null;
+ function loadNotes(){const id=site?.project?.id;if(!id||notesFor===id)return;notesFor=id;notes={};sb.rpc('renovation_site_line_notes',{p_project:id,p_auth:auth?{sid:auth.sid,token:auth.token,code:auth.code}:null}).then(({data,error})=>{if(error||!data||site?.project?.id!==id)return;notes=data;if(Object.keys(notes).length)render();}).catch(()=>{});}
  const today=()=>site?.today||new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kuala_Lumpur'});
  const say=(t,err)=>{const m=document.getElementById('site-msg');if(!m)return;m.textContent=t||'';m.className=err?'site-msg error':'site-msg';};
 
@@ -144,8 +147,9 @@
    if(w.items.some(i=>(['custom','stock'].includes(i.kind)&&i.stage==='arrived')||(i.kind==='work'&&i.stage==='working')))acts.push(`<button type="button" data-act="finish" data-wo="${w.id}">完工</button>`);
    const done=w.items.every(i=>i.stage==='done');
    return `<details class="site-wo"${done?'':''}><summary><b>${E(w.group_name)}</b><span>${done?'✓ 已完成':`${w.planned_start?E(w.planned_start.slice(5))+'–'+E((w.planned_end||'').slice(5)):'未排期'}${w.assignee?' · '+E(w.assignee):''}`}</span></summary>
-    <ul>${w.items.map(i=>`<li><span>${E(i.name)}${i.spec?` <small>${E(i.spec)}</small>`:''}</span><em class="st-${i.stage}">${E(STAGE[i.stage]||i.stage)}${i.stage==='ordered'&&i.expected_on?' · '+E(i.expected_on.slice(5))+' 到':''}</em></li>`).join('')}</ul>
+    <ul>${w.items.map(i=>`<li><span>${E(i.name)}${i.spec?` <small>${E(i.spec)}</small>`:''}${notes[i.line_id]?`<small style="display:block;color:#8a5a00;white-space:pre-wrap">📝 ${E(notes[i.line_id])}</small>`:''}</span><em class="st-${i.stage}">${E(STAGE[i.stage]||i.stage)}${i.stage==='ordered'&&i.expected_on?' · '+E(i.expected_on.slice(5))+' 到':''}</em></li>`).join('')}</ul>
     ${acts.length?`<div class="site-row">${acts.join('')}</div>`:''}</details>`;};
+  loadNotes();
   el.innerHTML=`<section class="site-head">${list?'<button type="button" class="site-back" data-back>‹ 我的工地</button>':''}<p class="site-eyebrow">HOUZY 施工监理 · ${E(site.supervisor.name)}</p><h1>${E(P.contract_no)}</h1><p>${E(P.address||'')}${days!==null?` · 交房 ${E(P.handover_on)}（${days>=0?'还有 '+days+' 天':'已过 '+(-days)+' 天'}）`:''}</p>${auth?'':`<a href="finance.html?project=${E(P.id)}" style="display:inline-block;margin-top:8px;color:var(--gold);font-weight:700;text-decoration:none">💰 请款 / 记支出（拍单据）</a>`}</section>
    <p id="site-msg" class="site-msg" role="status"></p>
    <section class="site-card"><h2>今天要做</h2>
