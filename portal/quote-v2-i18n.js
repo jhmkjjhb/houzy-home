@@ -715,7 +715,7 @@ CCTV 监控摄像头（含布线+主机分摊）	CCTV camera (wiring and recorde
     ['硬装施工优惠 %','Build works discount %'],['材料优惠 %','Materials discount %'],['软装优惠 %','Furnishing discount %'],
     ['填 10 = 打 9 折，按报价单「硬装 / 材料 / 软装」分类算。某一项单独优惠：在报价单上点那一项的金额。已给整组填了优惠价的组不再重复打折。','Enter 10 for 10% off, applied per quote category (build / materials / furnishing). For a single item, click its amount on the quote. Groups with their own discounted price are not discounted again.'],
     ['（只改本方案；比例合计要 100%）','(This plan only; percentages must total 100%)'],['＋ 加一期','＋ Add instalment'],['删掉这一期','Remove this instalment'],['例如：赠送设计费、开业优惠','e.g. free design fee, opening promotion'],
-    ['搜索项目名称，例如：衣柜、三相电、600×1200','Search items, e.g. wardrobe, 3-phase power, 600×1200'],['联系电话 *','Phone number *'],['住宅地址 *','Home address *'],['客户姓名 *','Client name *'],['生成电子合同（业主在线签）','Create e-contract (owner signs online)'],['暂无云端保存记录。','No cloud saves yet.'],['正在读取最近保存时间…','Loading last save time…'],['请先登录员工系统，再使用云端报价。','Log in to the staff system first to use cloud quotes.']
+    ['搜索项目名称，例如：衣柜、三相电、600×1200','Search items, e.g. wardrobe, 3-phase power, 600×1200'],['联系电话 *','Phone number *'],['住宅地址 *','Home address *'],['客户姓名 *','Client name *'],['生成电子合同（业主在线签）','Create e-contract (owner signs online)'],['📝 生成电子合同（业主在线签）','📝 Create e-contract (owner signs online)'],['暂无云端保存记录。','No cloud saves yet.'],['正在读取最近保存时间…','Loading last save time…'],['请先登录员工系统，再使用云端报价。','Log in to the staff system first to use cloud quotes.']
   ];
   const allTerms = [...pairs, ...catalog, ...exportTerms, ...specTerms, ...specTermsExtra, ...descriptionTerms, ...optionTerms, ...nameTerms, ...tileTerms, ...tileExtra, ...formulaTerms, ...uiExtra];
   const dict = new Map(allTerms);
