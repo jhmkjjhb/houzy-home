@@ -24,12 +24,12 @@ window.RenoContractPdf=(()=>{
   g.font=`bold 44px ${FONT}`;g.fillText('电子签署页  Electronic Signature Page',90,90);
   g.font=`26px ${FONT}`;g.fillStyle='#4b5a52';g.fillText(`HOUZY HOME 合屋${terms.store?' · '+terms.store:''}`,90,152);
   g.fillStyle='#14231c';g.font=`28px ${FONT}`;let y=225;
-  for(const [k,v] of [['合同编号',terms.contract_no],['项目地址',terms.address],['业主',terms.customer_name],['合同总价',money(terms.money?.net)],['原合同页数',`${pages} 页（本页之前）`]]){g.fillText(`${k}：`,90,y);y=wrap(g,v,290,y,860,40);y+=6;}
-  g.font=`22px ${FONT}`;g.fillStyle='#4b5a52';g.fillText('原合同PDF指纹 SHA-256：',90,y+4);y=wrap(g,terms.contract_sha256,90,y+40,1060,32)+20;
+  for(const [k,v] of [['合同编号 Contract No.',terms.contract_no],['项目地址 Address',terms.address],['业主 Owner',terms.customer_name],['合同总价 Sum',money(terms.money?.net)],['原合同页数 Pages',`${pages} 页（本页之前）/ ${pages} pages before this page`]]){g.fillText(`${k}：`,90,y);y=wrap(g,v,290,y,860,40);y+=6;}
+  g.font=`22px ${FONT}`;g.fillStyle='#4b5a52';g.fillText('原合同PDF指纹 Contract SHA-256：',90,y+4);y=wrap(g,terms.contract_sha256,90,y+40,1060,32)+20;
   const box=(title,who,strokes,lines,top)=>{g.strokeStyle='#b2bcb6';g.lineWidth=2;g.strokeRect(90,top,1060,470);g.fillStyle='#14231c';g.font=`bold 30px ${FONT}`;g.fillText(title,120,top+28);g.font=`26px ${FONT}`;g.fillText(who,120,top+76);
    g.strokeStyle='#dce2df';g.strokeRect(120,top+122,600,180);ink(g,strokes,120,top+122,600,180);g.fillStyle='#4b5a52';g.font=`22px ${FONT}`;let ly=top+320;for(const l of lines)ly=wrap(g,l,120,ly,1000,32);};
-  box('甲方 / 业主 Owner',`签署人：${owner.name}`,owner.strokes,[`签署时间：${time(owner.signed_at)}`,'身份验证：业主登记手机号后四位核验通过，在线阅读合同全文后手写签名',`签署凭据：${owner.hash}`],y);
-  box('乙方 / HOUZY HOME 授权代表',`会签人：${company.name}`,company.strokes,[`会签时间：${time(company.signed_at)}`],y+500);
+  box('甲方 / 业主 Owner',`签署人 Signer：${owner.name}`,owner.strokes,[`签署时间 Signed：${time(owner.signed_at)}`,'身份验证：业主登记手机号后四位核验通过，在线阅读合同全文后手写签名 / Verified by phone last-4, read in full online, signed by hand',`签署凭据 Proof：${owner.hash}`],y);
+  box('乙方 / HOUZY HOME 授权代表 Authorised representative',`会签人 Countersigned by：${company.name}`,company.strokes,[`会签时间 Countersigned：${time(company.signed_at)}`],y+500);
   g.fillStyle='#14231c';g.font=`24px ${FONT}`;
   wrap(g,`双方确认：本页附于上述合同原件（共 ${pages} 页）之后，签名适用于合同全部内容。本页由 HOUZY HOME 系统按电子签署记录生成，原合同未签名版本及签署记录同时归档。`,90,Math.min(H-170,y+1010),1060,36);
   return new Promise((resolve,reject)=>c.toBlob(b=>b?b.arrayBuffer().then(resolve,reject):reject(new Error('签署页生成失败')),'image/png'));

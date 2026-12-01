@@ -45,16 +45,48 @@ window.RenoContractGen=(()=>{
   ['第十三条　其他','Clause 13　General',[
    ['13.1 本合同（含附件）构成双方完整约定，取代此前一切口头或书面磋商（含报价单）；修改须经双方书面签署。13.2 本合同以中英文书就，具同等效力；如有歧义，以中文为准。13.3 本合同以电子方式签署，自甲方电子签名及乙方会签之日起生效，签名页附于本合同末尾，与手写签署具同等效力。','13.1 This Agreement with its Annex is the entire agreement and supersedes prior negotiations (including quotations); amendments must be in writing. 13.2 Chinese and English texts have equal effect; the Chinese text prevails in case of discrepancy. 13.3 This Agreement is executed electronically and takes effect upon the Owner’s e-signature and the Contractor’s countersignature; the signature page is appended and has the same effect as handwritten signatures.']]]
  ];
- function html({contract_no,customer_name,customer_phone,address},s){
+ // 清单项目名翻成英文：借用报价器的词表（quote-v2-i18n.js），翻不全的保留原文
+ let i18n=null;
+ function loadI18n(){
+  if(window.HOUZY_QUOTE_I18N)return Promise.resolve(window.HOUZY_QUOTE_I18N);
+  i18n=i18n||new Promise(resolve=>{const s=document.createElement('script');s.src='quote-v2-i18n.js?v=20261201en';s.onload=()=>resolve(window.HOUZY_QUOTE_I18N||null);s.onerror=()=>{i18n=null;resolve(null);};document.head.append(s);});
+  return i18n;
+ }
+ const hasCJK=v=>/[㐀-鿿]/.test(String(v||''));
+ // 员工填过的英文项目名，存在本机，下次同名项目自动用
+ const MEMO='houzy-contract-en-names';
+ const memo=()=>{try{return JSON.parse(localStorage.getItem(MEMO)||'{}');}catch(e){return {};}};
+ function remember(map){const m=memo();for(const [k,v] of Object.entries(map))if(v&&v.trim())m[k]=v.trim();try{localStorage.setItem(MEMO,JSON.stringify(m));}catch(e){}}
+ // 纯英文合同里翻译不全的项目名：返回 [{zh, guess}]，guess 是建议英文
+ async function missing(snapshot){
+  const dict=await loadI18n(),tr=dict?.translate,m=memo(),out=[],seen=new Set();
+  for(const v of (snapshot?.lines||[]).map(l=>l.name).concat((snapshot?.payments||[]).map(p=>p.name))){
+   if(!hasCJK(v)||m[v]||seen.has(v))continue;seen.add(v);
+   const x=tr?tr(String(v)):String(v);if(!hasCJK(x))continue;
+   const paren=String(v).match(/[（(]([^（）()]*[A-Za-z][^（）()]*)[）)]/);
+   out.push({zh:v,guess:(paren?paren[1]:x).replace(/[㐀-鿿]+/g,' ').replace(/\s+/g,' ').trim()});
+  }
+  return out;
+ }
+ // lang：'bi' 中英双语（默认）/ 'en' 纯英文
+ function html({contract_no,customer_name,customer_phone,address},s,lang='bi',tr=null){
+  const EXTRA=[['设计及管理','Design & management'],['其他工程','Other works'],['其他','Others'],['金额取整差额','Rounding adjustment'],['报价单价取整','unit-price rounding'],['（产品赠送，收安装人工）',' (product free, installation charged)'],['赠送：','Free: '],['新增工项','Additional works'],['新增材料','Additional materials'],['平方尺','sq ft'],['平方米','m²'],['间','room'],['樘','set'],['套','set'],['个','pc'],['件','pc'],['片','pc'],['项','item'],['点','point'],['尺','ft'],['米','m']];
+  const fix=v=>{let t=String(v??'');for(const [c,e] of EXTRA)if(t.includes(c))t=t.split(c).join(e);return t;};
+  const names=memo(),en=lang==='en',T=v=>{if(!hasCJK(v))return String(v??'');if(names[v])return names[v];const x=tr?tr(String(v)):String(v);return hasCJK(x)?fix(x):x;};
+  const L=(cn,e)=>en?e:`${cn} ${e}`;
+  const item=v=>{const t=T(v);return en?E(t):E(v)+(t&&t!==v&&!hasCJK(t)?`<div class="sm">${E(t)}</div>`:'');};
   const lines=s.lines||[],gross=lines.reduce((t,l)=>t+cents(l.qty*l.rate),0)/100,discount=Number(s.discount)||0,net=Number(s.net)||0;
   const groups=[];for(const l of lines){let g=groups.find(x=>x.name===(l.group||'其他'));if(!g)groups.push(g={name:l.group||'其他',rows:[]});g.rows.push(l);}
-  let n=0;const annex=groups.map(g=>`<tr class="grp"><td colspan="6">${E(g.name)}</td></tr>`+g.rows.map(l=>`<tr><td>${++n}</td><td>${E(l.name)}${l.spec?`<div class="sm">${E(l.spec)}</div>`:''}</td><td class="r">${E(+Number(l.qty).toFixed(3))}</td><td>${E(l.unit)}</td><td class="r">${money(l.rate)}</td><td class="r">${money(Math.round(l.qty*l.rate*100)/100)}</td></tr>`).join('')).join('');
-  const pays=(s.payments||[]).map((p,i)=>`<tr><td>第 ${i+1} 期 Stage ${i+1}</td><td>${E(p.name)}</td><td class="r">${net?Math.round(p.amount/net*1000)/10:0}%</td><td class="r">${money(p.amount)}</td></tr>`).join('');
-  const clause=([cn,en,items])=>`<div class="clause"><h3>${cn}<span>${en}</span></h3>${items.map(([c,e])=>`<p>${E(c)}</p><p class="en">${E(e)}</p>`).join('')}</div>`;
-  const sum=`<div class="clause"><h3>第二条　合同价款<span>Clause 2　Contract Sum</span></h3><table class="tot"><tr><td>附件清单合计 Annex Total</td><td class="r">RM ${money(gross)}</td></tr>${discount>0?`<tr><td>优惠 Discount</td><td class="r">− RM ${money(discount)}</td></tr>`:''}<tr class="b"><td>合同总价 Contract Sum</td><td class="r">RM ${money(net)}</td></tr></table>
-   <p>2.1 本合同总价为 RM ${money(net)}。2.2 除经双方书面签认之变更单外，合同总价固定不变；电气等按点位计价之项目，按最终确认之数量多退少补。2.3 销售与服务税（SST）如适用，已包含于合同总价内。</p><p class="en">2.1 The Contract Sum is RM ${money(net)}. 2.2 Save for signed Variation Orders, the Contract Sum is fixed; items priced per point (e.g. electrical) are adjusted to the final confirmed quantities. 2.3 SST, where applicable, is included.</p></div>`;
-  const pay=`<div class="clause"><h3>第三条　付款方式<span>Clause 3　Payment Terms</span></h3><table class="list"><thead><tr><th>期数 Stage</th><th>付款节点 Milestone</th><th class="r">比例</th><th class="r">金额 RM</th></tr></thead><tbody>${pays}<tr class="b"><td colspan="2">合计 Total</td><td class="r">100%</td><td class="r">${money(net)}</td></tr></tbody></table>
-   <p>3.1 各期款项甲方应于对应节点验收通过、乙方书面通知后七（7）日内支付。逾期付款，乙方有权暂停施工，工期相应顺延。3.2 收款账户：户名 ${CO.name}；账号 ${E(CO.bank)}；开户行 ${E(CO.bankName)}。甲方不得以现金交予个人。</p><p class="en">3.1 Each instalment is payable within seven (7) days of the milestone inspection and the Contractor’s written notice; late payment entitles the Contractor to suspend works with the programme extended accordingly. 3.2 Beneficiary: ${CO.name}; Account No. 226-308-905-9 (MYR, BIZCA+); Bank: United Overseas Bank (Malaysia) Bhd. Payments shall not be made in cash to individuals.</p></div>`;
+  let n=0;const annex=groups.map(g=>`<tr class="grp"><td colspan="6">${en?E(T(g.name)):E(g.name)+(hasCJK(g.name)&&tr?' · '+E(T(g.name)):'')}</td></tr>`+g.rows.map(l=>`<tr><td>${++n}</td><td>${item(l.name)}${l.spec?`<div class="sm">${E(en?T(l.spec):l.spec)}</div>`:''}</td><td class="r">${E(+Number(l.qty).toFixed(3))}</td><td>${E(en?T(l.unit):l.unit)}</td><td class="r">${money(l.rate)}</td><td class="r">${money(Math.round(l.qty*l.rate*100)/100)}</td></tr>`).join('')).join('');
+  const pays=(s.payments||[]).map((p,i)=>`<tr><td>${en?'':`第 ${i+1} 期 `}Stage ${i+1}</td><td>${item(p.name)}</td><td class="r">${net?Math.round(p.amount/net*1000)/10:0}%</td><td class="r">${money(p.amount)}</td></tr>`).join('');
+  const para=(c,e)=>en?`<p>${E(e)}</p>`:`<p>${E(c)}</p><p class="en">${E(e)}</p>`;
+  const head=(cn,e)=>en?`<h3>${e}</h3>`:`<h3>${cn}<span>${e}</span></h3>`;
+  const clause=([cn,e,items])=>`<div class="clause">${head(cn,e)}${items.map(([c,x])=>para(c,x)).join('')}</div>`;
+  const sum=`<div class="clause">${head('第二条　合同价款','Clause 2　Contract Sum')}<table class="tot"><tr><td>${L('附件清单合计','Annex Total')}</td><td class="r">RM ${money(gross)}</td></tr>${discount>0?`<tr><td>${L('优惠','Discount')}</td><td class="r">− RM ${money(discount)}</td></tr>`:''}<tr class="b"><td>${L('合同总价','Contract Sum')}</td><td class="r">RM ${money(net)}</td></tr></table>
+   ${para(`2.1 本合同总价为 RM ${money(net)}。2.2 除经双方书面签认之变更单外，合同总价固定不变；电气等按点位计价之项目，按最终确认之数量多退少补。2.3 销售与服务税（SST）如适用，已包含于合同总价内。`,`2.1 The Contract Sum is RM ${money(net)}. 2.2 Save for signed Variation Orders, the Contract Sum is fixed; items priced per point (e.g. electrical) are adjusted to the final confirmed quantities. 2.3 SST, where applicable, is included.`)}</div>`;
+  const pay=`<div class="clause">${head('第三条　付款方式','Clause 3　Payment Terms')}<table class="list"><thead><tr><th>${L('期数','Stage')}</th><th>${L('付款节点','Milestone')}</th><th class="r">%</th><th class="r">${L('金额','Amount')} RM</th></tr></thead><tbody>${pays}<tr class="b"><td colspan="2">${L('合计','Total')}</td><td class="r">100%</td><td class="r">${money(net)}</td></tr></tbody></table>
+   ${para(`3.1 各期款项甲方应于对应节点验收通过、乙方书面通知后七（7）日内支付。逾期付款，乙方有权暂停施工，工期相应顺延。3.2 收款账户：户名 ${CO.name}；账号 ${CO.bank}；开户行 ${CO.bankName}。甲方不得以现金交予个人。`,`3.1 Each instalment is payable within seven (7) days of the milestone inspection and the Contractor’s written notice; late payment entitles the Contractor to suspend works with the programme extended accordingly. 3.2 Beneficiary: ${CO.name}; Account No. 226-308-905-9 (MYR, BIZCA+); Bank: United Overseas Bank (Malaysia) Bhd. Payments shall not be made in cash to individuals.`)}</div>`;
+  const last=CLAUSES.slice(2).map(c=>{if(!en||!c[0].startsWith('第十三条'))return clause(c);const items=c[2].map(([cn,e])=>[cn,e.replace('Chinese and English texts have equal effect; the Chinese text prevails in case of discrepancy.','This Agreement is made in English; any Chinese translation is for reference only and the English text prevails.')]);return clause([c[0],c[1],items]);}).join('');
   return `<div class="hz-contract"><style>
 .hz-contract{width:186mm;font:10.5px/1.55 "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;color:#26392e;background:#fff}
 .hz-contract .mast{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #153927;padding-bottom:8px;margin-bottom:12px}
@@ -69,29 +101,29 @@ window.RenoContractGen=(()=>{
 .hz-contract tr,.hz-contract .party,.hz-contract h3{break-inside:avoid;page-break-inside:avoid}.hz-contract .annex{page-break-before:always}
 .hz-contract .foot{margin-top:14px;padding-top:8px;border-top:1px solid #dcd7ce;font-size:9px;color:#65716a}
 </style>
-<div class="mast"><div class="brand">HOUZY HOME<small>合屋整装 · INTEGRATED HOME SOLUTIONS</small></div><div class="no">合同编号 Contract No.：${E(contract_no)}<br>${s.from_quote?.plan?`依据报价 Ref. Quotation：${E(s.from_quote.plan)}`:''}</div></div>
-<h1>整装工程合同</h1><div>RENOVATION &amp; FIT-OUT WORKS AGREEMENT</div>
-<p>项目 Project：${E(address)}</p>
-<div class="party"><b>甲方（业主 / 发包方） Party A (the “Owner”)</b><br>姓名 Name：${E(customer_name)}　电话 Tel：${E(customer_phone)}<br>地址 Address：${E(address)}</div>
-<div class="party"><b>乙方（承包方） Party B (the “Contractor”)</b><br>${CO.name}（公司注册号 SSM：${CO.ssm}；税号 TIN：${CO.tin}）<br>营业地址 Business Address：${CO.addr}　电话 Tel：${CO.tel}</div>
-<p>甲乙双方本着平等、自愿、诚实信用原则，就上述项目的整装装修工程达成如下协议：</p><p class="en">On the basis of equality, free will and good faith, both parties agree on the renovation and fit-out works of the above project as follows:</p>
-${clause(CLAUSES[0])}${sum}${pay}${CLAUSES.slice(2).map(clause).join('')}
-<div class="foot">签署：本合同由甲方在线电子签名、乙方会签，签名页附于本合同末尾。Execution: signed electronically by the Owner and countersigned by the Contractor; the signature page is appended at the end.</div>
-<div class="annex"><h3>附件　工程与材料清单<span>Annex　Schedule of Works &amp; Materials</span></h3>
-<table class="list"><thead><tr><th>#</th><th>项目 Item / 规格 Spec</th><th class="r">数量</th><th>单位</th><th class="r">单价 RM</th><th class="r">金额 RM</th></tr></thead><tbody>${annex}
-<tr class="b"><td colspan="5">清单合计 Annex Total</td><td class="r">${money(gross)}</td></tr>${discount>0?`<tr><td colspan="5">优惠 Discount</td><td class="r">− ${money(discount)}</td></tr>`:''}<tr class="b"><td colspan="5">合同总价 Contract Sum</td><td class="r">${money(net)}</td></tr></tbody></table></div>
+<div class="mast"><div class="brand">HOUZY HOME<small>${en?'INTEGRATED HOME SOLUTIONS':'合屋整装 · INTEGRATED HOME SOLUTIONS'}</small></div><div class="no">${L('合同编号','Contract No.')}: ${E(contract_no)}<br>${s.from_quote?.plan?`${L('依据报价','Ref. Quotation')}: ${E(en?T(s.from_quote.plan):s.from_quote.plan)}`:''}</div></div>
+${en?'<h1>RENOVATION &amp; FIT-OUT WORKS AGREEMENT</h1><div></div>':'<h1>整装工程合同</h1><div>RENOVATION &amp; FIT-OUT WORKS AGREEMENT</div>'}
+<p>${L('项目','Project')}: ${E(address)}</p>
+<div class="party"><b>${en?'Party A (the “Owner”)':'甲方（业主 / 发包方） Party A (the “Owner”)'}</b><br>${L('姓名','Name')}: ${E(customer_name)}　${L('电话','Tel')}: ${E(customer_phone)}<br>${L('地址','Address')}: ${E(address)}</div>
+<div class="party"><b>${en?'Party B (the “Contractor”)':'乙方（承包方） Party B (the “Contractor”)'}</b><br>${CO.name} (SSM: ${CO.ssm}; TIN: ${CO.tin})<br>${L('营业地址','Business Address')}: ${CO.addr}　${L('电话','Tel')}: ${CO.tel}</div>
+${para('甲乙双方本着平等、自愿、诚实信用原则，就上述项目的整装装修工程达成如下协议：','On the basis of equality, free will and good faith, both parties agree on the renovation and fit-out works of the above project as follows:')}
+${clause(CLAUSES[0])}${sum}${pay}${last}
+<div class="foot">${en?'Execution: signed electronically by the Owner and countersigned by the Contractor; the signature page is appended at the end.':'签署：本合同由甲方在线电子签名、乙方会签，签名页附于本合同末尾。Execution: signed electronically by the Owner and countersigned by the Contractor; the signature page is appended at the end.'}</div>
+<div class="annex">${head('附件　工程与材料清单','Annex　Schedule of Works &amp; Materials')}
+<table class="list"><thead><tr><th>#</th><th>${L('项目 / 规格','Item / Spec')}</th><th class="r">${L('数量','Qty')}</th><th>${L('单位','Unit')}</th><th class="r">${L('单价','Rate')} RM</th><th class="r">${L('金额','Amount')} RM</th></tr></thead><tbody>${annex}
+<tr class="b"><td colspan="5">${L('清单合计','Annex Total')}</td><td class="r">${money(gross)}</td></tr>${discount>0?`<tr><td colspan="5">${L('优惠','Discount')}</td><td class="r">− ${money(discount)}</td></tr>`:''}<tr class="b"><td colspan="5">${L('合同总价','Contract Sum')}</td><td class="r">${money(net)}</td></tr></tbody></table></div>
 </div>`;
  }
- // 返回 PDF File。info：contract_no / customer_name / customer_phone / address；snapshot：整装订单清单
- async function build(info,snapshot){
+ // 返回 PDF File。info：contract_no / customer_name / customer_phone / address；snapshot：整装订单清单；lang：'bi' / 'en'
+ async function build(info,snapshot,lang='bi'){
   if(!snapshot?.lines?.length)throw new Error('清单是空的，先从报价器转入或添加项目');
   if(!snapshot.payments?.length)throw new Error('请先填付款计划');
-  const h2p=await lib(),box=document.createElement('div');
-  box.style.cssText='position:fixed;left:-10000px;top:0;background:#fff';box.innerHTML=html(info,snapshot);document.body.append(box);
+  const [h2p,dict]=await Promise.all([lib(),loadI18n()]),box=document.createElement('div');
+  box.style.cssText='position:fixed;left:-10000px;top:0;background:#fff';box.innerHTML=html(info,snapshot,lang,dict?.translate||null);document.body.append(box);
   try{
    const blob=await h2p().set({margin:[12,12,14,12],image:{type:'jpeg',quality:.92},html2canvas:{scale:2,useCORS:true,backgroundColor:'#fff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','.party','h3']}}).from(box.firstElementChild).toPdf().get('pdf').then(pdf=>{const n=pdf.internal.getNumberOfPages();for(let i=1;i<=n;i++){pdf.setPage(i);pdf.setFontSize(8);pdf.setTextColor(120);pdf.text(`${info.contract_no}  ·  ${i} / ${n}`,198,290,{align:'right'});}return pdf.output('blob');});
-   return new File([blob],`HOUZY-Contract-${String(info.contract_no).replace(/[^\w.-]+/g,'_')}.pdf`,{type:'application/pdf'});
+   return new File([blob],`HOUZY-Contract-${String(info.contract_no).replace(/[^\w.-]+/g,'_')}${lang==='en'?'-EN':''}.pdf`,{type:'application/pdf'});
   }finally{box.remove();}
  }
- return {build,html};
+ return {build,html,missing,remember};
 })();

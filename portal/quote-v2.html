@@ -838,7 +838,7 @@
     if (!s.lines.length || !(s.net > 0)) { alert(uiLang === 'en' ? 'This quote has no items yet (total RM 0). Add work items first.' : '这份报价还没有项目（总额 RM 0），先在「② 房间 / ③ 全屋」选好项目再转。'); return; }
     const note = pl.renoAt ? `\n\n注意：这个方案 ${new Date(pl.renoAt).toLocaleString('zh-CN', { hour12: false })} 已经转过一次，确认不是重复建单？` : '';
     if (!confirm(`把「${pl.name || '方案 ' + pl.id}」转成整装订单${contract ? '并生成电子合同' : ''}？\n共 ${s.lines.length} 项，合同价 RM ${Math.round(s.net).toLocaleString('en-US')}，付款 ${s.payments.length} 期。${note}`)) return;
-    try { localStorage.setItem('houzy-quote-to-reno', JSON.stringify({ at: Date.now(), info: P.info, snapshot: s, contract: !!contract })); } catch (e) { alert('浏览器存不下，请清理后再试'); return; }
+    try { localStorage.setItem('houzy-quote-to-reno', JSON.stringify({ at: Date.now(), info: P.info, snapshot: s, contract: !!contract, lang: uiLang === 'en' ? 'en' : 'bi' })); } catch (e) { alert('浏览器存不下，请清理后再试'); return; }
     pl.renoAt = Date.now(); save();
     window.open('renovation.html?new=1&from=quote', '_blank');
   }

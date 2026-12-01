@@ -68,7 +68,7 @@ function render(){
  $('raw').textContent=snapshot.source_text||'暂无提取原文';
  $('warnings').innerHTML=(snapshot.warnings||[]).length?'<div class="warning"><b>导入核对提醒</b><ul>'+snapshot.warnings.map(w=>`<li>${esc(w)}</li>`).join('')+'</ul></div>':'';
  for(const id of ['discount','net','signed-on','add-line','add-material','add-payment','save'])$(id).disabled=!project||locked;
- $('contract-file').disabled=!!locked;$('gen-contract').disabled=!!locked;
+ $('contract-file').disabled=!!locked;$('gen-contract').disabled=!!locked;$('contract-lang').disabled=!!locked;
  $('view-contract').textContent=upload?'预览所选合同PDF':'查看归档合同';
  $('view-contract').disabled=!upload&&!snapshot.contract_path;
  $('confirm').disabled=!project||locked;$('split').disabled=!project||!['confirmed','executing'].includes(project.state);
@@ -166,7 +166,7 @@ function fromQuote(){
  if(!x?.snapshot?.lines?.length||Date.now()-x.at>864e5){message('没有找到刚转过来的报价，请回报价器重新点「转整装订单」。',true);return;}
  const i=x.info||{};$('customer-name').value=i.name||'';$('address').value=i.address||'';
  const ph=String(i.phone||'').trim();$('customer-phone').value=ph.startsWith('+')?ph:(C.normalizePhone(ph,'60')?'+'+C.normalizePhone(ph,'60'):ph);
- autoContract=!!x.contract;if(!$('contract-no').value.trim()){const d=new Date(),p2=n=>String(n).padStart(2,'0');$('contract-no').value=`HZ-RC-${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}-${String(i.phone||'').replace(/\D/g,'').slice(-4)||'0000'}`;}snapshot=Object.assign(blank(),x.snapshot);draftPaymentWeights=snapshot.payments.map(p=>Number(p.amount)||0);dirty=true;render();
+ autoContract=!!x.contract;if(x.lang==='en')$('contract-lang').value='en';if(!$('contract-no').value.trim()){const d=new Date(),p2=n=>String(n).padStart(2,'0');$('contract-no').value=`HZ-RC-${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}-${String(i.phone||'').replace(/\D/g,'').slice(-4)||'0000'}`;}snapshot=Object.assign(blank(),x.snapshot);draftPaymentWeights=snapshot.payments.map(p=>Number(p.amount)||0);dirty=true;render();
  try{localStorage.removeItem('houzy-quote-to-reno');}catch(e){}
  message((x.contract?'【生成电子合同】':'')+`已从报价「${x.snapshot.from_quote?.plan||''}」带入 ${snapshot.lines.length} 项，合同价 RM ${fmt(snapshot.net)}。请选门店、填合同编号，点「保存项目草稿」；再点「按清单生成电子合同」，发给业主在线签名（纸质已签的合同也可以直接上传）。`);
 }
@@ -205,19 +205,28 @@ $('contract-file').onchange=()=>guarded(async()=>{
  upload=file;snapshot={...parsed,contract_path:''};draftPaymentWeights=snapshot.payments.map(p=>Number(p.amount)||0);dirty=true;render();message(`已提取${snapshot.lines.length}项。请核对原文、付款计划及质保，尚未归档或派工。`);
 });
 // 按清单一键生成未签名电子合同 PDF：生成后直接保存核对版本，员工再点「发起业主电子签署」
-$('gen-contract').onclick=()=>guarded(async()=>{
+$('gen-contract').onclick=()=>{const b=$('gen-contract'),label=b.textContent;b.disabled=true;b.textContent='正在生成合同，请稍候（约 10 秒）…';$('gen-status').scrollIntoView({behavior:'smooth',block:'center'});guarded(async()=>{
  if(!project)throw new Error('请先填门店、合同编号、客户资料，点「保存项目草稿」');
  if(project.state!=='draft')throw new Error('合同已确认锁定，不能再生成');
  if(snapshot.contract_path&&!confirm('这个项目已经有合同PDF，用清单重新生成并替换？（已发起的签署链接会作废）'))return;
  if(!snapshot.lines?.length)throw new Error('这个项目还没有工程清单，生成不了合同。请回报价器 ⑤ 报价单，点「📝 生成电子合同」重新转过来（报价总额不能是 RM 0）。');
  const result=updateTotals();if(result.errors.length)throw new Error(result.errors.join('；'));
+ if($('contract-lang').value==='en'){
+  const miss=await RenoContractGen.missing(snapshot),box=$('contract-en-names');
+  if(miss.length){
+   box.hidden=false;box.innerHTML=`<p><b>纯英文合同：下面 ${miss.length} 个项目没有现成英文，请填英文名称</b>（已填建议，可改；填过的以后自动带出）</p>${miss.map((m,i)=>`<label>${esc(m.zh)}<input data-en-name="${i}" value="${esc(m.guess)}" maxlength="160"></label>`).join('')}<button type="button" data-en-save>保存英文名并生成合同</button>`;
+   box.querySelector('[data-en-save]').onclick=()=>{const map={};let empty=false;box.querySelectorAll('[data-en-name]').forEach(x=>{const v=x.value.trim();if(!v)empty=true;map[miss[+x.dataset.enName].zh]=v;});if(empty){message('每个项目都要填英文名称',true);return;}RenoContractGen.remember(map);box.hidden=true;box.innerHTML='';$('gen-contract').click();};
+   box.scrollIntoView({behavior:'smooth',block:'center'});
+   message(`还有 ${miss.length} 个项目要填英文名称，填好后点「保存英文名并生成合同」。`,true);return;
+  }
+ }
  message('正在生成电子合同…');
- upload=await RenoContractGen.build({contract_no:project.contract_no,customer_name:project.customer_name,customer_phone:project.customer_phone,address:project.address},snapshot);
+ upload=await RenoContractGen.build({contract_no:project.contract_no,customer_name:project.customer_name,customer_phone:project.customer_phone,address:project.address},snapshot,$('contract-lang').value);
  snapshot.contract_path=await archive(upload);upload=null;
  await rpc('save',snapshot);dirty=false;await openProject(project.id);await loadList();
  message('电子合同已生成并保存。可点「查看归档合同」核对，再点下方「发起业主电子签署」，把链接发给业主签名。');
  document.getElementById('contract-esign')?.scrollIntoView({behavior:'smooth',block:'center'});
-});
+},'gen-status').finally(()=>{b.textContent=label;b.disabled=!!project&&project.state!=='draft';});};
 $('lines').oninput=e=>{const a=e.target.closest('[data-line]');if(!a||project?.state!=='draft')return;const l=snapshot.lines[+a.dataset.line],w=e.target.closest('[data-warranty]');if(w&&e.target.dataset.wkey){const k=e.target.dataset.wkey;l.warranties[+w.dataset.warranty][k]=k==='years'?(e.target.value===''?null:Number(e.target.value)):e.target.value;}else if(e.target.dataset.key){const k=e.target.dataset.key;l[k]=['qty','rate','page'].includes(k)?Number(e.target.value):e.target.value;a.querySelector('[data-amount]').textContent=fmt(l.qty*l.rate);}dirty=true;updateTotals(true);};
 $('lines').onclick=e=>{if(project?.state!=='draft')return;const b=e.target.closest('button');if(!b)return;const line=b.closest('[data-line]'),i=Number(line?.dataset.line);if(b.dataset.delete!==undefined)snapshot.lines.splice(i,1);else if(b.dataset.addWarranty!==undefined)snapshot.lines[i].warranties.push({component:'',years:null,source:''});else if(b.dataset.deleteWarranty!==undefined)snapshot.lines[i].warranties.splice(+b.dataset.deleteWarranty,1);else return;dirty=true;renderLines();updateTotals(true);};
 function addDraftLine(kind='work'){snapshot.lines.push({id:'M-'+crypto.randomUUID().slice(0,8),name:'',spec:'',qty:1,unit:'lot',rate:0,kind,group:kind==='stock'?'新增材料':'新增工项',warranties:[{component:'质保待核对',years:null,source:'待补充合同条款'}]});dirty=true;renderLines();updateTotals(true);}
