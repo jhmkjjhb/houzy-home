@@ -49,12 +49,14 @@ details>summary{cursor:pointer}
 </style>
 </head><body>
 <header><a href="staff.html" id="back">← 返回员工后台</a><h1>财务</h1><p id="who">正在读取…</p></header>
+<div id="push-box" style="max-width:960px;margin:10px auto 0;padding:10px 14px;background:#fff;border-radius:12px;border:1px solid #e5e7eb"></div>
 <main>
 <nav id="tabs"></nav>
 <p class="msg" id="msg"></p>
 <section id="view"></section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
+<script src="push.js?v=20261201"></script>
 <script>
 'use strict';
 (() => {
@@ -528,6 +530,7 @@ $('view').addEventListener('change', e => { if (tab === 'people' && e.target.mat
     const deep = new URLSearchParams(location.search).has('project') || new URLSearchParams(location.search).has('order');
     tab = deep ? 'new' : want && (want !== 'pay' || isFin()) && (want !== 'approve' || isMgr()) && (want !== 'people' || isFin()) && (want !== 'recon' || isFin()) && (want !== 'board' || isMgr() || isFin()) ? want : T.role === 'finance' ? 'pay' : 'new';
     await refreshCounts(); await show();
+    if (window.HouzyPush) HouzyPush.mount($('push-box'), sb);
   } catch (e) { say(errText(e), true); $('view').innerHTML = ''; }
 })();
 })();

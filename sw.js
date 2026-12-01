@@ -1,7 +1,7 @@
 // HOUZY HOME Service Worker
 // 版本号由 .githooks/pre-commit 自动注入(git 短 hash + 时间戳)
 // 改了此文件后请确保 hook 已启用:bash scripts/setup-pwa.sh
-const CACHE_VERSION = '154cc9e-20261201131354';
+const CACHE_VERSION = '8228d51-20261201140236';
 const CACHE_NAME = 'houzy-' + CACHE_VERSION;
 
 // 安装时预缓存的基础资源(可选,首次安装就缓存)
@@ -108,4 +108,27 @@ self.addEventListener('fetch', (event) => {
 // 接收页面发来的 SKIP_WAITING 消息(可选,前端可以加按钮触发立即更新)
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
+// ---------- 手机推送提醒（push-notify 云端函数发来）----------
+self.addEventListener('push', (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { title: 'HOUZY HOME', body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(self.registration.showNotification(d.title || 'HOUZY HOME', {
+    body: d.body || '',
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    tag: d.tag || undefined,
+    renotify: !!d.tag,
+    vibrate: [200, 100, 200],
+    data: { url: d.url || '/portal/staff.html' }
+  }));
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || '/portal/staff.html', self.location.origin).href;
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) { if (c.url === url && 'focus' in c) return c.focus(); }
+    return self.clients.openWindow(url);
+  }));
 });
