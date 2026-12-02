@@ -24,6 +24,7 @@ main{max-width:880px;margin:0 auto;padding:12px 12px 40px}
 #msg{color:var(--muted)}#msg.err{color:var(--red)}
 #lb{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px}#lb[hidden]{display:none}#lb img{max-width:100%;max-height:calc(100vh - 110px);object-fit:contain;border-radius:6px}#lb p{color:#eee;font-size:13px;margin:8px 0 0;text-align:center}#lb .bar{display:flex;gap:10px;margin-top:10px}#lb button,#lb a{min-height:44px;min-width:64px;border-radius:10px;border:1px solid #666;background:#222;color:#fff;font:inherit;font-size:15px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:0 14px;cursor:pointer}
 .ph img{cursor:zoom-in}
+.rv{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 10px 44px}.rv input{flex:1 1 180px;min-height:40px;border:1px solid #d0c8b8;border-radius:8px;padding:0 10px;font:inherit}.rv button{min-height:40px;border-radius:8px;border:1px solid var(--green);background:var(--green);color:#fff;font:inherit;font-weight:600;padding:0 12px;cursor:pointer}.rv button.no{background:#fff;color:#9a3412;border-color:#e7b4b4}.rv small{flex-basis:100%;color:var(--muted)}
 #push-box{max-width:880px;margin:10px auto 0;padding:10px 14px;background:#fff;border-radius:12px;border:1px solid var(--line)}#push-box:empty{display:none}
 @media (max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -46,6 +47,7 @@ const REASON = { factory: '工厂', owner: '业主', weather: '天气', crew: '�
 const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' });
 const md = d => d ? String(d).slice(5, 10).replace('-', '/') : '';
 let D = null, filter = 'all';
+const pics = e => [...(e.photos || []), ...(e.resolution?.photos || [])];
 
 const projLink = id => `renovation.html#${E(id)}`;
 function detail(e) {
@@ -53,42 +55,52 @@ function detail(e) {
   if (e.kind === 'delay') return `${E(REASON[d.reason] || '')} ${E(d.days || '')} 天 · ${e.status === 'confirmed' ? '店长已确认' : e.status === 'rejected' ? '店长已驳回' : '等店长确认'}`;
   if (e.kind === 'pause') return `${E(md(d.from))}–${E(md(d.to))} · ${e.status === 'confirmed' ? '店长已确认' : e.status === 'rejected' ? '店长已驳回' : '等店长确认'}`;
   if (e.kind === 'inspection') return `${E(d.milestone || '')} · ${d.pass ? '通过' : '不合格'}`;
-  if (e.kind === 'issue') return `${e.status === 'open' ? '未处理' : '已处理'}${d.responsible ? ' · ' + E(d.responsible) : ''}${d.due_on ? ' · ' + E(md(d.due_on)) + ' 前' : ''}`;
+  if (e.kind === 'issue') return `${e.status === 'open' ? (e.data?.rejected ? '退回重做' : '未处理') : e.status === 'resolved' ? '已处理，等店长确认' : '已解决'}${d.responsible ? ' · ' + E(d.responsible) : ''}${d.due_on ? ' · ' + E(md(d.due_on)) + ' 前' : ''}`;
   return '';
 }
-const tone = e => (e.kind === 'issue' && e.status === 'open') || (e.kind === 'inspection' && !e.data?.pass) ? 'bad' : (['delay', 'pause'].includes(e.kind) && e.status === 'open') ? 'warn' : e.kind === 'finish' || (e.kind === 'inspection' && e.data?.pass) ? 'ok' : '';
+const tone = e => (e.kind === 'issue' && e.status === 'resolved') ? 'warn' : (e.kind === 'issue' && e.status === 'open') || (e.kind === 'inspection' && !e.data?.pass) ? 'bad' : (['delay', 'pause'].includes(e.kind) && e.status === 'open') ? 'warn' : e.kind === 'finish' || (e.kind === 'inspection' && e.data?.pass) ? 'ok' : '';
 function row(e, photos) {
   const p = D.proj[e.project_id] || {}, sup = D.sup[e.supervisor_id] || '监理';
   const at = new Date(e.created_at).toLocaleString('zh-CN', { timeZone: 'Asia/Kuala_Lumpur', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const ph = photos ? (e.photos || []).slice(0, 8).map((x, i) => D.urls[x.path] ? `<img src="${E(D.urls[x.path])}" alt="现场照片" loading="lazy" data-pe="${E(e.id)}" data-pi="${i}">` : '').join('') : '';
-  return `<a class="item" href="${projLink(e.project_id)}"><span class="ic ${tone(e)}">${ICON[e.kind] || '·'}</span><span class="body"><b>${E(KIND[e.kind] || e.kind)}</b> · ${E(p.address || p.contract_no || '')}<small>${E(at)} · ${E(sup)}${detail(e) ? ' · ' + detail(e) : ''}${(e.photos || []).length ? ' · 📷' + e.photos.length : ''}</small>${e.note ? `<p>${E(e.note)}</p>` : ''}${ph ? `<span class="ph">${ph}</span>` : ''}</span><span class="go">打开 ›</span></a>`;
+  const ph = photos ? pics(e).slice(0, 8).map((x, i) => D.urls[x.path] ? `<img src="${E(D.urls[x.path])}" alt="现场照片" loading="lazy" data-pe="${E(e.id)}" data-pi="${i}">` : '').join('') : '';
+  return `<a class="item" href="${projLink(e.project_id)}"><span class="ic ${tone(e)}">${ICON[e.kind] || '·'}</span><span class="body"><b>${E(KIND[e.kind] || e.kind)}</b> · ${E(p.address || p.contract_no || '')}<small>${E(at)} · ${E(sup)}${detail(e) ? ' · ' + detail(e) : ''}${pics(e).length ? ' · 📷' + pics(e).length : ''}</small>${e.note ? `<p>${E(e.note)}</p>` : ''}${e.kind === 'issue' && e.status === 'resolved' ? `<p>✅ 监理处理：${E(e.resolution?.note || '（没写说明，看照片）')}</p>` : ''}${e.kind === 'issue' && e.status === 'open' && e.data?.rejected ? `<p style="color:#9a3412">↩ 退回过：${E(e.data.rejected.note)}</p>` : ''}${ph ? `<span class="ph">${ph}</span>` : ''}</span><span class="go">打开 ›</span></a>`;
 }
 function render() {
   const all = D.entries.filter(e => filter === 'all' || e.project_id === filter);
-  const todo = all.filter(e => (['delay', 'pause'].includes(e.kind) && e.status === 'open') || (e.kind === 'issue' && e.status === 'open') || (e.kind === 'inspection' && !e.data?.pass && e.status !== 'confirmed' && e.on_date >= D.since));
+  const todo = all.filter(e => (['delay', 'pause'].includes(e.kind) && e.status === 'open') || (e.kind === 'issue' && ['open', 'resolved'].includes(e.status)) || (e.kind === 'inspection' && !e.data?.pass && e.status !== 'confirmed' && e.on_date >= D.since));
   const recent = all.filter(e => e.created_at >= D.sinceTs);
   const logged = new Set(D.entries.filter(e => e.kind === 'log' && e.on_date === today).map(e => e.project_id));
-  const pend = D.entries.filter(e => ['delay', 'pause'].includes(e.kind) && e.status === 'open').length, open = D.entries.filter(e => e.kind === 'issue' && e.status === 'open').length;
-  $('tiles').innerHTML = [[D.projects.length, '在施工工地', ''], [D.projects.length - D.projects.filter(p => logged.has(p.id)).length, '今天没交日志', 'warn'], [open, '问题未处理', 'bad'], [pend, '延误 / 停工待确认', 'warn']].map(([v, l, c]) => `<div><b class="${v ? c : ''}">${v}</b><span>${l}</span></div>`).join('');
+  const pend = D.entries.filter(e => ['delay', 'pause'].includes(e.kind) && e.status === 'open').length, open = D.entries.filter(e => e.kind === 'issue' && ['open', 'resolved'].includes(e.status)).length;
+  $('tiles').innerHTML = [[D.projects.length, '在施工工地', ''], [D.projects.length - D.projects.filter(p => logged.has(p.id)).length, '今天没交日志', 'warn'], [open, '问题未解决', 'bad'], [pend, '延误 / 停工待确认', 'warn']].map(([v, l, c]) => `<div><b class="${v ? c : ''}">${v}</b><span>${l}</span></div>`).join('');
   const sites = D.projects.map(p => {
     const es = D.entries.filter(e => e.project_id === p.id), o = es.filter(e => e.kind === 'issue' && e.status === 'open').length, w = es.filter(e => ['delay', 'pause'].includes(e.kind) && e.status === 'open').length, last = es[0];
     return `<a class="site" href="${projLink(p.id)}"><b>${E(p.address || p.contract_no)}</b><small>${E(p.contract_no)} · 监理 ${E(D.supOf[p.id] || '未指定')}${last ? ' · 最近 ' + E(md(last.on_date)) + ' ' + E(KIND[last.kind]) : ' · 还没有记录'}</small><span class="flags">${logged.has(p.id) ? '<span class="ok">今天日志已交 ✓</span>' : '<span class="warn">今天日志未交</span>'}${o ? `<span class="bad">问题 ${o}</span>` : ''}${w ? `<span class="warn">待确认 ${w}</span>` : ''}</span></a>`;
   }).join('');
   $('view').innerHTML = `
    <div class="filters"><button type="button" data-f="all" class="${filter === 'all' ? 'on' : ''}">全部工地</button>${D.projects.map(p => `<button type="button" data-f="${E(p.id)}" class="${filter === p.id ? 'on' : ''}">${E(p.address || p.contract_no)}</button>`).join('')}</div>
-   <section class="card"><h2>要处理 · ${todo.length}</h2><p class="hint">延误、停工要店长点进订单的「施工监理」里确认或驳回；问题等监理处理完会自动变成已处理。</p>${todo.map(e => row(e, true)).join('') || '<p class="hint">没有要处理的。</p>'}</section>
+   <section class="card"><h2>要处理 · ${todo.length}</h2><p class="hint">问题：监理处理完会拍照，店长看照片在这里点「确认已解决」，没解决就退回给监理重做。延误、停工请点进订单的「施工监理」里确认或驳回。</p>${todo.map(e => row(e, true) + (e.kind === 'issue' && e.status === 'resolved' ? `<div class="rv" data-rv="${E(e.id)}"><input placeholder="没解决的原因（退回时必填）" maxlength="300"><button type="button" data-rv-act="confirm">确认已解决</button><button type="button" class="no" data-rv-act="reject">没解决，退回</button><small></small></div>` : '')).join('') || '<p class="hint">没有要处理的。</p>'}</section>
    ${filter === 'all' ? `<section class="card"><h2>今天各工地</h2><div class="sites">${sites || '<p class="hint">没有在施工的工地。</p>'}</div></section>` : ''}
    <section class="card"><h2>最近 7 天动态</h2>${recent.map(e => row(e, true)).join('') || '<p class="hint">最近 7 天没有记录。</p>'}</section>`;
 }
 // 点照片：在这一页放大看（不跳去订单），左右翻同一条记录的照片
 let lb = null;
-function showLb() { const e = D.entries.find(x => x.id === lb.id), ps = (e?.photos || []).filter(p => D.urls[p.path]); if (!ps.length) return; lb.i = (lb.i + ps.length) % ps.length;
+function showLb() { const e = D.entries.find(x => x.id === lb.id), ps = pics(e || {}).filter(p => D.urls[p.path]); if (!ps.length) return; lb.i = (lb.i + ps.length) % ps.length;
   const box = $('lb'), p = D.proj[e.project_id] || {}; box.querySelector('img').src = D.urls[ps[lb.i].path]; box.querySelector('p').textContent = `${KIND[e.kind] || ''} · ${p.address || p.contract_no || ''} · ${lb.i + 1}/${ps.length}${e.note ? ' · ' + e.note : ''}`; box.hidden = false; }
 document.addEventListener('click', e => {
-  const im = e.target.closest('img[data-pe]'); if (im) { e.preventDefault(); lb = { id: im.dataset.pe, i: +im.dataset.pi }; const e2 = D.entries.find(x => x.id === lb.id); lb.i = (e2.photos || []).filter(p => D.urls[p.path]).findIndex(p => p.path === e2.photos[+im.dataset.pi].path); showLb(); return; }
+  const im = e.target.closest('img[data-pe]'); if (im) { e.preventDefault(); lb = { id: im.dataset.pe, i: +im.dataset.pi }; const e2 = D.entries.find(x => x.id === lb.id); lb.i = pics(e2).filter(p => D.urls[p.path]).findIndex(p => p.path === pics(e2)[+im.dataset.pi].path); showLb(); return; }
   const l = e.target.closest('[data-lb]'); if (l) { if (l.dataset.lb === 'x') $('lb').hidden = true; else { lb.i += +l.dataset.lb; showLb(); } return; }
   if (e.target.id === 'lb') { $('lb').hidden = true; return; }
+  const rb = e.target.closest('[data-rv-act]'); if (rb) { review(rb); return; }
   const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; render(); } });
+async function review(btn) {
+  const box = btn.closest('[data-rv]'), note = box.querySelector('input').value.trim(), msg = box.querySelector('small'), act = btn.dataset.rvAct;
+  if (act === 'reject' && !note) { msg.textContent = '请写没解决的原因，监理会看到。'; return; }
+  box.querySelectorAll('button').forEach(x => x.disabled = true); msg.textContent = '正在保存…';
+  const { error } = await sb.rpc('renovation_site_review', { p_entry: box.dataset.rv, p_action: act, p_note: note });
+  if (error) { msg.textContent = /function|schema cache|不需要确认/.test(error.message) ? '数据库还没更新，请先运行 site_issue_confirm_migration.sql' : error.message; box.querySelectorAll('button').forEach(x => x.disabled = false); return; }
+  const it = D.entries.find(x => x.id === box.dataset.rv); if (it) { if (act === 'confirm') it.status = 'confirmed'; else { it.status = 'open'; it.data = { ...(it.data || {}), rejected: { note } }; } }
+  render();
+}
 document.addEventListener('keydown', e => { if ($('lb').hidden) return; if (e.key === 'Escape') $('lb').hidden = true; if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { lb.i += e.key === 'ArrowLeft' ? -1 : 1; showLb(); } });
 
 (async () => {
@@ -103,8 +115,8 @@ document.addEventListener('keydown', e => { if ($('lb').hidden) return; if (e.ke
     const ids = (projects || []).map(p => p.id);
     const since = new Date(Date.now() - 7 * 864e5), sinceDay = since.toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' });
     const [en, op, su] = ids.length ? await Promise.all([
-      sb.from('renovation_site_entries').select('id,project_id,supervisor_id,kind,on_date,note,photos,data,status,created_at').in('project_id', ids).gte('created_at', since.toISOString()).order('created_at', { ascending: false }).limit(400),
-      sb.from('renovation_site_entries').select('id,project_id,supervisor_id,kind,on_date,note,photos,data,status,created_at').in('project_id', ids).eq('status', 'open').order('created_at', { ascending: false }).limit(200),
+      sb.from('renovation_site_entries').select('id,project_id,supervisor_id,kind,on_date,note,photos,data,status,created_at,resolution').in('project_id', ids).gte('created_at', since.toISOString()).order('created_at', { ascending: false }).limit(400),
+      sb.from('renovation_site_entries').select('id,project_id,supervisor_id,kind,on_date,note,photos,data,status,created_at,resolution').in('project_id', ids).in('status', ['open', 'resolved']).order('created_at', { ascending: false }).limit(200),
       sb.from('renovation_site_supervisors').select('id,project_id,name,active').in('project_id', ids)
     ]) : [{ data: [] }, { data: [] }, { data: [] }];
     if (en.error) throw en.error;
@@ -114,7 +126,7 @@ document.addEventListener('keydown', e => { if ($('lb').hidden) return; if (e.ke
     D = { projects: projects || [], proj: Object.fromEntries((projects || []).map(p => [p.id, p])), entries, sup, supOf, urls: {}, since: sinceDay, sinceTs: since.toISOString() };
     $('msg').hidden = true; render();
     // 照片：签名链接 1 小时有效，最多读 80 张
-    const paths = [...new Set(entries.flatMap(e => (e.photos || []).slice(0, 8).map(p => p.path)).filter(Boolean))].slice(0, 120);
+    const paths = [...new Set(entries.flatMap(e => pics(e).slice(0, 8).map(p => p.path)).filter(Boolean))].slice(0, 120);
     if (paths.length) { const { data } = await sb.storage.from('renovation-fulfillment').createSignedUrls(paths, 3600); (data || []).forEach(x => { if (x.signedUrl) D.urls[x.path] = x.signedUrl; }); render(); }
   } catch (e) { $('msg').textContent = '读取失败：' + (e.message || e); $('msg').className = 'err'; }
 })();

@@ -15,7 +15,7 @@ window.RenoSiteStaff=(()=>{
   if(id!==ver)return;
   if(sup.error||ent.error){el.innerHTML='<p class="muted">施工监理功能需要先在 Supabase 运行 renovation_site_supervision_migration.sql。</p>';badge(0);return;}
   data={sups:sup.data||[],entries:ent.data||[],all:all.error?null:(all.data||[]),urls:{}};
-  const paths=[...new Set(data.entries.slice(0,40).flatMap(e=>(e.photos||[]).map(p=>p.path)))];
+  const paths=[...new Set(data.entries.slice(0,40).flatMap(e=>[...(e.photos||[]),...(e.resolution?.photos||[])].map(p=>p.path)))];
   if(paths.length){try{const {data:u}=await c.sb.storage.from('renovation-fulfillment').createSignedUrls(paths,3600);for(const x of u||[])if(x.signedUrl)data.urls[x.path]=x.signedUrl;}catch(e){}}
   if(id!==ver)return;render();
  }
@@ -23,11 +23,11 @@ window.RenoSiteStaff=(()=>{
  function render(){
   const el=document.getElementById('site-staff'),manager=MANAGER.includes(ctx.actor?.role),locked=ctx.project.state==='accepted';
   const active=data.sups.filter(s=>s.active),name=id=>data.sups.find(s=>s.id===id)?.name||'监理';
-  const waiting=data.entries.filter(e=>['delay','pause'].includes(e.kind)&&e.status==='open');badge(waiting.length);
+  const waiting=data.entries.filter(e=>['delay','pause'].includes(e.kind)&&e.status==='open');const fixed=data.entries.filter(e=>e.kind==='issue'&&e.status==='resolved');badge(waiting.length+fixed.length);
   const passed=data.entries.filter(e=>e.kind==='inspection'&&e.data?.pass&&e.status!=='rejected');
   const issues=data.entries.filter(e=>e.kind==='issue'&&e.status==='open');
   const photos=e=>(e.photos||[]).length?`<div class="site-staff-photos">${e.photos.map(p=>data.urls[p.path]?`<a href="${E(data.urls[p.path])}" target="_blank" rel="noopener"><img src="${E(data.urls[p.path])}" alt="现场照片" loading="lazy"></a>`:'<span class="muted">📷</span>').join('')}${e.photos.some(p=>p.source==='album')?'<span class="warning-chip">含相册照片</span>':''}${e.photos.some(p=>p.reused)?'<span class="warning-chip">有重复照片</span>':''}${e.photos.some(p=>p.lat==null)?'<span class="warning-chip">无定位</span>':''}</div>`:'';
-  const line=e=>`<li><b>${E(KIND[e.kind])}</b> · ${E(e.on_date)} · ${E(name(e.supervisor_id))}${e.kind==='delay'?` · ${E(REASON[e.data?.reason]||'')} ${E(e.data?.days)} 天`:''}${e.kind==='pause'?` · ${E(e.data?.from)} 至 ${E(e.data?.to)}`:''}${e.kind==='inspection'?` · ${E(e.data?.milestone)} ${e.data?.pass?(e.data?.first_try?'一次通过':'返工后通过'):'不合格'}`:''}${e.kind==='arrival'&&e.data?.ok===false?' · 有缺件/破损':''}${e.kind==='issue'?` · ${e.status==='open'?'未处理':'已处理'}`:''}${e.status==='confirmed'?' · 店长已确认':e.status==='rejected'?' · 店长已驳回':''}${e.note?`<br><span>${E(e.note)}</span>`:''}${photos(e)}</li>`;
+  const line=e=>`<li><b>${E(KIND[e.kind])}</b> · ${E(e.on_date)} · ${E(name(e.supervisor_id))}${e.kind==='delay'?` · ${E(REASON[e.data?.reason]||'')} ${E(e.data?.days)} 天`:''}${e.kind==='pause'?` · ${E(e.data?.from)} 至 ${E(e.data?.to)}`:''}${e.kind==='inspection'?` · ${E(e.data?.milestone)} ${e.data?.pass?(e.data?.first_try?'一次通过':'返工后通过'):'不合格'}`:''}${e.kind==='arrival'&&e.data?.ok===false?' · 有缺件/破损':''}${e.kind==='issue'?` · ${e.status==='open'?(e.data?.rejected?'退回重做':'未处理'):e.status==='resolved'?'等店长确认':'已解决'}`:''}${e.status==='confirmed'?' · 店长已确认':e.status==='rejected'?' · 店长已驳回':''}${e.note?`<br><span>${E(e.note)}</span>`:''}${photos(e)}</li>`;
   el.innerHTML=`
    ${passed.length?`<div class="site-staff-pay">✓ 监理已验收：${passed.slice(0,3).map(e=>`${E(e.data.milestone)}（${E(e.on_date.slice(5))}）`).join('、')}。如果对应收款节点已到，可以向业主收下一期款。</div>`:''}
    <div class="work-terms"><b>施工监理</b>
@@ -39,6 +39,7 @@ window.RenoSiteStaff=(()=>{
     <p class="muted" data-sfeedback role="status"></p>
    </div>
    ${waiting.length?`<div class="work-terms"><b>等${manager?'你':'店长'}确认（${waiting.length}）</b><ul class="site-staff-log">${waiting.map(e=>`${line(e)}${manager?`<div class="fx-form" data-sid="${e.id}"><div class="fx-fields"><label>说明（驳回必填）<input data-sf="review_note"></label></div><div class="fx-actions"><button type="button" data-sact="confirm" data-id="${e.id}">属实，确认</button><button type="button" class="secondary" data-sact="reject" data-id="${e.id}">驳回</button></div></div>`:''}`).join('')}</ul><p class="muted">只有确认为「施工方」原因的延误才扣监理工期分；确认的停工期间不算延误、不用交日志。</p></div>`:''}
+   ${fixed.length?`<div class="work-terms"><b>问题已处理，等${manager?'你':'店长'}确认（${fixed.length}）</b><ul class="site-staff-log">${fixed.map(e=>`${line(e)}<div class="muted">监理处理说明：${E(e.resolution?.note||'（没写）')}</div>${(e.resolution?.photos||[]).length?`<div class="site-staff-photos">${e.resolution.photos.map(p=>data.urls[p.path]?`<a href="${E(data.urls[p.path])}" target="_blank" rel="noopener"><img src="${E(data.urls[p.path])}" alt="处理后照片" loading="lazy"></a>`:'').join('')}</div>`:''}${manager?`<div class="fx-form" data-sid="${e.id}"><div class="fx-fields"><label>说明（没解决必填）<input data-sf="review_note"></label></div><div class="fx-actions"><button type="button" data-sact="confirm" data-id="${e.id}">确认已解决</button><button type="button" class="secondary" data-sact="reject" data-id="${e.id}">没解决，退回</button></div></div>`:''}`).join('')}</ul><p class="muted">看处理后的照片再确认；退回后问题回到监理那边重新处理，会通知监理。</p></div>`:''}
    ${issues.length?`<div class="work-terms"><b>未处理的问题（${issues.length}）</b><ul class="site-staff-log">${issues.map(line).join('')}</ul></div>`:''}
    ${scores()}
    <div class="work-terms"><b>工地记录</b>${data.entries.length?`<ul class="site-staff-log">${data.entries.filter(e=>!(['delay','pause'].includes(e.kind)&&e.status==='open')).slice(0,40).map(e=>`${line(e)}${manager&&e.kind==='inspection'&&e.data?.pass&&e.status!=='rejected'?`<details><summary>抽查：这个验收不算通过</summary><div class="fx-form" data-sid="${e.id}"><div class="fx-fields"><label>原因<input data-sf="review_note"></label></div><div class="fx-actions"><button type="button" class="secondary" data-sact="reject" data-id="${e.id}">抽查不通过</button></div></div></details>`:''}`).join('')}</ul>`:'<p class="muted">监理还没有交记录。</p>'}</div>`;

@@ -180,7 +180,8 @@
   const tasks=todo(),now=tasks.filter(x=>x.date>=t),late=tasks.filter(x=>x.date<t);
   return `<section class="site-card"><h2>今天要做</h2>
    <button type="button" class="sx-task${logged?' ok':' warn'}" data-act="log"><b>${logged?'✓ 今天的工地日志已交':'交今天的工地日志'}</b><span>拍 1 张以上现场照片 + 一句话，只给公司看</span></button>
-   ${open.map(e=>`<button type="button" class="sx-task bad" data-act="resolve" data-id="${e.id}"><b>⚠ 问题：${E(e.note)}</b><span>${e.data?.responsible?E(e.data.responsible)+' · ':''}${e.data?.due_on?E(md(e.data.due_on))+' 前处理':'未定期限'} · 点这里登记已处理</span></button>`).join('')}
+   ${open.map(e=>`<button type="button" class="sx-task bad" data-act="resolve" data-id="${e.id}"><b>⚠ 问题：${E(e.note)}</b>${e.data?.rejected?`<span style="display:block;color:#9a3412;font-weight:600">↩ 店长说没解决：${E(e.data.rejected.note)}</span>`:''}<span>${e.data?.responsible?E(e.data.responsible)+' · ':''}${e.data?.due_on?E(md(e.data.due_on))+' 前处理':'未定期限'} · 处理好拍照，点这里登记</span></button>`).join('')}
+   ${site.entries.filter(e=>e.kind==='issue'&&e.status==='resolved').map(e=>`<div class="sx-task"><b>⏳ 已处理，等店长确认：${E(e.note)}</b><span>店长看过处理照片确认后才算解决</span></div>`).join('')}
    ${now.map(x=>`<button type="button" class="sx-task" data-act="${x.act}" data-wo="${x.w.id}"><b>${E(x.label)}</b><span>${E(x.sub)}</span></button>`).join('')}
    ${!open.length&&!now.length?'<p class="sx-sub" style="margin:4px 0 0">今天没有其他到期的事。</p>':''}
    ${late.length?`<details class="sx-late"><summary>逾期没处理 · ${late.length} 项 <span>点开</span></summary>${late.map(x=>`<div class="sx-late-row"><span>${E(x.label)}<small>${E(x.sub)}（已过 ${dayDiff(x.date,t)} 天）</small></span><button type="button" data-act="${x.act}" data-wo="${x.w.id}">处理</button></div>`).join('')}<p class="sx-sub">日期不对的，到「进度」页改计划。</p></details>`:''}
@@ -210,7 +211,7 @@
     <ul>${w.items.map(itemLi).join('')}</ul>${acts.length?`<div class="site-row">${acts.map(([a,l])=>`<button type="button" data-act="${a}" data-wo="${w.id}">${l}</button>`).join('')}</div>`:''}</details>`;}).join('')||'<p>还没有子单。</p>'}</section>`;
  }
  const tabDocs=()=>`<section class="site-card"><h2>设计图纸（最新版）</h2>${(site.design||[]).length?`<div data-design>${designList()}</div>`:'<p class="sx-sub">还没有上传图纸。</p>'}</section>`;
- const tabLog=()=>`<section class="site-card"><h2>最近记录</h2><ul class="site-log">${site.entries.slice(0,40).map(e=>`<li><b>${E(KIND[e.kind])}</b> · ${E(md(e.on_date))}${e.photo_count?` · 📷${e.photo_count}`:''}${e.kind==='delay'?` · ${E(REASON[e.data?.reason]||'')} ${e.data?.days||''} 天`:''}${e.kind==='inspection'?` · ${E(e.data?.milestone)} ${e.data?.pass?'通过':'不合格'}`:''}${['delay','pause'].includes(e.kind)?` · ${e.status==='confirmed'?'店长已确认':e.status==='rejected'?'店长已驳回':'等店长确认'}`:''}${e.kind==='issue'?` · ${e.status==='open'?'未处理':'已处理'}`:''}${e.note?`<br><small>${E(e.note)}</small>`:''}</li>`).join('')||'<li>还没有记录。</li>'}</ul></section>`;
+ const tabLog=()=>`<section class="site-card"><h2>最近记录</h2><ul class="site-log">${site.entries.slice(0,40).map(e=>`<li><b>${E(KIND[e.kind])}</b> · ${E(md(e.on_date))}${e.photo_count?` · 📷${e.photo_count}`:''}${e.kind==='delay'?` · ${E(REASON[e.data?.reason]||'')} ${e.data?.days||''} 天`:''}${e.kind==='inspection'?` · ${E(e.data?.milestone)} ${e.data?.pass?'通过':'不合格'}`:''}${['delay','pause'].includes(e.kind)?` · ${e.status==='confirmed'?'店长已确认':e.status==='rejected'?'店长已驳回':'等店长确认'}`:''}${e.kind==='issue'?` · ${e.status==='open'?(e.data?.rejected?'店长说没解决':'未处理'):e.status==='resolved'?'等店长确认':'已解决'}`:''}${e.note?`<br><small>${E(e.note)}</small>`:''}</li>`).join('')||'<li>还没有记录。</li>'}</ul></section>`;
  function render(){
   const P=site.project,t=today(),sm=summary(site),days=P.handover_on?dayDiff(t,P.handover_on):null,openN=site.entries.filter(e=>e.kind==='issue'&&e.status==='open').length;
   loadNotes();
@@ -257,7 +258,7 @@
    const photos=[];for(const p of shots)photos.push(await upload(p));msg.textContent='正在保存…';
    const lines=[...s.querySelectorAll('[data-line]:checked')].map(x=>x.value);
    if(['arrival','start','finish'].includes(act)&&!lines.length)throw new Error('请至少勾选一项');
-   if(act==='resolve'){const {data,error}=await sb.rpc('renovation_site_resolve',{p_entry:btn.dataset.id,p_auth:rpcAuth(),p_data:{note:v('note'),photos}});if(error)throw new Error(error.message);site=data.site;render();say('已登记处理完成');return;}
+   if(act==='resolve'){if(!photos.length)throw new Error('请拍至少 1 张处理后的照片，店长要看照片确认');const {data,error}=await sb.rpc('renovation_site_resolve',{p_entry:btn.dataset.id,p_auth:rpcAuth(),p_data:{note:v('note'),photos}});if(error)throw new Error(error.message);site=data.site;render();say('已提交，等店长看照片确认');return;}
    const data={note:v('note'),photos};
    if(['arrival','start','finish'].includes(act)){data.work_order_id=btn.dataset.wo;data.line_ids=lines;}
    if(act==='arrival'&&s.querySelector('[data-f="bad"]')?.checked)data.ok=false;
