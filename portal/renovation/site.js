@@ -188,7 +188,7 @@
  }
  function tabProgress(sm){
   const plan=window.RenoSitePlan?RenoSitePlan.section(site,!auth&&site.supervisor?.kind==='internal'):'';
-  if(!sm.st.length)return plan||'<section class="site-card"><p>还没有施工计划，请店长先排工序。</p></section>';
+  if(!sm.st.length)return plan||'<section class="site-card"><h2>施工计划</h2><p>这个工地还没有排施工计划（还没有子单或工序），请店长在整装订单里先排好。</p></section>';
   const wos=new Map(site.work_orders.map(w=>[w.id,w]));
   return `<section class="site-card"><h2>工序进度</h2><ol class="sx-time">${sm.st.map((x,i)=>{
    const cls=x.fin?'d':i===sm.cur?(x.late?'l':'c'):'';
@@ -196,7 +196,7 @@
    const acts=woIds.flatMap(id=>woActs(wos.get(id)).map(([a,l])=>`<button type="button" data-act="${a}" data-wo="${id}">${l}${woIds.length>1?'：'+E(wos.get(id).group_name):''}</button>`)).join('');
    return `<li class="${cls}"><details${i===sm.cur?' open':''}><summary><span class="sx-dot">${x.fin?'✓':''}</span><span class="sx-tl"><b>${E(x.name)}</b><small>${x.start?E(md(x.start))+' → '+E(md(x.end)):'未排期'} · ${x.done}/${x.all} 项完成</small></span>${x.fin?'<em class="ok">已完成</em>':x.late?`<em class="bad">落后 ${x.late} 天</em>`:i===sm.cur?'<em class="warn">进行中</em>':''}</summary>
     <ul class="sx-items">${x.lines.map(itemLi).join('')}</ul>${acts?`<div class="site-row">${acts}</div>`:''}</details></li>`;}).join('')}</ol></section>
-   ${plan?`<details class="site-card sx-fold"><summary><b>调整计划</b><span>改工序先后、日期，加工序</span></summary>${plan}</details>`:''}`;
+   ${plan}`;
  }
  function tabList(){
   return `<section class="site-card"><h2>这个客户要做的 · 按子单</h2><p class="sx-sub" style="margin:0 0 6px">每个子单下面是要做的项目、状态和员工写的做法备注。</p>${site.work_orders.map((w,k)=>{const done=w.items.every(i=>i.stage==='done'),acts=woActs(w);
