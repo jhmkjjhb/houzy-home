@@ -264,6 +264,7 @@
                  class="input flex-1 min-w-40">
           <select id="f-status" onchange="filterOrders()" class="input w-32">
             <option value="">全部状态</option>
+            <option value="draft" data-i18n-opt="status_draft">销售草稿</option>
             <option value="pending_payment" data-i18n-opt="status_pending_payment">待付款</option>
             <option value="paid" data-i18n-opt="status_paid">已付款</option>
             <option value="assigned" data-i18n-opt="status_assigned">已派单</option>
@@ -960,7 +961,7 @@ const STAFF_I18N = {
     lbl_sup_tier:'级别', sup_active:'活跃', sup_inactive:'已禁用', sup_disable:'禁用', sup_enable:'启用',
     pay_method:'支付方式', pay_cash:'💵 现金', pay_transfer:'🏦 银行转账', pay_ewallet:'📱 电子钱包', pay_card:'💳 刷卡',
     overdue:'已逾期', overdue_banner:'个订单已逾期', paid_stuck_banner:'个已付款订单超120分钟未推进', lbl_deadline:'截止时间', sla_default:'默认', lbl_sla_days:'预计天数',
-    status_pending_payment:'待付款', status_paid:'已付款', status_assigned:'已分配', status_accepted:'已接单',
+    status_draft:'销售草稿', status_pending_payment:'待付款', status_paid:'已付款', status_assigned:'已分配', status_accepted:'已接单',
     status_in_production:'生产中', status_production_complete:'生产完成', status_shipped:'已发货',
     status_in_transit:'运输中', status_arrived:'已到货', status_installing:'安装中',
     status_completed:'已完成', status_after_sales:'质保服务', status_closed:'已关闭', status_cancelled:'已取消',
@@ -1067,7 +1068,7 @@ const STAFF_I18N = {
     lbl_sup_tier:'級別', sup_active:'活躍', sup_inactive:'已禁用', sup_disable:'禁用', sup_enable:'啟用',
     pay_method:'支付方式', pay_cash:'💵 現金', pay_transfer:'🏦 銀行轉賬', pay_ewallet:'📱 電子錢包', pay_card:'💳 刷卡',
     overdue:'已逾期', overdue_banner:'個訂單已逾期', paid_stuck_banner:'個已付款訂單超120分鐘未推進', lbl_deadline:'截止時間', sla_default:'預設', lbl_sla_days:'預計天數',
-    status_pending_payment:'待付款', status_paid:'已付款', status_assigned:'已分配', status_accepted:'已接單',
+    status_draft:'銷售草稿', status_pending_payment:'待付款', status_paid:'已付款', status_assigned:'已分配', status_accepted:'已接單',
     status_in_production:'生產中', status_production_complete:'生產完成', status_shipped:'已發貨',
     status_in_transit:'運輸中', status_arrived:'已到貨', status_installing:'安裝中',
     status_completed:'已完成', status_after_sales:'質保服務', status_closed:'已關閉', status_cancelled:'已取消',
@@ -1174,7 +1175,7 @@ const STAFF_I18N = {
     lbl_sup_tier:'Tier', sup_active:'Active', sup_inactive:'Disabled', sup_disable:'Disable', sup_enable:'Enable',
     pay_method:'Payment Method', pay_cash:'💵 Cash', pay_transfer:'🏦 Bank Transfer', pay_ewallet:'📱 E-Wallet', pay_card:'💳 Card',
     overdue:'Overdue', overdue_banner:'orders overdue', paid_stuck_banner:'paid orders stuck >120 min', lbl_deadline:'Deadline', sla_default:'default', lbl_sla_days:'Est. Days',
-    status_pending_payment:'Pending', status_paid:'Paid', status_assigned:'Assigned', status_accepted:'Accepted',
+    status_draft:'Sales Draft', status_pending_payment:'Pending', status_paid:'Paid', status_assigned:'Assigned', status_accepted:'Accepted',
     status_in_production:'In Prod.', status_production_complete:'Prod. Done', status_shipped:'Shipped',
     status_in_transit:'In Transit', status_arrived:'Arrived', status_installing:'Installing',
     status_completed:'Done', status_after_sales:'Warranty', status_closed:'Closed', status_cancelled:'Cancelled',
@@ -1281,7 +1282,7 @@ const STAFF_I18N = {
     lbl_sup_tier:'Tahap', sup_active:'Aktif', sup_inactive:'Dilumpuhkan', sup_disable:'Lumpuhkan', sup_enable:'Aktifkan',
     pay_method:'Kaedah Pembayaran', pay_cash:'💵 Tunai', pay_transfer:'🏦 Pindahan Bank', pay_ewallet:'📱 E-Dompet', pay_card:'💳 Kad',
     overdue:'Tertunggak', overdue_banner:'pesanan tertunggak', paid_stuck_banner:'pesanan dibayar tersekat >120 min', lbl_deadline:'Tarikh Akhir', sla_default:'lalai', lbl_sla_days:'Est. Hari',
-    status_pending_payment:'Belum Bayar', status_paid:'Dibayar', status_assigned:'Ditetapkan', status_accepted:'Diterima',
+    status_draft:'Draf Jualan', status_pending_payment:'Belum Bayar', status_paid:'Dibayar', status_assigned:'Ditetapkan', status_accepted:'Diterima',
     status_in_production:'Pengeluaran', status_production_complete:'Siap Keluar', status_shipped:'Dihantar',
     status_in_transit:'Transit', status_arrived:'Tiba', status_installing:'Pasang',
     status_completed:'Selesai', status_after_sales:'Waranti', status_closed:'Ditutup', status_cancelled:'Dibatalkan',
@@ -1388,7 +1389,7 @@ const STAFF_I18N = {
     lbl_sup_tier:'ระดับ', sup_active:'ใช้งานอยู่', sup_inactive:'ปิดใช้งาน', sup_disable:'ปิด', sup_enable:'เปิด',
     pay_method:'วิธีชำระเงิน', pay_cash:'💵 เงินสด', pay_transfer:'🏦 โอนธนาคาร', pay_ewallet:'📱 E-Wallet', pay_card:'💳 บัตร',
     overdue:'เกินกำหนด', overdue_banner:'คำสั่งซื้อเกินกำหนด', paid_stuck_banner:'ออเดอร์ที่ชำระแล้วค้าง >120 นาที', lbl_deadline:'กำหนดเวลา', sla_default:'ค่าเริ่มต้น', lbl_sla_days:'จำนวนวัน',
-    status_pending_payment:'รอชำระ', status_paid:'ชำระแล้ว', status_assigned:'มอบหมาย', status_accepted:'รับงาน',
+    status_draft:'ร่างใบสั่งขาย', status_pending_payment:'รอชำระ', status_paid:'ชำระแล้ว', status_assigned:'มอบหมาย', status_accepted:'รับงาน',
     status_in_production:'ผลิต', status_production_complete:'ผลิตเสร็จ', status_shipped:'จัดส่ง',
     status_in_transit:'ขนส่ง', status_arrived:'ถึงแล้ว', status_installing:'ติดตั้ง',
     status_completed:'เสร็จ', status_after_sales:'ประกัน', status_closed:'ปิด', status_cancelled:'ยกเลิก',
@@ -1630,7 +1631,7 @@ async function buildOrdersQuery() {
   let q = sb.from('orders')
     .select(`
       id, order_no, status, prod_stage,
-      amount, payment_status, hitpay_status, hitpay_paid_at, hitpay_payment_id, hitpay_payment_url,
+      amount, payment_status, draft_pending, hitpay_status, hitpay_paid_at, hitpay_payment_id, hitpay_payment_url,
       created_at, updated_at, deadline_at,
       store_id, staff_id, parent_order_id, description,
       designer_id, designer_commission_amount, designer_commission_pct, designer_settled_at,
@@ -1658,6 +1659,7 @@ async function buildOrdersQuery() {
 
 const STATUS = {
   // Core 7-step flow
+  draft:           { label:'销售草稿', s:'background:#e0e7ff;color:#3730a3', step:-1 },
   pending_payment: { label:'待付款', s:'background:#fef3c7;color:#92400e',   step:0 },
   paid:            { label:'已付款', s:'background:#d6e8db;color:#1a3a2a',   step:1 },
   in_production:   { label:'生产中', s:'background:#c8a96e33;color:#7a5a00', step:2 },
@@ -2708,7 +2710,7 @@ function _dashPeriodStart() {
 
 function renderDashboard() {
   const { key:pKey, start } = _dashPeriodStart();
-  const arr = (allOrders||[]).filter(o => !start || (o.created_at && new Date(o.created_at) >= start));
+  const arr = (allOrders||[]).filter(o => o.status !== 'draft' && !o.draft_pending && (!start || (o.created_at && new Date(o.created_at) >= start)));
 
   // 修正语义：进行中=排除终态/取消/已完成/质保；已完成=completed+after_sales(进入质保也是完成)
   const total   = arr.length;
@@ -4502,7 +4504,7 @@ async function openDetail(id, backView) {
   // Progress bar for info card
   const curStep = STATUS[o.status]?.step ?? 0;
   const progressPct = curStep < 0 ? 0 : Math.round(((curStep + 1) / 7) * 100);
-  const progressBar = ['completed','closed','after_sales'].includes(o.status) ? '' : `
+  const progressBar = o.draft_pending || ['draft','completed','closed','after_sales'].includes(o.status) ? '' : `
     <div id="progress-bar-wrap" class="mt-3">
       <div class="flex justify-between items-center mb-1">
         <span id="progress-bar-label" class="text-xs font-medium" style="color:#1a3a2a">${t('status_'+o.status)||STATUS[o.status]?.label||o.status}</span>
@@ -4554,7 +4556,7 @@ async function openDetail(id, backView) {
         <div><span class="text-gray-400">${t('lbl_mobile')}</span> <span>${o.customers?.phone}</span></div>
         ${o.customers?.address ? `<div class="col-span-2 sm:col-span-3"><span class="text-gray-400">配送地址</span> <span class="text-gray-700">${o.customers.address}</span></div>` : ''}
         ${billingBlock(o)}
-        <div><span class="text-gray-400">${t('lbl_amount_d')}</span> <span class="font-bold text-hg">${fmtAmt(o.amount, o.currency)}</span>${Number(o.install_fee)>0 ? `<span class="text-xs text-gray-400 ml-1">(含安装费 ${fmtAmt(o.install_fee, o.currency)})</span>` : ''}${o.needs_install === false ? `<span class="text-xs px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-medium ml-1">不需安装</span>` : ''}</div>
+        <div><span class="text-gray-400">${t('lbl_amount_d')}</span> <span class="font-bold text-hg">${fmtAmt(o.amount, o.currency)}</span>${Number(o.order_discount_amount)>0 ? `<span class="text-xs text-green-700 ml-1">已优惠 ${fmtAmt(o.order_discount_amount,o.currency)}</span>` : ''}${Number(o.install_fee)>0 ? `<span class="text-xs text-gray-400 ml-1">(含安装费 ${fmtAmt(o.install_fee, o.currency)})</span>` : ''}${o.needs_install === false ? `<span class="text-xs px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-medium ml-1">不需安装</span>` : ''}</div>
         <div><span class="text-gray-400">${t('lbl_payment')}</span>
           <span class="font-medium" style="${o.payment_status==='paid'?'color:#1a3a2a':o.payment_status==='partial'?'color:#d97706':'color:#dc2626'}">
             ${o.payment_status==='paid' ? t('opt_paid') : o.payment_status==='partial' ? '部分付款' : t('opt_unpaid')}
@@ -4592,7 +4594,29 @@ async function openDetail(id, backView) {
       ${deadlineBanner}
     </div>
 
+    ${canDo(2) && (o.status === 'pending_payment' || o.status === 'draft') ? `
+    <div class="card p-5 mb-4" style="border-left:3px solid #4f46e5">
+      <h3 class="font-semibold text-gray-800 mb-2">销售订单草稿与优惠</h3>
+      ${o.status === 'pending_payment' ? `
+        <p class="text-xs text-gray-500 mb-3">仅未收过款的订单可转草稿。系统会先停止新付款链接，并关闭旧付款链接。</p>
+        <button type="button" onclick="moveOrderToDraft('${o.id}')" class="btn-primary w-full py-2.5">${o.draft_pending ? '继续关闭旧链接并转草稿' : '转为草稿'}</button>
+      ` : `
+        <p class="text-xs text-gray-500 mb-3">内部草稿，客户看不到，也不能付款。优惠由店长或以上人员调整。</p>
+        <div class="grid grid-cols-2 gap-3 mb-2">
+          <div><label class="label">优惠金额（RM）</label><input id="draft-discount-amount" type="number" min="0" step="0.01" class="input" value="${Number(o.order_discount_amount||0).toFixed(2)}"></div>
+          <div><label class="label">优惠后金额（RM）</label><div class="input bg-gray-50 font-semibold">${Number(o.amount||0).toFixed(2)}</div></div>
+        </div>
+        <label class="label">优惠原因</label>
+        <input id="draft-discount-reason" type="text" maxlength="300" class="input mb-3" value="${escHtml(o.order_discount_reason||'')}" placeholder="例如：经理批准的促销优惠">
+        <div class="flex gap-2">
+          <button type="button" onclick="saveDraftDiscount('${o.id}')" class="btn-primary flex-1 py-2.5">保存优惠</button>
+          <button type="button" onclick="confirmDraftOrder('${o.id}')" class="flex-1 py-2.5 rounded-lg border border-hg text-hg font-semibold">确认正式订单</button>
+        </div>
+      `}
+    </div>` : ''}
+
     <!-- Update status（订单状态栏：上移到信息卡正下方）-->
+    ${o.status === 'draft' || o.draft_pending ? '' : `
     <div class="card p-5 mb-4">
       <h3 class="font-semibold text-gray-800 mb-3">${t('detail_update')}</h3>
       <div class="mb-3">
@@ -4634,7 +4658,7 @@ async function openDetail(id, backView) {
         </div>
         <p class="text-[11px] text-gray-400 mt-1">注：「已付款」仍只能由收款驱动、「已完成」仍只能客户签名，强制也绕不过这两道防虚假关卡。</p>
       </div>` : ''}
-    </div>
+    </div>`}
 
     <!-- 折叠卡内部样式：把被包装的内部 card 去掉重复的外壳与标题 -->
     <style>
@@ -4658,11 +4682,11 @@ async function openDetail(id, backView) {
         </div>` : '';
       return [
         // 现货单无生产环节
-        orderHasCustom(items) ? _fold('prod', '🛠', '生产进度', renderProdStagePanel(o), _open.has('prod')) : '',
-        _fold('check',    '🔍', '验货核对 / 预约安装', renderChecklistPanel(o, items, childOrders), _open.has('check')),
-        _fold('drawing',  '📐', '图纸三方确认',         renderDrawingCard(o, items, supList, _drawings),        _open.has('drawing')),
-        _fold('suppliers','🏭', '各厂家进度',           renderSupplierStatusCard(o, items, supList, _shipments), _open.has('suppliers')),
-        _fold('arrive',   '📦', '物流到货确认',         _arriveCard,                                              _open.has('arrive')),
+        !['draft'].includes(o.status) && !o.draft_pending && orderHasCustom(items) ? _fold('prod', '🛠', '生产进度', renderProdStagePanel(o), _open.has('prod')) : '',
+        o.status !== 'draft' && !o.draft_pending ? _fold('check', '🔍', '验货核对 / 预约安装', renderChecklistPanel(o, items, childOrders), _open.has('check')) : '',
+        o.status !== 'draft' && !o.draft_pending ? _fold('drawing', '📐', '图纸三方确认', renderDrawingCard(o, items, supList, _drawings), _open.has('drawing')) : '',
+        o.status !== 'draft' && !o.draft_pending ? _fold('suppliers','🏭', '各厂家进度', renderSupplierStatusCard(o, items, supList, _shipments), _open.has('suppliers')) : '',
+        o.status !== 'draft' && !o.draft_pending ? _fold('arrive','📦', '物流到货确认', _arriveCard, _open.has('arrive')) : '',
         _fold('items',    '📋', '商品明细 / 供应商分配', renderItemsCard(itemsWithCodes, o, supList),                       _open.has('items')),
         _fold('children', '📦', '补件 / 子订单',         renderChildOrdersCard(childOrders),                       _open.has('children')),
         _fold('attach',   '📎', '附件 / 图片',           renderAttachmentsCard(attachments, o.id),                _open.has('attach')),
@@ -5459,11 +5483,11 @@ function renderItemsCard(items, o, supList) {
         </div>
         <div class="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between gap-2 flex-wrap">
           <div class="flex gap-2 flex-wrap">
-            <button onclick="openAddItemsPanel('${o.id}','${currency}')"
+            ${o.status !== 'draft' && !o.draft_pending ? `<button onclick="openAddItemsPanel('${o.id}','${currency}')"
                     class="px-3 py-1.5 border border-hg text-hg text-sm font-semibold rounded-lg hover:bg-green-50 transition">
               ＋ 补录商品明细
-            </button>
-            ${!isSupplier && !['completed','closed','cancelled'].includes(o.status)
+            </button>` : ''}
+            ${!isSupplier && !['draft','completed','closed','cancelled'].includes(o.status) && !o.draft_pending
               && (items||[]).some(i => (i.fulfillment_type||'custom')==='stock'
                                        && (!i.item_status || i.item_status==='pending')) ? `
             <button onclick="confirmDispatch('${o.id}')"
@@ -5471,7 +5495,7 @@ function renderItemsCard(items, o, supList) {
               📦 确认出库（交仓库发货）
             </button>` : ''}
           </div>
-          ${canAssign ? `
+          ${canAssign && o.status !== 'draft' && !o.draft_pending ? `
             ${(hasUnassigned || canDo(4))
               ? `<div class="flex items-center gap-2 flex-wrap">
                  <button onclick="saveItemSuppliers(event,'${o.id}')"
@@ -6261,6 +6285,9 @@ async function saveProdDays(orderId) {
 }
 
 function renderPaymentPanel(o, payments) {
+  if (o.status === 'draft' || o.draft_pending) return `<div class="card p-5 mb-4 text-sm text-indigo-700 bg-indigo-50">
+    ${o.status === 'draft' ? '内部草稿：尚未确认正式订单，不能收款或生成付款链接。' : '正在关闭旧付款链接：暂时不能收款。'}
+  </div>`;
   const hitpayPaid = ['completed', 'paid', 'succeeded', 'success'].includes(String(o.hitpay_status || '').toLowerCase());
   const payStatus = (o.payment_status === 'paid' || hitpayPaid || o.status === 'paid') ? 'paid' : (o.payment_status || 'unpaid');
   const currency  = String(o.currency || 'MYR').toUpperCase();
@@ -6656,6 +6683,74 @@ async function toggleFulfillmentMode(orderId, currentMode) {
   openDetail(orderId);
 }
 
+async function moveOrderToDraft(orderId) {
+  if (!canDo(2)) { alert('此操作需要店长或以上权限'); return; }
+  if (!confirm('转为内部草稿？系统会暂停收款并关闭已经发出的付款链接。')) return;
+  const { error: beginError } = await sb.rpc('order_request_draft', { p_order: orderId });
+  if (beginError) { alert('转草稿失败：' + beginError.message); return; }
+  let { error: finishError } = await sb.rpc('order_finalize_draft', { p_order: orderId });
+  if (finishError?.message?.includes('旧付款链接尚未关闭')) {
+    const { data: closed, error: closeError } = await sb.functions.invoke('hitpay-close-links', { body: {} });
+    if (closeError || closed?.error) {
+      alert('已暂停新付款链接，但旧链接尚未确认关闭。请稍后点击「继续关闭旧链接并转草稿」。' + (closeError?.message || closed?.error || ''));
+      await loadOrders(); await openDetail(orderId); return;
+    }
+    ({ error: finishError } = await sb.rpc('order_finalize_draft', { p_order: orderId }));
+  }
+  if (finishError) {
+    alert('旧链接仍未全部关闭，或付款状态发生变化：' + finishError.message + '。请核对后重试。');
+  } else {
+    alert('已转为销售草稿，客户暂时看不到，也不能付款。');
+  }
+  await loadOrders(); await openDetail(orderId);
+}
+
+function draftDiscountInput() {
+  const rawAmount = document.getElementById('draft-discount-amount')?.value?.trim();
+  const amount = Number(rawAmount);
+  const reason = document.getElementById('draft-discount-reason')?.value.trim() || '';
+  if (!rawAmount || !Number.isFinite(amount) || amount < 0 || Math.abs(Math.round(amount * 100) - amount * 100) > 0.000001) {
+    alert('请输入非负的优惠金额，最多两位小数。'); return null;
+  }
+  if (amount > 0 && !reason) { alert('请填写优惠原因。'); return null; }
+  return { amount, reason };
+}
+
+async function saveDraftDiscount(orderId) {
+  if (!canDo(2)) { alert('此操作需要店长或以上权限'); return false; }
+  const input = draftDiscountInput();
+  if (!input) return false;
+  const { error } = await sb.rpc('order_set_draft_discount', {
+    p_order: orderId, p_amount: input.amount, p_reason: input.reason,
+  });
+  if (error) { alert('保存优惠失败：' + error.message); return false; }
+  await loadOrders(); await openDetail(orderId);
+  return true;
+}
+
+async function confirmDraftOrder(orderId) {
+  if (!canDo(2)) { alert('此操作需要店长或以上权限'); return; }
+  const input = draftDiscountInput();
+  if (!input) return;
+  const { data: current, error: readError } = await sb.from('orders')
+    .select('amount,order_discount_amount,order_discount_reason,status').eq('id',orderId).single();
+  if (readError || current?.status !== 'draft') { alert('草稿状态已变化，请刷新后重试。'); return; }
+  const finalAmount = Number(current.amount || 0) + Number(current.order_discount_amount || 0) - input.amount;
+  if (finalAmount <= 0) { alert('优惠后金额必须大于零。'); return; }
+  if (!confirm(`确认把草稿转为正式待付款订单？\n最终金额：RM ${finalAmount.toFixed(2)}\n优惠：RM ${input.amount.toFixed(2)}\n确认后客户可看见订单并按新金额付款。`)) return;
+  if (input.amount !== Number(current.order_discount_amount || 0)
+      || (input.amount > 0 && input.reason !== String(current.order_discount_reason || ''))) {
+    const { error: discountError } = await sb.rpc('order_set_draft_discount', {
+      p_order:orderId,p_amount:input.amount,p_reason:input.reason,
+    });
+    if (discountError) { alert('保存优惠失败：' + discountError.message); return; }
+  }
+  const { error } = await sb.rpc('order_confirm_draft', { p_order:orderId });
+  if (error) { alert('确认正式订单失败：' + error.message); return; }
+  alert('已确认成正式待付款订单。付款链接请按新金额重新生成。');
+  await loadOrders(); await openDetail(orderId);
+}
+
 async function updateOrder(id) {
   const status   = document.getElementById('upd-status').value;
   const notes    = document.getElementById('upd-notes').value.trim();
@@ -6666,6 +6761,9 @@ async function updateOrder(id) {
 
   // 权限二次校验
   const origOrder = allOrders.find(o => o.id === id);
+  if (origOrder?.status === 'draft' || origOrder?.draft_pending) {
+    alert('草稿请使用上方的「确认正式订单」操作。'); return;
+  }
   if (origOrder && !canTransit(origOrder.status, status)) {
     alert('您的权限不足以执行此状态变更，操作已中止。'); return;
   }
@@ -8402,12 +8500,12 @@ async function saveAddedItems() {
   }
   // 补录后重算订单金额：全部商品（扣设计师折扣）+ 安装费；只往上调，避免老单只补明细时重复加钱
   const [{ data: o }, { data: all }] = await Promise.all([
-    sb.from('orders').select('amount,install_fee,designer_discount_pct,payment_status').eq('id', _addItemsOrderId).single(),
+    sb.from('orders').select('amount,install_fee,designer_discount_pct,order_discount_amount,payment_status').eq('id', _addItemsOrderId).single(),
     sb.from('order_items').select('total_price').eq('order_id', _addItemsOrderId),
   ]);
   if (o) {
     const items = (all || []).reduce((t, i) => t + Number(i.total_price || 0), 0);
-    const next = Math.round((items * (1 - Number(o.designer_discount_pct || 0) / 100) + Number(o.install_fee || 0)) * 100) / 100;
+    const next = Math.round((items * (1 - Number(o.designer_discount_pct || 0) / 100) + Number(o.install_fee || 0) - Number(o.order_discount_amount || 0)) * 100) / 100;
     if (next > Number(o.amount || 0) + 0.005) {
       const upd = { amount: next };
       if (o.payment_status === 'paid') upd.payment_status = 'partial';

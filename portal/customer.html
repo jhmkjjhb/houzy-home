@@ -225,6 +225,7 @@ const IT_I18N = {
 const ITX = {
   items_progress: {en:'Item-by-item Progress','zh-CN':'各商品进度','zh-TW':'各商品進度',ms:'Kemajuan Setiap Item',th:'ความคืบหน้ารายชิ้น'},
   designer_discount: {en:'Designer Exclusive','zh-CN':'设计师专享','zh-TW':'設計師專享',ms:'Eksklusif Pereka',th:'สิทธิพิเศษนักออกแบบ'},
+  order_discount: {en:'Order Discount','zh-CN':'订单优惠','zh-TW':'訂單優惠',ms:'Diskaun Pesanan',th:'ส่วนลดคำสั่งซื้อ'},
   dwg_title:{en:'Drawing Confirmation','zh-CN':'图纸确认','zh-TW':'圖紙確認',ms:'Pengesahan Lukisan',th:'ยืนยันแบบ'},
   dwg_view:{en:'View drawing','zh-CN':'查看图纸','zh-TW':'查看圖紙',ms:'Lihat lukisan',th:'ดูแบบ'},
   dwg_confirm:{en:'I confirm this drawing','zh-CN':'我确认此图纸无误','zh-TW':'我確認此圖紙無誤',ms:'Saya sahkan lukisan ini',th:'ฉันยืนยันแบบนี้'},
@@ -749,6 +750,11 @@ async function openDetail(id) {
         <div class="flex justify-between">
           <span style="color:#c8a96e">🎨 ${itx('designer_discount')}</span>
           <span class="font-medium" style="color:#c8a96e">-${Number(freshOrder.designer_discount_pct)}%</span>
+        </div>` : ''}
+        ${(Number(freshOrder?.order_discount_amount || 0) > 0) ? `
+        <div class="flex justify-between">
+          <span class="text-green-700">${itx('order_discount')}</span>
+          <span class="font-medium text-green-700">-${fmtAmt(freshOrder.order_discount_amount)}</span>
         </div>` : ''}
         <div class="flex justify-between">
           <span class="text-gray-500">${ct('pay_status')}</span>

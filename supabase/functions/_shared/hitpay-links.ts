@@ -13,6 +13,7 @@ const REASONS: Record<string, string> = {
   paid: '这笔订单已付清', closed: '订单已取消或关闭，不能付款', currency: '在线付款目前只支持马币（MYR）订单',
   invalid_amount: '订单金额无效', pending_verify: '有一笔现金正等店长核对，核对后才能继续付款',
   review: '有一笔付款金额不符，正等店长核对', not_found: '找不到订单', expired: '订单已超过付款期限，已失效，请联系门店',
+  draft: '订单正在调整草稿，暂时不能付款',
 };
 export const reasonText = (reason: string) => REASONS[reason] || '现在不能付款';
 
@@ -74,7 +75,20 @@ export async function linkForOrder(orderId: string, source: 'staff' | 'customer'
   if (!ok) throw new Error(`${result.message || 'HitPay 创建付款链接失败'}${result.errors ? ` ${JSON.stringify(result.errors)}` : ''}`);
   const requestId = result.id || result.payment_request_id;
   const { data: saved, error: saveError } = await admin.rpc('hitpay_link_save', { p_order: orderId, p_seq: q.seq, p_pct: q.pct, p_amount: q.amount, p_request: requestId, p_url: result.url, p_source: source, p_actor: actor });
-  if (saveError) throw new Error(`付款链接已生成，但保存失败：${saveError.message}`);
+  if (saveError || saved?.blocked) {
+    // The order may have become a draft while HitPay created this request.
+    // Retire the new request now; the saved superseded row lets the scheduled closer retry.
+    try {
+      const closed = await fetchFn(`${API}/${encodeURIComponent(requestId)}`, {
+        method: 'DELETE', headers: { 'X-BUSINESS-API-KEY': key, 'X-Requested-With': 'XMLHttpRequest' },
+      });
+      if ((closed.ok || closed.status === 404) && saved?.payment_request_id) {
+        await admin.rpc('hitpay_link_closed', { p_request: requestId });
+      }
+    } catch (_) { /* scheduled link closer retries any saved request */ }
+    if (saveError) throw new Error(`付款链接已生成，但保存失败：${saveError.message}`);
+    return { payable: false, reason: 'draft', message: reasonText('draft'), reconciled: checked.recorded };
+  }
   return { ...quote, payment_url: saved.payment_url, payment_id: saved.payment_request_id };
 }
 
