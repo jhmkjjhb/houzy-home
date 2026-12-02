@@ -14,6 +14,7 @@ const REASONS: Record<string, string> = {
   invalid_amount: '订单金额无效', pending_verify: '有一笔现金正等店长核对，核对后才能继续付款',
   review: '有一笔付款金额不符，正等店长核对', not_found: '找不到订单', expired: '订单已超过付款期限，已失效，请联系门店',
   draft: '订单正在调整草稿，暂时不能付款',
+  changed_amount: '订单金额已更新，请重新生成付款链接',
 };
 export const reasonText = (reason: string) => REASONS[reason] || '现在不能付款';
 
@@ -87,7 +88,8 @@ export async function linkForOrder(orderId: string, source: 'staff' | 'customer'
       }
     } catch (_) { /* scheduled link closer retries any saved request */ }
     if (saveError) throw new Error(`付款链接已生成，但保存失败：${saveError.message}`);
-    return { payable: false, reason: 'draft', message: reasonText('draft'), reconciled: checked.recorded };
+    const reason = saved.reason || 'changed_amount';
+    return { payable: false, reason, message: reasonText(reason), reconciled: checked.recorded };
   }
   return { ...quote, payment_url: saved.payment_url, payment_id: saved.payment_request_id };
 }

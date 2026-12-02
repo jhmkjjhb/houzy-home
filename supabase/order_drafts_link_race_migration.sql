@@ -28,7 +28,8 @@ BEGIN
   END IF;
  END IF;
  RETURN jsonb_build_object('payment_url',l.payment_url,'payment_request_id',l.payment_request_id,
-  'blocked',blocked OR l.status<>'open');
+  'blocked',blocked OR l.status<>'open',
+  'reason',CASE WHEN NOT coalesce((q->>'payable')::boolean,false) THEN q->>'reason' ELSE 'changed_amount' END);
 END $$;
 REVOKE ALL ON FUNCTION public.hitpay_link_save(uuid,integer,numeric,numeric,text,text,text,uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.hitpay_link_save(uuid,integer,numeric,numeric,text,text,text,uuid) TO service_role;
