@@ -8396,6 +8396,21 @@ async function saveAddedItems() {
     btn.disabled = false; btn.textContent = '保存';
     return;
   }
+  // 补录后重算订单金额：全部商品（扣设计师折扣）+ 安装费；只往上调，避免老单只补明细时重复加钱
+  const [{ data: o }, { data: all }] = await Promise.all([
+    sb.from('orders').select('amount,install_fee,designer_discount_pct,payment_status').eq('id', _addItemsOrderId).single(),
+    sb.from('order_items').select('total_price').eq('order_id', _addItemsOrderId),
+  ]);
+  if (o) {
+    const items = (all || []).reduce((t, i) => t + Number(i.total_price || 0), 0);
+    const next = Math.round((items * (1 - Number(o.designer_discount_pct || 0) / 100) + Number(o.install_fee || 0)) * 100) / 100;
+    if (next > Number(o.amount || 0) + 0.005) {
+      const upd = { amount: next };
+      if (o.payment_status === 'paid') upd.payment_status = 'partial';
+      const { error: aErr } = await sb.from('orders').update(upd).eq('id', _addItemsOrderId);
+      if (aErr) alert('商品已保存，但订单金额没更新：' + aErr.message);
+    }
+  }
   closeAddItemsPanel();
   openDetail(_addItemsOrderId, 'orders');
 }
