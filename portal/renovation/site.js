@@ -189,7 +189,7 @@
  // 整装订单里同一张甘特图（只看；改计划用下面的「施工计划」卡片，改完两边一起变）
  function schedCtx(){
   const seen=new Set(),lines=[];for(const w of site.work_orders)for(const i of w.items)if(!seen.has(i.line_id)){seen.add(i.line_id);lines.push({id:i.line_id,name:i.name,spec:i.spec||'',qty:i.qty,unit:i.unit||'',kind:i.kind});}
-  return {sb,actorName:site.supervisor?.name||'',lines,payments:[],manager:false,locked:true,project:{...site.project},
+  return {sb,actorName:site.supervisor?.name||'',lines,payments:[],manager:false,site:true,locked:!!auth||site.supervisor?.kind!=='internal',project:{...site.project},
    work:site.work_orders.map(w=>({id:w.id,group_name:w.group_name,assignee:w.assignee||'',planned_start:w.planned_start||null,planned_end:w.planned_end||null,cancelled_at:null,line_ids:w.items.map(i=>i.line_id)})),
    tracking:{items:site.work_orders.flatMap(w=>w.items.map(i=>({work_order_id:w.id,line_id:i.line_id,kind:i.kind,stage:i.stage}))),batches:[]}};
  }
@@ -201,7 +201,7 @@
  function tabProgress(sm){
   const plan=window.RenoSitePlan?RenoSitePlan.section(site,!auth&&site.supervisor?.kind==='internal'):'';
   if(!sm.st.length)return plan||'<section class="site-card"><h2>施工计划</h2><p>这个工地还没有排施工计划（还没有子单或工序），请店长在整装订单里先排好。</p></section>';
-  return `<section class="site-card sx-gantt"><h2>施工进度图（和整装订单同一张）</h2><p class="sx-sub" style="margin:0 0 6px">横着滑看日期，点「全周期」看整个工期。要改日期或顺序，用下面的「施工计划」，改完整装订单那边同步更新，并记入调整记录。</p><div id="schedule"></div></section>
+  return `<section class="site-card sx-gantt"><h2>施工进度图（和整装订单同一张）</h2><p class="sx-sub" style="margin:0 0 6px">${(!auth&&site.supervisor?.kind==='internal'?'点横条或右边的「N天」改开始、完成日期和天数；拖动横条整条挪。改好点「保存计划」，整装订单同步更新，并记入调整记录（写你的名字）。改先后顺序、加工序用下面的「施工计划」。':'只能看。日期由门店和内部监理调整。')}</p><div id="schedule"></div></section>
    ${plan}`;
  }
  function tabList(){
