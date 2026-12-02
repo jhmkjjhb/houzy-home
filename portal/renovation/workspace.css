@@ -417,3 +417,11 @@ details.work>summary::-webkit-details-marker{margin-right:2px}
 .design-list{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:10px}.design-item{display:flex;gap:10px;align-items:flex-start}
 .design-thumb{flex:0 0 84px;width:84px;height:64px;border-radius:6px;border:1px solid var(--line,#ddd);display:flex;align-items:center;justify-content:center;overflow:hidden;font-weight:600;color:inherit;text-decoration:none;background:#f6f6f4}
 .design-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* 横屏看：甘特图铺满整个屏幕；能锁横屏的手机自动转，iPhone 提示把手机横过来 */
+.sch-full{position:fixed!important;inset:0;z-index:1000;margin:0!important;border-radius:0!important;background:#fff;overflow:auto;padding:10px max(10px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))!important}
+.sch-full .sch{margin:0;border:0;padding:0}
+html.sch-full-on,html.sch-full-on body{overflow:hidden}
+.sch-rotate{font-size:12px;color:#8a5a00;background:#fdf3dc;border-radius:6px;padding:2px 8px}
+@media (orientation:landscape){.sch-rotate{display:none}}
+.sch-full .sch-kpis,.sch-full .sch-issues,.sch-full .sch-extras,.sch-full .sch-fc,.sch-full .sch-autonote,.sch-full .sch-hint{display:none!important}
