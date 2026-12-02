@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HOUZY HOME">
 <script>if('serviceWorker'in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(e){console.warn('[PWA] SW reg failed:',e);});});}</script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;700;900&family=Playfair+Display:wght@600;700&family=Noto+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;700;900&family=Playfair+Display:wght@600;700&family=Noto+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="houzy-brand.css?v=5">
 <script src="houzy-icons.js?v=5"></script>
 <script src="push.js?v=20261201"></script>
@@ -63,6 +63,131 @@
   .ord-desktop { display:none; }
   .ord-mobile  { display:block; }
   @media (min-width:768px) { .ord-desktop { display:block; } .ord-mobile { display:none; } }
+
+  /* HOUZY order workbench: quieter surfaces, stronger hierarchy, fewer repeated cards. */
+  #v-detail.order-workbench {
+    --ow-ink:#1d3028; --ow-muted:#64736b; --ow-line:#e3e7e1;
+    --ow-surface:#ffffff; --ow-canvas:#f7f8f5; --ow-forest:#173b2b; --ow-brass:#aa8b56;
+    color:var(--ow-ink);
+  }
+  #v-detail.order-workbench {max-width:1320px;}
+  #v-detail.order-workbench > .flex:first-child {
+    margin-bottom:20px;
+  }
+  #v-detail.order-workbench h1 {font-size:1.45rem;letter-spacing:-.025em;color:var(--ow-ink);}
+  #v-detail.order-workbench .card {
+    border:1px solid var(--ow-line);box-shadow:0 2px 10px rgba(21,57,39,.035);border-radius:14px;
+  }
+  #v-detail.order-workbench .input {
+    width:100%;min-height:42px;box-sizing:border-box;padding:9px 12px;font-size:13px;
+    border:1px solid var(--ow-line);border-radius:9px;background:#fff;
+  }
+  #v-detail.order-workbench .label {
+    display:block;margin-bottom:6px;font-size:12px;font-weight:600;color:var(--ow-muted);
+  }
+  .ow-meta-cell:nth-child(4) {border-right:0;}
+
+  .ow-hero {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px;align-items:center;
+    background:linear-gradient(110deg,#fffefa 0%,#ffffff 58%);border:1px solid var(--ow-line);border-left:4px solid var(--ow-brass);
+    border-radius:14px;padding:25px 30px;margin-bottom:14px;box-shadow:0 8px 28px rgba(21,57,39,.035);}
+  .ow-eyebrow {font-size:11px;font-weight:700;letter-spacing:.14em;color:#7a887d;text-transform:uppercase;margin-bottom:8px;}
+  .ow-hero-title {display:flex;align-items:center;gap:13px;flex-wrap:wrap;}
+  .ow-hero-title strong {font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:clamp(21px,2.4vw,31px);font-weight:600;
+    letter-spacing:-.035em;line-height:1.2;color:var(--ow-forest);overflow-wrap:anywhere;}
+  .ow-hero-sub {display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--ow-muted);margin-top:11px;}
+  .ow-hero-sub span + span::before {content:'·';margin-right:12px;color:#b4beb6;}
+  .ow-hero-amount {text-align:right;min-width:195px;border-left:1px solid var(--ow-line);padding-left:26px;}
+  .ow-hero-amount span {display:block;font-size:11px;color:var(--ow-muted);font-weight:700;letter-spacing:.06em;}
+  .ow-hero-amount strong {display:block;font-size:clamp(24px,2.3vw,32px);font-weight:750;letter-spacing:-.045em;color:var(--ow-forest);line-height:1.25;margin-top:4px;white-space:nowrap;}
+  .ow-hero-amount small {display:block;font-size:12px;color:#8b6e3e;margin-top:4px;}
+  .ow-meta {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;
+    background:#fff;border:1px solid var(--ow-line);border-radius:14px;margin-bottom:20px;overflow:hidden;}
+  .ow-meta-cell {padding:16px 20px;min-width:0;border-right:1px solid var(--ow-line);}
+  .ow-meta-cell:last-child {border-right:0;}
+  .ow-meta-label {display:block;font-size:11px;color:var(--ow-muted);font-weight:600;letter-spacing:.05em;margin-bottom:5px;}
+  .ow-meta-value {display:block;font-size:14px;font-weight:600;line-height:1.45;color:var(--ow-ink);overflow-wrap:anywhere;}
+  .ow-meta-value small {display:block;font-size:12px;color:var(--ow-muted);font-weight:400;}
+  .ow-meta-extra {grid-column:1/-1;padding:11px 20px;border-top:1px solid var(--ow-line);background:#fbfcfb;font-size:12px;color:var(--ow-muted);}
+  .ow-meta-extra details {margin-top:5px;}
+  .ow-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,345px);gap:20px;align-items:start;}
+  .ow-main,.ow-side {min-width:0;}
+  .ow-side {position:sticky;top:74px;display:flex;flex-direction:column;gap:14px;}
+  .ow-main > .card, .ow-side > .card, .ow-main > .fold, .ow-side > .fold {margin-bottom:0;}
+  .ow-main > * + * {margin-top:14px;}
+  .ow-main .fold, .ow-side .fold {border:1px solid var(--ow-line);box-shadow:none;border-radius:13px;}
+  .ow-main .fold > button, .ow-side .fold > button {min-height:54px;padding:13px 19px;}
+  .ow-main .fold > button span:first-child, .ow-side .fold > button span:first-child {font-size:14px;}
+  .ow-main .fold[data-fold-key="items"] {border-color:#d6dfd6;}
+  .ow-main .fold[data-fold-key="items"] > button {background:#fafbf9;}
+  .ow-main .fold[data-fold-key="items"] .fold-body > .card {padding:0;border:0;box-shadow:none;}
+  .ow-main .fold[data-fold-key="items"] .fold-body > .card > div:first-child {display:none;}
+  .ow-main .fold[data-fold-key="items"] table {font-size:12px;}
+  .ow-main .fold[data-fold-key="items"] th {padding:12px 8px;border-bottom:1px solid var(--ow-line);color:var(--ow-muted);font-weight:600;white-space:nowrap;}
+  .ow-main .fold[data-fold-key="items"] tbody td {padding:12px 8px;border-bottom:1px solid #edf0eb;vertical-align:top;line-height:1.45;}
+  .ow-main .fold[data-fold-key="items"] tbody tr:last-child td {border-bottom:0;}
+  .ow-status-card {padding:22px;}
+  .ow-status-card > h3:first-child {font-size:15px;font-weight:700;color:var(--ow-ink);margin-bottom:13px;}
+  .ow-side .fold-body {padding:0 17px 17px;}
+  .ow-side .fold-body > .card {padding:0;}
+  .ow-side .fold[data-fold-key="pay"] > button {background:#f7faf7;}
+  .ow-panel-heading {font-size:15px;font-weight:700;color:var(--ow-ink);margin-bottom:4px;letter-spacing:-.015em;}
+  .ow-panel-desc {font-size:12px;line-height:1.55;color:var(--ow-muted);margin-bottom:15px;}
+  .ow-draft-card {padding:21px;border-top:3px solid var(--ow-forest)!important;background:#fffefa;box-shadow:0 8px 25px rgba(21,57,39,.055)!important;}
+  .ow-price-grid {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:13px;}
+  .ow-price-result {display:flex;align-items:center;height:42px;padding:0 12px;border-radius:9px;background:#f1f5f0;
+    font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:15px;font-weight:700;color:var(--ow-forest);white-space:nowrap;}
+  .ow-draft-actions {display:flex;gap:9px;margin-top:14px;}
+  .ow-draft-actions button {min-height:42px;}
+  .ow-primary-action {background:var(--ow-forest);color:#fff;border-radius:9px;padding:10px 13px;font-size:13px;font-weight:700;}
+  .ow-primary-action:hover {background:#27533f;}
+  .ow-secondary-action {background:#fff;color:var(--ow-forest);border:1px solid #a5b8a9;border-radius:9px;padding:10px 13px;font-size:13px;font-weight:700;}
+  .ow-secondary-action:hover {background:#f3f8f4;}
+  .ow-utilities {display:grid;grid-template-columns:1fr;gap:9px;}
+  .ow-utilities button {width:100%;min-height:42px;border:1px solid var(--ow-line);border-radius:9px;background:#fff;color:var(--ow-ink);
+    font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;}
+  .ow-utilities button:hover {border-color:#a8b9ac;background:#f8faf8;}
+  .ow-utilities .ow-danger {color:#ae5147;border-color:#ead2cf;}
+  #v-detail.order-workbench button:focus-visible,
+  #v-detail.order-workbench a:focus-visible {outline:3px solid #b2925b!important;outline-offset:3px;}
+  @media (max-width:1050px) {.ow-layout {grid-template-columns:minmax(0,1fr) 300px;gap:15px;}.ow-meta {grid-template-columns:repeat(2,minmax(0,1fr));}.ow-meta-cell:nth-child(2){border-right:0;}.ow-meta-cell:nth-child(-n+2){border-bottom:1px solid var(--ow-line);}}
+  @media (max-width:760px) {
+    #v-detail.order-workbench {padding:17px 14px 32px;}
+    .ow-layout {display:flex;flex-direction:column;gap:14px;}
+    .ow-main {width:100%;order:0;min-width:0;}
+    .ow-side {display:contents;position:static;}
+    .ow-side > .ow-draft-card {width:100%;order:-1;}
+    .ow-side > .fold, .ow-side > .ow-utilities {width:100%;order:1;}
+    .ow-hero {grid-template-columns:1fr;padding:19px 18px;gap:14px;margin-bottom:10px;}
+    .ow-hero-amount {text-align:left;border-left:0;border-top:1px solid var(--ow-line);padding:11px 0 0;min-width:0;}
+    .ow-hero-amount strong {font-size:27px;}
+    .ow-meta {grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:14px;}
+    .ow-meta-cell {padding:12px 14px;}
+    .ow-meta-cell:nth-child(2){border-right:0;}
+    .ow-meta-cell:nth-child(-n+2){border-bottom:1px solid var(--ow-line);}
+    .ow-meta-extra {padding:10px 14px;}
+    .ow-draft-card {padding:17px;}
+    .ow-main .fold[data-fold-key="items"] .overflow-x-auto {overflow:visible;}
+    .ow-main .fold[data-fold-key="items"] table {display:block;width:100%;min-width:0!important;}
+    .ow-main .fold[data-fold-key="items"] thead {display:none;}
+    .ow-main .fold[data-fold-key="items"] tbody {display:block;}
+    .ow-main .fold[data-fold-key="items"] tbody tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;padding:14px 18px;border-top:1px solid var(--ow-line);}
+    .ow-main .fold[data-fold-key="items"] tbody tr:first-child {border-top:0;}
+    .ow-main .fold[data-fold-key="items"] tbody td {display:block;min-width:0;padding:0!important;border:0!important;text-align:left!important;white-space:normal!important;font-size:12px;}
+    .ow-main .fold[data-fold-key="items"] tbody td[data-label="货品名称"],
+    .ow-main .fold[data-fold-key="items"] tbody td[data-label="型号规格"],
+    .ow-main .fold[data-fold-key="items"] tbody td[data-label="供应商"] {grid-column:1/-1;}
+    .ow-main .fold[data-fold-key="items"] tbody td[data-label="货品名称"] > div:first-child {font-weight:650;color:var(--ow-ink);}
+    .ow-main .fold[data-fold-key="items"] tbody td:not([data-label="货品名称"])::before {content:attr(data-label);display:inline-block;font-size:10px;font-weight:600;letter-spacing:.04em;color:var(--ow-muted);margin-right:5px;}
+    .ow-main .fold[data-fold-key="items"] tbody td[data-label="型号规格"] {color:var(--ow-muted);margin-bottom:3px;}
+    .ow-main .fold[data-fold-key="items"] tbody td[data-label="型号规格"]::before {display:none;}
+    .ow-main .fold[data-fold-key="items"] tbody td[data-label="小计"] {font-weight:700;color:var(--ow-forest);}
+    .ow-main .fold[data-fold-key="items"] tbody td[data-label="型号规格"]:empty {display:none;}
+    .ow-main .fold[data-fold-key="items"] tbody select {max-width:100%!important;min-height:36px;}
+    .ow-main .fold[data-fold-key="items"] tfoot {display:block;border-top:1px solid var(--ow-line);}
+    .ow-main .fold[data-fold-key="items"] tfoot tr {display:flex;align-items:center;justify-content:space-between;padding:14px 18px;gap:8px;}
+    .ow-main .fold[data-fold-key="items"] tfoot td {display:block;padding:0!important;}
+  }
+  @media (max-width:420px) {.ow-meta {grid-template-columns:repeat(2,minmax(0,1fr));}.ow-meta-cell {padding:12px;}.ow-draft-actions {flex-direction:column;}}
 </style>
 <script src="order-pdf-company.js"></script>
 <script src="order-pdf.js?v=product-code-20261104"></script>
@@ -3131,9 +3256,9 @@ function renderOrdersTable(orders) {
       <th class="px-4 py-3">${t('th_status')}</th><th class="px-4 py-3">${t('th_time')}</th>
     </tr></thead><tbody>${shownRows.map(({ o, cd, cdHtml, alarmBadge, alarming }) => {
       if(o.__renovation)return RenoOrderList.content(o,false,fmtAmt,fmtDate,stores);
-      const rowBg = alarming ? 'background:#fef2f2;border-left:3px solid #ef4444;' : cd?.warn ? 'background:#fffbeb;border-left:3px solid #f59e0b;' : 'border-left:3px solid #245ea6;';
+      const rowBg = alarming ? 'background:#fef2f2;border-left:3px solid #ef4444;' : cd?.warn ? 'background:#fffbeb;border-left:3px solid #f59e0b;' : 'border-left:3px solid #b2925b;';
       return `<tr class="border-t border-gray-100 cursor-pointer hover:opacity-90" style="${rowBg}" onclick="openDetail('${o.id}')">
-        <td class="px-4 py-3 font-mono text-xs font-semibold" style="color:${alarming?'#dc2626':'#1a3a2a'}">${o.order_no}<div class="mt-1 text-xs" style="color:#245ea6">📦 普通销售订单 / Sales</div></td>
+        <td class="px-4 py-3 font-mono text-xs font-semibold" style="color:${alarming?'#dc2626':'#1a3a2a'}">${o.order_no}<div class="mt-1 text-xs" style="color:#68776f">普通销售订单</div></td>
         <td class="px-4 py-3"><div class="font-medium">${o.customers?.name||'-'}</div><div class="text-gray-400 text-xs">${o.customers?.phone||''}</div></td>
         <td class="px-4 py-3 text-gray-500 text-xs">${o.stores?.name||'-'}</td>
         <td class="px-4 py-3 font-semibold">${fmtAmt(o.amount,o.currency)}</td>
@@ -3150,10 +3275,10 @@ function renderOrdersTable(orders) {
   // Mobile: card list (hidden on md+)
   const cardsHtml = `<div class="ord-mobile divide-y divide-gray-100">${shownRows.map(({ o, cd, cdHtml, alarmBadge, alarming }) => {
     if(o.__renovation)return RenoOrderList.content(o,true,fmtAmt,fmtDate,stores);
-    const borderColor = alarming ? 'border-l-4 border-red-400' : cd?.warn ? 'border-l-4 border-amber-400' : 'border-l-4 border-blue-500';
+    const borderColor = alarming ? 'border-l-4 border-red-400' : cd?.warn ? 'border-l-4 border-amber-400' : '';
     return `<div class="p-4 active:bg-gray-50 cursor-pointer ${borderColor}" onclick="openDetail('${o.id}')">
       <div class="flex items-start justify-between gap-2 mb-1.5">
-        <span class="font-mono text-sm font-bold" style="color:${alarming?'#dc2626':'#1a3a2a'}">${o.order_no}<span class="block text-xs mt-1" style="color:#245ea6">📦 普通销售订单 / Sales</span></span>
+        <span class="font-mono text-sm font-bold" style="color:${alarming?'#dc2626':'#1a3a2a'}">${o.order_no}<span class="block text-xs mt-1" style="color:#68776f">普通销售订单</span></span>
         <div class="flex items-center gap-1 flex-wrap justify-end">
           ${badge(o.status)}
           ${o.status==='in_production'&&o.prod_stage ? `<span class="text-xs px-1.5 py-0.5 rounded font-medium" style="background:#fffbeb;color:#92400e;border:1px solid #f59e0b">${PROD_STAGE_LABELS[o.prod_stage]||o.prod_stage}</span>` : ''}
@@ -4372,6 +4497,7 @@ async function resolveProductExact(sku, name) {
 // ── Order Detail ──
 async function openDetail(id, backView) {
   _openDetailId = id;
+  document.getElementById('v-detail')?.classList.add('order-workbench');
   { const x = document.getElementById('detail-expense'); if (x) x.href = 'finance.html?order=' + encodeURIComponent(id); }
   if (backView) document.getElementById('detail-back').onclick = () => goto(backView);
   goto('detail');
@@ -4501,123 +4627,78 @@ async function openDetail(id, backView) {
     <button onclick="(function(b){var r=document.getElementById('log-rest');if(!r)return;var open=r.classList.contains('hidden');r.classList.toggle('hidden');b.textContent=open?'收起':'展开全部 ${_logItems.length} 条';})(this)"
             class="text-xs text-hg hover:underline mt-1">展开全部 ${_logItems.length} 条 ▾</button>` : '');
 
-  // Progress bar for info card
-  const curStep = STATUS[o.status]?.step ?? 0;
-  const progressPct = curStep < 0 ? 0 : Math.round(((curStep + 1) / 7) * 100);
-  const progressBar = o.draft_pending || ['draft','completed','closed','after_sales'].includes(o.status) ? '' : `
-    <div id="progress-bar-wrap" class="mt-3">
-      <div class="flex justify-between items-center mb-1">
-        <span id="progress-bar-label" class="text-xs font-medium" style="color:#1a3a2a">${t('status_'+o.status)||STATUS[o.status]?.label||o.status}</span>
-        <span id="progress-bar-pct" class="text-xs" style="color:#9ca3af">${progressPct}%</span>
-      </div>
-      <div class="h-1.5 rounded-full" style="background:#e5e7eb">
-        <div id="progress-bar-fill" class="h-full rounded-full transition-all" style="width:${progressPct}%;background:#1a3a2a"></div>
-      </div>
-      <div id="progress-dots" class="flex justify-between mt-1">
-        ${CORE_STEPS.map((s,i) => `<div class="w-2 h-2 rounded-full" style="background:${i<=curStep?'#1a3a2a':'#e5e7eb'}"></div>`).join('')}
-      </div>
-    </div>`;
-
-
   const pmLabels = { cash: t('pay_cash'), transfer: t('pay_transfer'), ewallet: t('pay_ewallet'), card: t('pay_card') };
 
-  // 信息卡这条旧「已逾期」红条已移除：全店统一只用状态卡里的倒计时小标（避免重复/口径打架）
-  const deadlineBanner = '';
-
-  // Pre-format deadline for datetime-local input
-  // If DB has no deadline, auto-compute from current status SLA so field is never blank
-  const _dlIso = o.deadline_at || calcDeadline(o.status);
-  const dlLocal = _dlIso ? new Date(new Date(_dlIso).getTime() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,16) : '';
-  const _slaH = STATUS_SLA_HOURS[o.status];
-  const slaHint = _slaH ? (() => {
-    if (_slaH >= 8760) { const yrs = Math.round(_slaH / 8760); return `(${t('sla_default')} ${yrs}${t('warranty_year_sfx')||'年'})`; }
-    if (_slaH >= 24)   { const days = Math.round(_slaH / 24);  return `(${t('sla_default')} ${days}${t('stat_day_pfx')})`; }
-    return `(${t('sla_default')} ${_slaH}h)`;
-  })() : '';
+  const _hasDrawings = (_drawings||[]).some(d => d && d.drawing_url);
+  const _foldOpen = _smartOpenSet(o, _hasDrawings, (_shipments||[]).length > 0);
+  if (['draft','pending_payment'].includes(o.status)) _foldOpen.add('items');
+  const _isDraftWork = o.status === 'draft' || o.draft_pending;
+  const _arriveCard = (o.status === 'shipped') ? `
+    <div class="card p-5 mb-4" style="border-left:3px solid #16a34a">
+      <h3 class="font-semibold text-gray-800 mb-2">📦 物流到货确认</h3>
+      <p class="text-xs text-gray-500 mb-3">货物到店后，确认所有已发货商品到达。
+        ${supList && (items||[]).some(i=>i.supplier_id) ? '多厂家订单也可逐家确认。' : ''}</p>
+      <button onclick="markArrived('${o.id}')" class="w-full py-2.5 bg-green-600 text-white text-sm font-bold rounded-lg hover:bg-green-700">确认整单全部到货</button>
+    </div>` : '';
+  const _itemFold = _fold('items','📋','商品明细',renderItemsCard(itemsWithCodes,o,supList),_foldOpen.has('items'));
+  const _mainFolds = [
+    !_isDraftWork && orderHasCustom(items) ? _fold('prod','🛠','生产进度',renderProdStagePanel(o),_foldOpen.has('prod')) : '',
+    !_isDraftWork ? _fold('check','🔍','验货核对 / 预约安装',renderChecklistPanel(o,items,childOrders),_foldOpen.has('check')) : '',
+    !_isDraftWork ? _fold('drawing','📐','图纸三方确认',renderDrawingCard(o,items,supList,_drawings),_foldOpen.has('drawing')) : '',
+    !_isDraftWork ? _fold('suppliers','🏭','各厂家进度',renderSupplierStatusCard(o,items,supList,_shipments),_foldOpen.has('suppliers')) : '',
+    !_isDraftWork ? _fold('arrive','📦','物流到货确认',_arriveCard,_foldOpen.has('arrive')) : '',
+    _fold('children','📦','补件 / 子订单',renderChildOrdersCard(childOrders),_foldOpen.has('children')),
+    _fold('attach','📎','附件 / 图片',renderAttachmentsCard(attachments,o.id),_foldOpen.has('attach')),
+    ['after_sales','completed'].includes(o.status) ? _fold('warranty','🛡','质保信息',renderWarrantyPanel(o,logs,o.id),true) : '',
+  ].filter(Boolean).join('');
+  const _sideFolds = [
+    _fold('pay','💵','付款进度',renderPaymentPanel(o,payments),_foldOpen.has('pay')),
+    o.designer_id ? _fold('designer','🎨','合作设计师',renderDesignerCard(o,items),_foldOpen.has('designer')) : '',
+    _fold('logs','📜','操作日志',`<div>${logsHtml || `<p class="text-gray-400 text-sm">${t('no_logs')}</p>`}</div>`,_foldOpen.has('logs')),
+  ].filter(Boolean).join('');
 
   document.getElementById('detail-content').innerHTML = `
-    <!-- Sticky 顶部概览栏（滚动时常驻，一眼看到核心） -->
-    <div class="sticky top-0 z-20 -mx-1 mb-3 px-3 py-2 bg-white/95 backdrop-blur border-b border-gray-200 flex items-center justify-between gap-2 text-sm">
-      <span class="font-mono font-bold text-hg truncate">${o.order_no}</span>
-      <span class="text-xs px-2 py-0.5 rounded-full font-medium" style="${STATUS[o.status]?.s||''}">${t('status_'+o.status)||STATUS[o.status]?.label||o.status}</span>
-    </div>
-
-    <!-- Info -->
-    <div class="card p-5 mb-4">
-      <div class="flex items-start justify-between mb-4">
-        <div>
-          <div class="font-mono font-bold text-hg text-xl">${o.order_no}</div><span style="display:inline-block;background:#eaf2fd;color:#245ea6;padding:3px 9px;border-radius:5px;font-size:12px;margin-top:6px">📦 普通销售订单 / Sales</span>
-          <div class="text-gray-400 text-sm">${o.stores?.name}</div>
+    <section class="ow-hero" aria-label="订单概要">
+      <div>
+        <div class="ow-eyebrow">普通销售订单 / Sales order</div>
+        <div class="ow-hero-title"><strong>${escHtml(o.order_no)}</strong>${badge(o.status)}</div>
+        <div class="ow-hero-sub">
+          <span>${escHtml(o.stores?.name || '门店')}</span>
+          <span>${fmtDate(o.created_at)}</span>
+          <span>${o.payment_status==='paid' ? '已结清' : o.payment_status==='partial' ? '部分付款' : o.status==='draft' ? '尚未收款' : '待付款'}</span>
         </div>
-        ${badge(o.status)}
       </div>
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-2 text-sm">
-        <div><span class="text-gray-400">${t('lbl_customer')}</span> <span class="font-medium">${o.customers?.name}</span></div>
-        <div><span class="text-gray-400">${t('lbl_mobile')}</span> <span>${o.customers?.phone}</span></div>
-        ${o.customers?.address ? `<div class="col-span-2 sm:col-span-3"><span class="text-gray-400">配送地址</span> <span class="text-gray-700">${o.customers.address}</span></div>` : ''}
+      <div class="ow-hero-amount">
+        <span>订单金额</span>
+        <strong>${fmtAmt(o.amount,o.currency)}</strong>
+        ${Number(o.order_discount_amount)>0 ? `<small>已优惠 ${fmtAmt(o.order_discount_amount,o.currency)}</small>` : ''}
+      </div>
+    </section>
+
+    <section class="ow-meta" aria-label="客户与交付信息">
+      <div class="ow-meta-cell"><span class="ow-meta-label">客户</span><span class="ow-meta-value">${escHtml(o.customers?.name || '—')}<small>${escHtml(o.customers?.phone || '未留电话')}</small></span></div>
+      <div class="ow-meta-cell"><span class="ow-meta-label">配送地址</span><span class="ow-meta-value">${escHtml(o.customers?.address || '未填写')}</span></div>
+      <div class="ow-meta-cell"><span class="ow-meta-label">负责店员</span><span class="ow-meta-value">${escHtml(o.profiles?.name || '—')}<small>${o.payment_method ? escHtml(pmLabels[o.payment_method]||o.payment_method) : '付款方式待确认'}</small></span></div>
+      <div class="ow-meta-cell"><span class="ow-meta-label">交付方式</span><span class="ow-meta-value">${o.needs_install===false?'无需安装':(o.fulfillment_mode==='phased'?'分批安装':'等齐安装')}
+        ${o.needs_install!==false && !['installing','after_sales','completed','closed','cancelled'].includes(o.status) ? `<button onclick="toggleFulfillmentMode('${o.id}','${o.fulfillment_mode||'all_together'}')" class="text-xs text-hg underline ml-1">切换</button>` : ''}
+        <small>${o.install_date ? '预约 '+new Date(o.install_date+'T00:00:00').toLocaleDateString('zh-CN') : '日期待定'}</small></span></div>
+      <div class="ow-meta-extra">
         ${billingBlock(o)}
-        <div><span class="text-gray-400">${t('lbl_amount_d')}</span> <span class="font-bold text-hg">${fmtAmt(o.amount, o.currency)}</span>${Number(o.order_discount_amount)>0 ? `<span class="text-xs text-green-700 ml-1">已优惠 ${fmtAmt(o.order_discount_amount,o.currency)}</span>` : ''}${Number(o.install_fee)>0 ? `<span class="text-xs text-gray-400 ml-1">(含安装费 ${fmtAmt(o.install_fee, o.currency)})</span>` : ''}${o.needs_install === false ? `<span class="text-xs px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-medium ml-1">不需安装</span>` : ''}</div>
-        <div><span class="text-gray-400">${t('lbl_payment')}</span>
-          <span class="font-medium" style="${o.payment_status==='paid'?'color:#1a3a2a':o.payment_status==='partial'?'color:#d97706':'color:#dc2626'}">
-            ${o.payment_status==='paid' ? t('opt_paid') : o.payment_status==='partial' ? '部分付款' : t('opt_unpaid')}
-          </span>
-        </div>
-        ${o.payment_method ? `<div><span class="text-gray-400">${t('lbl_method')}</span> <span>${pmLabels[o.payment_method]||o.payment_method}</span></div>` : ''}
-        <div><span class="text-gray-400">${t('lbl_staff')}</span> <span>${o.profiles?.name || '-'}</span></div>
-        ${o.tracking_no ? `<div class="col-span-2 sm:col-span-3"><span class="text-gray-400">物流单号</span> <span class="font-mono font-medium text-orange-600">${o.tracking_no}</span></div>` : ''}
-        ${(() => {
-          if (o.needs_install === false) return '';   // 不需安装订单：不显示安装方式
-          const fm = o.fulfillment_mode || 'all_together';
-          const label = fm === 'phased' ? '分批安装' : '等齐安装';
-          const color = fm === 'phased' ? '#065f46' : '#1a3a2a';
-          const canChange = !['installing','after_sales','completed','closed','cancelled'].includes(o.status);
-          return `<div class="flex items-center gap-1 flex-wrap"><span class="text-gray-400">安装方式</span>
-            <span class="text-xs px-2 py-0.5 rounded-full font-semibold" style="background:#d1fae5;color:${color}">${label}</span>
-            ${canChange ? `<button onclick="toggleFulfillmentMode('${o.id}','${fm}')"
-              class="text-xs text-gray-400 hover:text-hg underline">切换</button>` : ''}
-          </div>`;
-        })()}
-        ${o.install_date ? `<div><span class="text-gray-400">安装日期</span> <span class="font-medium text-hg">${new Date(o.install_date+'T00:00:00').toLocaleDateString('zh-CN')}</span></div>` : ''}
-        ${o.installer_notes ? (()=>{ const p=parseInstallerNotes(o.installer_notes); return `<div><span class="text-gray-400">安装人</span> <span>${p.name}${p.phone?' · '+p.phone:''}</span></div>`; })() : ''}
-        ${o.signed_at ? `<div><span class="text-gray-400">签收时间</span> <span class="text-gray-700">${fmtDate(o.signed_at)}</span></div>` : ''}
+        ${o.description ? `<div class="mt-2">订单说明：${escHtml(o.description)}</div>` : ''}
+        ${o.notes ? `<div class="mt-1">备注：${escHtml(o.notes)}</div>` : ''}
+        ${o.tracking_no ? `<div class="mt-1">物流单号：${escHtml(o.tracking_no)}</div>` : ''}
+        ${o.installer_notes ? (()=>{const p=parseInstallerNotes(o.installer_notes);return `<div class="mt-1">安装人：${escHtml(p.name)}${p.phone?' · '+escHtml(p.phone):''}</div>`;})() : ''}
+        ${o.signed_at ? `<div class="mt-1">签收：${fmtDate(o.signed_at)}</div>` : ''}
+        ${o.liability_party ? `<div class="mt-1" style="color:#a34841">责任方：${({supplier:'供应商承担',store:'店面承担',shared:'双方协商'}[o.liability_party]||escHtml(o.liability_party))}${Number(o.loss_amount)>0?' · 店面亏损 '+fmtAmt(o.loss_amount,o.currency):''}</div>` : ''}
       </div>
-      ${o.description ? `<p class="mt-3 text-sm text-gray-600 border-t pt-3">${o.description}</p>` : ''}
-      ${o.notes ? `<p class="mt-2 text-xs text-gray-400 bg-gray-50 rounded p-2">${o.notes}</p>` : ''}
-      ${o.liability_party ? (() => {
-        const partyLabel = {supplier:'供应商承担', store:'店面承担', shared:'双方协商'}[o.liability_party] || o.liability_party;
-        const lossHtml = o.loss_amount > 0 ? `，店面亏损 <span class="font-semibold text-red-600">${fmtAmt(o.loss_amount, o.currency)}</span>` : '';
-        return `<div class="mt-2 text-xs rounded p-2 flex items-center gap-1.5" style="background:#fef2f2;color:#991b1b">
-          <span>⚠</span><span>责任方：<strong>${partyLabel}</strong>${lossHtml}</span>
-        </div>`;
-      })() : ''}
-      ${progressBar}
-      ${deadlineBanner}
-    </div>
+    </section>
 
-    ${canDo(2) && (o.status === 'pending_payment' || o.status === 'draft') ? `
-    <div class="card p-5 mb-4" style="border-left:3px solid #4f46e5">
-      <h3 class="font-semibold text-gray-800 mb-2">销售订单草稿与优惠</h3>
-      ${o.status === 'pending_payment' ? `
-        <p class="text-xs text-gray-500 mb-3">仅未收过款的订单可转草稿。系统会先停止新付款链接，并关闭旧付款链接。</p>
-        <button type="button" onclick="moveOrderToDraft('${o.id}')" class="btn-primary w-full py-2.5">${o.draft_pending ? '继续关闭旧链接并转草稿' : '转为草稿'}</button>
-      ` : `
-        <p class="text-xs text-gray-500 mb-3">内部草稿，客户看不到，也不能付款。优惠由店长或以上人员调整。</p>
-        <div class="grid grid-cols-2 gap-3 mb-2">
-          <div><label class="label">优惠金额（RM）</label><input id="draft-discount-amount" type="number" min="0" step="0.01" class="input" value="${Number(o.order_discount_amount||0).toFixed(2)}"></div>
-          <div><label class="label">优惠后金额（RM）</label><div class="input bg-gray-50 font-semibold">${Number(o.amount||0).toFixed(2)}</div></div>
-        </div>
-        <label class="label">优惠原因</label>
-        <input id="draft-discount-reason" type="text" maxlength="300" class="input mb-3" value="${escHtml(o.order_discount_reason||'')}" placeholder="例如：经理批准的促销优惠">
-        <div class="flex gap-2">
-          <button type="button" onclick="saveDraftDiscount('${o.id}')" class="btn-primary flex-1 py-2.5">保存优惠</button>
-          <button type="button" onclick="confirmDraftOrder('${o.id}')" class="flex-1 py-2.5 rounded-lg border border-hg text-hg font-semibold">确认正式订单</button>
-        </div>
-      `}
-    </div>` : ''}
+    <div class="ow-layout"><main class="ow-main">
+      ${_itemFold}
 
     <!-- Update status（订单状态栏：上移到信息卡正下方）-->
     ${o.status === 'draft' || o.draft_pending ? '' : `
-    <div class="card p-5 mb-4">
+    <div class="card ow-status-card">
       <h3 class="font-semibold text-gray-800 mb-3">${t('detail_update')}</h3>
       <div class="mb-3">
         <label class="label mb-2">${t('lbl_order_status')}</label>
@@ -4667,40 +4748,30 @@ async function openDetail(id, backView) {
       .fold-body > div > .card > h3:first-child { display:none; }
     </style>
 
-    ${(() => {
-      const _hasDw = (_drawings||[]).some(d => d && d.drawing_url);
-      const _hasSh = (_shipments||[]).length > 0;
-      const _open  = _smartOpenSet(o, _hasDw, _hasSh);
-      const _arriveCard = (o.status === 'shipped') ? `
-        <div class="card p-5 mb-4" style="border-left:3px solid #16a34a">
-          <h3 class="font-semibold text-gray-800 mb-2">📦 物流到货确认</h3>
-          <p class="text-xs text-gray-500 mb-3">货物到店后,确认所有"已发货"商品到达。订单将自动进入「已到货」阶段。
-            ${supList && (items||[]).some(i=>i.supplier_id) ? '(多厂家订单也可在上方各厂家进度卡里逐家分别确认。)' : ''}</p>
-          <button onclick="markArrived('${o.id}')" class="w-full py-2.5 bg-green-600 text-white text-sm font-bold rounded-lg hover:bg-green-700">
-            ✓ 确认整单全部到货
-          </button>
-        </div>` : '';
-      return [
-        // 现货单无生产环节
-        !['draft'].includes(o.status) && !o.draft_pending && orderHasCustom(items) ? _fold('prod', '🛠', '生产进度', renderProdStagePanel(o), _open.has('prod')) : '',
-        o.status !== 'draft' && !o.draft_pending ? _fold('check', '🔍', '验货核对 / 预约安装', renderChecklistPanel(o, items, childOrders), _open.has('check')) : '',
-        o.status !== 'draft' && !o.draft_pending ? _fold('drawing', '📐', '图纸三方确认', renderDrawingCard(o, items, supList, _drawings), _open.has('drawing')) : '',
-        o.status !== 'draft' && !o.draft_pending ? _fold('suppliers','🏭', '各厂家进度', renderSupplierStatusCard(o, items, supList, _shipments), _open.has('suppliers')) : '',
-        o.status !== 'draft' && !o.draft_pending ? _fold('arrive','📦', '物流到货确认', _arriveCard, _open.has('arrive')) : '',
-        _fold('items',    '📋', '商品明细 / 供应商分配', renderItemsCard(itemsWithCodes, o, supList),                       _open.has('items')),
-        _fold('children', '📦', '补件 / 子订单',         renderChildOrdersCard(childOrders),                       _open.has('children')),
-        _fold('attach',   '📎', '附件 / 图片',           renderAttachmentsCard(attachments, o.id),                _open.has('attach')),
-        ['after_sales','completed'].includes(o.status) ? _fold('warranty','🛡','质保信息', renderWarrantyPanel(o, logs, o.id), true) : '',
-        _fold('pay',      '💵', '付款进度',             renderPaymentPanel(o, payments),                         _open.has('pay')),
-        o.designer_id ? _fold('designer', '🎨', '合作设计师', renderDesignerCard(o, items), _open.has('designer')) : '',
-        _fold('logs',     '📜', '操作日志',
-          `<div>${logsHtml || `<p class="text-gray-400 text-sm">${t('no_logs')}</p>`}</div>`,
-          _open.has('logs')),
-      ].join('');
-    })()}
+    ${_mainFolds}
+    </main><aside class="ow-side" aria-label="金额、付款与操作">
+    ${canDo(2) && (o.status === 'pending_payment' || o.status === 'draft') ? `
+    <section class="card ow-draft-card">
+      <h3 class="ow-panel-heading">${o.status === 'draft' ? '草稿定价' : '转为销售草稿'}</h3>
+      <p class="ow-panel-desc">${o.status === 'draft' ? '调整优惠后确认正式订单，客户才会看到并可付款。' : '未收款订单可转草稿。旧付款链接会先关闭。'}</p>
+      ${o.status === 'pending_payment' ? `
+        <button type="button" onclick="moveOrderToDraft('${o.id}')" class="ow-secondary-action w-full">${o.draft_pending ? '继续转草稿' : '转为草稿并暂停付款'}</button>
+      ` : `
+        <div class="ow-price-grid">
+          <div><label class="label">优惠金额（RM）</label><input id="draft-discount-amount" type="number" min="0" step="0.01" class="input" value="${Number(o.order_discount_amount||0).toFixed(2)}" oninput="updateDraftPricePreview(${Number(o.amount||0)+Number(o.order_discount_amount||0)})"></div>
+          <div><label class="label">优惠后金额</label><output id="draft-price-preview" class="ow-price-result">RM ${Number(o.amount||0).toFixed(2)}</output></div>
+        </div>
+        <label class="label">优惠原因</label>
+        <input id="draft-discount-reason" type="text" maxlength="300" class="input" value="${escHtml(o.order_discount_reason||'')}" placeholder="例如：经理批准的促销优惠">
+        <div class="ow-draft-actions">
+          <button type="button" onclick="saveDraftDiscount('${o.id}')" class="ow-secondary-action flex-1">保存优惠</button>
+          <button type="button" onclick="confirmDraftOrder('${o.id}')" class="ow-primary-action flex-1">确认正式订单</button>
+        </div>
+      `}
+    </section>` : ''}
+    ${_sideFolds}
 
-    <!-- Download -->
-    <div class="mt-4">
+    <div class="ow-utilities">
       <button onclick="downloadOrderPDF('${o.id}')"
               class="w-full py-2.5 border border-gray-300 text-gray-700 text-sm font-semibold rounded-lg hover:bg-gray-50 transition flex items-center justify-center gap-2">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -4709,16 +4780,12 @@ async function openDetail(id, backView) {
         </svg>
         下载订单 PDF
       </button>
-    </div>
-
     ${canDo(FIELD_MIN_LEVEL.delete_order) ? `
-    <!-- Delete -->
-    <div class="mt-2">
-      <button onclick="confirmDelete('${o.id}')"
-              class="w-full py-2.5 border border-red-300 text-red-500 text-sm font-semibold rounded-lg hover:bg-red-50 transition">
+      <button onclick="confirmDelete('${o.id}')" class="ow-danger">
         ${t('btn_delete')}
-      </button>
-    </div>` : ''}`;
+      </button>` : ''}
+    </div>
+    </aside></div>`;
 }
 
 async function downloadOrderPDF(orderId) {
@@ -5399,7 +5466,7 @@ function renderItemsCard(items, o, supList) {
     const itemCanAssign = canAssign && (!item.supplier_id || canDo(4));
     return `
       <tr class="border-b border-gray-50">
-        <td class="py-2 pr-3">
+        <td data-label="货品名称" class="py-2 pr-3">
           <div class="text-sm text-gray-800">${item.product_name}</div>
           ${item.product_code ? `<div class="text-xs font-mono text-gray-500 mt-0.5">${escHtml(item.product_code)}</div>` : ''}
           <div class="mt-0.5 flex items-center gap-1 flex-wrap">
@@ -5410,13 +5477,13 @@ function renderItemsCard(items, o, supList) {
               : `<span class="text-xs px-1.5 py-0.5 rounded-full font-semibold" style="background:#eff6ff;color:#1e40af">定制</span>`}
           </div>
         </td>
-        <td class="py-2 pr-3 text-xs text-gray-500">${item.model_spec||'—'}</td>
-        <td class="py-2 pr-3 text-sm text-center whitespace-nowrap">${item.quantity} ${item.unit}</td>
+        <td data-label="型号规格" class="py-2 pr-3 text-xs text-gray-500">${item.model_spec||'—'}</td>
+        <td data-label="数量" class="py-2 pr-3 text-sm text-center whitespace-nowrap">${item.quantity} ${item.unit}</td>
         ${isSupplier ? '' : `
-          <td class="py-2 pr-3 text-sm text-right whitespace-nowrap">${fmtAmt(item.unit_price,currency)}</td>
-          <td class="py-2 pr-3 text-sm text-right font-medium text-hg whitespace-nowrap">${fmtAmt(sub,currency)}</td>
+          <td data-label="单价" class="py-2 pr-3 text-sm text-right whitespace-nowrap">${fmtAmt(item.unit_price,currency)}</td>
+          <td data-label="小计" class="py-2 pr-3 text-sm text-right font-medium text-hg whitespace-nowrap">${fmtAmt(sub,currency)}</td>
         `}
-        <td class="py-2 pr-2">
+        <td data-label="供应商" class="py-2 pr-2">
           ${item._fromStock
             ? `<span class="text-xs px-1.5 py-0.5 rounded-full font-semibold" style="background:#d1fae5;color:#065f46">现货 · 可发${item._stockQty}（已留样品），走仓库出库</span>`
             : itemCanAssign
@@ -5434,7 +5501,7 @@ function renderItemsCard(items, o, supList) {
               : `<span class="text-xs text-red-400">未分配</span>`
           }
         </td>
-        <td class="py-2 whitespace-nowrap">${itemStatusBadge(item.item_status||'pending', item.fulfillment_type)}</td>
+        <td data-label="状态" class="py-2 whitespace-nowrap">${itemStatusBadge(item.item_status||'pending', item.fulfillment_type)}</td>
       </tr>`;
   }).join('');
 
@@ -6714,6 +6781,17 @@ function draftDiscountInput() {
   }
   if (amount > 0 && !reason) { alert('请填写优惠原因。'); return null; }
   return { amount, reason };
+}
+
+function updateDraftPricePreview(baseAmount) {
+  const out = document.getElementById('draft-price-preview');
+  const raw = document.getElementById('draft-discount-amount')?.value?.trim();
+  if (!out) return;
+  const amount = Number(raw);
+  const finalAmount = Number(baseAmount) - amount;
+  out.textContent = raw && Number.isFinite(finalAmount) && finalAmount > 0
+    ? 'RM ' + finalAmount.toFixed(2) : '金额无效';
+  out.style.color = raw && Number.isFinite(finalAmount) && finalAmount > 0 ? '' : '#b45342';
 }
 
 async function saveDraftDiscount(orderId) {
