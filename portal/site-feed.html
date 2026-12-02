@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="theme-color" content="#153927">
+<title>HOUZY HOME · 工地动态</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+:root{--green:#153927;--gold:#c8a96e;--ink:#1f2d26;--muted:#5b6a62;--line:#e3ddd0;--bg:#f4f1ea;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif}
+header{background:var(--green);color:#fff;padding:16px max(16px,calc(50% - 440px))}header a{color:var(--gold);text-decoration:none;font-size:14px}header h1{margin:6px 0 2px;font-size:22px}header p{margin:0;color:#d6e2da;font-size:13px}
+main{max-width:880px;margin:0 auto;padding:12px 12px 40px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 0}.tiles div{background:rgba(255,255,255,.08);border-radius:10px;padding:8px 10px}.tiles b{display:block;font-size:20px}.tiles b.bad{color:#f6b4a0}.tiles b.warn{color:#f3d38c}.tiles span{font-size:11px;color:#c9d6ce}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}.card h2{margin:0 0 8px;font-size:16px}
+.hint{font-size:13px;color:var(--muted);margin:0 0 8px}
+.filters{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px}.filters button{flex:0 0 auto;border:1px solid #d0c8b8;background:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:38px}.filters button.on{background:var(--green);color:#fff;border-color:var(--green)}
+.item{display:flex;gap:10px;border-top:1px solid #f1ede4;padding:10px 0;color:inherit;text-decoration:none}.item:first-of-type{border-top:0}
+.ic{flex:0 0 34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;background:#eef2f5;color:var(--muted)}
+.ic.bad{background:#fde8e1;color:#9a3412}.ic.warn{background:#fdf3dc;color:#8a5a00}.ic.ok{background:#e5efe9;color:#1f5c45}
+.body{flex:1;min-width:0}.body b{font-size:15px}.body small{display:block;color:var(--muted);font-size:12px}.body p{margin:2px 0 0;font-size:14px;white-space:pre-wrap}
+.go{flex:0 0 auto;align-self:center;font-size:13px;color:var(--green);font-weight:600}
+.ph{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.ph img{width:72px;height:72px;object-fit:cover;border-radius:8px;display:block}
+.sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+.site{border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:inherit;text-decoration:none;display:flex;flex-direction:column;gap:4px}.site b{font-size:15px}.site small{color:var(--muted);font-size:12px}
+.flags{display:flex;flex-wrap:wrap;gap:4px}.flags span{font-size:12px;border-radius:6px;padding:1px 7px;background:#f1eee7;color:var(--muted)}.flags .bad{background:#fde8e1;color:#9a3412}.flags .warn{background:#fdf3dc;color:#8a5a00}.flags .ok{background:#e5efe9;color:#1f5c45}
+#msg{color:var(--muted)}#msg.err{color:var(--red)}
+#push-box{max-width:880px;margin:10px auto 0;padding:10px 14px;background:#fff;border-radius:12px;border:1px solid var(--line)}#push-box:empty{display:none}
+@media (max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head><body>
+<header><a href="staff.html">← 返回员工后台</a><h1>工地动态</h1><p id="who">正在读取…</p><div class="tiles" id="tiles"></div></header>
+<div id="push-box"></div>
+<main><p id="msg">正在读取…</p><div id="view"></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
+<script src="push.js?v=20261201"></script>
+<script>
+// 所有工地的监理现场记录集中在一页：要处理的（待确认的延误 / 停工、没处理的问题、验收不合格）、今天各工地交没交日志、最近 7 天动态。
+// 每条点进去是那个工地的整装订单。数据权限和整装订单一样（看得到哪个项目就看得到哪个项目的记录）。
+const sb = supabase.createClient('https://csabbxiijzghooppayae.supabase.co', 'sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH');
+const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = id => document.getElementById(id);
+const KIND = { log: '工地日志', arrival: '到货点收', start: '开工', finish: '完工', inspection: '验收', issue: '问题', delay: '延误', pause: '停工' };
+const ICON = { log: '日', arrival: '货', start: '开', finish: '完', inspection: '验', issue: '!', delay: '延', pause: '停' };
+const REASON = { factory: '工厂', owner: '业主', weather: '天气', crew: '施工方', other: '其他' };
+const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' });
+const md = d => d ? String(d).slice(5, 10).replace('-', '/') : '';
+let D = null, filter = 'all';
+
+const projLink = id => `renovation.html#${E(id)}`;
+function detail(e) {
+  const d = e.data || {};
+  if (e.kind === 'delay') return `${E(REASON[d.reason] || '')} ${E(d.days || '')} 天 · ${e.status === 'confirmed' ? '店长已确认' : e.status === 'rejected' ? '店长已驳回' : '等店长确认'}`;
+  if (e.kind === 'pause') return `${E(md(d.from))}–${E(md(d.to))} · ${e.status === 'confirmed' ? '店长已确认' : e.status === 'rejected' ? '店长已驳回' : '等店长确认'}`;
+  if (e.kind === 'inspection') return `${E(d.milestone || '')} · ${d.pass ? '通过' : '不合格'}`;
+  if (e.kind === 'issue') return `${e.status === 'open' ? '未处理' : '已处理'}${d.responsible ? ' · ' + E(d.responsible) : ''}${d.due_on ? ' · ' + E(md(d.due_on)) + ' 前' : ''}`;
+  return '';
+}
+const tone = e => (e.kind === 'issue' && e.status === 'open') || (e.kind === 'inspection' && !e.data?.pass) ? 'bad' : (['delay', 'pause'].includes(e.kind) && e.status === 'open') ? 'warn' : e.kind === 'finish' || (e.kind === 'inspection' && e.data?.pass) ? 'ok' : '';
+function row(e, photos) {
+  const p = D.proj[e.project_id] || {}, sup = D.sup[e.supervisor_id] || '监理';
+  const at = new Date(e.created_at).toLocaleString('zh-CN', { timeZone: 'Asia/Kuala_Lumpur', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const ph = photos ? (e.photos || []).slice(0, 4).map(x => D.urls[x.path] ? `<img src="${E(D.urls[x.path])}" alt="现场照片" loading="lazy">` : '').join('') : '';
+  return `<a class="item" href="${projLink(e.project_id)}"><span class="ic ${tone(e)}">${ICON[e.kind] || '·'}</span><span class="body"><b>${E(KIND[e.kind] || e.kind)}</b> · ${E(p.address || p.contract_no || '')}<small>${E(at)} · ${E(sup)}${detail(e) ? ' · ' + detail(e) : ''}${(e.photos || []).length ? ' · 📷' + e.photos.length : ''}</small>${e.note ? `<p>${E(e.note)}</p>` : ''}${ph ? `<span class="ph">${ph}</span>` : ''}</span><span class="go">打开 ›</span></a>`;
+}
+function render() {
+  const all = D.entries.filter(e => filter === 'all' || e.project_id === filter);
+  const todo = all.filter(e => (['delay', 'pause'].includes(e.kind) && e.status === 'open') || (e.kind === 'issue' && e.status === 'open') || (e.kind === 'inspection' && !e.data?.pass && e.status !== 'confirmed' && e.on_date >= D.since));
+  const recent = all.filter(e => e.created_at >= D.sinceTs);
+  const logged = new Set(D.entries.filter(e => e.kind === 'log' && e.on_date === today).map(e => e.project_id));
+  const pend = D.entries.filter(e => ['delay', 'pause'].includes(e.kind) && e.status === 'open').length, open = D.entries.filter(e => e.kind === 'issue' && e.status === 'open').length;
+  $('tiles').innerHTML = [[D.projects.length, '在施工工地', ''], [D.projects.length - D.projects.filter(p => logged.has(p.id)).length, '今天没交日志', 'warn'], [open, '问题未处理', 'bad'], [pend, '延误 / 停工待确认', 'warn']].map(([v, l, c]) => `<div><b class="${v ? c : ''}">${v}</b><span>${l}</span></div>`).join('');
+  const sites = D.projects.map(p => {
+    const es = D.entries.filter(e => e.project_id === p.id), o = es.filter(e => e.kind === 'issue' && e.status === 'open').length, w = es.filter(e => ['delay', 'pause'].includes(e.kind) && e.status === 'open').length, last = es[0];
+    return `<a class="site" href="${projLink(p.id)}"><b>${E(p.address || p.contract_no)}</b><small>${E(p.contract_no)} · 监理 ${E(D.supOf[p.id] || '未指定')}${last ? ' · 最近 ' + E(md(last.on_date)) + ' ' + E(KIND[last.kind]) : ' · 还没有记录'}</small><span class="flags">${logged.has(p.id) ? '<span class="ok">今天日志已交 ✓</span>' : '<span class="warn">今天日志未交</span>'}${o ? `<span class="bad">问题 ${o}</span>` : ''}${w ? `<span class="warn">待确认 ${w}</span>` : ''}</span></a>`;
+  }).join('');
+  $('view').innerHTML = `
+   <div class="filters"><button type="button" data-f="all" class="${filter === 'all' ? 'on' : ''}">全部工地</button>${D.projects.map(p => `<button type="button" data-f="${E(p.id)}" class="${filter === p.id ? 'on' : ''}">${E(p.address || p.contract_no)}</button>`).join('')}</div>
+   <section class="card"><h2>要处理 · ${todo.length}</h2><p class="hint">延误、停工要店长点进订单的「施工监理」里确认或驳回；问题等监理处理完会自动变成已处理。</p>${todo.map(e => row(e, true)).join('') || '<p class="hint">没有要处理的。</p>'}</section>
+   ${filter === 'all' ? `<section class="card"><h2>今天各工地</h2><div class="sites">${sites || '<p class="hint">没有在施工的工地。</p>'}</div></section>` : ''}
+   <section class="card"><h2>最近 7 天动态</h2>${recent.map(e => row(e, true)).join('') || '<p class="hint">最近 7 天没有记录。</p>'}</section>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; render(); } });
+
+(async () => {
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { location.replace('login.html?next=site-feed.html'); return; }
+    const { data: me } = await sb.rpc('get_my_profile');
+    $('who').textContent = `${me?.name || ''} · 监理在现场记的日志、验收、问题、延误、停工，都在这一页`;
+    window.HouzyPush?.mount?.($('push-box'), sb);
+    const { data: projects, error: pe } = await sb.from('renovation_projects').select('id,contract_no,address,state').in('state', ['confirmed', 'executing']).order('contract_no');
+    if (pe) throw pe;
+    const ids = (projects || []).map(p => p.id);
+    const since = new Date(Date.now() - 7 * 864e5), sinceDay = since.toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' });
+    const [en, op, su] = ids.length ? await Promise.all([
+      sb.from('renovation_site_entries').select('id,project_id,supervisor_id,kind,on_date,note,photos,data,status,created_at').in('project_id', ids).gte('created_at', since.toISOString()).order('created_at', { ascending: false }).limit(400),
+      sb.from('renovation_site_entries').select('id,project_id,supervisor_id,kind,on_date,note,photos,data,status,created_at').in('project_id', ids).eq('status', 'open').order('created_at', { ascending: false }).limit(200),
+      sb.from('renovation_site_supervisors').select('id,project_id,name,active').in('project_id', ids)
+    ]) : [{ data: [] }, { data: [] }, { data: [] }];
+    if (en.error) throw en.error;
+    const map = new Map();[...(en.data || []), ...(op.data || [])].forEach(e => map.set(e.id, e));
+    const entries = [...map.values()].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+    const sup = {}, supOf = {};(su.data || []).forEach(s => { sup[s.id] = s.name; if (s.active) supOf[s.project_id] = supOf[s.project_id] ? supOf[s.project_id] + '、' + s.name : s.name; });
+    D = { projects: projects || [], proj: Object.fromEntries((projects || []).map(p => [p.id, p])), entries, sup, supOf, urls: {}, since: sinceDay, sinceTs: since.toISOString() };
+    $('msg').hidden = true; render();
+    // 照片：签名链接 1 小时有效，最多读 80 张
+    const paths = [...new Set(entries.flatMap(e => (e.photos || []).slice(0, 4).map(p => p.path)).filter(Boolean))].slice(0, 80);
+    if (paths.length) { const { data } = await sb.storage.from('renovation-fulfillment').createSignedUrls(paths, 3600); (data || []).forEach(x => { if (x.signedUrl) D.urls[x.path] = x.signedUrl; }); render(); }
+  } catch (e) { $('msg').textContent = '读取失败：' + (e.message || e); $('msg').className = 'err'; }
+})();
+</script>
+</body></html>
