@@ -22,12 +22,15 @@ main{max-width:880px;margin:0 auto;padding:12px 12px 40px}
 .site{border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:inherit;text-decoration:none;display:flex;flex-direction:column;gap:4px}.site b{font-size:15px}.site small{color:var(--muted);font-size:12px}
 .flags{display:flex;flex-wrap:wrap;gap:4px}.flags span{font-size:12px;border-radius:6px;padding:1px 7px;background:#f1eee7;color:var(--muted)}.flags .bad{background:#fde8e1;color:#9a3412}.flags .warn{background:#fdf3dc;color:#8a5a00}.flags .ok{background:#e5efe9;color:#1f5c45}
 #msg{color:var(--muted)}#msg.err{color:var(--red)}
+#lb{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px}#lb[hidden]{display:none}#lb img{max-width:100%;max-height:calc(100vh - 110px);object-fit:contain;border-radius:6px}#lb p{color:#eee;font-size:13px;margin:8px 0 0;text-align:center}#lb .bar{display:flex;gap:10px;margin-top:10px}#lb button,#lb a{min-height:44px;min-width:64px;border-radius:10px;border:1px solid #666;background:#222;color:#fff;font:inherit;font-size:15px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:0 14px;cursor:pointer}
+.ph img{cursor:zoom-in}
 #push-box{max-width:880px;margin:10px auto 0;padding:10px 14px;background:#fff;border-radius:12px;border:1px solid var(--line)}#push-box:empty{display:none}
 @media (max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head><body>
 <header><a href="staff.html">← 返回员工后台</a><h1>工地动态</h1><p id="who">正在读取…</p><div class="tiles" id="tiles"></div></header>
 <div id="push-box"></div>
+<div id="lb" hidden role="dialog" aria-label="现场照片"><img alt="现场照片"><p></p><div class="bar"><button type="button" data-lb="-1" aria-label="上一张">‹</button><button type="button" data-lb="x">关闭</button><button type="button" data-lb="1" aria-label="下一张">›</button></div></div>
 <main><p id="msg">正在读取…</p><div id="view"></div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
 <script src="push.js?v=20261201"></script>
@@ -57,7 +60,7 @@ const tone = e => (e.kind === 'issue' && e.status === 'open') || (e.kind === 'in
 function row(e, photos) {
   const p = D.proj[e.project_id] || {}, sup = D.sup[e.supervisor_id] || '监理';
   const at = new Date(e.created_at).toLocaleString('zh-CN', { timeZone: 'Asia/Kuala_Lumpur', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const ph = photos ? (e.photos || []).slice(0, 4).map(x => D.urls[x.path] ? `<img src="${E(D.urls[x.path])}" alt="现场照片" loading="lazy">` : '').join('') : '';
+  const ph = photos ? (e.photos || []).slice(0, 8).map((x, i) => D.urls[x.path] ? `<img src="${E(D.urls[x.path])}" alt="现场照片" loading="lazy" data-pe="${E(e.id)}" data-pi="${i}">` : '').join('') : '';
   return `<a class="item" href="${projLink(e.project_id)}"><span class="ic ${tone(e)}">${ICON[e.kind] || '·'}</span><span class="body"><b>${E(KIND[e.kind] || e.kind)}</b> · ${E(p.address || p.contract_no || '')}<small>${E(at)} · ${E(sup)}${detail(e) ? ' · ' + detail(e) : ''}${(e.photos || []).length ? ' · 📷' + e.photos.length : ''}</small>${e.note ? `<p>${E(e.note)}</p>` : ''}${ph ? `<span class="ph">${ph}</span>` : ''}</span><span class="go">打开 ›</span></a>`;
 }
 function render() {
@@ -77,7 +80,16 @@ function render() {
    ${filter === 'all' ? `<section class="card"><h2>今天各工地</h2><div class="sites">${sites || '<p class="hint">没有在施工的工地。</p>'}</div></section>` : ''}
    <section class="card"><h2>最近 7 天动态</h2>${recent.map(e => row(e, true)).join('') || '<p class="hint">最近 7 天没有记录。</p>'}</section>`;
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; render(); } });
+// 点照片：在这一页放大看（不跳去订单），左右翻同一条记录的照片
+let lb = null;
+function showLb() { const e = D.entries.find(x => x.id === lb.id), ps = (e?.photos || []).filter(p => D.urls[p.path]); if (!ps.length) return; lb.i = (lb.i + ps.length) % ps.length;
+  const box = $('lb'), p = D.proj[e.project_id] || {}; box.querySelector('img').src = D.urls[ps[lb.i].path]; box.querySelector('p').textContent = `${KIND[e.kind] || ''} · ${p.address || p.contract_no || ''} · ${lb.i + 1}/${ps.length}${e.note ? ' · ' + e.note : ''}`; box.hidden = false; }
+document.addEventListener('click', e => {
+  const im = e.target.closest('img[data-pe]'); if (im) { e.preventDefault(); lb = { id: im.dataset.pe, i: +im.dataset.pi }; const e2 = D.entries.find(x => x.id === lb.id); lb.i = (e2.photos || []).filter(p => D.urls[p.path]).findIndex(p => p.path === e2.photos[+im.dataset.pi].path); showLb(); return; }
+  const l = e.target.closest('[data-lb]'); if (l) { if (l.dataset.lb === 'x') $('lb').hidden = true; else { lb.i += +l.dataset.lb; showLb(); } return; }
+  if (e.target.id === 'lb') { $('lb').hidden = true; return; }
+  const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; render(); } });
+document.addEventListener('keydown', e => { if ($('lb').hidden) return; if (e.key === 'Escape') $('lb').hidden = true; if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { lb.i += e.key === 'ArrowLeft' ? -1 : 1; showLb(); } });
 
 (async () => {
   try {
@@ -102,7 +114,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-f]')
     D = { projects: projects || [], proj: Object.fromEntries((projects || []).map(p => [p.id, p])), entries, sup, supOf, urls: {}, since: sinceDay, sinceTs: since.toISOString() };
     $('msg').hidden = true; render();
     // 照片：签名链接 1 小时有效，最多读 80 张
-    const paths = [...new Set(entries.flatMap(e => (e.photos || []).slice(0, 4).map(p => p.path)).filter(Boolean))].slice(0, 80);
+    const paths = [...new Set(entries.flatMap(e => (e.photos || []).slice(0, 8).map(p => p.path)).filter(Boolean))].slice(0, 120);
     if (paths.length) { const { data } = await sb.storage.from('renovation-fulfillment').createSignedUrls(paths, 3600); (data || []).forEach(x => { if (x.signedUrl) D.urls[x.path] = x.signedUrl; }); render(); }
   } catch (e) { $('msg').textContent = '读取失败：' + (e.message || e); $('msg').className = 'err'; }
 })();
