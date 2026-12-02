@@ -56,8 +56,43 @@ button{font:inherit;cursor:pointer}
 .sp-body li{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dashed #e3e8e4;font-size:14px}
 .sp-body select{font-size:13px;max-width:60%;min-height:36px}.sp-manual{font-style:normal;font-size:11px;color:#9a6700;background:#fff4d6;border-radius:4px;padding:0 4px}
 .sp-add{margin-top:10px}.sp-add summary{min-height:44px;display:flex;align-items:center;font-weight:600}.sp-add label{display:flex;flex-direction:column;font-size:13px;margin:6px 0}
-.site-design{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #eee;color:inherit;text-decoration:none}.site-design img,.site-design-ico{width:72px;height:54px;object-fit:cover;border-radius:6px;flex:0 0 72px;display:flex;align-items:center;justify-content:center;background:#f3f3f0;font-weight:600}.site-design span{display:flex;flex-direction:column}.site-design small{color:#777}</style>
-<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script><script defer src="renovation/plan.js?v=boarddrag-20261124"></script><script defer src="renovation/site-plan.js?v=boarddrag-20261124"></script><script defer src="renovation/site.js?v=notes-20261201"></script>
+.site-design{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #eee;color:inherit;text-decoration:none}.site-design img,.site-design-ico{width:72px;height:54px;object-fit:cover;border-radius:6px;flex:0 0 72px;display:flex;align-items:center;justify-content:center;background:#f3f3f0;font-weight:600}.site-design span{display:flex;flex-direction:column}.site-design small{color:#777}
+/* 新版面：多工地总览 + 工地页签 */
+main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.sx-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}.sx-tiles div{background:rgba(255,255,255,.08);border-radius:10px;padding:8px;display:flex;flex-direction:column}.sx-tiles b{font-size:20px;line-height:1.2}.sx-tiles b.bad{color:#f6b4a0}.sx-tiles b.warn{color:#f3d38c}.sx-tiles span{font-size:11px;color:#c9d6ce}
+.sx-sub{font-size:13px;color:var(--muted);margin:12px 14px 0}
+.sx-site{width:calc(100% - 24px);text-align:left;color:inherit;display:flex;flex-direction:column;gap:8px}
+.sx-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.sx-top>span{min-width:0}.sx-top b{display:block;font-size:16px}.sx-top small{display:block;font-size:12px;color:var(--muted)}
+.sx-top em,.sx-tl+em,.sx-time em{flex:0 0 auto;font-style:normal;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px}
+em.bad{background:#fde8e1;color:#9a3412}em.ok{background:#e5efe9;color:#1f5c45}em.warn{background:#fdf3dc;color:#8a5a00}
+.site-head .sx-top small,.site-head .sx-top p{color:#d6e2da}
+.sx-now{display:flex;align-items:center;gap:8px}.sx-now b{font-size:13px;color:var(--green);background:#e5efe9;border-radius:6px;padding:1px 8px}.sx-now small{font-size:12px;color:var(--muted)}
+.sx-bar{display:grid;gap:3px;margin-top:2px}.sx-bar i{height:6px;border-radius:3px;background:#e6e1d6}.sx-bar i.d{background:#2f6b52}.sx-bar i.c{background:var(--gold)}.sx-bar i.l{background:#c2410c}
+.site-head .sx-bar{margin-top:8px}.site-head .sx-bar i{background:rgba(255,255,255,.18)}.site-head .sx-bar i.d{background:#6fae8f}.site-head .sx-bar i.c{background:var(--gold)}.site-head .sx-bar i.l{background:#e07a4f}
+.sx-cur{margin:10px 0 0!important;color:#fff!important;font-size:14px!important}
+.sx-pay{display:inline-block;margin-top:10px;color:var(--gold);font-weight:700;text-decoration:none;font-size:14px}
+.sx-flags{display:flex;flex-wrap:wrap;gap:6px}.sx-flags span{font-size:12px;border-radius:6px;padding:2px 8px;background:#f1eee7;color:var(--muted)}.sx-flags .bad{background:#fde8e1;color:#9a3412}.sx-flags .warn{background:#fdf3dc;color:#8a5a00}.sx-flags .ok{background:#e5efe9;color:#1f5c45}
+.sx-tabs{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#fff;border-bottom:1px solid var(--line)}
+.sx-tabs button{min-height:46px;border:0;background:none;color:var(--muted);font-size:15px;border-bottom:3px solid transparent}.sx-tabs button.on{color:var(--green);font-weight:700;border-bottom-color:var(--green)}
+.sx-tabs i{font-style:normal;display:inline-block;min-width:16px;margin-left:3px;padding:0 4px;border-radius:8px;background:#b42318;color:#fff;font-size:11px}
+.sx-task{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin:0 0 8px;color:inherit;min-height:56px}
+.sx-task b{display:block;font-size:15px}.sx-task span{font-size:12px;color:var(--muted)}
+.sx-task.warn{border-color:#ecd59a;background:#fffbf0}.sx-task.ok{border-color:#cfe6d7;background:#eef7f1}.sx-task.ok b{color:#15803d}.sx-task.bad{border-color:#f0c3b4;background:#fdf3ef}.sx-task.bad b{color:#9a3412}
+.sx-late{border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-top:4px}.sx-late summary{min-height:46px;display:flex;align-items:center;justify-content:space-between;font-weight:700;color:#9a3412;cursor:pointer;list-style:none}.sx-late summary span{font-weight:400;font-size:13px;color:var(--muted)}.sx-late[open] summary span{display:none}
+.sx-late-row{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px dashed var(--line);padding:6px 0;min-height:48px}.sx-late-row small{display:block;font-size:12px;color:var(--muted)}.sx-late-row button{flex:0 0 auto;min-height:38px;padding:0 14px;border-radius:8px;border:1px solid #c9d6ce;background:#fff;color:var(--green);font-weight:600}
+.sx-time{list-style:none;margin:0;padding:0}.sx-time li{position:relative;padding-left:32px}.sx-time li::before{content:"";position:absolute;left:10px;top:24px;bottom:0;width:2px;background:#d7d0c2}.sx-time li:last-child::before{display:none}.sx-time li.d::before{background:#2f6b52}
+.sx-time summary{display:flex;align-items:flex-start;gap:8px;padding:6px 0 12px;cursor:pointer;list-style:none;min-height:44px}.sx-time summary::-webkit-details-marker,.sx-late summary::-webkit-details-marker,.sx-fold summary::-webkit-details-marker{display:none}
+.sx-dot{position:absolute;left:0;top:6px;width:22px;height:22px;border-radius:50%;border:2px solid #d7d0c2;background:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff}
+li.d .sx-dot{background:#2f6b52;border-color:#2f6b52}li.c .sx-dot{background:var(--gold);border-color:var(--gold)}li.l .sx-dot{background:#c2410c;border-color:#c2410c}
+.sx-tl{flex:1;min-width:0}.sx-tl b{display:block;font-size:15px}.sx-tl small{font-size:12px;color:var(--muted)}li:not(.d):not(.c):not(.l) .sx-tl b{color:var(--muted)}
+.sx-items{list-style:none;margin:0 0 6px;padding:0 0 0 2px}.sx-items li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;font-size:14px;border-bottom:1px solid #f1ede4}.sx-items li em{font-style:normal;font-size:12px;white-space:nowrap;color:var(--muted)}.sx-items small{color:var(--muted)}
+.sx-note{display:block;color:#8a5a00!important;white-space:pre-wrap}
+.sx-time .site-row{margin:0 0 12px}
+.sx-fold summary{display:flex;flex-direction:column;cursor:pointer;list-style:none;min-height:44px;justify-content:center}.sx-fold summary span{font-size:13px;color:var(--muted)}.sx-fold>.site-card{margin:10px 0 0;border:0;padding:0}
+.sx-bar-acts{position:fixed;left:0;right:0;bottom:0;z-index:20;max-width:560px;margin:0 auto;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 6px calc(8px + env(safe-area-inset-bottom))}
+.sx-bar-acts button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--ink);min-height:54px;justify-content:center}.sx-bar-acts span{width:32px;height:32px;border-radius:10px;background:var(--green);color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script><script defer src="renovation/plan.js?v=boarddrag-20261124"></script><script defer src="renovation/site-plan.js?v=boarddrag-20261124"></script><script defer src="renovation/site.js?v=tabs-20261202"></script>
 </head><body>
 <main><p id="message" role="status">正在读取…</p><div id="site" hidden></div></main>
 </body></html>

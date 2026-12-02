@@ -123,49 +123,102 @@
  }
 
  // ── 内部监理：我的工地 ──
+ // ── 工序：用施工计划算每道工序的日期、进度、是否超期 ──
+ const md=d=>d?String(d).slice(5):'';
+ const dayDiff=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+ function stagesOf(s){
+  const P=window.RenoSitePlan?.build(s);if(!P||!P.tasks.length)return [];
+  const plan=s.project.phase_plan||{},order=P.phases.map(p=>p.key),t=s.today||today();
+  return P.tasks.slice().sort((a,b)=>order.indexOf(a.key)-order.indexOf(b.key)).map(tk=>{
+   const pl=plan[tk.key]||{start:tk.start,end:tk.end},all=tk.lines.length,done=tk.lines.filter(l=>l.stage==='done').length,fin=all>0&&done===all;
+   return {key:tk.key,name:tk.name,start:pl.start,end:pl.end,all,done,fin,late:!fin&&pl.end&&pl.end<t?dayDiff(pl.end,t):0,lines:tk.lines};
+  });
+ }
+ // 一个工地的概况：现在在哪道工序、落后几天
+ function summary(s){
+  const st=stagesOf(s),cur=st.findIndex(x=>!x.fin),late=st.reduce((m,x)=>Math.max(m,x.late),0);
+  return {st,cur,curName:cur<0?(st.length?'全部完成':'未排工序'):st[cur].name,late};
+ }
+ const bar=(st,cur,late)=>`<div class="sx-bar" style="grid-template-columns:repeat(${Math.max(st.length,1)},minmax(0,1fr))">${st.map((x,i)=>`<i class="${x.fin?'d':i===cur?(late?'l':'c'):''}" title="${E(x.name)}"></i>`).join('')}</div>`;
+
+ // ── 内部监理：我的工地（多工地总览）──
+ let briefs={};
  function renderList(){
-  el.innerHTML=`<section class="site-head"><p class="site-eyebrow">HOUZY 施工监理</p><h1>我的工地 · ${list.length} 个</h1></section>${list.length?list.map(p=>`<button type="button" class="site-card site-pick" data-open="${p.project_id}"><b>${E(p.contract_no)} · ${E(p.address||'')}</b><span>${p.handover_on?'交房 '+E(p.handover_on):'交房日未定'}${p.arriving?` · 今天有 ${p.arriving} 项到货`:''}${p.open_issues?` · <em>${p.open_issues} 个问题未处理</em>`:''}${p.logged_today?' · 今天已交日志':' · 今天还没交日志'}</span></button>`).join(''):'<section class="site-card"><p>还没有分配给你的工地，请联系店长。</p></section>'}`;
+  const rows=list.map(p=>{const b=briefs[p.project_id],sm=b?summary(b):null;return {p,sm,score:(p.open_issues?4:0)+(sm?.late?3:0)+(p.logged_today?0:1)+(p.arriving?1:0)};}).sort((a,b)=>b.score-a.score);
+  const n=k=>rows.filter(k).length;
+  const tiles=[[list.length,'在管工地',''],[n(r=>r.sm?.late),'进度落后','bad'],[list.reduce((t,p)=>t+(p.open_issues||0),0),'问题未处理','warn'],[n(r=>!r.p.logged_today),'今天未交日志','']];
+  el.innerHTML=`<section class="site-head"><p class="site-eyebrow">HOUZY 施工监理</p><h1>我的工地</h1><div class="sx-tiles">${tiles.map(([v,l,c])=>`<div><b class="${v?c:''}">${v}</b><span>${l}</span></div>`).join('')}</div></section>
+  ${list.length?`<p class="sx-sub">按紧急程度排，红色的先处理</p>${rows.map(({p,sm})=>{
+   const flags=[p.open_issues?`<span class="bad">⚠ ${p.open_issues} 个问题未处理</span>`:'',p.arriving?`<span>今天到货 ${p.arriving} 项</span>`:'',p.logged_today?'<span class="ok">今天日志已交 ✓</span>':'<span class="warn">今天日志未交</span>'].join('');
+   const days=p.handover_on?dayDiff(today(),p.handover_on):null;
+   return `<button type="button" class="site-card sx-site" data-open="${p.project_id}"><span class="sx-top"><span><b>${E(p.address||p.contract_no)}</b><small>${E(p.contract_no)}${days!==null?` · 交房${days>=0?'还有 '+days+' 天':'已过 '+(-days)+' 天'}`:''}</small></span>${sm?`<em class="${sm.late?'bad':'ok'}">${sm.late?'落后 '+sm.late+' 天':'正常'}</em>`:''}</span>
+    ${sm?`<span class="sx-now"><b>${E(sm.curName)}</b>${sm.cur>=0?`<small>第 ${sm.cur+1}/${sm.st.length} 道工序</small>`:''}</span>${bar(sm.st,sm.cur,sm.late)}`:'<span class="sx-now"><small>正在读取进度…</small></span>'}
+    <span class="sx-flags">${flags}</span></button>`;}).join('')}`:'<section class="site-card"><p>还没有分配给你的工地，请联系店长。</p></section>'}`;
  }
 
- // ── 工地页 ──
+ // ── 工地页：今天 / 进度 / 清单 / 图纸 / 记录 ──
+ let tab='today';
  function todo(){
   const t=today(),out=[];
   for(const w of site.work_orders){
    const arriving=w.items.filter(i=>i.stage==='ordered'),startable=w.items.filter(i=>i.kind==='work'&&['pending','scheduled'].includes(i.stage)),finishable=w.items.filter(i=>(['custom','stock'].includes(i.kind)&&i.stage==='arrived')||(i.kind==='work'&&i.stage==='working'));
-   if(arriving.some(i=>i.expected_on&&i.expected_on<=t))out.push({w,act:'arrival',label:`到货点收：${w.group_name}`,sub:`${arriving.length} 项，预计 ${arriving.map(i=>i.expected_on).filter(Boolean).sort()[0]} 到`});
-   if(startable.length&&w.planned_start&&w.planned_start<=t)out.push({w,act:'start',label:`开工：${w.group_name}`,sub:`计划 ${w.planned_start} 开工`});
-   if(finishable.length&&w.planned_end&&w.planned_end<=t)out.push({w,act:'finish',label:`完工：${w.group_name}`,sub:`计划 ${w.planned_end} 完工`});
+   const ad=arriving.map(i=>i.expected_on).filter(Boolean).sort()[0];
+   if(ad&&ad<=t)out.push({w,act:'arrival',date:ad,label:`到货点收：${w.group_name}`,sub:`${arriving.length} 项，预计 ${md(ad)} 到`});
+   if(startable.length&&w.planned_start&&w.planned_start<=t)out.push({w,act:'start',date:w.planned_start,label:`开工：${w.group_name}`,sub:`计划 ${md(w.planned_start)} 开工`});
+   if(finishable.length&&w.planned_end&&w.planned_end<=t)out.push({w,act:'finish',date:w.planned_end,label:`完工：${w.group_name}`,sub:`计划 ${md(w.planned_end)} 完工`});
   }
-  return out;
+  return out.sort((a,b)=>a.date<b.date?-1:1);
  }
+ const woActs=w=>{const a=[];
+  if(w.items.some(i=>i.stage==='ordered'))a.push(['arrival','到货点收']);
+  if(w.items.some(i=>i.kind==='work'&&['pending','scheduled'].includes(i.stage)))a.push(['start','开工']);
+  if(w.items.some(i=>(['custom','stock'].includes(i.kind)&&i.stage==='arrived')||(i.kind==='work'&&i.stage==='working')))a.push(['finish','完工']);
+  return a;};
+ const itemLi=i=>`<li><span>${E(i.name)}${i.spec?` <small>${E(i.spec)}</small>`:''}${notes[i.line_id||i.id]?`<small class="sx-note">📝 ${E(notes[i.line_id||i.id])}</small>`:''}</span><em class="st-${i.stage}">${E(STAGE[i.stage]||i.stage)}${i.stage==='ordered'&&i.expected_on?' · '+E(md(i.expected_on))+' 到':''}</em></li>`;
+ function tabToday(){
+  const t=today(),open=site.entries.filter(e=>e.kind==='issue'&&e.status==='open'),logged=site.entries.some(e=>e.kind==='log'&&e.on_date===t&&e.mine);
+  const tasks=todo(),now=tasks.filter(x=>x.date>=t),late=tasks.filter(x=>x.date<t);
+  return `<section class="site-card"><h2>今天要做</h2>
+   <button type="button" class="sx-task${logged?' ok':' warn'}" data-act="log"><b>${logged?'✓ 今天的工地日志已交':'交今天的工地日志'}</b><span>拍 1 张以上现场照片 + 一句话，只给公司看</span></button>
+   ${open.map(e=>`<button type="button" class="sx-task bad" data-act="resolve" data-id="${e.id}"><b>⚠ 问题：${E(e.note)}</b><span>${e.data?.responsible?E(e.data.responsible)+' · ':''}${e.data?.due_on?E(md(e.data.due_on))+' 前处理':'未定期限'} · 点这里登记已处理</span></button>`).join('')}
+   ${now.map(x=>`<button type="button" class="sx-task" data-act="${x.act}" data-wo="${x.w.id}"><b>${E(x.label)}</b><span>${E(x.sub)}</span></button>`).join('')}
+   ${!open.length&&!now.length?'<p class="sx-sub" style="margin:4px 0 0">今天没有其他到期的事。</p>':''}
+   ${late.length?`<details class="sx-late"><summary>逾期没处理 · ${late.length} 项 <span>点开</span></summary>${late.map(x=>`<div class="sx-late-row"><span>${E(x.label)}<small>${E(x.sub)}（已过 ${dayDiff(x.date,t)} 天）</small></span><button type="button" data-act="${x.act}" data-wo="${x.w.id}">处理</button></div>`).join('')}<p class="sx-sub">日期不对的，到「进度」页改计划。</p></details>`:''}
+  </section>`;
+ }
+ function tabProgress(sm){
+  const plan=window.RenoSitePlan?RenoSitePlan.section(site,!auth&&site.supervisor?.kind==='internal'):'';
+  if(!sm.st.length)return plan||'<section class="site-card"><p>还没有施工计划，请店长先排工序。</p></section>';
+  const wos=new Map(site.work_orders.map(w=>[w.id,w]));
+  return `<section class="site-card"><h2>工序进度</h2><ol class="sx-time">${sm.st.map((x,i)=>{
+   const cls=x.fin?'d':i===sm.cur?(x.late?'l':'c'):'';
+   const woIds=[...new Set(x.lines.map(l=>l.work_order_id))].filter(id=>wos.has(id));
+   const acts=woIds.flatMap(id=>woActs(wos.get(id)).map(([a,l])=>`<button type="button" data-act="${a}" data-wo="${id}">${l}${woIds.length>1?'：'+E(wos.get(id).group_name):''}</button>`)).join('');
+   return `<li class="${cls}"><details${i===sm.cur?' open':''}><summary><span class="sx-dot">${x.fin?'✓':''}</span><span class="sx-tl"><b>${E(x.name)}</b><small>${x.start?E(md(x.start))+' → '+E(md(x.end)):'未排期'} · ${x.done}/${x.all} 项完成</small></span>${x.fin?'<em class="ok">已完成</em>':x.late?`<em class="bad">落后 ${x.late} 天</em>`:i===sm.cur?'<em class="warn">进行中</em>':''}</summary>
+    <ul class="sx-items">${x.lines.map(itemLi).join('')}</ul>${acts?`<div class="site-row">${acts}</div>`:''}</details></li>`;}).join('')}</ol></section>
+   ${plan?`<details class="site-card sx-fold"><summary><b>调整计划</b><span>改工序先后、日期，加工序</span></summary>${plan}</details>`:''}`;
+ }
+ function tabList(){
+  return `<section class="site-card"><h2>这个客户要做的 · 按子单</h2><p class="sx-sub" style="margin:0 0 6px">每个子单下面是要做的项目、状态和员工写的做法备注。</p>${site.work_orders.map((w,k)=>{const done=w.items.every(i=>i.stage==='done'),acts=woActs(w);
+   return `<details class="site-wo"${k===0?' open':''}><summary><b>${E(w.group_name)}</b><span>${done?'✓ 已完成':`${w.items.filter(i=>i.stage==='done').length}/${w.items.length} · ${w.planned_start?E(md(w.planned_start))+'–'+E(md(w.planned_end||'')):'未排期'}`}${w.assignee?' · '+E(w.assignee):''}</span></summary>
+    <ul>${w.items.map(itemLi).join('')}</ul>${acts.length?`<div class="site-row">${acts.map(([a,l])=>`<button type="button" data-act="${a}" data-wo="${w.id}">${l}</button>`).join('')}</div>`:''}</details>`;}).join('')||'<p>还没有子单。</p>'}</section>`;
+ }
+ const tabDocs=()=>`<section class="site-card"><h2>设计图纸（最新版）</h2>${(site.design||[]).length?`<div data-design>${designList()}</div>`:'<p class="sx-sub">还没有上传图纸。</p>'}</section>`;
+ const tabLog=()=>`<section class="site-card"><h2>最近记录</h2><ul class="site-log">${site.entries.slice(0,40).map(e=>`<li><b>${E(KIND[e.kind])}</b> · ${E(md(e.on_date))}${e.photo_count?` · 📷${e.photo_count}`:''}${e.kind==='delay'?` · ${E(REASON[e.data?.reason]||'')} ${e.data?.days||''} 天`:''}${e.kind==='inspection'?` · ${E(e.data?.milestone)} ${e.data?.pass?'通过':'不合格'}`:''}${['delay','pause'].includes(e.kind)?` · ${e.status==='confirmed'?'店长已确认':e.status==='rejected'?'店长已驳回':'等店长确认'}`:''}${e.kind==='issue'?` · ${e.status==='open'?'未处理':'已处理'}`:''}${e.note?`<br><small>${E(e.note)}</small>`:''}</li>`).join('')||'<li>还没有记录。</li>'}</ul></section>`;
  function render(){
-  const P=site.project,t=today(),open=site.entries.filter(e=>e.kind==='issue'&&e.status==='open'),logged=site.entries.some(e=>e.kind==='log'&&e.on_date===t&&e.mine);
-  const days=P.handover_on?Math.round((new Date(P.handover_on)-new Date(t))/864e5):null,tasks=todo();
-  const wo=w=>{const st=s=>w.items.filter(i=>i.stage===s).length,acts=[];
-   if(st('ordered'))acts.push(`<button type="button" data-act="arrival" data-wo="${w.id}">到货点收</button>`);
-   if(w.items.some(i=>i.kind==='work'&&['pending','scheduled'].includes(i.stage)))acts.push(`<button type="button" data-act="start" data-wo="${w.id}">开工</button>`);
-   if(w.items.some(i=>(['custom','stock'].includes(i.kind)&&i.stage==='arrived')||(i.kind==='work'&&i.stage==='working')))acts.push(`<button type="button" data-act="finish" data-wo="${w.id}">完工</button>`);
-   const done=w.items.every(i=>i.stage==='done');
-   return `<details class="site-wo"${done?'':''}><summary><b>${E(w.group_name)}</b><span>${done?'✓ 已完成':`${w.planned_start?E(w.planned_start.slice(5))+'–'+E((w.planned_end||'').slice(5)):'未排期'}${w.assignee?' · '+E(w.assignee):''}`}</span></summary>
-    <ul>${w.items.map(i=>`<li><span>${E(i.name)}${i.spec?` <small>${E(i.spec)}</small>`:''}${notes[i.line_id]?`<small style="display:block;color:#8a5a00;white-space:pre-wrap">📝 ${E(notes[i.line_id])}</small>`:''}</span><em class="st-${i.stage}">${E(STAGE[i.stage]||i.stage)}${i.stage==='ordered'&&i.expected_on?' · '+E(i.expected_on.slice(5))+' 到':''}</em></li>`).join('')}</ul>
-    ${acts.length?`<div class="site-row">${acts.join('')}</div>`:''}</details>`;};
+  const P=site.project,t=today(),sm=summary(site),days=P.handover_on?dayDiff(t,P.handover_on):null,openN=site.entries.filter(e=>e.kind==='issue'&&e.status==='open').length;
   loadNotes();
-  el.innerHTML=`<section class="site-head">${list?'<button type="button" class="site-back" data-back>‹ 我的工地</button>':''}<p class="site-eyebrow">HOUZY 施工监理 · ${E(site.supervisor.name)}</p><h1>${E(P.contract_no)}</h1><p>${E(P.address||'')}${days!==null?` · 交房 ${E(P.handover_on)}（${days>=0?'还有 '+days+' 天':'已过 '+(-days)+' 天'}）`:''}</p>${auth?'':`<a href="finance.html?project=${E(P.id)}" style="display:inline-block;margin-top:8px;color:var(--gold);font-weight:700;text-decoration:none">💰 请款 / 记支出（拍单据）</a>`}</section>
+  const TABS=[['today','今天'],['progress','进度'],['list','清单'],['docs','图纸'],['log','记录']];
+  el.innerHTML=`<section class="site-head">${list&&list.length>1?'<button type="button" class="site-back" data-back>‹ 我的工地（'+list.length+'）</button>':''}<p class="site-eyebrow">HOUZY 施工监理 · ${E(site.supervisor.name)}</p>
+   <div class="sx-top"><span><h1>${E(P.address||P.contract_no)}</h1><p>${E(P.contract_no)}${days!==null?` · 交房 ${E(md(P.handover_on))}（${days>=0?'还有 '+days+' 天':'已过 '+(-days)+' 天'}）`:''}</p></span>${sm.st.length?`<em class="${sm.late?'bad':'ok'}">${sm.late?'落后 '+sm.late+' 天':'正常'}</em>`:''}</div>
+   ${sm.st.length?`<p class="sx-cur">现在：<b>${E(sm.curName)}</b>${sm.cur>=0?` · 第 ${sm.cur+1}/${sm.st.length} 道工序`:''}</p>${bar(sm.st,sm.cur,sm.late)}`:''}
+   ${auth?'':`<a class="sx-pay" href="finance.html?project=${E(P.id)}">💰 请款 / 记支出（拍单据）</a>`}</section>
+   <nav class="sx-tabs">${TABS.map(([k,n])=>`<button type="button" data-tab="${k}" class="${tab===k?'on':''}">${n}${k==='today'&&openN?`<i>${openN}</i>`:''}</button>`).join('')}</nav>
    <p id="site-msg" class="site-msg" role="status"></p>
-   <section class="site-card"><h2>今天要做</h2>
-    ${tasks.map(x=>`<button type="button" class="site-task" data-act="${x.act}" data-wo="${x.w.id}"><b>${E(x.label)}</b><span>${E(x.sub)}</span></button>`).join('')}
-    ${open.map(e=>`<button type="button" class="site-task bad" data-act="resolve" data-id="${e.id}"><b>⚠ 问题：${E(e.note)}</b><span>${e.data?.responsible?E(e.data.responsible)+' · ':''}${e.data?.due_on?E(e.data.due_on)+' 前处理':'未定期限'} · 点这里登记已处理</span></button>`).join('')}
-    <button type="button" class="site-task${logged?' ok':''}" data-act="log"><b>${logged?'✓ 今天的工地日志已交':'交今天的工地日志'}</b><span>拍 1 张以上现场照片 + 一句话，只给公司看</span></button>
-   </section>
-   <section class="site-card"><h2>记录</h2><div class="site-grid">
-    <button type="button" data-act="inspection">验收节点</button><button type="button" data-act="issue">记问题</button>
-    <button type="button" data-act="delay">进度延误</button><button type="button" data-act="pause">停工申报</button></div></section>
-   ${window.RenoSitePlan?RenoSitePlan.section(site,!auth&&site.supervisor?.kind==='internal'):''}
-   ${(site.design||[]).length?`<section class="site-card"><h2>设计图纸（最新版）</h2><div data-design>${designList()}</div></section>`:''}
-   <section class="site-card"><h2>子单与清单</h2>${site.work_orders.map(wo).join('')||'<p>还没有子单。</p>'}</section>
-   <section class="site-card"><h2>最近记录</h2><ul class="site-log">${site.entries.slice(0,30).map(e=>`<li><b>${E(KIND[e.kind])}</b> · ${E(e.on_date.slice(5))}${e.photo_count?` · 📷${e.photo_count}`:''}${e.kind==='delay'?` · ${E(REASON[e.data?.reason]||'')} ${e.data?.days||''} 天`:''}${e.kind==='inspection'?` · ${E(e.data?.milestone)} ${e.data?.pass?'通过':'不合格'}`:''}${['delay','pause'].includes(e.kind)?` · ${e.status==='confirmed'?'店长已确认':e.status==='rejected'?'店长已驳回':'等店长确认'}`:''}${e.kind==='issue'?` · ${e.status==='open'?'未处理':'已处理'}`:''}${e.note?`<br><small>${E(e.note)}</small>`:''}</li>`).join('')||'<li>还没有记录。</li>'}</ul></section>
+   ${tab==='progress'?tabProgress(sm):tab==='list'?tabList():tab==='docs'?tabDocs():tab==='log'?tabLog():tabToday()}
+   <div class="sx-bar-acts">${[['log','交日志','日'],['inspection','验收','验'],['issue','记问题','!'],['delay','延误','延'],['pause','停工','停']].map(([a,l,i])=>`<button type="button" data-act="${a}"><span>${i}</span>${l}</button>`).join('')}</div>
    <div id="sheet" class="site-sheet" hidden></div>`;
-  fillDesign();
+  if(tab==='docs')fillDesign();
  }
 
  // ── 填写面板（拍照 + 表单）──
@@ -212,7 +265,8 @@
   window.RenoSitePlan?.bind(el,{get sb(){return sb;},site:()=>site,reload,render,say});
   el.addEventListener('click',async e=>{
    const b=e.target.closest('button');if(!b)return;
-   if(b.dataset.open){site={project:{id:b.dataset.open}};try{await reload();}catch(err){say(err.message,true);}return;}
+   if(b.dataset.tab){tab=b.dataset.tab;render();scrollTo(0,0);return;}
+   if(b.dataset.open){tab='today';site={project:{id:b.dataset.open}};try{await reload();}catch(err){say(err.message,true);}return;}
    if(b.hasAttribute('data-back')){site=null;await loadList();return;}
    if(b.dataset.act){openSheet(b.dataset.act,b.dataset);return;}
    if(b.hasAttribute('data-close')){document.getElementById('sheet').hidden=true;shots=[];return;}
@@ -230,7 +284,9 @@
   });
  }
  function thumbs(){const t=document.querySelector('#sheet [data-thumbs]');if(t)t.innerHTML=shots.map((p,i)=>`<figure><img src="${p.preview}" alt="现场照片 ${i+1}"><button type="button" data-drop="${i}" aria-label="删除这张">✕</button></figure>`).join('');}
- async function loadList(){const {data,error}=await sb.rpc('renovation_site_my');if(error)throw error;list=data||[];if(list.length===1){site={project:{id:list[0].project_id}};await reload();}else renderList();}
+ async function loadList(){const {data,error}=await sb.rpc('renovation_site_my');if(error)throw error;list=data||[];if(list.length===1){site={project:{id:list[0].project_id}};await reload();return;}renderList();
+  // 每个工地读一次详情，算出现在的工序和落后几天
+  await Promise.all(list.map(async p=>{try{const {data}=await sb.rpc('renovation_site_view',{p_project:p.project_id});if(data)briefs[p.project_id]=data;}catch(e){}}));if(!site)renderList();}
 
  addEventListener('DOMContentLoaded',async()=>{
   el=document.getElementById('site');const msg=document.getElementById('message');
