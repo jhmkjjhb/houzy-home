@@ -186,16 +186,22 @@
    ${late.length?`<details class="sx-late"><summary>逾期没处理 · ${late.length} 项 <span>点开</span></summary>${late.map(x=>`<div class="sx-late-row"><span>${E(x.label)}<small>${E(x.sub)}（已过 ${dayDiff(x.date,t)} 天）</small></span><button type="button" data-act="${x.act}" data-wo="${x.w.id}">处理</button></div>`).join('')}<p class="sx-sub">日期不对的，到「进度」页改计划。</p></details>`:''}
   </section>`;
  }
+ // 整装订单里同一张甘特图（只看；改计划用下面的「施工计划」卡片，改完两边一起变）
+ function schedCtx(){
+  const seen=new Set(),lines=[];for(const w of site.work_orders)for(const i of w.items)if(!seen.has(i.line_id)){seen.add(i.line_id);lines.push({id:i.line_id,name:i.name,spec:i.spec||'',qty:i.qty,unit:i.unit||'',kind:i.kind});}
+  return {sb,actorName:site.supervisor?.name||'',lines,payments:[],manager:false,locked:true,project:{...site.project},
+   work:site.work_orders.map(w=>({id:w.id,group_name:w.group_name,assignee:w.assignee||'',planned_start:w.planned_start||null,planned_end:w.planned_end||null,cancelled_at:null,line_ids:w.items.map(i=>i.line_id)})),
+   tracking:{items:site.work_orders.flatMap(w=>w.items.map(i=>({work_order_id:w.id,line_id:i.line_id,kind:i.kind,stage:i.stage}))),batches:[]}};
+ }
+ function drawGantt(){
+  const box=document.getElementById('schedule');if(!box||!window.RenoSchedule)return;
+  try{RenoSchedule.render(box,schedCtx());if(!box.dataset.bound){box.dataset.bound='1';RenoSchedule.bind(box,{sb,data:schedCtx,onChange:reload,message:(m,err)=>say(m,err)});}}
+  catch(e){box.innerHTML=`<p class="sx-sub">甘特图打不开：${E(e.message||e)}</p>`;}
+ }
  function tabProgress(sm){
   const plan=window.RenoSitePlan?RenoSitePlan.section(site,!auth&&site.supervisor?.kind==='internal'):'';
   if(!sm.st.length)return plan||'<section class="site-card"><h2>施工计划</h2><p>这个工地还没有排施工计划（还没有子单或工序），请店长在整装订单里先排好。</p></section>';
-  const wos=new Map(site.work_orders.map(w=>[w.id,w]));
-  return `<section class="site-card"><h2>工序进度</h2><ol class="sx-time">${sm.st.map((x,i)=>{
-   const cls=x.fin?'d':i===sm.cur?(x.late?'l':'c'):'';
-   const woIds=[...new Set(x.lines.map(l=>l.work_order_id))].filter(id=>wos.has(id));
-   const acts=woIds.flatMap(id=>woActs(wos.get(id)).map(([a,l])=>`<button type="button" data-act="${a}" data-wo="${id}">${l}${woIds.length>1?'：'+E(wos.get(id).group_name):''}</button>`)).join('');
-   return `<li class="${cls}"><details${i===sm.cur?' open':''}><summary><span class="sx-dot">${x.fin?'✓':''}</span><span class="sx-tl"><b>${E(x.name)}</b><small>${x.start?E(md(x.start))+' → '+E(md(x.end)):'未排期'} · ${x.done}/${x.all} 项完成</small></span>${x.fin?'<em class="ok">已完成</em>':x.late?`<em class="bad">落后 ${x.late} 天</em>`:i===sm.cur?'<em class="warn">进行中</em>':''}</summary>
-    <ul class="sx-items">${x.lines.map(itemLi).join('')}</ul>${acts?`<div class="site-row">${acts}</div>`:''}</details></li>`;}).join('')}</ol></section>
+  return `<section class="site-card sx-gantt"><h2>施工进度图（和整装订单同一张）</h2><p class="sx-sub" style="margin:0 0 6px">横着滑看日期，点「全周期」看整个工期。要改日期或顺序，用下面的「施工计划」，改完整装订单那边同步更新，并记入调整记录。</p><div id="schedule"></div></section>
    ${plan}`;
  }
  function tabList(){
@@ -219,6 +225,7 @@
    <div class="sx-bar-acts">${[['log','交日志','日'],['inspection','验收','验'],['issue','记问题','!'],['delay','延误','延'],['pause','停工','停']].map(([a,l,i])=>`<button type="button" data-act="${a}"><span>${i}</span>${l}</button>`).join('')}</div>
    <div id="sheet" class="site-sheet" hidden></div>`;
   if(tab==='docs')fillDesign();
+  if(tab==='progress')drawGantt();
  }
 
  // ── 填写面板（拍照 + 表单）──

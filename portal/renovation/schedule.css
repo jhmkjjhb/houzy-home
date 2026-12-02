@@ -1,0 +1,256 @@
+/* 施工计划甘特图样式：从 workspace.css 复制（整装订单页用 workspace.css 里的同一套），给施工监理页用。改甘特图样式时两边一起改。 */
+/* 进度表（甘特图） */
+.sch{border:1px solid #dce2df;border-radius:10px;background:#fff;padding:12px;margin:10px 0 14px;display:grid;gap:10px}
+.sch-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;align-items:end}
+.sch-sum{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:14px}
+.sch-sum>b{font-size:16px}
+.sch-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.sch-tools label{display:grid;font-size:12.5px;color:#68766e}
+.sch-empty{margin:0}
+.sch-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.sch-grid{--label:160px;position:relative;width:calc(var(--label) + var(--w))}
+.sch-row{display:flex;align-items:stretch;border-top:1px solid #edf0ee}
+.sch-axis{border-top:0}
+.sch-label{position:sticky;left:0;z-index:3;flex:none;width:var(--label);background:#fff;text-align:left;border:0;border-radius:0;padding:5px 10px 5px 0;display:flex;flex-direction:column;justify-content:center;font:inherit;color:#22362e;cursor:pointer;min-height:36px}
+.sch-label:disabled{cursor:default;opacity:1}
+.sch-label span{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sch-label small{font-size:12px;color:#68766e}
+.sch-label small.ok{color:#157a3c}
+.sch-label .bad{color:#b42318;font-weight:600}
+.sch-lane{position:relative;flex:none;width:var(--w);min-height:36px}
+.sch-axis .sch-lane,.sch-axis .sch-label{min-height:22px}
+.sch-tick{position:absolute;top:3px;font-size:11px;color:#68766e;white-space:nowrap;border-left:1px solid #dce2df;padding-left:3px;line-height:1.3}
+.sch-tick.m{color:#22362e;font-weight:700}
+.sch-sun i{position:absolute;top:0;bottom:0;background:#f3f5f4}
+.sch-bar{position:absolute;top:7px;height:22px;border-radius:6px;overflow:hidden;cursor:grab;touch-action:none;display:flex;align-items:center;box-sizing:border-box;border:1px solid transparent;user-select:none}
+.sch-bar:active{cursor:grabbing}
+.sch-bar i{position:absolute;inset:0 auto 0 0}
+.sch-bar span{position:relative;font-size:11px;padding:0 6px;white-space:nowrap;color:#22362e;pointer-events:none}
+.sch-bar b{position:absolute;right:0;top:0;bottom:0;width:10px;cursor:ew-resize;background:rgba(34,54,46,.15)}
+.sch-bar.wait{background:#eef1ef;border-color:#cfd6d2}
+.sch-bar.active{background:#e6eefb;border-color:#9cc0f0}
+.sch-bar.active i{background:#bcd3f3}
+.sch-bar.done{background:#d7f0e0;border-color:#7fd59f}
+.sch-bar.done i{background:#a9e2bf}
+.sch-bar.late{background:#fde4e4;border-color:#e58a80}
+.sch-bar.late i{background:#f6bdb6}
+.sch-bar.dirty{outline:2px dashed #633899;outline-offset:1px}
+.sch-none{position:absolute;top:9px;left:8px;font-size:12px;color:#9aa6a0}
+.sch-today{position:absolute;top:0;bottom:0;width:2px;background:#b42318;opacity:.55;pointer-events:none;z-index:2}
+.sch-edit{display:flex;flex-wrap:wrap;gap:8px;align-items:end;padding:6px 0 10px;position:sticky;left:0;max-width:100%}
+.sch-edit label{display:grid;font-size:12.5px;color:#68766e}
+.sch-hint{font-size:12.5px;margin:0}
+.sch-key{display:inline-block;width:14px;height:10px;border-radius:3px;vertical-align:middle;margin:0 2px 0 8px;border:1px solid transparent}
+.sch-key.wait{background:#eef1ef;border-color:#cfd6d2}
+.sch-key.active{background:#bcd3f3}
+.sch-key.done{background:#a9e2bf}
+.sch-key.late{background:#f6bdb6}
+@media(max-width:600px){.sch-grid{--label:108px}.sch-label span{font-size:12.5px}}
+.renovation-workspace .sch button.sch-label,.sch button.sch-label{background:#fff;color:#22362e;border:0;border-radius:0;box-shadow:none;padding:5px 10px 5px 0;min-height:36px;width:var(--label);font-weight:400;justify-content:center}
+.sch button.sch-label:hover{background:#f6f8f7}
+.sch button.sch-label:focus-visible{outline:2px solid #633899;outline-offset:-2px}
+/* 施工计划：关键工序、验收节点、交房线、材料 / 验收 / 漏项 / 师傅 */
+.sch-bar.crit{box-shadow:inset 0 0 0 2px #7a2e8f}
+.sch-key.crit{background:#fff;border:2px solid #7a2e8f}
+.sch-ms .sch-lane{min-height:30px}
+.sch-ms .sch-label span{font-size:12.5px;color:#68766e}
+.sch-dia{position:absolute;top:6px;transform:translateX(-50%);font-size:15px;color:#9aa6a0;line-height:1;cursor:default}
+.sch-dia.pay{color:#633899}
+.sch-hand{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed #157a3c;z-index:2;pointer-events:none}
+.sch-hand span{position:absolute;top:2px;left:3px;font-size:11px;color:#157a3c;font-weight:700;white-space:nowrap}
+.sch-extras{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+.sch-box{border:1px solid #e3e7e4;border-radius:8px;padding:8px 12px;background:#fbfcfb;min-width:0}
+.sch-box>summary{cursor:pointer;font-weight:700;color:#22362e}
+.sch-tablewrap{overflow-x:auto}
+.sch-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+.sch-table th,.sch-table td{text-align:left;padding:6px 6px;border-top:1px solid #edf0ee;vertical-align:top}
+.sch-table th{color:#68766e;font-weight:500}
+.sch-table td small{display:block;color:#68766e;font-size:12px}
+.sch-table .bad,.sch-list .bad{color:#b42318;font-weight:600}
+.sch-list{margin:6px 0 0;padding-left:18px;display:grid;gap:6px;font-size:13.5px}
+.sch-list small{color:#68766e}
+.sch-note{font-size:12px;margin:6px 0 0}
+.sch-crew-form{margin-top:8px}
+@media(min-width:760px){.sch-extras>.sch-box:first-child{grid-column:span 2}}
+.sch-headline .ok{color:#157a3c}
+.sch-headline{font-size:15px}
+.sch-issues{border:1px solid #f1c5c0;background:#fdf3f2;border-radius:8px;padding:8px 12px}
+.sch-issues b{color:#b42318}
+.sch-issues ul{margin:4px 0 0;padding-left:18px;display:grid;gap:3px;font-size:13.5px}
+.sch-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#b42318;margin-left:6px;vertical-align:middle}
+/* 颜色只表示一件事：卡完工的工序用深色粗框，不再用紫色；可收款的验收节点用绿色 */
+.sch-bar.crit{box-shadow:inset 0 0 0 2px #22362e}
+.sch-key.crit{border:2px solid #22362e}
+.sch-dia{display:flex;align-items:center;gap:2px;white-space:nowrap}
+.sch-dia em{font-style:normal;font-size:11px;color:#3d4d45;background:rgba(255,255,255,.85);padding:0 2px;border-radius:3px}
+.sch-dia.pay{color:#157a3c}
+.sch-dia.pay em{color:#157a3c;font-weight:700}
+.sch-ms .sch-lane{min-height:44px}
+.sch-dia.low{top:24px}
+/* 施工计划看板：三个大数字 + 一行工具 + 要处理（前 3 条）+ 一屏甘特图 + 上下排列的三栏 */
+.sch-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.sch-kpi{border:1px solid #e3e7e4;border-radius:12px;padding:10px 14px;background:#fff;display:flex;flex-direction:column;gap:2px;min-width:0}
+.sch-kpi small{color:#68766e;font-size:12.5px}
+.sch-kpi>b{font-size:24px;line-height:1.2;color:#153927}
+.sch-kpi>span{font-size:13px;color:#5b6a62}
+.sch-kpi.bad{border-color:#f1c5c0;background:#fdf6f5}
+.sch-kpi.bad>b{color:#b42318}
+.sch-kpi.ok>b{color:#157a3c}
+.sch-kpi .sch-headline{font-size:13px}
+.sch-tag{display:inline-block;margin-right:6px;padding:0 7px;border-radius:999px;background:#fff;border:1px solid #f1c5c0;color:#b42318;font-size:12px;font-weight:600}
+.sch-issues ul{list-style:none;padding-left:0}
+.sch-issues details summary{cursor:pointer;color:#b42318;font-size:13px;margin-top:4px}
+.sch-bar.tight span{display:none}
+.sch-today span{position:absolute;top:-2px;left:4px;font-size:11px;color:#b42318;font-weight:700;white-space:nowrap;background:#fff;padding:0 2px}
+.sch-skip{margin:6px 0 0;font-size:12.5px}
+.sch-extras{grid-template-columns:1fr}
+@media(min-width:760px){.sch-extras>.sch-box:first-child{grid-column:auto}}
+.sch-box>summary{display:flex;align-items:center;gap:8px}
+@media(max-width:600px){.sch-kpis{grid-template-columns:1fr 1fr}.sch-kpi:first-child{grid-column:1/-1}.sch-kpi>b{font-size:20px}}
+/* 施工计划：全局 / 近 4 周 */
+.sch-views{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 6px}
+.sch-views button{min-height:34px;padding:0 14px;border-radius:999px;border:1px solid #d6ddcf;background:#fff;color:#22362e;font-size:13px;cursor:pointer}
+.sch-views button[aria-pressed="true"]{background:#153927;border-color:#153927;color:#fff;font-weight:600}
+.sch-views .muted{font-size:12.5px;margin-left:4px}
+.sch-fit{overflow-x:hidden}
+.sch-compact .sch-row:not(.sch-axis){min-height:32px}
+.sch-compact .sch-label small{display:none}
+.sch-compact .sch-bar{height:14px}
+.sch-compact .sch-bar span{display:none}
+.sch-tiny .sch-sun{display:none}
+/* 甘特图：工种颜色 + 天数 */
+.sch-bar.tr-mep{background:#dbeafe;border-color:#93c5fd}
+.sch-key.tr-mep{background:#93c5fd}
+.sch-bar.tr-plumb{background:#dbeafe;border-color:#93c5fd}
+.sch-key.tr-plumb{background:#93c5fd}
+.sch-bar.tr-elec{background:#fee2e2;border-color:#f87171}
+.sch-key.tr-elec{background:#f87171}
+.sch-bar.tr-mason{background:#fde7d3;border-color:#f4a76b}
+.sch-key.tr-mason{background:#f4a76b}
+.sch-bar.tr-tile{background:#e7e5e4;border-color:#a8a29e}
+.sch-key.tr-tile{background:#a8a29e}
+.sch-bar.tr-wood{background:#fef3c7;border-color:#e8c25a}
+.sch-key.tr-wood{background:#e8c25a}
+.sch-bar.tr-paint{background:#ccfbf1;border-color:#5ecdb8}
+.sch-key.tr-paint{background:#5ecdb8}
+.sch-bar.tr-cab{background:#ede9fe;border-color:#a78bfa}
+.sch-key.tr-cab{background:#a78bfa}
+.sch-bar.tr-fac{background:#fce7f3;border-color:#f08cc0}
+.sch-key.tr-fac{background:#f08cc0}
+.sch-bar.tr-clean{background:#dcfce7;border-color:#6fd394}
+.sch-key.tr-clean{background:#6fd394}
+.sch-bar.tr-misc{background:#e5e7eb;border-color:#a3a8b0}
+.sch-key.tr-misc{background:#a3a8b0}
+.sch-bar.tr-other{background:#eef1ef;border-color:#c3cbc6}
+.sch-key.tr-other{background:#c3cbc6}
+.sch-bar[class*="tr-"] i{background:rgba(21,57,39,.18)}
+.sch-bar.wait i{display:none}
+.sch-bar.done{opacity:.55}
+.sch-bar.late{border:2px solid #d92d20}
+.sch-key.late{background:#fff;border:2px solid #d92d20}
+.sch-key.active{background:rgba(21,57,39,.25)}
+.sch-days{position:absolute;top:50%;transform:translateY(-50%);font-size:11.5px;font-weight:600;color:#3d4d45;white-space:nowrap;pointer-events:none}
+.sch-days.bad{color:#b42318}
+.sch-compact .sch-bar{top:50%;transform:translateY(-50%)}
+/* 施工计划按工序 */
+.sch-phase-row{background:#fff}
+.sch-phase-row .sch-label span{font-weight:700}
+.sch-sub .sch-label{padding-left:14px!important}
+.sch-sub .sch-label span{font-weight:400;font-size:13px}
+.sch-sub{background:#fbfcfb}
+.sch-mat{position:absolute;top:50%;width:9px;height:9px;margin:-5px 0 0 -4px;transform:rotate(45deg);background:#8a968f;border:1px solid #fff;z-index:2;pointer-events:auto}
+.sch-mat.soon{background:#d99a00}
+.sch-mat.bad{background:#d92d20}
+.sch-phase-edit{display:grid;gap:8px}
+.sch-edit-row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.sch-edit-row>span{min-width:120px;font-size:13px;color:#3d4d45}
+.sch-par{font-weight:600;color:#157a3c}
+.sch-compact .sch-phase-row .sch-label small{display:block}
+/* 原计划对比实际 */
+.sch-base{position:absolute;top:2px;height:4px;border-radius:2px;background:#b9c2bd;pointer-events:auto;z-index:1}
+.sch-act{position:absolute;bottom:2px;height:4px;border-radius:2px;background:#153927;pointer-events:auto;z-index:1}
+.sch-act.done{background:#157a3c}
+.sch-key.base{background:#b9c2bd;height:4px}
+.sch-key.act{background:#153927;height:4px}
+.sch-vpos{position:absolute;top:50%;transform:translateY(-50%);white-space:nowrap;pointer-events:none}
+.sch-var{font-style:normal;font-size:11.5px;font-weight:700;color:#5b6a62}
+.sch-var.bad{color:#b42318}
+.sch-var.ok{color:#157a3c}
+.sch-phase-row .sch-lane{min-height:36px}
+/* 时间轴：上面一行放「今天 / 交房」，下面一行放日期，互不遮挡 */
+.sch-axis .sch-lane,.sch-axis .sch-label{min-height:38px}
+.sch-axis .sch-tick{top:19px}
+.sch-today span{top:2px;background:transparent;padding:0}
+.sch-hand span{top:2px}
+.sch-hand.flip span{left:auto;right:5px}
+.sch-axis .sch-lane,.sch-axis .sch-label{min-height:40px}
+.sch-axis .sch-tick{top:22px}
+.sch-today span,.sch-hand span{line-height:14px}
+.sch-mclick{cursor:zoom-in;border-radius:3px}
+.sch-mclick:hover{background:#eef4f0;color:#153927}
+.sch-axis .sch-lane{cursor:ew-resize}
+.sch-views button:disabled{opacity:.4;cursor:default}
+/* 工序展开：这个工种一次进场要做的项目 */
+.sch-items{margin:0 0 8px calc(var(--label) - 150px);padding:10px 12px;border:1px solid #e3e8e4;border-radius:10px;background:#fbfcfb;position:sticky;left:0;max-width:min(720px,calc(100vw - 80px))}
+.sch-items b{font-size:13px;color:#22362e}
+.sch-items ul{list-style:none;margin:6px 0 0;padding:0}
+.sch-items li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:4px 0;border-bottom:1px dashed #e3e8e4;font-size:13px}
+.sch-items li small{color:#68766e}
+.sch-items li em{margin-left:auto;font-style:normal;font-size:12px;color:#68766e}
+.sch-items .st-done{color:#157a3c}
+.sch-items .st-working,.sch-items .st-arrived{color:#633899}
+.sch-items .st-ordered{color:#9a6700}
+/* 看板表格化：行、标签列、每周、每月都用虚线隔开 */
+.sch-grid .sch-row{border-top:1px dashed #d6ddd8}
+.sch-grid .sch-row:last-of-type{border-bottom:1px dashed #d6ddd8}
+.sch-grid .sch-axis{border-top:0;border-bottom:1px dashed #b9c3bd}
+.sch-grid .sch-label{border-right:1px dashed #c9d1cc!important}
+.sch-sun b{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed #e1e6e3}
+.sch-sun b.m{border-left-color:#aab5af}
+.sch-tiny .sch-sun{display:block}
+.sch-tiny .sch-sun i{display:none}
+.sch-items{border-style:dashed}
+/* 预计 / 实时 */
+.sch-fc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:4px 0 10px;padding:8px 12px;border:1px dashed #c9d1cc;border-radius:10px;background:#fbfcfb}
+.sch-fc .sch-views{margin:0}
+.sch-fc .muted{font-size:13px}
+.sch-fc.warn{background:#fff8e6;border-color:#e8c66a;color:#6b4e00;font-size:13px}
+.sch-fc.warn>span{flex:1 1 320px}
+.sch-autonote{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#eef6ff;color:#1d4f86;font-size:13px}
+.sch-fc-edit .sch-reason{flex:1 1 220px}
+.sch-fc-edit .sch-reason input{width:100%}
+/* 工厂定做段：安装横条前面的斜纹 */
+.sch-prod{position:absolute;top:11px;height:14px;box-sizing:border-box;border:1px dashed #9a8fc4;border-right:0;border-radius:7px 0 0 7px;background:repeating-linear-gradient(135deg,#ece8f8 0 5px,#fff 5px 9px);display:flex;align-items:center;overflow:hidden;pointer-events:auto}
+.sch-prod em{font-style:normal;font-size:11px;color:#5b4e8c;padding-left:6px;white-space:nowrap}
+.sch-prod.bad{border-color:#c0392b;background:repeating-linear-gradient(135deg,#fbe3e0 0 5px,#fff 5px 9px)}
+.sch-prod.bad em{color:#a32d1f}
+.sch-prod.done{opacity:.5}
+.sch-compact .sch-prod{top:50%;height:10px;transform:translateY(-50%)}
+.sch-key.prod{background:repeating-linear-gradient(135deg,#cfc6ee 0 3px,#fff 3px 6px);border:1px dashed #9a8fc4}
+/* 工序展开：按子单列出履约任务 */
+.sch-wo{margin-top:8px;padding:8px 10px;border:1px dashed #d3dad6;border-radius:8px;background:#fff}
+.sch-wo-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:13px;color:#4b5a52}
+.sch-wo-head b{color:#22362e;font-size:13.5px}
+.sch-wo-head .ok{color:#157a3c}
+.sch-wo-head .sch-go{margin-left:auto;padding:3px 10px;min-height:28px;font-size:12.5px}
+.sch-wo-days{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0 2px;font-size:12.5px;color:#4b5a52}
+.sch-wo-days>span{flex:1 1 240px}
+.sch-wo-days .bad{color:#a32d1f}
+.sch-wo-days label{display:flex;align-items:center;gap:6px;font-size:12.5px}
+.sch-wo-days input{width:70px;min-height:30px;padding:2px 6px}
+.sch-wo-days button{padding:3px 10px;min-height:30px;font-size:12.5px}
+/* 现场手动调整：换工序、手动标签、加工序 */
+.sch-items .sch-move{font-size:12px;padding:2px 4px;max-width:150px;border:1px solid #cfd8d2;border-radius:6px;background:#fff}
+.sch-manual{font-style:normal;font-size:11px;color:#9a6700;background:#fff4d6;border-radius:4px;padding:0 4px}
+.sch-custom{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:6px;font-size:13px;color:#4c5a52}
+.sch-addphase .sch-edit-row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:8px 0}
+.sch-addphase label{display:flex;flex-direction:column;font-size:12px;gap:2px}
+/* 看板：≡ 拖动改工序先后 */
+.renovation-workspace .sch button.sch-label.has-grip,.sch button.sch-label.has-grip{padding-left:22px}
+.sch-grip{position:absolute;left:2px;top:50%;transform:translateY(-50%);width:18px;text-align:center;font-style:normal;font-size:17px;color:#8a978f;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.sch-grip:hover{color:#1f5c45}
+.sch-dragging{background:#f2f7f4}
+.sch-dragging .sch-label{background:#f2f7f4!important}
+.sch-dropline{position:absolute;left:0;right:0;height:3px;background:#1f5c45;border-radius:2px;z-index:6;pointer-events:none}
+.sch-headline .bad,.sch-label .bad{color:#b42318}
+.sch .muted{color:#5b6a62}.sch .fx-chip{display:inline-block;font-size:12px;border-radius:999px;padding:2px 8px;background:#eef2f5;color:#5b6a62}
