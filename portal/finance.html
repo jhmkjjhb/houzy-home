@@ -30,6 +30,8 @@ header{padding:16px max(16px,calc(50% - 478px))}
 .link{color:var(--green);font-weight:600;text-decoration:none}.link:hover{text-decoration:underline}
 td b{white-space:nowrap}
 @media (max-width:640px){
+ /* 手机上栏目换行显示，不藏在右边要横滑才看得到 */
+ nav{flex-wrap:wrap;overflow-x:visible;padding:8px 0}nav button{padding:6px 12px;font-size:14px}
  .tot,.tot.four{grid-template-columns:repeat(2,minmax(0,1fr))}.tot b{font-size:16px}
  /* 手机上表格改成一张张卡片：每格前面写上标题 */
  table.resp thead{display:none}
