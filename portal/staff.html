@@ -439,7 +439,7 @@
       <!-- Monthly Stats Panel -->
       <div id="monthly-stats" class="hidden card p-4 mb-4"></div>
       <div class="card overflow-hidden overflow-x-auto">
-        <div class="mx-4 my-3 flex flex-wrap gap-3 text-xs"><span style="color:#245ea6">📦 普通销售订单</span><span style="color:#633899">🏠 整装订单</span></div>
+        <div id="order-kind-tabs" class="mx-4 my-3 flex flex-wrap gap-2 text-sm" role="group" aria-label="订单类型"></div>
         <p id="renovation-list-error" class="px-4 text-sm text-red-600" role="status" hidden></p>
         <div id="orders-table"></div>
       </div>
@@ -3224,11 +3224,22 @@ function renderMonthlyStats(orders, period, specificDate) {
 const ORDERS_PAGE = 50;
 let _ordersShown = ORDERS_PAGE, _ordersFilterKey = '', _ordersMoreObserver = null;
 function showMoreOrders() { _ordersShown += ORDERS_PAGE; renderOrdersTable(filterGetCurrent()); }
+// 订单列表按类型看：全部 / 普通销售订单 / 整装订单（记住上次选的，不用一直往下拉找）
+let orderKind = (() => { try { return localStorage.getItem('houzy-order-kind') || 'all'; } catch (e) { return 'all'; } })();
+function setOrderKind(k) { orderKind = k; try { localStorage.setItem('houzy-order-kind', k); } catch (e) {} filterOrders(); }
+function renderOrderKindTabs(all) {
+  const el = document.getElementById('order-kind-tabs'); if (!el) return;
+  const n = { all: all.length, sales: all.filter(o => !o.__renovation).length, reno: all.filter(o => o.__renovation).length };
+  const tab = (k, label, color, bg) => `<button type="button" onclick="setOrderKind('${k}')" aria-pressed="${orderKind === k}" class="px-3 py-1.5 rounded-full border font-semibold" style="${orderKind === k ? `background:${color};color:#fff;border-color:${color}` : `background:${bg};color:${color};border-color:${bg}`}">${label} <span style="opacity:.75">${n[k]}</span></button>`;
+  el.innerHTML = tab('all', '全部', '#1a3a2a', '#eef2ef') + tab('sales', '📦 普通销售订单', '#245ea6', '#eaf2fd') + tab('reno', '🏠 整装订单', '#633899', '#f2ebfa');
+}
 function renderOrdersTable(orders) {
   const errorEl=document.getElementById('renovation-list-error');
   errorEl.textContent=RenoOrderList.error;errorEl.hidden=!RenoOrderList.error;
   const renovation=RenoOrderList.filtered({query:document.getElementById('f-search').value.toLowerCase(),status:document.getElementById('f-status').value,store:document.getElementById('f-store')?.value||'',date:document.getElementById('f-date').value,month:document.getElementById('f-month').value,dateOf:klDateStr});
   orders=[...orders,...renovation].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  renderOrderKindTabs(orders);
+  if (orderKind === 'sales') orders = orders.filter(o => !o.__renovation); else if (orderKind === 'reno') orders = orders.filter(o => o.__renovation);
   const _now = Date.now();
   const overdueCount = orders.filter(o => !['completed','closed'].includes(o.status) && o.deadline_at && new Date(o.deadline_at) < _now && !ackedAfterOverdue(o)).length;
   const paidStuckCount = orders.filter(o => o.status === 'paid' && o.deadline_at && new Date(o.deadline_at) < _now && !ackedAfterOverdue(o)).length;
