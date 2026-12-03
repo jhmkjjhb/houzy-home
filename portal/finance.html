@@ -181,16 +181,17 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-doc]
 const isMgr = () => MANAGER.includes(T.role), isFin = () => !!T.finance;
 function tabs() {
   const list = [['new', '请款'], ['mine', '我的请款'], ...(isMgr() ? [['approve', '待批准']] : []), ...(isFin() ? [['pay', '待付款'], ['recon', '收款对账']] : []), ...(isMgr() || isFin() ? [['board', '看板'], ['profit', '每单利润'], ['month', '门店月账']] : []), ...(isFin() ? [['people', '人员看板']] : [])];
-  $('tabs').innerHTML = list.map(([k, n]) => `<button type="button" data-tab="${k}" class="${tab === k ? 'on' : ''}">${n}${counts[k] ? `<b>${counts[k]}</b>` : ''}</button>`).join('');
+  $('tabs').innerHTML = list.map(([k, n]) => `<button type="button" data-tab="${k}" class="${tab === k ? 'on' : ''}">${n}${counts[k] ? `<b>${counts[k]}</b>` : ''}</button>`).join('') + (isFin() ? `<a href="company-ledger.html" style="display:inline-flex;align-items:center;flex:0 0 auto;border:1px solid var(--green);background:var(--green);color:#fff;border-radius:999px;padding:7px 14px;text-decoration:none;font-size:14px;font-weight:600">公司总账 ↗</a>` : '');
   const mobile = $('mobile-tabs');
   if (mobile) {
-    const quick = isFin() ? [['pay', '待付款', '↗'], ['recon', '收款对账', '↙'], ['board', '财务看板', '▦'], ['month', '门店月账', '◴']]
+    const quick = isFin() ? [['pay', '待付款', '↗'], ['recon', '收款对账', '↙'], ['board', '财务看板', '▦'], ['month', '门店月账', '◴'], ['ledger', '公司总账', '¤']]
       : isMgr() ? [['new', '请款', '＋'], ['approve', '待批准', '✓'], ['mine', '我的请款', '▤'], ['board', '财务看板', '◴']]
       : [['new', '发起请款', '＋'], ['mine', '我的请款', '▤'], ['home', T.role === 'supervisor' ? 'renovation-site.html' : 'staff.html', '员工后台', '⌂']];
     mobile.style.setProperty('--dock-count', quick.length);
     mobile.innerHTML = quick.map(item => {
       const [k, a, b, c] = item, href = k === 'home' ? a : '', label = k === 'home' ? b : a, icon = k === 'home' ? c : b;
       return k === 'home' ? `<a href="${href}"><span class="dock-icon">${icon}</span><span>${label}</span></a>`
+        : k === 'ledger' ? `<a class="${location.pathname.endsWith('company-ledger.html') ? 'active' : ''}" href="company-ledger.html"><span class="dock-icon">${icon}</span><span>${label}</span></a>`
         : `<button type="button" data-mobile-tab="${k}" class="${tab === k ? 'active' : ''}"><span class="dock-icon">${icon}</span><span>${label}</span>${counts[k] ? `<span class="dock-count">${counts[k]}</span>` : ''}</button>`;
     }).join('');
   }
