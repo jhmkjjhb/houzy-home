@@ -79,6 +79,7 @@
   }
   #v-orders .orders-create-cta:hover {background:#fbfaf6;border-color:#aa8b56;box-shadow:0 3px 10px rgba(102,83,43,.08);}
   #v-orders .orders-create-cta svg {width:18px;height:18px;stroke:#9b7c42;stroke-width:2.2;}
+  #v-orders .order-list-status {display:inline-flex;align-items:center;justify-content:center;min-width:76px;min-height:26px;padding:4px 10px;border:1px solid rgba(36,55,44,.06);border-radius:6px;font-size:12px;font-weight:600;line-height:1.35;white-space:nowrap;}
   @media(max-width:600px){#v-orders .orders-create-cta{min-height:42px;padding:0 13px;gap:7px;font-size:13px;}}
   #v-detail.order-workbench > .flex:first-child {
     margin-bottom:20px;
@@ -1065,7 +1066,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
 <script src="staff-i18n-more.js?v=20261130"></script><script src="staff-i18n-phrases.js?v=more-20261130"></script>
-<script src="renovation/store-performance.js?v=store-performance-20261025"></script><script src="renovation/order-list.js?v=seed-20261120"></script>
+<script src="renovation/store-performance.js?v=store-performance-20261025"></script><script src="renovation/order-list.js?v=order-status-a-20261203"></script>
 <script>
 // Excel、PDF、扫码这几个大工具很少用，用到时才下载，不拖慢打开后台
 const HZ_LIBS={xlsx:'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',pdf:'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js',qr:'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js'};
@@ -2122,6 +2123,12 @@ function badge(s) {
   const x = STATUS[s] || { label: s, s:'background:#f3f4f6;color:#9ca3af' };
   const label = t('status_' + s) || x.label;
   return `<span class="text-xs px-2 py-0.5 rounded-full font-medium whitespace-nowrap" style="${x.s}">${label}</span>`;
+}
+function orderListBadge(s) {
+  const x=STATUS[s]||{label:s};
+  const palette={draft:['#f5efe1','#816438'],pending_payment:['#faf2dc','#80632f'],paid:['#eaf1eb','#42654a'],assigned:['#eaf1eb','#42654a'],accepted:['#edf2f6','#49677f'],in_production:['#eaf1eb','#42654a'],production_complete:['#eaf1eb','#42654a'],shipped:['#eef2ed','#526a55'],in_transit:['#eef2ed','#526a55'],arrived:['#edf3e9','#4b7047'],installing:['#eaf1eb','#42654a'],completed:['#edf3e9','#4b7047'],after_sales:['#eef1f6','#52677d'],closed:['#f0f1ee','#707871'],cancelled:['#f8e9e6','#a44e43']};
+  const [bg,fg]=palette[s]||['#f0f1ee','#68716a'];
+  return `<span class="order-list-status" style="background:${bg};color:${fg}">${t('status_'+s)||x.label}</span>`;
 }
 const CURRENCY_SYMBOL = { MYR:'RM', SGD:'S$', THB:'฿', IDR:'Rp', PHP:'₱', VND:'₫', CNY:'¥', HKD:'HK$', USD:'US$' };
 const FLAG_CURRENCY   = { '🇲🇾':'MYR', '🇸🇬':'SGD', '🇹🇭':'THB', '🇮🇩':'IDR', '🇵🇭':'PHP', '🇻🇳':'VND', '🇨🇳':'CNY', '🇭🇰':'HKD' };
@@ -3283,7 +3290,7 @@ function renderOrdersTable(orders) {
         <td class="px-4 py-3 text-gray-500 text-xs">${o.stores?.name||'-'}</td>
         <td class="px-4 py-3 font-semibold">${fmtAmt(o.amount,o.currency)}</td>
         <td class="px-4 py-3">
-          ${badge(o.status)}
+          ${orderListBadge(o.status)}
           ${o.status==='in_production'&&o.prod_stage ? `<span class="text-xs px-1.5 py-0.5 rounded font-medium ml-1" style="background:#fffbeb;color:#92400e;border:1px solid #f59e0b">${PROD_STAGE_LABELS[o.prod_stage]||o.prod_stage}</span>` : ''}
           ${alarmBadge}
         </td>
@@ -3296,11 +3303,11 @@ function renderOrdersTable(orders) {
   const cardsHtml = `<div class="ord-mobile divide-y divide-gray-100">${shownRows.map(({ o, cd, cdHtml, alarmBadge, alarming }) => {
     if(o.__renovation)return RenoOrderList.content(o,true,fmtAmt,fmtDate,stores);
     const borderColor = alarming ? 'border-l-4 border-red-400' : cd?.warn ? 'border-l-4 border-amber-400' : '';
-    return `<div class="p-4 active:bg-gray-50 cursor-pointer ${borderColor}" onclick="openDetail('${o.id}')">
+    return `<div class="p-4 active:bg-gray-50 cursor-pointer ${borderColor}" style="background:#fff" onclick="openDetail('${o.id}')">
       <div class="flex items-start justify-between gap-2 mb-1.5">
         <span class="font-mono text-sm font-bold" style="color:${alarming?'#dc2626':'#1a3a2a'}">${o.order_no}<span class="block text-xs mt-1" style="color:#68776f">普通销售订单</span></span>
         <div class="flex items-center gap-1 flex-wrap justify-end">
-          ${badge(o.status)}
+          ${orderListBadge(o.status)}
           ${o.status==='in_production'&&o.prod_stage ? `<span class="text-xs px-1.5 py-0.5 rounded font-medium" style="background:#fffbeb;color:#92400e;border:1px solid #f59e0b">${PROD_STAGE_LABELS[o.prod_stage]||o.prod_stage}</span>` : ''}
           ${alarmBadge}
         </div>
