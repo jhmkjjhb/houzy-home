@@ -19,18 +19,32 @@ window.HouzyPush = (() => {
     if (!box) { box = document.createElement('div'); box.id = 'hz-inbox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '提醒记录'); box.style.cssText = 'position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.45);display:flex;justify-content:flex-end'; document.body.appendChild(box); }
     const draw = (items, note) => {
       box.innerHTML = `<div style="background:#fff;width:min(440px,100%);height:100%;display:flex;flex-direction:column;font:15px/1.5 -apple-system,'PingFang SC',sans-serif;color:#1f2d26">
-        <div style="display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;border-bottom:1px solid #e5e7eb"><b style="flex:1;font-size:17px">📬 提醒记录</b><button type="button" data-ib="all" style="min-height:40px;padding:0 12px;border:1px solid #d0c8b8;background:#fff;border-radius:8px;font:inherit;font-size:13px">全部已读</button><button type="button" data-ib="x" aria-label="关闭" style="min-width:44px;min-height:44px;border:0;background:none;font-size:22px">✕</button></div>
-        <div style="flex:1;overflow:auto;padding:4px 14px calc(20px + env(safe-area-inset-bottom))">${note ? `<p style="color:#6b7280;font-size:13px">${esc(note)}</p>` : ''}${items.map(n => `<button type="button" data-ib-go="${esc(n.id)}" data-url="${esc(n.url)}" style="display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #f1ede4;background:${n.read ? '#fff' : '#fbf7ee'};padding:12px 8px;font:inherit;color:inherit;cursor:pointer"><span style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:15px">${n.read ? '' : '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#c2410c;margin-right:6px;vertical-align:middle"></span>'}${esc(n.title)}</b><small style="color:#6b7280;white-space:nowrap">${esc(when(n.created_at))}</small></span>${n.body ? `<span style="display:block;color:#4b5563;font-size:14px;margin-top:2px;white-space:pre-wrap">${esc(n.body)}</span>` : ''}</button>`).join('') || '<p style="color:#6b7280;padding:20px 0;text-align:center">还没有提醒。</p>'}
+        <div style="display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;border-bottom:1px solid #e5e7eb"><b style="flex:1;font-size:17px">📬 提醒记录</b><button type="button" data-ib="rules" style="min-height:40px;padding:0 12px;border:1px solid #d0c8b8;background:#fff;border-radius:8px;font:inherit;font-size:13px">提醒规则</button><button type="button" data-ib="all" style="min-height:40px;padding:0 12px;border:1px solid #d0c8b8;background:#fff;border-radius:8px;font:inherit;font-size:13px">全部已读</button><button type="button" data-ib="x" aria-label="关闭" style="min-width:44px;min-height:44px;border:0;background:none;font-size:22px">✕</button></div>
+        <div data-ib-body style="flex:1;overflow:auto;padding:4px 14px calc(20px + env(safe-area-inset-bottom))">${note ? `<p style="color:#6b7280;font-size:13px">${esc(note)}</p>` : ''}${items.map(n => `<button type="button" data-ib-go="${esc(n.id)}" data-url="${esc(n.url)}" style="display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #f1ede4;background:${n.read ? '#fff' : '#fbf7ee'};padding:12px 8px;font:inherit;color:inherit;cursor:pointer"><span style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:15px">${n.read ? '' : '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#c2410c;margin-right:6px;vertical-align:middle"></span>'}${esc(n.title)}</b><small style="color:#6b7280;white-space:nowrap">${esc(when(n.created_at))}</small></span>${n.body ? `<span style="display:block;color:#4b5563;font-size:14px;margin-top:2px;white-space:pre-wrap">${esc(n.body)}</span>` : ''}</button>`).join('') || '<p style="color:#6b7280;padding:20px 0;text-align:center">还没有提醒。</p>'}
           <p style="color:#9ca3af;font-size:12px;text-align:center;margin-top:12px">只保留最近 60 天的提醒</p></div></div>`;
     };
+    let last = [];
+    const pane = h => { const c = box.querySelector('[data-ib-body]'); if (c) { c.innerHTML = h; c.scrollTop = 0; } };
+    const detailLib = () => window.HouzyPushDetail ? Promise.resolve() : new Promise(ok => { const s = document.createElement('script'); s.src = '/portal/push-detail.js?v=20261203'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
     draw([], '正在读取…');
-    const load = async () => { const { data, error } = await sb.rpc('notifications_mine', { p_limit: 100 }); if (error) { draw([], /function|schema/i.test(error.message) ? '提醒记录还没开通（数据库脚本未运行）' : error.message); return; } draw(data.items || []); onChange?.(); };
+    const load = async () => { const { data, error } = await sb.rpc('notifications_mine', { p_limit: 100 }); last = data?.items || []; if (error) { draw([], /function|schema/i.test(error.message) ? '提醒记录还没开通（数据库脚本未运行）' : error.message); return; } draw(data.items || []); onChange?.(); };
     box.onclick = async e => {
       if (e.target === box) { box.remove(); return; }
       const b = e.target.closest('[data-ib],[data-ib-go]'); if (!b) return;
       if (b.dataset.ib === 'x') { box.remove(); return; }
       if (b.dataset.ib === 'all') { await sb.rpc('notifications_read', { p_id: null }); await load(); return; }
-      if (b.dataset.ibGo) { await sb.rpc('notifications_read', { p_id: b.dataset.ibGo }); location.href = b.dataset.url || '/portal/staff.html'; }
+      if (b.dataset.ib === 'back') { await load(); return; }
+      if (b.dataset.ib === 'open') { location.href = b.dataset.url || '/portal/staff.html'; return; }
+      if (b.dataset.ib === 'rules') { await detailLib(); pane(`<button type="button" data-ib="back" style="min-height:40px;border:0;background:none;color:#153927;font:inherit;font-weight:600;padding:0">‹ 返回提醒列表</button><h3 style="margin:8px 0 0">提醒规则</h3>${window.HouzyPushDetail ? HouzyPushDetail.rules() : ''}`); return; }
+      if (b.dataset.ibGo) {
+        const id = b.dataset.ibGo, n = last.find(x => x.id === id) || {};
+        sb.rpc('notifications_read', { p_id: id }).then(() => onChange?.());
+        pane(`<button type="button" data-ib="back" style="min-height:40px;border:0;background:none;color:#153927;font:inherit;font-weight:600;padding:0">‹ 返回提醒列表</button><h3 style="margin:8px 0 2px;font-size:17px">${esc(n.title)}</h3><p style="margin:0;color:#6b7280;font-size:13px">${esc(when(n.created_at))}</p><p style="margin:8px 0;white-space:pre-wrap">${esc(n.body)}</p><div data-ib-detail style="color:#6b7280;font-size:13px">正在读取详细内容…</div><button type="button" data-ib="open" data-url="${esc(n.url)}" style="margin-top:14px;width:100%;min-height:48px;border:0;border-radius:10px;background:#153927;color:#fff;font:inherit;font-weight:600">打开相关页面 ›</button>`);
+        await detailLib();
+        const { data: row } = await sb.from('notifications').select('tag').eq('id', id).maybeSingle();
+        const h = window.HouzyPushDetail ? await HouzyPushDetail.body(sb, { ...n, tag: row?.tag || '' }) : '';
+        const el = box.querySelector('[data-ib-detail]'); if (el) { el.style.color = '#1f2d26'; el.style.fontSize = '14px'; el.innerHTML = h || '<span style="color:#6b7280">这条提醒没有更多内容，可以点下面打开相关页面。</span>'; }
+      }
     };
     await load();
   }
