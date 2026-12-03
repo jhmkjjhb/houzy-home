@@ -1,44 +1,66 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#17324f">
-<title>HOUZY HOME · 装修方案</title>
+<meta name="theme-color" content="#153927">
+<title>HOUZY HOME · 专属报价</title>
 <link rel="icon" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Noto+Serif+SC:wght@500;700&family=Noto+Sans+SC:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  :root { --ink: #17324f; --muted: #5d6b78; --line: #dfe4e8; --bg: #f5f3ee; --card: #fff; --accent: #c4501c; --ok: #1f6f4a; }
+  /* 高级品调性：象牙白底、深墨绿、香槟金细线、衬线标题、大留白 */
+  :root { --ink: #1c2a23; --green: #153927; --gold: #b89660; --gold2: #d9c39a; --muted: #6e6a60; --line: #e6dfd2; --bg: #f7f4ee; --card: #fffdf9; --accent: #b89660; --ok: #2f6b4f;
+    --serif: "Cormorant Garamond", "Noto Serif SC", "Songti SC", Georgia, serif; --zh-serif: "Noto Serif SC", "Songti SC", serif; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.5; }
-  header { background: var(--ink); color: #fff; padding: 18px 16px; border-bottom: 4px solid var(--accent); }
-  header b { font-size: 20px; letter-spacing: .08em; } header small { display: block; color: #d4e1e8; font-size: 11px; letter-spacing: .2em; }
-  main { max-width: 760px; margin: 0 auto; padding: 16px; position: relative; z-index: 1; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 12px 0; }
-  h1 { font-size: 22px; margin: 4px 0 2px; } .muted { color: var(--muted); font-size: 13px; }
-  .gate input { font-size: 24px; letter-spacing: .4em; width: 8em; text-align: center; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
-  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--ink); background: var(--ink); color: #fff; padding: 9px 18px; }
-  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
-  .tabs button { background: #fff; color: var(--ink); } .tabs button.on { background: var(--ink); color: #fff; }
-  .total { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .space { border-top: 1px solid var(--line); padding: 12px 0; } .space:first-child { border-top: 0; }
-  .space-head { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; }
-  .money { font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .items { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .items span { background: #eef2f5; border-radius: 999px; padding: 2px 10px; font-size: 13px; }
-  .pay div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
-  .warn { color: #b42318; }
-  .quote-lang {float:right;border-color:#c7b27e;background:#fff;color:#24372c;padding:6px 12px;font-size:13px}
-  .quote-table-wrap {overflow-x:auto}
-  .quote-table {width:100%;border-collapse:collapse;min-width:560px;font-size:14px}
-  .quote-table th,.quote-table td {padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-  .quote-table th {font-size:12px;color:var(--muted);background:#f7f8f5}
-  .quote-table .num {text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-  .quote-total {display:flex;justify-content:space-between;gap:12px;padding:9px 0;color:var(--muted)}
-  .quote-grand {font-size:22px;font-weight:800;color:#173b2b;border-top:1px solid var(--line);padding-top:14px}
-  .line { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0 6px 12px; border-bottom: 1px dashed var(--line); font-size: 14px; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.7 "Noto Sans SC", -apple-system, "PingFang SC", sans-serif; letter-spacing: .01em; }
+  /* 防复制：不能选字、长按不出菜单、图片不能拖 */
+  body, main, header { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  input { -webkit-user-select: text; user-select: text; }
+  header { background: var(--green); color: #f3ead8; text-align: center; padding: calc(26px + env(safe-area-inset-top)) 16px 24px; position: relative; }
+  header::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 120px; height: 1px; transform: translateX(-50%); background: linear-gradient(90deg, transparent, var(--gold2), transparent); }
+  header b { display: block; font-family: var(--serif); font-weight: 600; font-size: 26px; letter-spacing: .32em; padding-left: .32em; }
+  header small { display: block; margin-top: 4px; color: var(--gold2); font-size: 11px; letter-spacing: .42em; padding-left: .42em; }
+  main { max-width: 760px; margin: 0 auto; padding: 22px 18px 48px; position: relative; z-index: 1; transition: filter .25s; }
+  body.away main { filter: blur(14px); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 26px 24px; margin: 16px 0; box-shadow: 0 1px 0 rgba(28,42,35,.02), 0 18px 40px -28px rgba(28,42,35,.25); }
+  h1 { font-family: var(--zh-serif); font-weight: 700; font-size: 24px; line-height: 1.3; margin: 6px 0 4px; letter-spacing: .04em; }
+  h2 { font-family: var(--zh-serif); font-weight: 700; font-size: 18px; margin: 0 0 12px; letter-spacing: .06em; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .gate { text-align: center; padding: 40px 24px; }
+  .gate h1 { font-size: 22px; } .gate p { max-width: 26em; margin: 10px auto 22px; }
+  .gate input { font: 500 26px/1 var(--serif); letter-spacing: .6em; padding: 12px 0 12px .6em; width: 7.5em; text-align: center; border: 0; border-bottom: 1px solid var(--gold); background: transparent; color: var(--ink); border-radius: 0; outline: none; }
+  .gate form { display: flex; flex-direction: column; align-items: center; gap: 22px; }
+  button { font: inherit; cursor: pointer; border-radius: 2px; border: 1px solid var(--green); background: var(--green); color: #f3ead8; padding: 11px 28px; letter-spacing: .18em; min-height: 44px; }
+  .tabs { display: flex; gap: 0; flex-wrap: wrap; margin: 14px 0 4px; border-bottom: 1px solid var(--line); }
+  .tabs button { background: none; color: var(--muted); border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 10px 16px; letter-spacing: .08em; min-height: 44px; }
+  .tabs button.on { color: var(--green); border-bottom-color: var(--gold); font-weight: 500; }
+  .total { font-family: var(--serif); font-size: 44px; font-weight: 600; line-height: 1.1; color: var(--green); font-variant-numeric: lining-nums tabular-nums; margin: 10px 0 6px; letter-spacing: .02em; }
+  .space { border-top: 1px solid var(--line); padding: 16px 0; } .space:first-child { border-top: 0; padding-top: 0; }
+  .space-head { display: flex; justify-content: space-between; gap: 12px; font-family: var(--zh-serif); font-weight: 700; font-size: 16px; letter-spacing: .04em; }
+  .money { font-family: var(--serif); font-size: 1.08em; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; color: var(--green); }
+  .items { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; } .items span { color: var(--muted); font-size: 13px; position: relative; padding-left: 12px; } .items span::before { content: ""; position: absolute; left: 0; top: .78em; width: 5px; height: 1px; background: var(--gold); }
+  .pay b { font-family: var(--zh-serif); font-size: 17px; letter-spacing: .06em; }
+  .pay div { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); } .pay div:last-child { border-bottom: 0; }
+  .warn { color: #a3361c; }
+  .quote-lang { float: right; border-color: var(--gold); background: transparent; color: var(--green); padding: 6px 14px; font-size: 12px; min-height: 34px; letter-spacing: .12em; }
+  .quote-table-wrap { overflow-x: auto }
+  .quote-table { width: 100%; border-collapse: collapse; min-width: 560px; font-size: 14px }
+  .quote-table th, .quote-table td { padding: 12px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top }
+  .quote-table th { font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: .14em; background: none; border-bottom: 1px solid var(--gold2) }
+  .quote-table .num { text-align: right; white-space: nowrap; font-family: var(--serif); font-size: 15px; font-weight: 600; font-variant-numeric: lining-nums tabular-nums }
+  .quote-total { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; color: var(--muted) }
+  .quote-grand { font-family: var(--serif); font-size: 30px; font-weight: 600; color: var(--green); border-top: 1px solid var(--gold2); padding-top: 16px; margin-top: 6px }
+  .quote-grand span { font-family: var(--zh-serif); font-size: 16px; color: var(--ink); align-self: center; letter-spacing: .08em }
+  .line { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0 9px 14px; border-bottom: 1px dashed var(--line); font-size: 14px; }
   .line small { display: block; color: var(--muted); font-size: 12px; }
-  #wm { position: fixed; inset: 0; pointer-events: none; z-index: 5; opacity: .13; background-repeat: repeat; }
-  @media print { body * { visibility: hidden !important; } body::after { content: '本页面仅供在线查看'; visibility: visible; } }
+  .seal { text-align: center; color: var(--muted); font-size: 11px; letter-spacing: .28em; margin: 30px 0 0; }
+  .seal::before { content: ""; display: block; width: 40px; height: 1px; background: var(--gold); margin: 0 auto 14px; }
+  #wm { position: fixed; inset: 0; pointer-events: none; z-index: 5; opacity: .09; background-repeat: repeat; }
+  @media (max-width: 520px) { .card { padding: 22px 18px; } .total { font-size: 38px; } }
+  @media print { body * { visibility: hidden !important; } body::after { content: '本页面仅供在线查看 · For online viewing only'; visibility: visible; } }
 </style>
 </head><body>
-<header><b>HOUZY HOME</b><small>合屋整装 · 装修方案</small></header>
+<header><b>HOUZY HOME</b><small id="hsub">合屋整装 · 专属报价</small></header>
 <div id="wm" hidden></div>
 <main id="app"><div class="card"><p class="muted" id="msg">正在读取…</p></div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
@@ -55,35 +77,38 @@
   const rm = n => 'RM ' + Math.round(Number(n) || 0).toLocaleString('en-US');
   const day = s => new Date(s).toLocaleDateString(en ? 'en-GB' : 'zh-CN');
   const say = (t, warn) => { app.innerHTML = `<div class="card"><p class="${warn ? 'warn' : 'muted'}">${t}</p></div>`; };
-  if (en) { document.documentElement.lang = 'en'; document.title = 'HOUZY HOME · Renovation proposal'; document.querySelector('header small').textContent = 'HOUZY HOME · RENOVATION PROPOSAL'; }
-  if (!id || !token || !window.supabase) { say(L('链接不完整，请向顾问重新索取。', 'This link is incomplete. Please ask your consultant for a new one.'), true); return; }
+  // 打开前不知道是装修方案还是销售订单报价，先用通用说法；打开后按类型改标题
+  const headFor = kind => { const sale = kind === 'sales_order_quote'; document.title = 'HOUZY HOME · ' + (sale ? L('产品报价', 'Quotation') : kind ? L('装修方案', 'Renovation proposal') : L('专属报价', 'Your quotation')); document.getElementById('hsub').textContent = sale ? L('合屋整装 · 产品报价', 'HOUZY HOME · QUOTATION') : kind ? L('合屋整装 · 装修方案', 'HOUZY HOME · RENOVATION PROPOSAL') : L('合屋整装 · 专属报价', 'HOUZY HOME · YOUR QUOTATION'); };
+  if (en) document.documentElement.lang = 'en';
+  headFor(null);
+  if (!id || !token || !window.supabase) { say(L('这个链接好像不完整，麻烦您联系顾问再发一次，我们马上为您补上。', 'This link seems incomplete. Please ask your consultant to resend it — we will sort it out right away.'), true); return; }
   const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
   const KEY = 'qs-' + id;
   let data = null, planIdx = 0, view = 'space';
 
   function gate(note) {
-    app.innerHTML = `<div class="card gate"><h1>${L('查看装修方案', 'View your renovation proposal')}</h1><p class="muted">${L('为保护您的报价资料，请输入<b>您手机号的后 4 位</b>。', 'To protect your quotation, please enter <b>the last 4 digits of your mobile number</b>.')}</p>
-      <form id="f"><input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="${L('手机号后 4 位', 'Last 4 digits')}" required> <button>${L('查看', 'View')}</button></form>
+    app.innerHTML = `<div class="card gate"><h1>${L('您的专属报价', 'Your personal quotation')}</h1><p class="muted">${L('这是为您用心准备的报价。<br>为了保护您的资料，请输入您<b>手机号的后 4 位</b>。', 'This quotation was prepared with care for you.<br>To keep your details private, please enter <b>the last 4 digits of your mobile number</b>.')}</p>
+      <form id="f"><input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="${L('手机号后 4 位', 'Last 4 digits')}" required> <button>${L('打开查看', 'Open')}</button></form>
       ${note ? `<p class="warn">${E(note)}</p>` : ''}</div>`;
     const f = document.getElementById('f'), c = document.getElementById('code'); c.focus();
     f.addEventListener('submit', e => { e.preventDefault(); load(c.value.replace(/\D/g, '')); });
   }
   async function load(code) {
-    if (!/^\d{4}$/.test(code)) return gate(L('请输入 4 位数字', 'Please enter 4 digits'));
-    say(L('正在打开…', 'Opening…'));
+    if (!/^\d{4}$/.test(code)) return gate(L('请输入 4 位数字哦', 'Please enter 4 digits'));
+    say(L('正在为您打开…', 'Opening…'));
     const { data: r, error } = await sb.rpc('quote_share_open', { p_id: id, p_token: token, p_code: code });
-    if (error) return say(L('打开失败，请稍后再试。', 'Could not open. Please try again later.'), true);
-    if (!r) return say(L('链接无效，请向顾问重新索取。', 'This link is not valid. Please ask your consultant for a new one.'), true);
-    if (r.status === 'revoked') return say(L('这个链接已经停用，请联系您的顾问。', 'This link has been disabled. Please contact your consultant.'), true);
-    if (r.status === 'expired') return say(L('这个链接已经过期，请联系您的顾问重新发送。', 'This link has expired. Please ask your consultant to resend it.'), true);
-    if (r.status === 'locked') return say(L('输错次数太多，请 15 分钟后再试。', 'Too many attempts. Please try again in 15 minutes.'), true);
-    if (r.status === 'bad_code') { try { sessionStorage.removeItem(KEY); } catch (e) {} return gate(L(`后 4 位不对${r.left ? `，还可以试 ${r.left} 次` : ''}。`, `Incorrect digits.${r.left ? ` ${r.left} attempt(s) left.` : ''}`)); }
+    if (error) return say(L('网络好像有点慢，请稍后再试一次。', 'The connection seems slow — please try again in a moment.'), true);
+    if (!r) return say(L('这个链接暂时打不开，麻烦您联系顾问再发一次。', 'This link can\'t be opened. Please ask your consultant to resend it.'), true);
+    if (r.status === 'revoked') return say(L('内容已经更新啦，这个旧链接已停用。请联系您的顾问获取最新版本。', 'This has been updated and this link is no longer active. Your consultant will share the latest version.'), true);
+    if (r.status === 'expired') return say(L('为保护您的资料，链接已到期。联系您的顾问，就能收到最新的版本。', 'To protect your details, this link has expired. Your consultant will be happy to send you the latest version.'), true);
+    if (r.status === 'locked') return say(L('为了安全，暂时不能再输入，请 15 分钟后再试。', 'For your security, please wait 15 minutes before trying again.'), true);
+    if (r.status === 'bad_code') { try { sessionStorage.removeItem(KEY); } catch (e) {} return gate(L(`号码好像不太对，请再核对一下${r.left ? `（还可以试 ${r.left} 次）` : ''}。`, `That doesn't seem to match — please check again.${r.left ? ` (${r.left} attempt(s) left)` : ''}`)); }
     try { sessionStorage.setItem(KEY, code); } catch (e) {}
-    data = r; en = data.payload?.lang === 'en'; watermark(); render();
+    data = r; en = data.payload?.lang === 'en'; headFor(data.payload?.kind || 'plan'); watermark(); render();
   }
   function watermark() {
-    const t = `${data.customer_name} ${data.phone_mask} · ${L('仅供本人查看', 'For recipient only')} · HOUZY`;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="340" height="180"><text x="10" y="110" transform="rotate(-24 170 90)" font-family="sans-serif" font-size="15" fill="#17324f">${E(t)}</text></svg>`;
+    const t1 = `${data.customer_name} · ${data.phone_mask}`, t2 = `${new Date().toLocaleDateString('en-CA')} · ${L('仅供本人查看', 'For recipient only')} · HOUZY HOME`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="200"><g transform="rotate(-24 180 100)" font-family="Georgia, serif" fill="#153927" text-anchor="middle"><text x="180" y="96" font-size="17">${E(t1)}</text><text x="180" y="120" font-size="11" letter-spacing="2">${E(t2)}</text></g></svg>`;
     const wm = document.getElementById('wm'); wm.style.backgroundImage = `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`; wm.hidden = false;
   }
   function render() {
@@ -97,7 +122,7 @@
       ${view === 'stage' && (p.stages || []).length ? `<div class="card">${p.stages.map((g, gi) => `<div class="space"><div class="space-head"><span>${gi + 1}. ${E(g.name)}</span><span class="money">${rm(g.price)}</span></div>${g.items.map(x => `<div class="line"><span>${E(x.name)}<small>${E(x.space)}</small></span><span class="money">${rm(x.price)}</span></div>`).join('')}</div>`).join('')}</div>`
         : `<div class="card">${(p.spaces || []).map(s => `<div class="space"><div class="space-head"><span>${E(s.name)}</span><span class="money">${rm(s.price)}</span></div>${(s.items || []).length ? `<div class="items">${s.items.map(x => `<span>${E(x)}</span>`).join('')}</div>` : ''}</div>`).join('')}</div>`}
       ${(p.pay || []).length ? `<div class="card pay"><b>${L('付款安排', 'Payment schedule')}</b>${p.pay.map((x, i) => `<div><span>${L(`第 ${i + 1} 期`, `Stage ${i + 1}`)} · ${E(x.name)}${L(`（${E(x.pct)}%）`, ` (${E(x.pct)}%)`)}</span><span class="money">${rm(x.amt)}</span></div>`).join('')}</div>` : ''}
-      <p class="muted">${L(`链接有效期至 ${day(data.expires_at)}。本方案仅供 ${E(data.customer_name)} 本人查看，请勿转发。`, `This link is valid until ${day(data.expires_at)}. This proposal is for ${E(data.customer_name)} only — please do not forward it.`)}</p>`;
+      <p class="muted" style="text-align:center">${L(`这份方案是为 ${E(data.customer_name)} 和家人专门准备的，里面的设计和报价属于您的私人资料，请您妥善保存。<br>链接有效期至 ${day(data.expires_at)}。有任何想调整的地方，随时告诉您的顾问，我们一起把家做到满意。`, `This proposal was prepared especially for ${E(data.customer_name)} and family. The design and pricing are your private details — please keep them safe.<br>This link is valid until ${day(data.expires_at)}. If you would like anything adjusted, just let your consultant know — we will get it right together.`)}</p><p class="seal">HOUZY HOME · ${L('合屋整装', 'CONFIDENTIAL PROPOSAL')}</p>`;
     app.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => { planIdx = +b.dataset.i; render(); window.scrollTo(0, 0); }));
     app.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { view = b.dataset.v; render(); }));
   }
@@ -114,9 +139,14 @@
         ${designerDiscount>0?`<div class="quote-total"><span>${en?'Designer discount':'设计师优惠'} (${Number(p.designer_discount_pct)}%)</span><b>− ${money(designerDiscount)}</b></div>`:''}
         ${discount>0?`<div class="quote-total"><span>${en?'Discount':'优惠'}${p.discount_reason?` · ${E(p.discount_reason)}`:''}</span><b>− ${money(discount)}</b></div>`:''}
         <div class="quote-total quote-grand"><span>${en?'Quotation total':'报价总额'}</span><b>${money(p.amount)}</b></div>
-      </div><p class="muted">${en?'This quotation is for review. It is not a payment notice or confirmed order. Please contact your HOUZY HOME consultant with any questions.':'本报价供您查看确认，当前为销售草稿，不是付款通知或正式订单。如需调整，请联系 HOUZY HOME 顾问。'}<br>${en?'Link expires':'链接有效期至'} ${day(data.expires_at)} · ${en?'For recipient only':'仅供本人查看'}</p>`;
-    document.getElementById('lang-toggle')?.addEventListener('click',()=>{en=!en;document.documentElement.lang=en?'en':'zh-CN';render();});
+      </div><p class="muted">${en?'Thank you for considering HOUZY HOME. This quotation is for your review — it is not a payment notice or a confirmed order. If you would like any changes, your consultant is always happy to help.':'感谢您考虑合屋整装。这份报价供您慢慢看、慢慢比较，还不是付款通知或正式订单。有任何想调整的，随时告诉您的顾问，我们很乐意为您修改。'}<br>${en?'Prepared for you only · valid until':'为您专属准备 · 有效期至'} ${day(data.expires_at)}</p><p class="seal">HOUZY HOME · ${en?'CONFIDENTIAL QUOTATION':'合屋整装 · 专属报价'}</p>`;
+    document.getElementById('lang-toggle')?.addEventListener('click',()=>{en=!en;document.documentElement.lang=en?'en':'zh-CN';headFor(data.payload?.kind);watermark();render();});
   }
+  // 电脑上切到别的窗口（例如打开截图工具）页面自动模糊；右键、拖动、复制都关掉
+  addEventListener('blur', () => { if (data) document.body.classList.add('away'); });
+  addEventListener('focus', () => document.body.classList.remove('away'));
+  document.addEventListener('visibilitychange', () => { if (document.hidden && data) document.body.classList.add('away'); });
+  ['contextmenu', 'dragstart', 'copy', 'cut'].forEach(ev => document.addEventListener(ev, e => { if (!e.target.closest?.('input')) e.preventDefault(); }));
   let saved = null; try { saved = sessionStorage.getItem(KEY); } catch (e) {}
   saved ? load(saved) : gate();
 })();
