@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="theme-color" content="#153927">
+<title>HOUZY HOME · 公司总账</title><link rel="icon" href="/favicon.svg">
+<style>
+:root{--green:#153927;--gold:#c8a96e;--ink:#1f2d26;--muted:#637168;--line:#e3ddd0;--bg:#f4f1ea;--surface:#fff;--soft:#edf2ed;--red:#b42318;--amber:#91600a;--shadow:0 8px 24px rgba(25,50,36,.055)}
+body[data-theme=rose]{--green:#754256;--gold:#d2a3b1;--ink:#342a30;--muted:#796f75;--line:#eadfe4;--bg:#faf7f8;--surface:#fff;--soft:#f4eaee;--shadow:0 8px 24px rgba(83,44,61,.06)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif}header{background:var(--green);color:white;padding:calc(12px + env(safe-area-inset-top)) max(18px,calc(50% - 560px)) 18px}header a{color:#e8d7b4;text-decoration:none;font-size:13px}h1{font-size:25px;margin:8px 0 0;letter-spacing:-.035em}header p{color:#e0e8e2;margin:2px 0;font-size:13px}main{max-width:1160px;margin:auto;padding:20px 18px 48px}.mast{display:flex;align-items:end;justify-content:space-between;gap:16px;margin:4px 0 18px}.mast h2{margin:0;font-size:18px}.mast p{margin:3px 0 0;color:var(--muted);font-size:13px}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid var(--green);background:var(--green);color:white;border-radius:9px;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:42px}.btn.secondary{background:var(--surface);color:var(--green)}.btn:disabled{opacity:.55;cursor:wait}.file{display:none}.totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.tile,.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}.tile{padding:14px 16px;min-height:100px}.tile small{color:var(--muted);display:block;font-size:12px}.tile strong{display:block;font-size:22px;letter-spacing:-.03em;margin-top:4px;font-variant-numeric:tabular-nums}.tile em{font-style:normal;font-size:11px;color:var(--muted)}.tile.feature{background:var(--green);border-color:var(--green);color:#fff}.tile.feature small,.tile.feature em{color:#e4ebe5}.panel{padding:15px 16px;margin-top:12px}.panelhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.panelhead h3{font-size:15px;margin:0}.filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.filters input,.filters select,.formgrid input,.formgrid select{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:9px 10px;font:inherit;font-size:14px;min-height:40px}.filters input{flex:1 1 210px}.filters select{flex:0 1 150px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--muted);font-size:11px;font-weight:600;white-space:nowrap}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.sub{color:var(--muted);font-size:11px;margin-top:2px}.pill{display:inline-flex;background:var(--soft);color:var(--green);border-radius:99px;padding:2px 8px;font-size:11px;white-space:nowrap}.pill.review{background:#fff4df;color:var(--amber)}.pill.ok{background:#e8f4eb;color:#22633a}.pill.void{background:#fce9e8;color:var(--red)}.row-actions{display:flex;gap:5px;flex-wrap:wrap}.row-actions .btn{min-height:32px;padding:4px 9px;font-size:12px}.msg{margin:8px 0;color:var(--muted);font-size:13px}.msg.err{color:var(--red)}.empty{padding:28px;text-align:center;color:var(--muted)}.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin:10px 0}.formgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.formgrid label{font-size:12px;color:var(--muted)}.formgrid label span{display:block;margin-bottom:3px}.formgrid input,.formgrid select{width:100%}.wide{grid-column:span 2}.hidden{display:none!important}
+@media(max-width:700px){header{padding-left:16px;padding-right:16px}main{padding:14px 12px 30px}.mast{align-items:start;flex-direction:column}.totals{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{padding:12px;min-height:92px}.tile strong{font-size:18px}.panel{padding:13px 11px}.formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.filters select{flex:1 1 120px}.hide-mobile{display:none}table{min-width:720px}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script defer src="company-ledger.js?v=20261203a"></script>
+</head><body>
+<header><a href="finance.html">← 返回财务</a><h1>公司总账</h1><p>人民币与马币分开记；确认后才计入余额。</p></header>
+<main>
+ <div class="mast"><div><h2>合屋整装 · 资金流水</h2><p>总财务与管理员可查看。费用请款继续在原模块审批。</p></div><div class="actions"><label class="btn secondary" for="ledger-file">导入校对表</label><input class="file" id="ledger-file" type="file" accept=".xlsx,.xls"><button class="btn" id="toggle-new" type="button">＋ 新增流水</button></div></div>
+ <p id="message" class="msg" role="status"></p>
+ <section id="new-entry" class="panel hidden" aria-label="新增流水">
+  <div class="panelhead"><h3>新增一笔待复核流水</h3><button id="close-new" class="btn secondary" type="button">收起</button></div>
+  <div class="formgrid">
+   <label><span>日期</span><input id="f-date" type="date"></label>
+   <label><span>币种</span><select id="f-currency"><option value="CNY">CNY 人民币</option><option value="MYR">MYR 马币</option></select></label>
+   <label><span>收 / 支</span><select id="f-direction"><option value="out">支出</option><option value="in">收入</option></select></label>
+   <label><span>金额</span><input id="f-amount" inputmode="decimal" placeholder="0.00"></label>
+   <label><span>账务性质</span><select id="f-kind"></select></label>
+   <label><span>账户名称（可选）</span><input id="f-account" placeholder="人民币银行 / 马币现金"></label>
+   <label><span>对方（可选）</span><input id="f-counterparty"></label>
+   <label><span>凭证编号（可选）</span><input id="f-voucher"></label>
+   <label><span>换汇 / 转账关联编号</span><input id="f-pair" placeholder="同一笔两边填相同编号"></label>
+   <label class="wide"><span>摘要</span><input id="f-description" maxlength="800" placeholder="说明这笔钱为什么收付"></label>
+   <label class="wide"><span>备注</span><input id="f-note" maxlength="1000" placeholder="凭证缺失、垫付款待核销等"></label>
+  </div><div class="actions" style="margin-top:10px"><button id="save-new" class="btn" type="button">保存为待复核</button></div>
+ </section>
+ <section class="totals" id="totals" aria-label="人民币与马币账户收支概览"></section>
+ <section class="panel"><div class="panelhead"><h3>流水明细</h3><span class="pill review" id="review-count">待复核 0</span></div>
+  <div class="legend"><span>● 待复核：不计入余额</span><span>● 已确认：计入该币种收支</span><span>● 已作废：保留记录，不计入统计</span></div>
+  <div class="filters"><input id="search" type="search" placeholder="搜索摘要、对方、凭证或原表来源"><select id="currency-filter"><option value="">全部币种</option><option value="CNY">CNY 人民币</option><option value="MYR">MYR 马币</option></select><select id="status-filter"><option value="review">待复核</option><option value="confirmed">已确认</option><option value="void">已作废</option><option value="">全部状态</option></select></div>
+  <div class="scroll"><table><thead><tr><th>日期 / 币种</th><th>账务性质 / 状态</th><th>摘要 / 来源</th><th>对方 / 凭证</th><th class="num">流入</th><th class="num">流出</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="empty hidden" id="empty">没有符合筛选条件的流水。</div><p class="msg" id="count-note"></p>
+ </section>
+</main>
+</body></html>
