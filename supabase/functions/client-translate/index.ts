@@ -13,6 +13,7 @@ const scopes: Record<string, { table: string; tokenColumn: string }> = {
   design: { table: 'renovation_design_shares', tokenColumn: 'token' },
   project: { table: 'renovation_projects', tokenColumn: 'customer_token' },
   quote: { table: 'quote_shares', tokenColumn: 'token' },
+  order: { table: 'orders', tokenColumn: 'id' },
 };
 const schema = { type: 'object', additionalProperties: false, required: ['translations'], properties: {
   translations: { type: 'array', items: { type: 'string' } },
@@ -76,15 +77,24 @@ Deno.serve(async (req: Request) => {
   let body: any;
   try { body = JSON.parse(raw); } catch { return reply(400, { error: 'Invalid JSON' }); }
   const scope = String(body?.scope || ''), id = String(body?.id || ''), token = String(body?.token || '');
-  if (!scopes[scope] || !uuid.test(token) || (scope !== 'project' && !uuid.test(id))) return reply(403, { error: 'Invalid customer link' });
+  if (!scopes[scope] || (scope === 'order' ? (!uuid.test(id) || !/^\+?[0-9]{8,20}$/.test(token))
+    : (!uuid.test(token) || (scope !== 'project' && !uuid.test(id))))) return reply(403, { error: 'Invalid customer link' });
   const texts = Array.isArray(body?.texts) ? [...new Set(body.texts.map((v: unknown) => String(v).trim()))] : [];
   if (!texts.length || texts.length > 20 || texts.some(t => t.length < 2 || t.length > 180 || !/[\u3400-\u9fff]/.test(t))
       || texts.reduce((n, t) => n + t.length, 0) > 1800) return reply(400, { error: 'Invalid text batch' });
-  const config = scopes[scope];
-  const query = new URLSearchParams({ select: 'id', [config.tokenColumn]: `eq.${token}`, limit: '1' });
-  if (scope !== 'project') query.set('id', `eq.${id}`);
-  if (scope === 'quote') { query.set('revoked_at', 'is.null'); query.set('expires_at', `gt.${new Date().toISOString()}`); }
-  const valid = await db(base, service, `${config.table}?${query}`).then(async r => r.ok && (await r.json()).length === 1).catch(() => false);
+  let valid = false;
+  if (scope === 'order') {
+    const query = new URLSearchParams({ select: 'id,customers!inner(id)', id: `eq.${id}`,
+      'customers.phone': `eq.${token}`, status: 'neq.draft', draft_pending: 'is.false', limit: '1' });
+    valid = await db(base, service, `orders?${query}`).then(async r => r.ok && (await r.json()).length === 1).catch(() => false);
+  } else {
+    const config = scopes[scope];
+    const query = new URLSearchParams({ select: 'id', [config.tokenColumn]: `eq.${token}`, limit: '1' });
+    if (scope !== 'project') query.set('id', `eq.${id}`);
+    if (scope === 'quote') { query.set('revoked_at', 'is.null'); query.set('expires_at', `gt.${new Date().toISOString()}`); }
+    if (scope === 'design') query.set('revoked_at', 'is.null');
+    valid = await db(base, service, `${config.table}?${query}`).then(async r => r.ok && (await r.json()).length === 1).catch(() => false);
+  }
   if (!valid) return reply(403, { error: 'Invalid customer link' });
 
   const hashes = await Promise.all(texts.map(t => sha('zh-en-v1:' + t)));

@@ -157,6 +157,7 @@
 <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
 <script src="order-pdf-company.js"></script>
 <script src="order-pdf.js?v=product-code-20261104"></script>
+<script src="quote-v2-i18n.js?v=20261204"></script>
 <script>
 const SB_URL = 'https://csabbxiijzghooppayae.supabase.co';
 const SB_KEY = 'sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH';
@@ -263,6 +264,32 @@ function applyStaticI18n(){
 let _lastDetailId = null;
 
 let myPhone = '', myOrders = [];
+const orderNameTranslations = new Map();
+function orderProductName(name) {
+  const source=String(name||'');
+  if(CL!=='en'||!/[\u3400-\u9fff]/.test(source)) return source;
+  const known=window.HOUZY_QUOTE_I18N?.translateLoose(source);
+  return orderNameTranslations.get(source)|| (known&&!/[\u3400-\u9fff]/.test(known)?known:source);
+}
+async function translateOrderProducts(orderId) {
+  if(CL!=='en'||!myPhone) return;
+  const nodes=[...document.querySelectorAll('#detail-content [data-product-source]')];
+  const texts=[...new Set(nodes.map(n=>n.dataset.productSource).filter(t=>t&&t.length>=2&&t.length<=180&&/[\u3400-\u9fff]/.test(t)&&!orderNameTranslations.has(t)&&orderProductName(t)===t))];
+  for(let i=0;i<texts.length;){
+    const batch=[];let size=0;
+    while(i<texts.length&&batch.length<20&&size+texts[i].length<=1800){batch.push(texts[i]);size+=texts[i].length;i++;}
+    if(!batch.length){i++;continue;}
+    try{
+      const res=await fetch('https://csabbxiijzghooppayae.supabase.co/functions/v1/client-translate',{
+        method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH'},
+        body:JSON.stringify({scope:'order',id:orderId,token:myPhone,texts:batch})});
+      if(!res.ok)continue;
+      const result=await res.json();
+      for(const source of batch){const english=result.translations?.[source];if(typeof english==='string'&&english.trim()&&!/[\u3400-\u9fff]/.test(english))orderNameTranslations.set(source,english);}
+      if(CL==='en'&&_lastDetailId===orderId)for(const node of nodes){const english=orderNameTranslations.get(node.dataset.productSource);if(node.isConnected&&english)node.textContent=english;}
+    }catch{}
+  }
+}
 
 // step  = real progress index (drives % bar)
 // disp  = which CORE_STEPS indicator this status highlights (0..6)
@@ -688,7 +715,7 @@ async function openDetail(id) {
           const cls = _itCls[st] || 'bg-gray-100 text-gray-500';
           return `<div class="flex items-center justify-between gap-3 py-2">
             <div class="flex-1 min-w-0">
-              <div class="text-sm text-gray-800 truncate">${esc(it.product_name||'')}</div>
+              <div class="text-sm text-gray-800 truncate" data-product-source="${esc(it.product_name||'')}">${esc(orderProductName(it.product_name))}</div>
               <div class="text-xs text-gray-400">${esc(String(it.quantity??''))} ${esc(it.unit||'')}</div>
             </div>
             <span class="shrink-0 text-xs px-2 py-0.5 rounded-full font-medium ${cls}">${esc(itLabel(st, it.fulfillment_type))}</span>
@@ -810,6 +837,7 @@ async function openDetail(id) {
       ${ct('wa_cs')}
     </a>`;
 
+  translateOrderProducts(id);
   initSigCanvas();
   // 给每个未确认的图纸签名画板初始化
   _dwgSigs = {};
