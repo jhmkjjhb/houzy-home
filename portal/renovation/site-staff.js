@@ -14,12 +14,37 @@ window.RenoSiteStaff=(()=>{
    c.sb.from('renovation_site_entries').select('supervisor_id,kind,on_date,status,data,resolved_at,created_at').eq('project_id',c.project.id).limit(5000)]);
   if(id!==ver)return;
   if(sup.error||ent.error){el.innerHTML='<p class="muted">施工监理功能需要先在 Supabase 运行 renovation_site_supervision_migration.sql。</p>';badge(0);return;}
-  data={sups:sup.data||[],entries:ent.data||[],all:all.error?null:(all.data||[]),urls:{}};
+  data={sups:sup.data||[],entries:ent.data||[],all:all.error?null:(all.data||[]),urls:{},cleanup:null};
+  if(c.project.accepted_on){try{const r=await c.sb.rpc('renovation_photo_cleanup_info',{p_project:c.project.id});if(!r.error)data.cleanup=r.data;}catch(e){}}
   const paths=[...new Set(data.entries.slice(0,40).flatMap(e=>[...(e.photos||[]),...(e.resolution?.photos||[])].map(p=>p.path)))];
   if(paths.length){try{const {data:u}=await c.sb.storage.from('renovation-fulfillment').createSignedUrls(paths,3600);for(const x of u||[])if(x.signedUrl)data.urls[x.path]=x.signedUrl;}catch(e){}}
   if(id!==ver)return;render();
  }
  function badge(n){const b=document.getElementById('site-badge');if(b)b.textContent=n?` · 待确认 ${n}`:'';}
+ // 竣工后照片清理时间；清理前 7 天高亮，可以先打包下载
+ function photoPlan(){
+  const c=data.cleanup;if(!c||!c.log)return '';
+  const today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kuala_Lumpur'}),left=d=>Math.round((new Date(d)-new Date(today))/864e5);
+  const soon=(c.log_photos&&left(c.log)<=7)||(c.evidence_photos&&left(c.evidence)<=7),total=(c.log_photos||0)+(c.evidence_photos||0);
+  return `<div class="work-terms"${soon?' style="border:1px solid #e7b4b4;background:#fdf3ef;border-radius:10px;padding:10px"':''}><b>${soon?'⚠ 照片快要清理了':'现场照片保存期限'}</b>
+   <p class="muted" style="margin:4px 0">工地日志照片 ${c.log_photos||0} 张：${E(c.log)} 清理${left(c.log)>0?`（还有 ${left(c.log)} 天）`:''}；验收、问题、到货等证据照片 ${c.evidence_photos||0} 张：留到质保结束 ${E(c.evidence)}（质保 ${E(c.years)} 年）。只删照片，文字记录一直保留。</p>
+   ${total?`<button type="button" class="secondary" data-sact="zip">打包下载这个工地全部照片（${total} 张）</button><span class="muted" data-szip></span>`:''}</div>`;
+ }
+ async function zipAll(b){
+  const out=document.querySelector('#site-staff [data-szip]'),say=t=>{if(out)out.textContent=' '+t;};
+  b.disabled=true;say('正在读取照片清单…');
+  try{
+   const {data:es,error}=await ctx.sb.from('renovation_site_entries').select('kind,on_date,photos,resolution').eq('project_id',ctx.project.id).limit(5000);if(error)throw error;
+   const files=[];for(const e of es||[]){[...(e.photos||[]),...(e.resolution?.photos||[])].forEach((p,i)=>files.push({path:p.path,name:`${e.on_date}_${KIND[e.kind]||e.kind}_${files.length+1}.jpg`}));}
+   if(!files.length){say('没有照片。');return;}
+   if(!window.JSZip)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';sc.onload=ok;sc.onerror=()=>no(new Error('打包工具加载失败，请检查网络'));document.head.append(sc);});
+   const zip=new JSZip();
+   for(let i=0;i<files.length;i+=50){const {data:u}=await ctx.sb.storage.from('renovation-fulfillment').createSignedUrls(files.slice(i,i+50).map(f=>f.path),600);
+    for(const [k,x] of (u||[]).entries()){const f=files[i+k];say(`正在下载 ${i+k+1}/${files.length}…`);if(!x.signedUrl)continue;const r=await fetch(x.signedUrl);if(r.ok)zip.file(f.name,await r.blob());}}
+   say('正在打包…');const blob=await zip.generateAsync({type:'blob'}),a=document.createElement('a');
+   a.href=URL.createObjectURL(blob);a.download=`${ctx.project.contract_no||'工地'}_现场照片.zip`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);say('已下载。');
+  }catch(e){say('打包失败：'+(e.message||e));}finally{b.disabled=false;}
+ }
  function render(){
   const el=document.getElementById('site-staff'),manager=MANAGER.includes(ctx.actor?.role),locked=ctx.project.state==='accepted';
   const active=data.sups.filter(s=>s.active),name=id=>data.sups.find(s=>s.id===id)?.name||'监理';
@@ -42,6 +67,7 @@ window.RenoSiteStaff=(()=>{
    ${fixed.length?`<div class="work-terms"><b>问题已处理，等${manager?'你':'店长'}确认（${fixed.length}）</b><ul class="site-staff-log">${fixed.map(e=>`${line(e)}<div class="muted">监理处理说明：${E(e.resolution?.note||'（没写）')}</div>${(e.resolution?.photos||[]).length?`<div class="site-staff-photos">${e.resolution.photos.map(p=>data.urls[p.path]?`<a href="${E(data.urls[p.path])}" target="_blank" rel="noopener"><img src="${E(data.urls[p.path])}" alt="处理后照片" loading="lazy"></a>`:'').join('')}</div>`:''}${manager?`<div class="fx-form" data-sid="${e.id}"><div class="fx-fields"><label>说明（没解决必填）<input data-sf="review_note"></label></div><div class="fx-actions"><button type="button" data-sact="confirm" data-id="${e.id}">确认已解决</button><button type="button" class="secondary" data-sact="reject" data-id="${e.id}">没解决，退回</button></div></div>`:''}`).join('')}</ul><p class="muted">看处理后的照片再确认；退回后问题回到监理那边重新处理，会通知监理。</p></div>`:''}
    ${issues.length?`<div class="work-terms"><b>未处理的问题（${issues.length}）</b><ul class="site-staff-log">${issues.map(line).join('')}</ul></div>`:''}
    ${scores()}
+   ${photoPlan()}
    <div class="work-terms"><b>工地记录</b>${data.entries.length?`<ul class="site-staff-log">${data.entries.filter(e=>!(['delay','pause'].includes(e.kind)&&e.status==='open')).slice(0,40).map(e=>`${line(e)}${manager&&e.kind==='inspection'&&e.data?.pass&&e.status!=='rejected'?`<details><summary>抽查：这个验收不算通过</summary><div class="fx-form" data-sid="${e.id}"><div class="fx-fields"><label>原因<input data-sf="review_note"></label></div><div class="fx-actions"><button type="button" class="secondary" data-sact="reject" data-id="${e.id}">抽查不通过</button></div></div></details>`:''}`).join('')}</ul>`:'<p class="muted">监理还没有交记录。</p>'}</div>`;
   if(!locked)candidates(el);
  }
@@ -68,6 +94,7 @@ window.RenoSiteStaff=(()=>{
    const tell=(t,err)=>{const m=box.querySelector(':scope > .fx-inline-msg')||Object.assign(document.createElement('p'),{className:'fx-inline-msg'});m.classList.toggle('warning',!!err);m.textContent=t;box.append(m);};
    try{
     const act=b.dataset.sact;
+    if(act==='zip'){await zipAll(b);return;}
     if(act==='copy'){await navigator.clipboard.writeText(b.dataset.link);tell('链接已复制。验证码请另外单独发给监理。');return;}
     if(act==='copycode'){await navigator.clipboard.writeText(b.dataset.code);tell(`验证码 ${b.dataset.code} 已复制。`);return;}
     b.disabled=true;
