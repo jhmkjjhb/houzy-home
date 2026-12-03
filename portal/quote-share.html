@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#153927">
-<title>HOUZY HOME · 装修方案</title>
+<title>HOUZY HOME · 专属报价</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Noto+Serif+SC:wght@500;700&family=Noto+Sans+SC:wght@400;500&display=swap" rel="stylesheet">
@@ -60,7 +60,7 @@
   @media print { body * { visibility: hidden !important; } body::after { content: '本页面仅供在线查看 · For online viewing only'; visibility: visible; } }
 </style>
 </head><body>
-<header><b>HOUZY HOME</b><small>合屋整装 · 装修方案</small></header>
+<header><b>HOUZY HOME</b><small id="hsub">合屋整装 · 专属报价</small></header>
 <div id="wm" hidden></div>
 <main id="app"><div class="card"><p class="muted" id="msg">正在读取…</p></div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
@@ -77,31 +77,34 @@
   const rm = n => 'RM ' + Math.round(Number(n) || 0).toLocaleString('en-US');
   const day = s => new Date(s).toLocaleDateString(en ? 'en-GB' : 'zh-CN');
   const say = (t, warn) => { app.innerHTML = `<div class="card"><p class="${warn ? 'warn' : 'muted'}">${t}</p></div>`; };
-  if (en) { document.documentElement.lang = 'en'; document.title = 'HOUZY HOME · Renovation proposal'; document.querySelector('header small').textContent = 'HOUZY HOME · RENOVATION PROPOSAL'; }
+  // 打开前不知道是装修方案还是销售订单报价，先用通用说法；打开后按类型改标题
+  const headFor = kind => { const sale = kind === 'sales_order_quote'; document.title = 'HOUZY HOME · ' + (sale ? L('产品报价', 'Quotation') : kind ? L('装修方案', 'Renovation proposal') : L('专属报价', 'Your quotation')); document.getElementById('hsub').textContent = sale ? L('合屋整装 · 产品报价', 'HOUZY HOME · QUOTATION') : kind ? L('合屋整装 · 装修方案', 'HOUZY HOME · RENOVATION PROPOSAL') : L('合屋整装 · 专属报价', 'HOUZY HOME · YOUR QUOTATION'); };
+  if (en) document.documentElement.lang = 'en';
+  headFor(null);
   if (!id || !token || !window.supabase) { say(L('这个链接好像不完整，麻烦您联系顾问再发一次，我们马上为您补上。', 'This link seems incomplete. Please ask your consultant to resend it — we will sort it out right away.'), true); return; }
   const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
   const KEY = 'qs-' + id;
   let data = null, planIdx = 0, view = 'space';
 
   function gate(note) {
-    app.innerHTML = `<div class="card gate"><h1>${L('您的专属装修方案', 'Your personal renovation proposal')}</h1><p class="muted">${L('这份方案是为您和家人用心准备的。<br>为了保护您的资料，请输入您<b>手机号的后 4 位</b>。', 'This proposal was prepared with care for you and your family.<br>To keep your details private, please enter <b>the last 4 digits of your mobile number</b>.')}</p>
-      <form id="f"><input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="${L('手机号后 4 位', 'Last 4 digits')}" required> <button>${L('打开方案', 'Open proposal')}</button></form>
+    app.innerHTML = `<div class="card gate"><h1>${L('您的专属报价', 'Your personal quotation')}</h1><p class="muted">${L('这是为您用心准备的报价。<br>为了保护您的资料，请输入您<b>手机号的后 4 位</b>。', 'This quotation was prepared with care for you.<br>To keep your details private, please enter <b>the last 4 digits of your mobile number</b>.')}</p>
+      <form id="f"><input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="${L('手机号后 4 位', 'Last 4 digits')}" required> <button>${L('打开查看', 'Open')}</button></form>
       ${note ? `<p class="warn">${E(note)}</p>` : ''}</div>`;
     const f = document.getElementById('f'), c = document.getElementById('code'); c.focus();
     f.addEventListener('submit', e => { e.preventDefault(); load(c.value.replace(/\D/g, '')); });
   }
   async function load(code) {
     if (!/^\d{4}$/.test(code)) return gate(L('请输入 4 位数字哦', 'Please enter 4 digits'));
-    say(L('正在为您打开方案…', 'Opening your proposal…'));
+    say(L('正在为您打开…', 'Opening…'));
     const { data: r, error } = await sb.rpc('quote_share_open', { p_id: id, p_token: token, p_code: code });
     if (error) return say(L('网络好像有点慢，请稍后再试一次。', 'The connection seems slow — please try again in a moment.'), true);
     if (!r) return say(L('这个链接暂时打不开，麻烦您联系顾问再发一次。', 'This link can\'t be opened. Please ask your consultant to resend it.'), true);
-    if (r.status === 'revoked') return say(L('方案已经更新啦，这个旧链接已停用。请联系您的顾问获取最新版本。', 'Your proposal has been updated and this link is no longer active. Your consultant will share the latest version.'), true);
-    if (r.status === 'expired') return say(L('为保护您的资料，链接已到期。联系您的顾问，就能收到最新的方案。', 'To protect your details, this link has expired. Your consultant will be happy to send you the latest proposal.'), true);
+    if (r.status === 'revoked') return say(L('内容已经更新啦，这个旧链接已停用。请联系您的顾问获取最新版本。', 'This has been updated and this link is no longer active. Your consultant will share the latest version.'), true);
+    if (r.status === 'expired') return say(L('为保护您的资料，链接已到期。联系您的顾问，就能收到最新的版本。', 'To protect your details, this link has expired. Your consultant will be happy to send you the latest version.'), true);
     if (r.status === 'locked') return say(L('为了安全，暂时不能再输入，请 15 分钟后再试。', 'For your security, please wait 15 minutes before trying again.'), true);
     if (r.status === 'bad_code') { try { sessionStorage.removeItem(KEY); } catch (e) {} return gate(L(`号码好像不太对，请再核对一下${r.left ? `（还可以试 ${r.left} 次）` : ''}。`, `That doesn't seem to match — please check again.${r.left ? ` (${r.left} attempt(s) left)` : ''}`)); }
     try { sessionStorage.setItem(KEY, code); } catch (e) {}
-    data = r; en = data.payload?.lang === 'en'; watermark(); render();
+    data = r; en = data.payload?.lang === 'en'; headFor(data.payload?.kind || 'plan'); watermark(); render();
   }
   function watermark() {
     const t1 = `${data.customer_name} · ${data.phone_mask}`, t2 = `${new Date().toLocaleDateString('en-CA')} · ${L('仅供本人查看', 'For recipient only')} · HOUZY HOME`;
@@ -136,8 +139,8 @@
         ${designerDiscount>0?`<div class="quote-total"><span>${en?'Designer discount':'设计师优惠'} (${Number(p.designer_discount_pct)}%)</span><b>− ${money(designerDiscount)}</b></div>`:''}
         ${discount>0?`<div class="quote-total"><span>${en?'Discount':'优惠'}${p.discount_reason?` · ${E(p.discount_reason)}`:''}</span><b>− ${money(discount)}</b></div>`:''}
         <div class="quote-total quote-grand"><span>${en?'Quotation total':'报价总额'}</span><b>${money(p.amount)}</b></div>
-      </div><p class="muted">${en?'Thank you for considering HOUZY HOME. This quotation is for your review — it is not a payment notice or a confirmed order. If you would like any changes, your consultant is always happy to help.':'感谢您考虑合屋整装。这份报价供您慢慢看、慢慢比较，还不是付款通知或正式订单。有任何想调整的，随时告诉您的顾问，我们很乐意为您修改。'}<br>${en?'Prepared for you only · valid until':'为您专属准备 · 有效期至'} ${day(data.expires_at)}</p><p class="seal">HOUZY HOME · ${en?'CONFIDENTIAL QUOTATION':'合屋整装'}</p>`;
-    document.getElementById('lang-toggle')?.addEventListener('click',()=>{en=!en;document.documentElement.lang=en?'en':'zh-CN';render();});
+      </div><p class="muted">${en?'Thank you for considering HOUZY HOME. This quotation is for your review — it is not a payment notice or a confirmed order. If you would like any changes, your consultant is always happy to help.':'感谢您考虑合屋整装。这份报价供您慢慢看、慢慢比较，还不是付款通知或正式订单。有任何想调整的，随时告诉您的顾问，我们很乐意为您修改。'}<br>${en?'Prepared for you only · valid until':'为您专属准备 · 有效期至'} ${day(data.expires_at)}</p><p class="seal">HOUZY HOME · ${en?'CONFIDENTIAL QUOTATION':'合屋整装 · 专属报价'}</p>`;
+    document.getElementById('lang-toggle')?.addEventListener('click',()=>{en=!en;document.documentElement.lang=en?'en':'zh-CN';headFor(data.payload?.kind);watermark();render();});
   }
   // 电脑上切到别的窗口（例如打开截图工具）页面自动模糊；右键、拖动、复制都关掉
   addEventListener('blur', () => { if (data) document.body.classList.add('away'); });
