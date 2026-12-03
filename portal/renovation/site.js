@@ -148,6 +148,7 @@
   const n=k=>rows.filter(k).length;
   const tiles=[[list.length,'在管工地',''],[n(r=>r.sm?.late),'进度落后','bad'],[list.reduce((t,p)=>t+(p.open_issues||0),0),'问题未处理','warn'],[n(r=>!r.p.logged_today),'今天未交日志','']];
   el.innerHTML=`<section class="site-head"><p class="site-eyebrow">HOUZY 施工监理</p><h1>我的工地</h1><div class="sx-tiles">${tiles.map(([v,l,c])=>`<div><b class="${v?c:''}">${v}</b><span>${l}</span></div>`).join('')}</div></section>
+  ${!auth&&window.HouzyPush?'<section class="site-card" id="push-box"></section>':''}
   ${window.RenoSiteCal&&list.length?RenoSiteCal.html({sb,list,briefs,stagesOf,today,rerender:()=>{if(!site)renderList();}}):''}
   ${list.length?`<p class="sx-sub">按紧急程度排，红色的先处理</p>${rows.map(({p,sm})=>{
    const flags=[p.open_issues?`<span class="bad">⚠ ${p.open_issues} 个问题未处理</span>`:'',p.arriving?`<span>今天到货 ${p.arriving} 项</span>`:'',p.logged_today?'<span class="ok">今天日志已交 ✓</span>':'<span class="warn">今天日志未交</span>'].join('');
@@ -155,6 +156,7 @@
    return `<button type="button" class="site-card sx-site" data-open="${p.project_id}"><span class="sx-top"><span><b>${E(p.address||p.contract_no)}</b><small>${E(p.contract_no)}${days!==null?` · 交房${days>=0?'还有 '+days+' 天':'已过 '+(-days)+' 天'}`:''}</small></span>${sm?`<em class="${sm.late?'bad':'ok'}">${sm.late?'落后 '+sm.late+' 天':'正常'}</em>`:''}</span>
     ${sm?`<span class="sx-now"><b>${E(sm.curName)}</b>${sm.cur>=0?`<small>第 ${sm.cur+1}/${sm.st.length} 道工序</small>`:''}</span>${bar(sm.st,sm.cur,sm.late)}`:'<span class="sx-now"><small>正在读取进度…</small></span>'}
     <span class="sx-flags">${flags}</span></button>`;}).join('')}`:'<section class="site-card"><p>还没有分配给你的工地，请联系店长。</p></section>'}`;
+  if(!auth&&window.HouzyPush){const pb=document.getElementById('push-box');if(pb&&!pb.dataset.on){pb.dataset.on='1';HouzyPush.mount(pb,sb);}}
  }
 
  // ── 工地页：今天 / 进度 / 清单 / 图纸 / 记录 ──

@@ -11,8 +11,41 @@ window.HouzyPush = (() => {
   const device = () => (ios ? 'iPhone/iPad' : /android/i.test(navigator.userAgent) ? 'Android' : /mac/i.test(navigator.userAgent) ? 'Mac' : /windows/i.test(navigator.userAgent) ? 'Windows' : '其他') + ' · ' + (navigator.userAgent.match(/(Edg|Chrome|Firefox|Safari)\/[\d.]+/)?.[0] || '');
   async function reg() { return (await navigator.serviceWorker.getRegistration('/')) || navigator.serviceWorker.register('/sw.js', { scope: '/' }); }
   async function current() { if (!ok) return null; const r = await reg(); await navigator.serviceWorker.ready; return r.pushManager.getSubscription(); }
+  // 提醒记录：系统发过的每一条提醒都留在这里（手机通知划掉了也能翻到），点一条直接打开对应页面
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const when = t => { const d = new Date(t), m = Math.round((Date.now() - d) / 60000); return m < 1 ? '刚刚' : m < 60 ? m + ' 分钟前' : m < 1440 ? Math.round(m / 60) + ' 小时前' : d.toLocaleString('zh-CN', { timeZone: 'Asia/Kuala_Lumpur', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+  async function openInbox(sb, onChange) {
+    let box = document.getElementById('hz-inbox');
+    if (!box) { box = document.createElement('div'); box.id = 'hz-inbox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '提醒记录'); box.style.cssText = 'position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.45);display:flex;justify-content:flex-end'; document.body.appendChild(box); }
+    const draw = (items, note) => {
+      box.innerHTML = `<div style="background:#fff;width:min(440px,100%);height:100%;display:flex;flex-direction:column;font:15px/1.5 -apple-system,'PingFang SC',sans-serif;color:#1f2d26">
+        <div style="display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;border-bottom:1px solid #e5e7eb"><b style="flex:1;font-size:17px">📬 提醒记录</b><button type="button" data-ib="all" style="min-height:40px;padding:0 12px;border:1px solid #d0c8b8;background:#fff;border-radius:8px;font:inherit;font-size:13px">全部已读</button><button type="button" data-ib="x" aria-label="关闭" style="min-width:44px;min-height:44px;border:0;background:none;font-size:22px">✕</button></div>
+        <div style="flex:1;overflow:auto;padding:4px 14px calc(20px + env(safe-area-inset-bottom))">${note ? `<p style="color:#6b7280;font-size:13px">${esc(note)}</p>` : ''}${items.map(n => `<button type="button" data-ib-go="${esc(n.id)}" data-url="${esc(n.url)}" style="display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #f1ede4;background:${n.read ? '#fff' : '#fbf7ee'};padding:12px 8px;font:inherit;color:inherit;cursor:pointer"><span style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:15px">${n.read ? '' : '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#c2410c;margin-right:6px;vertical-align:middle"></span>'}${esc(n.title)}</b><small style="color:#6b7280;white-space:nowrap">${esc(when(n.created_at))}</small></span>${n.body ? `<span style="display:block;color:#4b5563;font-size:14px;margin-top:2px;white-space:pre-wrap">${esc(n.body)}</span>` : ''}</button>`).join('') || '<p style="color:#6b7280;padding:20px 0;text-align:center">还没有提醒。</p>'}
+          <p style="color:#9ca3af;font-size:12px;text-align:center;margin-top:12px">只保留最近 60 天的提醒</p></div></div>`;
+    };
+    draw([], '正在读取…');
+    const load = async () => { const { data, error } = await sb.rpc('notifications_mine', { p_limit: 100 }); if (error) { draw([], /function|schema/i.test(error.message) ? '提醒记录还没开通（数据库脚本未运行）' : error.message); return; } draw(data.items || []); onChange?.(); };
+    box.onclick = async e => {
+      if (e.target === box) { box.remove(); return; }
+      const b = e.target.closest('[data-ib],[data-ib-go]'); if (!b) return;
+      if (b.dataset.ib === 'x') { box.remove(); return; }
+      if (b.dataset.ib === 'all') { await sb.rpc('notifications_read', { p_id: null }); await load(); return; }
+      if (b.dataset.ibGo) { await sb.rpc('notifications_read', { p_id: b.dataset.ibGo }); location.href = b.dataset.url || '/portal/staff.html'; }
+    };
+    await load();
+  }
+  async function badge(row, sb) {
+    const { data, error } = await sb.rpc('notifications_mine', { p_limit: 1 });
+    const n = error ? 0 : Number(data?.unread || 0), c = row.querySelector('[data-ib-count]');
+    if (c) { c.textContent = n > 99 ? '99+' : n; c.style.display = n ? 'inline-block' : 'none'; }
+  }
   function mount(el, sb) {
     if (!el) return;
+    el.innerHTML = '<div data-push-area></div><div data-inbox-row style="margin-top:8px"><button type="button" data-ib-open style="padding:6px 12px;border-radius:8px;border:1px solid #c9a96a;background:#fff;color:#153927;font:inherit;font-size:13px;min-height:36px;cursor:pointer">📬 提醒记录 <span data-ib-count style="display:none;min-width:18px;padding:0 5px;border-radius:9px;background:#c2410c;color:#fff;font-size:11px;text-align:center"></span></button> <span style="font-size:12px;color:#6b7280">系统发过的每条提醒都能在这里翻到</span></div>';
+    const row = el.querySelector('[data-inbox-row]'), area = el.querySelector('[data-push-area]');
+    row.querySelector('[data-ib-open]').onclick = () => openInbox(sb, () => badge(row, sb));
+    badge(row, sb).catch(() => {});
+    const elOrig = el; el = area;
     const btn = (t, a, cls = '') => `<button type="button" data-push="${a}" style="padding:6px 12px;border-radius:8px;border:1px solid #c9a96a;background:${cls === 'pri' ? '#153927' : '#fff'};color:${cls === 'pri' ? '#fff' : '#153927'};font-weight:600;cursor:pointer;font-size:13px">${t}</button>`;
     const say = (h) => { el.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px">${h}</div><p data-push-msg style="font-size:12px;color:#6b7280;margin:4px 0 0"></p>`; };
     const msg = t => { const m = el.querySelector('[data-push-msg]'); if (m) m.textContent = t; };
@@ -45,5 +78,5 @@ window.HouzyPush = (() => {
     });
     draw().catch(() => {});
   }
-  return { mount };
+  return { mount, openInbox };
 })();
