@@ -72,6 +72,9 @@
  '待签新增单不计入应收。请从门店提供的专属签署链接核对并确认。':'Unsigned variations are not counted as receivable. Please check and confirm via the dedicated link from the store.','待客户电子签署，尚未计入项目应收。请打开门店提供的专属签署链接确认。':'Awaiting your e-signature; not yet counted as receivable. Please open the dedicated signing link from the store.',
  '我已核对以上工项／材料、数量、单价、金额及付款节点，同意此新增单并以电子签名确认。':'I have checked the works/materials, quantities, unit prices, amounts and payment milestone above, agree to this variation, and confirm by electronic signature.',
  '新增单暂时无法读取，请刷新重试。':'The variation cannot be loaded right now. Please refresh and try again.','正在读取待签新增单…':'Loading variation…','此新增单已撤销，不能签署。':'This variation has been withdrawn and cannot be signed.',
+ '材料名称':'Material name','规格':'Specification','小计':'Subtotal','材料合计':'Materials total','材料包（{}项）':'Material bundle ({1} items)',
+ '按合同比例并入未付清的各期':'Allocated across unpaid instalments by contract ratio',
+ '新增项目质保范围及期限待双方补充确认，不自动沿用其他产品质保':'The warranty scope and period for this variation require separate agreement; other product warranties do not apply automatically.',
  '减项':'Deduction','已签减项':'Signed deductions','减项确认单':'Deduction form','已签减项确认单':'Signed deduction form','原合同减项确认':'Contract deduction confirmation','原合同减项确认单':'Contract deduction form','减项确认单手写签名':'Deduction signature','电子签名确认减项':'Confirm the deduction by e-signature',
  '已签原合同减项（{}项）':'Signed contract deductions ({1})','减项原因：{}':'Reason for deduction: {1}','原因：{}':'Reason: {1}','部分减项':'Partial deduction','部分减项：原项 {}，减少 {}':'Partial deduction: original {1}, reduced by {2}','：本项照常施工，仅减少未做部分。原项金额 {}。':': works on this item continue; only the part not done is deducted. Original amount {1}.',
  '本次减少应收':'Amount receivable reduced by','减少部分原清单价':'List price of the reduced part','{} · 折后减少 {}':'{1} · reduced after discount by {2}','请核对取消项目及折后减款。':'Please check the cancelled items and the amount deducted after discount.',
@@ -169,17 +172,62 @@
  // 页面 <html data-default-lang="en"> 时，客户没选过语言就默认英文
  const q=new URLSearchParams(location.search).get('lang'),saved=localStorage.getItem(KEY);
  let lang=q==='en'||q==='zh'?q:saved==='en'||saved==='zh'?saved:(document.documentElement.dataset.defaultLang==='en'?'en':'zh');
+ const params=new URLSearchParams(location.search),page=location.pathname.split('/').pop();
+ const scopes={
+  'quote-share.html':['quote','s','t'],
+  'renovation-sign.html':['addition','addition','sign'],
+  'renovation-deduction-sign.html':['deduction','deduction','sign'],
+  'renovation-contract-sign.html':['contract','contract','sign'],
+  'renovation-custom-sign.html':['custom','confirmation','sign'],
+  'renovation-party-sign.html':['party','signoff','sign'],
+  'renovation-design.html':['design','share','t'],
+ };
+ const spec=scopes[page],context=page==='renovation-customer.html'
+  ?{scope:'project',id:'',token:location.hash.slice(1)}
+  :spec?{scope:spec[0],id:params.get(spec[1]),token:params.get(spec[2])}:null;
+ const remote=new Map(),waiting=new Map(),writing=new WeakMap(),id=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+ let flushTimer=0,remoteBusy=false;
+ const canAsk=context&&id.test(context.token||'')&&(context.scope==='project'||id.test(context.id||''));
+ function askAI(source,node,attr=null){
+  if(!canAsk||source.length<2||source.length>180||/[\w.+-]+@[\w.-]+|\d{7,}/.test(source))return;
+  if(!waiting.has(source))waiting.set(source,new Set());waiting.get(source).add({node,attr});
+  if(!flushTimer)flushTimer=setTimeout(flushAI,180);
+ }
+ async function flushAI(){
+  flushTimer=0;if(remoteBusy||lang!=='en'||!waiting.size)return;
+  const batch=[];let size=0;
+  for(const source of waiting.keys()){if(batch.length>=20||size+source.length>1800)break;batch.push(source);size+=source.length;}
+  if(!batch.length)return;
+  const nodes=new Map(batch.map(source=>[source,waiting.get(source)]));batch.forEach(source=>waiting.delete(source));remoteBusy=true;
+  try{
+   const res=await fetch('https://csabbxiijzghooppayae.supabase.co/functions/v1/client-translate',{
+    method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH'},
+    body:JSON.stringify({...context,texts:batch})});
+   if(!res.ok)throw new Error('AI translation unavailable');
+   const data=await res.json();
+   for(const source of batch){const english=data.translations?.[source];if(typeof english!=='string'||!english.trim()||CJK.test(english))continue;
+    remote.set(source,english);if(lang!=='en')continue;
+    for(const task of nodes.get(source)||[]){const {node,attr}=task;if(!node.isConnected)continue;
+     if(attr){const original=node.getAttribute('data-zh-'+attr);if(original?.trim()!==source)continue;writing.set(node,(writing.get(node)||0)+1);node.setAttribute(attr,english);}
+     else if(orig.get(node)?.trim()===source){writing.set(node,(writing.get(node)||0)+1);node.nodeValue=orig.get(node).replace(source,english);}
+    }
+   }
+  }catch{}finally{remoteBusy=false;if(waiting.size&&lang==='en')flushTimer=setTimeout(flushAI,500);}
+ }
  const orig=new WeakMap(),attrs=['placeholder','title','aria-label','alt'];
  function text(n){
   if(!orig.has(n)){if(!HAN.test(n.nodeValue))return;orig.set(n,n.nodeValue);}
   const o=orig.get(n);
   if(lang==='zh'){if(n.nodeValue!==o)n.nodeValue=o;return;}
-  const t=o.trim(),en=t&&tr(t);if(en!=null){const v=o.replace(t,en);if(n.nodeValue!==v)n.nodeValue=v;}
+  const t=o.trim(),en=t&&tr(t),translated=en&&!CJK.test(en)?en:remote.get(t);
+  if(translated){const v=o.replace(t,translated);if(n.nodeValue!==v)n.nodeValue=v;}
+  else if(t)askAI(t,n);
  }
  function el(e){
   for(const a of attrs){const v=e.getAttribute(a);if(v==null)continue;const k='data-zh-'+a;
    if(!e.hasAttribute(k)){if(!HAN.test(v))continue;e.setAttribute(k,v);}
-   const o=e.getAttribute(k),en=lang==='en'?tr(o.trim()):null,want=en??o;if(v!==want)e.setAttribute(a,want);}
+   const o=e.getAttribute(k),t=o.trim(),en=lang==='en'?tr(t):null,translated=en&&!CJK.test(en)?en:remote.get(t),want=lang==='en'?(translated??o):o;
+   if(lang==='en'&&!translated&&t)askAI(t,e,a);if(v!==want)e.setAttribute(a,want);}
  }
  function walk(root){
   if(root.nodeType===3){if(!skip(root.parentNode))text(root);return;}
@@ -191,18 +239,20 @@
  let titleZh=null;
  function apply(){
   document.documentElement.lang=lang==='en'?'en':'zh-CN';
-  if(titleZh==null)titleZh=document.title;document.title=lang==='en'?(tr(titleZh)??titleZh):titleZh;
+  if(page!=='quote-share.html'){if(titleZh==null)titleZh=document.title;document.title=lang==='en'?(tr(titleZh)??titleZh):titleZh;}
   walk(document.body);btn.textContent=lang==='en'?'中文':'EN';btn.setAttribute('aria-label',lang==='en'?'切换到中文':'Switch to English');
+  document.querySelectorAll('[data-client-lang]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.clientLang===lang)));
   obs.takeRecords();
  }
- const obs=new MutationObserver(rs=>{for(const r of rs){if(r.type==='characterData'){orig.delete(r.target);text(r.target);}else if(r.type==='attributes'){const e=r.target;e.removeAttribute('data-zh-'+r.attributeName);el(e);}else r.addedNodes.forEach(walk);}obs.takeRecords();});
+ const obs=new MutationObserver(rs=>{for(const r of rs){if(r.type==='characterData'){if(writing.get(r.target)){writing.set(r.target,writing.get(r.target)-1);continue;}orig.delete(r.target);text(r.target);}else if(r.type==='attributes'){const e=r.target;if(writing.get(e)){writing.set(e,writing.get(e)-1);continue;}e.removeAttribute('data-zh-'+r.attributeName);el(e);}else r.addedNodes.forEach(walk);}obs.takeRecords();});
  const btn=document.createElement('button');btn.type='button';btn.setAttribute('data-no-i18n','');btn.className='client-lang-toggle';
  btn.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9999;padding:6px 12px;border-radius:999px;border:1px solid rgba(21,57,39,.25);background:#fff;color:#153927;font:600 13px/1 Inter,system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer';
- btn.addEventListener('click',()=>{lang=lang==='en'?'zh':'en';localStorage.setItem(KEY,lang);apply();});
+ const setLang=next=>{if(next!=='en'&&next!=='zh')return;lang=next;localStorage.setItem(KEY,lang);apply();if(lang==='en'&&waiting.size&&!flushTimer)flushTimer=setTimeout(flushAI,180);};
+ btn.addEventListener('click',()=>setLang(lang==='en'?'zh':'en'));
  const oa=window.alert.bind(window),oc=window.confirm.bind(window);
  window.alert=m=>oa(lang==='en'?(tr(String(m).trim())??m):m);window.confirm=m=>oc(lang==='en'?(tr(String(m).trim())??m):m);
- function start(){document.body.append(btn);obs.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:attrs});apply();}
+ function start(){const controls=document.querySelector('[data-client-lang-controls]');if(controls)controls.querySelectorAll('[data-client-lang]').forEach(button=>button.addEventListener('click',()=>setLang(button.dataset.clientLang)));else document.body.append(btn);obs.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:attrs});apply();}
  // 页面脚本改 characterData 时，原文以最新中文为准（上面 orig.delete 后重新记录）
- window.HouzyClientLang={tr,get lang(){return lang;}};
+ window.HouzyClientLang={tr,setLang,get lang(){return lang;}};
  document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start):start();
 })();

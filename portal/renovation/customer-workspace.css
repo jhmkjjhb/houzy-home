@@ -102,3 +102,7 @@
 .reno-addition-items-head,.reno-addition-item{display:grid;grid-template-columns:1.25fr 1.2fr .8fr .8fr .85fr;gap:12px;align-items:center;padding:10px 12px;font-size:12px}
 .reno-addition-items-head{background:#f6f7f2;color:#697367;font-size:10px}.reno-addition-item{border-top:1px solid #eef0eb}.reno-addition-item span{color:#5f6959}.reno-addition-item strong{text-align:right;color:#153927;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:700px){.reno-addition-items-head{display:none}.reno-addition-item{grid-template-columns:1fr auto;gap:5px 12px;padding:12px}.reno-addition-item b{grid-column:1/-1}.reno-addition-item span:nth-of-type(1){grid-column:1/-1}.reno-addition-item strong{grid-column:2;grid-row:4;text-align:right}}
+.signing-only-page .sign-language{display:inline-flex;align-items:center;gap:3px;padding:3px;border:1px solid #ffffff60;border-radius:8px;flex:none}
+.signing-only-page .sign-language button{border:0;border-radius:5px;background:transparent;color:#e8eee8;min-height:34px;padding:5px 11px;font-size:12px;font-weight:600}
+.signing-only-page .sign-language button[aria-pressed="true"]{background:#fff;color:#153927}
+@media(max-width:520px){.signing-only-page .topbar{padding-inline:14px}.signing-only-page .brand small{font-size:8px;letter-spacing:0}.signing-only-page .sign-language button{padding-inline:7px;font-size:11px}}

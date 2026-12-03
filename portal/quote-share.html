@@ -60,17 +60,17 @@
   @media print { body * { visibility: hidden !important; } body::after { content: '本页面仅供在线查看 · For online viewing only'; visibility: visible; } }
 </style>
 </head><body>
-<header><b>HOUZY HOME</b><small id="hsub">合屋整装 · 专属报价</small></header>
+<header data-client-lang-controls><button type="button" class="quote-lang" id="lang-toggle">English</button><b>HOUZY HOME</b><small id="hsub">合屋整装 · 专属报价</small></header>
 <div id="wm" hidden></div>
 <main id="app"><div class="card"><p class="muted" id="msg">正在读取…</p></div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-<script src="quote-v2-i18n.js?v=20261130"></script>
+<script src="quote-v2-i18n.js?v=20261204"></script>
 <script>
 'use strict';
 (() => {
   const SB_URL = 'https://csabbxiijzghooppayae.supabase.co', SB_KEY = 'sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH';
   const q = new URLSearchParams(location.search), id = q.get('s'), token = q.get('t');
-  let en = q.get('l') === 'en';
+  let en = q.get('l') === 'en' || (q.get('l') !== 'zh' && localStorage.getItem('houzy_client_lang') === 'en');
   const L = (zh, e) => en ? e : zh;
   const app = document.getElementById('app');
   const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -78,7 +78,7 @@
   const day = s => new Date(s).toLocaleDateString(en ? 'en-GB' : 'zh-CN');
   const say = (t, warn) => { app.innerHTML = `<div class="card"><p class="${warn ? 'warn' : 'muted'}">${t}</p></div>`; };
   // 打开前不知道是装修方案还是销售订单报价，先用通用说法；打开后按类型改标题
-  const headFor = kind => { const sale = kind === 'sales_order_quote'; document.title = 'HOUZY HOME · ' + (sale ? L('产品报价', 'Quotation') : kind ? L('装修方案', 'Renovation proposal') : L('专属报价', 'Your quotation')); document.getElementById('hsub').textContent = sale ? L('合屋整装 · 产品报价', 'HOUZY HOME · QUOTATION') : kind ? L('合屋整装 · 装修方案', 'HOUZY HOME · RENOVATION PROPOSAL') : L('合屋整装 · 专属报价', 'HOUZY HOME · YOUR QUOTATION'); };
+  const headFor = kind => { const sale = kind === 'sales_order_quote'; document.title = 'HOUZY HOME · ' + (sale ? L('产品报价', 'Quotation') : kind ? L('装修方案', 'Renovation proposal') : L('专属报价', 'Your quotation')); document.getElementById('hsub').textContent = sale ? L('合屋整装 · 产品报价', 'HOUZY HOME · QUOTATION') : kind ? L('合屋整装 · 装修方案', 'HOUZY HOME · RENOVATION PROPOSAL') : L('合屋整装 · 专属报价', 'HOUZY HOME · YOUR QUOTATION'); document.getElementById('lang-toggle').textContent = en ? '中文' : 'English'; };
   if (en) document.documentElement.lang = 'en';
   headFor(null);
   if (!id || !token || !window.supabase) { say(L('这个链接好像不完整，麻烦您联系顾问再发一次，我们马上为您补上。', 'This link seems incomplete. Please ask your consultant to resend it — we will sort it out right away.'), true); return; }
@@ -125,6 +125,7 @@
       <p class="muted" style="text-align:center">${L(`这份方案是为 ${E(data.customer_name)} 和家人专门准备的，里面的设计和报价属于您的私人资料，请您妥善保存。<br>链接有效期至 ${day(data.expires_at)}。有任何想调整的地方，随时告诉您的顾问，我们一起把家做到满意。`, `This proposal was prepared especially for ${E(data.customer_name)} and family. The design and pricing are your private details — please keep them safe.<br>This link is valid until ${day(data.expires_at)}. If you would like anything adjusted, just let your consultant know — we will get it right together.`)}</p><p class="seal">HOUZY HOME · ${L('合屋整装', 'CONFIDENTIAL PROPOSAL')}</p>`;
     app.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => { planIdx = +b.dataset.i; render(); window.scrollTo(0, 0); }));
     app.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { view = b.dataset.v; render(); }));
+    window.HouzyClientLang?.setLang(en?'en':'zh');
   }
   function renderSalesOrderQuote() {
     const p=data.payload, money=n=>`${E(p.currency==='MYR'?'RM':p.currency||'RM')} ${Number(n||0).toLocaleString(en?'en-MY':'zh-MY',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
@@ -132,7 +133,7 @@
     const rows=(p.items||[]).map(i=>`<tr><td>${E(tx(i.product_name))}${i.model_spec?`<small style="display:block;color:var(--muted);margin-top:3px">${E(tx(i.model_spec))}</small>`:''}</td><td class="money">${Number(i.quantity).toLocaleString(en?'en-MY':'zh-MY')} ${E(tx(i.unit))}</td><td class="num">${money(i.unit_price)}</td><td class="num">${money(i.total_price)}</td></tr>`).join('');
     const discount=Number(p.discount)||0;
     const itemBase=(p.items||[]).reduce((s,i)=>s+Number(i.total_price||0),0), designerDiscount=itemBase*(Number(p.designer_discount_pct)||0)/100;
-    app.innerHTML=`<div class="card"><button type="button" class="quote-lang" id="lang-toggle">${en?'中文':'English'}</button><p class="muted">${en?'Prepared for':'报价客户'}：<b>${E(data.customer_name)}</b></p><h1>${en?'Sales quotation':'销售报价'}</h1><p class="muted">${en?'Quotation no.':'报价单号'} ${E(p.order_no)} · ${E(p.store_name)} · ${day(p.created_at)}</p></div>
+    app.innerHTML=`<div class="card"><p class="muted">${en?'Prepared for':'报价客户'}：<b>${E(data.customer_name)}</b></p><h1>${en?'Sales quotation':'销售报价'}</h1><p class="muted">${en?'Quotation no.':'报价单号'} ${E(p.order_no)} · ${E(p.store_name)} · ${day(p.created_at)}</p></div>
       ${p.description?`<div class="card"><b>${en?'Project notes':'项目说明'}</b><p>${E(p.description)}</p></div>`:''}
       <div class="card"><h2>${en?'Itemised quotation':'报价明细'}</h2><div class="quote-table-wrap"><table class="quote-table"><thead><tr><th>${en?'Item / specification':'货品 / 规格'}</th><th>${en?'Qty':'数量'}</th><th class="num">${en?'Unit price':'单价'}</th><th class="num">${en?'Amount':'金额'}</th></tr></thead><tbody>${rows}</tbody></table></div>
         ${Number(p.install_fee)>0?`<div class="quote-total"><span>${en?'Installation':'安装费'}</span><b>${money(p.install_fee)}</b></div>`:''}
@@ -140,15 +141,17 @@
         ${discount>0?`<div class="quote-total"><span>${en?'Discount':'优惠'}${p.discount_reason?` · ${E(p.discount_reason)}`:''}</span><b>− ${money(discount)}</b></div>`:''}
         <div class="quote-total quote-grand"><span>${en?'Quotation total':'报价总额'}</span><b>${money(p.amount)}</b></div>
       </div><p class="muted">${en?'Thank you for considering HOUZY HOME. This quotation is for your review — it is not a payment notice or a confirmed order. If you would like any changes, your consultant is always happy to help.':'感谢您考虑合屋整装。这份报价供您慢慢看、慢慢比较，还不是付款通知或正式订单。有任何想调整的，随时告诉您的顾问，我们很乐意为您修改。'}<br>${en?'Prepared for you only · valid until':'为您专属准备 · 有效期至'} ${day(data.expires_at)}</p><p class="seal">HOUZY HOME · ${en?'CONFIDENTIAL QUOTATION':'合屋整装 · 专属报价'}</p>`;
-    document.getElementById('lang-toggle')?.addEventListener('click',()=>{en=!en;document.documentElement.lang=en?'en':'zh-CN';headFor(data.payload?.kind);watermark();render();});
+    window.HouzyClientLang?.setLang(en?'en':'zh');
   }
   // 电脑上切到别的窗口（例如打开截图工具）页面自动模糊；右键、拖动、复制都关掉
   addEventListener('blur', () => { if (data) document.body.classList.add('away'); });
   addEventListener('focus', () => document.body.classList.remove('away'));
   document.addEventListener('visibilitychange', () => { if (document.hidden && data) document.body.classList.add('away'); });
   ['contextmenu', 'dragstart', 'copy', 'cut'].forEach(ev => document.addEventListener(ev, e => { if (!e.target.closest?.('input')) e.preventDefault(); }));
+  document.getElementById('lang-toggle').addEventListener('click', () => { en=!en; window.HouzyClientLang?.setLang(en?'en':'zh'); headFor(data?.payload?.kind); if(data){watermark();render();}else gate(); });
   let saved = null; try { saved = sessionStorage.getItem(KEY); } catch (e) {}
   saved ? load(saved) : gate();
 })();
 </script>
+<script src="client-lang.js?v=ai-20261204"></script>
 </body></html>
