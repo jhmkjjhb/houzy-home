@@ -247,6 +247,9 @@
       <div class="nav-link" data-hz-icon="create" onclick="goto('create');toggleMobileMenu()"><span data-i18n="nav_new">新建订单</span></div>
       <div class="nav-link" data-hz-icon="customers" onclick="goto('customers');toggleMobileMenu()"><span data-i18n="nav_customers">客户管理</span></div>
       <div class="nav-link" data-hz-icon="pricing" onclick="location.href='quote-v2.html'"><span>整装报价器</span></div>
+      <div class="nav-link" data-hz-icon="pricing" onclick="location.href='finance.html'"><span>财务 · 请款</span></div>
+      <div class="nav-link" data-hz-icon="pricing" onclick="location.href='site-feed.html'"><span>工地动态</span></div>
+      <div class="nav-link hidden" id="nav-site-m" data-hz-icon="pricing" onclick="location.href='renovation-site.html'"><span>我的工地（监理）</span></div>
       <div class="nav-sec hidden admin-nav" data-perm="pricing">经营</div>
       <div class="nav-link hidden admin-nav" data-hz-icon="pricing" data-perm="pricing" onclick="goto('pricing');toggleMobileMenu()"><span>商品价目</span></div>
       <div class="nav-link hidden admin-nav" data-hz-icon="designers" data-perm="designers" onclick="goto('designers');toggleMobileMenu()"><span>合作设计师</span></div>
@@ -1066,7 +1069,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
 <script src="staff-i18n-more.js?v=20261130"></script><script src="staff-i18n-phrases.js?v=more-20261130"></script>
-<script src="renovation/store-performance.js?v=store-performance-20261025"></script><script src="renovation/order-list.js?v=order-status-a-20261203"></script>
+<script src="renovation/store-performance.js?v=store-performance-20261025"></script><script src="renovation/order-list.js?v=status-del-20261203"></script>
 <script>
 // Excel、PDF、扫码这几个大工具很少用，用到时才下载，不拖慢打开后台
 const HZ_LIBS={xlsx:'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',pdf:'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js',qr:'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js'};
@@ -2634,7 +2637,7 @@ async function init() {
   }
 
   profile = await getProfilePatiently();
-  if ((profile?.extra_roles || []).includes('supervisor')) document.getElementById('nav-site')?.classList.remove('hidden');
+  if ((profile?.extra_roles || []).includes('supervisor')) ['nav-site', 'nav-site-m'].forEach(id => document.getElementById(id)?.classList.remove('hidden'));
   // 门店名和下面的数据同时读，不再排队
   const storeNameP = profile?.store_id
     ? sb.from('stores').select('name').eq('id', profile.store_id).single().then(r => r.data?.name || '', () => '')

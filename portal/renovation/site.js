@@ -148,6 +148,7 @@
   const n=k=>rows.filter(k).length;
   const tiles=[[list.length,'在管工地',''],[n(r=>r.sm?.late),'进度落后','bad'],[list.reduce((t,p)=>t+(p.open_issues||0),0),'问题未处理','warn'],[n(r=>!r.p.logged_today),'今天未交日志','']];
   el.innerHTML=`<section class="site-head"><p class="site-eyebrow">HOUZY 施工监理</p><h1>我的工地</h1><div class="sx-tiles">${tiles.map(([v,l,c])=>`<div><b class="${v?c:''}">${v}</b><span>${l}</span></div>`).join('')}</div></section>
+  ${window.RenoSiteCal&&list.length?RenoSiteCal.html({sb,list,briefs,stagesOf,today,rerender:()=>{if(!site)renderList();}}):''}
   ${list.length?`<p class="sx-sub">按紧急程度排，红色的先处理</p>${rows.map(({p,sm})=>{
    const flags=[p.open_issues?`<span class="bad">⚠ ${p.open_issues} 个问题未处理</span>`:'',p.arriving?`<span>今天到货 ${p.arriving} 项</span>`:'',p.logged_today?'<span class="ok">今天日志已交 ✓</span>':'<span class="warn">今天日志未交</span>'].join('');
    const days=p.handover_on?dayDiff(today(),p.handover_on):null;
@@ -216,7 +217,7 @@
   const P=site.project,t=today(),sm=summary(site),days=P.handover_on?dayDiff(t,P.handover_on):null,openN=site.entries.filter(e=>e.kind==='issue'&&e.status==='open').length;
   loadNotes();
   const TABS=[['today','今天'],['progress','进度'],['list','清单'],['docs','图纸'],['log','记录']];
-  el.innerHTML=`<section class="site-head">${list&&list.length>1?'<button type="button" class="site-back" data-back>‹ 我的工地（'+list.length+'）</button>':''}<p class="site-eyebrow">HOUZY 施工监理 · ${E(site.supervisor.name)}</p>
+  el.innerHTML=`<section class="site-head">${list&&list.length?'<button type="button" class="site-back" data-back>‹ 我的工地 · 工作计划</button>':''}<p class="site-eyebrow">HOUZY 施工监理 · ${E(site.supervisor.name)}</p>
    <div class="sx-top"><span><h1>${E(P.address||P.contract_no)}</h1><p>${E(P.contract_no)}${days!==null?` · 交房 ${E(md(P.handover_on))}（${days>=0?'还有 '+days+' 天':'已过 '+(-days)+' 天'}）`:''}</p></span>${sm.st.length?`<em class="${sm.late?'bad':'ok'}">${sm.late?'落后 '+sm.late+' 天':'正常'}</em>`:''}</div>
    ${sm.st.length?`<p class="sx-cur">现在：<b>${E(sm.curName)}</b>${sm.cur>=0?` · 第 ${sm.cur+1}/${sm.st.length} 道工序`:''}</p>${bar(sm.st,sm.cur,sm.late)}`:''}
    ${auth?'':`<a class="sx-pay" href="finance.html?project=${E(P.id)}">💰 请款 / 记支出（拍单据）</a>`}</section>
@@ -270,6 +271,7 @@
   }catch(e){msg.textContent=e.message||String(e);}finally{busy=false;btn.disabled=false;}
  }
  function bind(){
+  window.RenoSiteCal?.bind(el);
   window.RenoSitePlan?.bind(el,{get sb(){return sb;},site:()=>site,reload,render,say});
   el.addEventListener('click',async e=>{
    const b=e.target.closest('button');if(!b)return;
@@ -292,7 +294,7 @@
   });
  }
  function thumbs(){const t=document.querySelector('#sheet [data-thumbs]');if(t)t.innerHTML=shots.map((p,i)=>`<figure><img src="${p.preview}" alt="现场照片 ${i+1}"><button type="button" data-drop="${i}" aria-label="删除这张">✕</button></figure>`).join('');}
- async function loadList(){const {data,error}=await sb.rpc('renovation_site_my');if(error)throw error;list=data||[];if(list.length===1){site={project:{id:list[0].project_id}};await reload();return;}renderList();
+ async function loadList(){const {data,error}=await sb.rpc('renovation_site_my');if(error)throw error;list=data||[];renderList();
   // 每个工地读一次详情，算出现在的工序和落后几天
   await Promise.all(list.map(async p=>{try{const {data}=await sb.rpc('renovation_site_view',{p_project:p.project_id});if(data)briefs[p.project_id]=data;}catch(e){}}));if(!site)renderList();}
 

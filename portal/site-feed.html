@@ -25,6 +25,12 @@ main{max-width:880px;margin:0 auto;padding:12px 12px 40px}
 #lb{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px}#lb[hidden]{display:none}#lb img{max-width:100%;max-height:calc(100vh - 110px);object-fit:contain;border-radius:6px}#lb p{color:#eee;font-size:13px;margin:8px 0 0;text-align:center}#lb .bar{display:flex;gap:10px;margin-top:10px}#lb button,#lb a{min-height:44px;min-width:64px;border-radius:10px;border:1px solid #666;background:#222;color:#fff;font:inherit;font-size:15px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:0 14px;cursor:pointer}
 .ph img{cursor:zoom-in}
 .rv{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 10px 44px}.rv input{flex:1 1 180px;min-height:40px;border:1px solid #d0c8b8;border-radius:8px;padding:0 10px;font:inherit}.rv button{min-height:40px;border-radius:8px;border:1px solid var(--green);background:var(--green);color:#fff;font:inherit;font-weight:600;padding:0 12px;cursor:pointer}.rv button.no{background:#fff;color:#9a3412;border-color:#e7b4b4}.rv small{flex-basis:100%;color:var(--muted)}
+.mode{display:flex;gap:6px;margin:0 0 10px}.mode button{flex:1;min-height:42px;border:1px solid #d0c8b8;background:#fff;border-radius:10px;font:inherit;font-size:15px;cursor:pointer}.mode button.on{background:var(--green);color:#fff;border-color:var(--green)}
+.cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.cal-head button{width:40px;height:40px;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:20px;cursor:pointer}
+.cgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.cw{text-align:center;font-size:11px;color:var(--muted)}
+.cd{min-height:58px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;cursor:pointer}.cd.off{border:0;background:none;cursor:default}.cd b{font-size:13px}.cd.today b{background:var(--green);color:#fff;border-radius:999px;padding:0 6px}.cd.sel{outline:2px solid #b89660;outline-offset:-1px}
+.cd i{display:inline-flex;width:14px;height:14px;border-radius:3px;font-style:normal;font-size:10px;color:#fff;font-weight:800;align-items:center;justify-content:center}.cd i.bad{outline:2px solid var(--red)}.cd em{display:inline-block;width:7px;height:7px;border-radius:50%;background:#c2410c}
+.vrow{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #f1ede4;font-size:14px}.vrow i{width:10px;height:10px;border-radius:3px;flex:0 0 10px}.vrow .ok{color:#15803d}.vrow .bad{color:var(--red)}
 #push-box{max-width:880px;margin:10px auto 0;padding:10px 14px;background:#fff;border-radius:12px;border:1px solid var(--line)}#push-box:empty{display:none}
 @media (max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -46,7 +52,41 @@ const ICON = { log: '日', arrival: '货', start: '开', finish: '完', inspecti
 const REASON = { factory: '工厂', owner: '业主', weather: '天气', crew: '施工方', other: '其他' };
 const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' });
 const md = d => d ? String(d).slice(5, 10).replace('-', '/') : '';
-let D = null, filter = 'all';
+let D = null, filter = 'all', mode = 'list';
+// 日历：每个监理排了哪天去哪个工地，去了没有（当天在那个工地有记录就算去过）；红点 = 问题处理期限
+const CC = ['#2f6b52', '#c2410c', '#2c5fa8', '#8a5a00', '#7b3fa0', '#0f766e', '#b4235a', '#4d5d1c'];
+let cal = { month: today.slice(0, 7), sel: today, visits: [], logs: [], loaded: '', err: '' };
+const pcolor = id => CC[Math.max(0, D.projects.findIndex(p => p.id === id)) % CC.length];
+async function loadCal() {
+  const from = cal.month + '-01', to = new Date(Date.UTC(+cal.month.slice(0, 4), +cal.month.slice(5), 0)).toISOString().slice(0, 10);
+  if (cal.loaded === from) return; cal.loaded = from;
+  const ids = D.projects.map(p => p.id); if (!ids.length) return;
+  const [v, l] = await Promise.all([sb.from('renovation_site_visits').select('id,project_id,supervisor_id,on_date,slot,note').in('project_id', ids).gte('on_date', from).lte('on_date', to).order('on_date'),
+    sb.from('renovation_site_entries').select('project_id,supervisor_id,on_date').in('project_id', ids).gte('on_date', from).lte('on_date', to).limit(2000)]);
+  cal.err = v.error ? (/relation|does not exist|schema cache/i.test(v.error.message) ? '监理工作计划还没开通（要先运行 site_visit_plan_migration.sql）' : v.error.message) : '';
+  cal.visits = v.data || []; cal.logs = l.data || []; render();
+}
+function calHtml() {
+  loadCal();
+  const first = new Date(cal.month + '-01T00:00:00Z'), dow = (first.getUTCDay() + 6) % 7, n = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  const went = v => cal.logs.some(l => l.project_id === v.project_id && l.supervisor_id === v.supervisor_id && l.on_date === v.on_date);
+  const dues = D.entries.filter(e => e.kind === 'issue' && ['open', 'resolved'].includes(e.status) && e.data?.due_on);
+  const cells = []; for (let i = 0; i < dow; i++) cells.push('<span class="cd off"></span>');
+  for (let d = 1; d <= n; d++) {
+    const on = cal.month + '-' + String(d).padStart(2, '0'), vs = cal.visits.filter(v => v.on_date === on), due = dues.some(e => String(e.data.due_on).slice(0, 10) === on);
+    cells.push(`<button type="button" class="cd${on === today ? ' today' : ''}${on === cal.sel ? ' sel' : ''}" data-cday="${on}"><b>${d}</b><span>${vs.map(v => { const ok = went(v), late = on < today && !ok; return `<i class="${late ? 'bad' : ''}" style="background:${pcolor(v.project_id)}">${ok ? '✓' : late ? '!' : ''}</i>`; }).join('')}</span>${due ? '<em title="问题期限"></em>' : ''}</button>`);
+  }
+  const dayV = cal.visits.filter(v => v.on_date === cal.sel), dayDue = dues.filter(e => String(e.data.due_on).slice(0, 10) === cal.sel);
+  const planned = cal.visits.length, done = cal.visits.filter(went).length, missed = cal.visits.filter(v => v.on_date < today && !went(v)).length;
+  return `<section class="card"><div class="cal-head"><button type="button" data-cm="-1" aria-label="上个月">‹</button><h2 style="margin:0">${cal.month.slice(0, 4)} 年 ${Number(cal.month.slice(5))} 月 · 监理计划</h2><button type="button" data-cm="1" aria-label="下个月">›</button></div>
+   ${cal.err ? `<p class="hint" style="color:var(--red)">${E(cal.err)}</p>` : `<p class="hint">本月共排 ${planned} 次，已去 ${done} 次${missed ? `，<b style="color:var(--red)">${missed} 次排了没去</b>` : ''}。</p>`}
+   <div style="display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin-bottom:6px">${D.projects.map(p => `<span><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${pcolor(p.id)}"></i> ${E(p.address || p.contract_no)}</span>`).join('')}</div>
+   <div class="cgrid">${['一', '二', '三', '四', '五', '六', '日'].map(x => `<span class="cw">${x}</span>`).join('')}${cells.join('')}</div>
+   <p class="hint" style="margin-top:6px">方块 = 监理排了去（✓ 去过，! 排了没去）；红点 = 有问题到处理期限</p>
+   <h2 style="margin-top:14px">${Number(cal.sel.slice(5, 7))}/${Number(cal.sel.slice(8))}</h2>
+   ${dayV.map(v => `<div class="vrow"><i style="background:${pcolor(v.project_id)}"></i><span style="flex:1"><b>${E(D.sup[v.supervisor_id] || '监理')}</b> · ${({ am: '上午', pm: '下午', day: '全天' })[v.slot] || ''} · ${E(D.proj[v.project_id]?.address || '')}${v.note ? ' · ' + E(v.note) : ''}</span>${went(v) ? '<span class="ok">✓ 去过</span>' : v.on_date < today ? '<span class="bad">没去</span>' : ''}</div>`).join('') || '<p class="hint">这天没有监理安排。</p>'}
+   ${dayDue.map(e => `<div class="vrow"><i style="background:#c2410c;border-radius:50%"></i><span style="flex:1">问题期限 · ${E(D.proj[e.project_id]?.address || '')} · ${E(e.note)}</span></div>`).join('')}</section>`;
+}
 const pics = e => [...(e.photos || []), ...(e.resolution?.photos || [])];
 
 const projLink = id => `renovation.html#${E(id)}`;
@@ -77,10 +117,11 @@ function render() {
     return `<a class="site" href="${projLink(p.id)}"><b>${E(p.address || p.contract_no)}</b><small>${E(p.contract_no)} · 监理 ${E(D.supOf[p.id] || '未指定')}${last ? ' · 最近 ' + E(md(last.on_date)) + ' ' + E(KIND[last.kind]) : ' · 还没有记录'}</small><span class="flags">${logged.has(p.id) ? '<span class="ok">今天日志已交 ✓</span>' : '<span class="warn">今天日志未交</span>'}${o ? `<span class="bad">问题 ${o}</span>` : ''}${w ? `<span class="warn">待确认 ${w}</span>` : ''}</span></a>`;
   }).join('');
   $('view').innerHTML = `
-   <div class="filters"><button type="button" data-f="all" class="${filter === 'all' ? 'on' : ''}">全部工地</button>${D.projects.map(p => `<button type="button" data-f="${E(p.id)}" class="${filter === p.id ? 'on' : ''}">${E(p.address || p.contract_no)}</button>`).join('')}</div>
+   <div class="mode"><button type="button" data-mode="list" class="${mode === 'list' ? 'on' : ''}">列表</button><button type="button" data-mode="cal" class="${mode === 'cal' ? 'on' : ''}">日历 · 监理计划</button></div>
+   ${mode === 'cal' ? calHtml() : `<div class="filters"><button type="button" data-f="all" class="${filter === 'all' ? 'on' : ''}">全部工地</button>${D.projects.map(p => `<button type="button" data-f="${E(p.id)}" class="${filter === p.id ? 'on' : ''}">${E(p.address || p.contract_no)}</button>`).join('')}</div>
    <section class="card"><h2>要处理 · ${todo.length}</h2><p class="hint">问题：监理处理完会拍照，店长看照片在这里点「确认已解决」，没解决就退回给监理重做。延误、停工请点进订单的「施工监理」里确认或驳回。</p>${todo.map(e => row(e, true) + (e.kind === 'issue' && e.status === 'resolved' ? `<div class="rv" data-rv="${E(e.id)}"><input placeholder="没解决的原因（退回时必填）" maxlength="300"><button type="button" data-rv-act="confirm">确认已解决</button><button type="button" class="no" data-rv-act="reject">没解决，退回</button><small></small></div>` : '')).join('') || '<p class="hint">没有要处理的。</p>'}</section>
    ${filter === 'all' ? `<section class="card"><h2>今天各工地</h2><div class="sites">${sites || '<p class="hint">没有在施工的工地。</p>'}</div></section>` : ''}
-   <section class="card"><h2>最近 7 天动态</h2>${recent.map(e => row(e, true)).join('') || '<p class="hint">最近 7 天没有记录。</p>'}</section>`;
+   <section class="card"><h2>最近 7 天动态</h2>${recent.map(e => row(e, true)).join('') || '<p class="hint">最近 7 天没有记录。</p>'}</section>`}`;
 }
 // 点照片：在这一页放大看（不跳去订单），左右翻同一条记录的照片
 let lb = null;
@@ -91,6 +132,9 @@ document.addEventListener('click', e => {
   const l = e.target.closest('[data-lb]'); if (l) { if (l.dataset.lb === 'x') $('lb').hidden = true; else { lb.i += +l.dataset.lb; showLb(); } return; }
   if (e.target.id === 'lb') { $('lb').hidden = true; return; }
   const rb = e.target.closest('[data-rv-act]'); if (rb) { review(rb); return; }
+  const mb = e.target.closest('[data-mode]'); if (mb) { mode = mb.dataset.mode; render(); return; }
+  const cdb = e.target.closest('[data-cday]'); if (cdb) { cal.sel = cdb.dataset.cday; render(); return; }
+  const cm = e.target.closest('[data-cm]'); if (cm) { const d = new Date(cal.month + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + Number(cm.dataset.cm)); cal.month = d.toISOString().slice(0, 7); cal.sel = cal.month === today.slice(0, 7) ? today : cal.month + '-01'; render(); return; }
   const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; render(); } });
 async function review(btn) {
   const box = btn.closest('[data-rv]'), note = box.querySelector('input').value.trim(), msg = box.querySelector('small'), act = btn.dataset.rvAct;
