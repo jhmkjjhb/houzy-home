@@ -5560,7 +5560,7 @@ function renderItemsCard(items, o, supList) {
         </div>
         <div class="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between gap-2 flex-wrap">
           <div class="flex gap-2 flex-wrap">
-            ${canEditItems ? `<button type="button" onclick="saveEditedOrderItems('${o.id}')" class="px-4 py-1.5 bg-hg text-white text-sm font-semibold rounded-lg">保存商品修改</button>` : ''}
+            ${canEditItems ? `<button type="button" onclick="saveEditedOrderItems('${o.id}',this)" class="px-4 py-1.5 bg-hg text-white text-sm font-semibold rounded-lg">保存商品修改</button><span id="item-edit-save-msg" class="text-xs text-gray-500 self-center" role="status"></span>` : ''}
             ${o.status !== 'draft' && !o.draft_pending ? `<button onclick="openAddItemsPanel('${o.id}','${currency}')"
                     class="px-3 py-1.5 border border-hg text-hg text-sm font-semibold rounded-lg hover:bg-green-50 transition">
               ＋ 补录商品明细
@@ -5805,24 +5805,31 @@ function updateOrderItemPreview(itemId) {
   }
 }
 
-async function saveEditedOrderItems(orderId) {
+async function saveEditedOrderItems(orderId, button) {
   if (!canDo(2)) { alert(t('err_no_permission')); return; }
+  const msg = document.getElementById('item-edit-save-msg');
+  const setMsg = (text, error=false) => { if(msg){msg.textContent=text;msg.style.color=error?'#b42318':'#65736a';} };
+  if (button) { button.disabled=true; button.textContent='保存中…'; }
+  try {
   const { data: order, error: orderErr } = await sb.from('orders').select('status,install_fee,designer_discount_pct,order_discount_amount').eq('id',orderId).single();
-  if (orderErr || !['draft','pending_payment'].includes(order?.status)) { alert('仅未付款订单可以修改商品。'); return; }
+  if (orderErr) throw new Error('读取订单失败：'+orderErr.message);
+  if (!['draft','pending_payment'].includes(order?.status)) throw new Error('仅未付款订单可以修改商品。请刷新订单后重试。');
   const ids = [...new Set(Array.from(document.querySelectorAll('.item-edit-field')).map(el=>el.dataset.itemId))];
+  if (!ids.length) throw new Error('没有找到可保存的商品行，请刷新订单后重试。');
   const updates = ids.map(id => {
     const val = field => document.querySelector(`.item-edit-field[data-item-id="${CSS.escape(id)}"][data-field="${field}"]`)?.value;
     const qty = Number(val('quantity')), price = Number(val('unit_price'));
     if (!val('product_name')?.trim() || !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(price) || price < 0) throw new Error('请检查货品名称、数量和单价。');
     return {id, product_name:val('product_name').trim(), model_spec:val('model_spec')?.trim()||null, quantity:qty, unit:document.querySelector(`.item-edit-unit[data-item-id="${CSS.escape(id)}"]`)?.value||'项', unit_price:price, total_price:Math.round(qty*price*100)/100};
   });
-  try {
     const results = await Promise.all(updates.map(({id,...patch})=>sb.from('order_items').update(patch).eq('id',id)));
     const failed = results.filter(r=>r.error);
-    if (failed.length) { alert('有商品未保存：'+failed.map(r=>r.error.message).join('\n')); return; }
+    if (failed.length) throw new Error('商品保存失败：'+failed.map(r=>r.error.message).join('；'));
     await recalculateOrderItemsAmount(orderId, order);
+    setMsg('已保存，订单金额已更新。');
     openDetail(orderId);
-  } catch(e) { alert(e.message||'保存失败'); }
+  } catch(e) { setMsg(e.message||'保存失败',true); alert(e.message||'保存失败'); }
+  finally { if(button){button.disabled=false;button.textContent='保存商品修改';} }
 }
 
 async function deleteOrderItem(orderId, itemId) {
