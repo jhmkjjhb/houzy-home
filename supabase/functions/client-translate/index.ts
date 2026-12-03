@@ -104,7 +104,8 @@ Deno.serve(async (req: Request) => {
   for (const row of existing) cached.set(row.source_hash, row.english);
   const missing = texts.map((text, i) => ({ text, hash: hashes[i] })).filter(row => !cached.has(row.hash));
   if (missing.length) {
-    const tokenHash = await sha(`${scope}:${id}:${token}`);
+    // 额度按链接本身算：整装客户档案链接不带编号，忽略客户端传来的 id，免得换个 id 就重新计数
+    const tokenHash = await sha(`${scope}:${scope === 'project' ? '' : id}:${token}`);
     const reserved = await db(base, service, 'rpc/client_translation_reserve', {
       method: 'POST', body: JSON.stringify({ p_token_hash: tokenHash, p_characters: missing.reduce((n, x) => n + x.text.length, 0) }),
     }).then(r => r.ok ? r.json() : false).catch(() => false);

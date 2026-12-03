@@ -242,6 +242,13 @@
   if(page!=='quote-share.html'){if(titleZh==null)titleZh=document.title;document.title=lang==='en'?(tr(titleZh)??titleZh):titleZh;}
   walk(document.body);btn.textContent=lang==='en'?'中文':'EN';btn.setAttribute('aria-label',lang==='en'?'切换到中文':'Switch to English');
   document.querySelectorAll('[data-client-lang]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.clientLang===lang)));
+  // 签署页切到英文时说明：英文是机器翻译，签署以中文为准
+  if(/-sign\.html$/.test(page)){let note=document.getElementById('ai-lang-note');
+   if(lang==='en'&&!note){note=document.createElement('div');note.id='ai-lang-note';note.setAttribute('data-no-i18n','');note.setAttribute('role','note');
+    note.style.cssText='position:sticky;top:0;z-index:9998;background:#fff7e6;color:#7a4b00;border-bottom:1px solid #f0d49a;padding:8px 14px;font:13px/1.45 Inter,system-ui,sans-serif;text-align:center';
+    note.textContent='The English on this page is a machine translation for reference only. The Chinese version is the binding text of what you sign. 英文为机器翻译，仅供参考；签署内容以中文为准。';
+    document.body.prepend(note);}
+   if(note)note.hidden=lang!=='en';}
   obs.takeRecords();
  }
  const obs=new MutationObserver(rs=>{for(const r of rs){if(r.type==='characterData'){if(writing.get(r.target)){writing.set(r.target,writing.get(r.target)-1);continue;}orig.delete(r.target);text(r.target);}else if(r.type==='attributes'){const e=r.target;if(writing.get(e)){writing.set(e,writing.get(e)-1);continue;}e.removeAttribute('data-zh-'+r.attributeName);el(e);}else r.addedNodes.forEach(walk);}obs.takeRecords();});
