@@ -163,6 +163,8 @@
   .ow-utilities button {width:100%;min-height:42px;border:1px solid var(--ow-line);border-radius:9px;background:#fff;color:var(--ow-ink);
     font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;}
   .ow-utilities button:hover {border-color:#a8b9ac;background:#f8faf8;}
+  .ow-utilities .ow-share-quote {background:#173b2b;color:#fff;border-color:#173b2b;}
+  .ow-utilities .ow-share-quote:hover {background:#24533d;color:#fff;}
   .ow-utilities .ow-danger {color:#ae5147;border-color:#ead2cf;}
   #v-detail.order-workbench button:focus-visible,
   #v-detail.order-workbench a:focus-visible {outline:3px solid #b2925b!important;outline-offset:3px;}
@@ -4790,6 +4792,7 @@ async function openDetail(id, backView) {
     ${_sideFolds}
 
     <div class="ow-utilities">
+      ${o.status === 'draft' ? `<button onclick="shareDraftOrderQuote('${o.id}')" class="ow-share-quote">发送客户报价链接</button>` : ''}
       <button onclick="downloadOrderPDF('${o.id}')"
               class="w-full py-2.5 border border-gray-300 text-gray-700 text-sm font-semibold rounded-lg hover:bg-gray-50 transition flex items-center justify-center gap-2">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -4804,6 +4807,30 @@ async function openDetail(id, backView) {
       </button>` : ''}
     </div>
     </aside></div>`;
+}
+
+async function shareDraftOrderQuote(orderId) {
+  if (!canDo(1)) { alert(t('err_no_permission')); return; }
+  const [{data:o,error:oe},{data:items,error:ie}] = await Promise.all([
+    sb.from('orders').select('id,order_no,status,amount,currency,order_discount_amount,order_discount_reason,install_fee,designer_discount_pct,description,created_at,customers(name,phone),stores(name)').eq('id',orderId).single(),
+    sb.from('order_items').select('product_name,model_spec,quantity,unit,unit_price,total_price,sort_order').eq('order_id',orderId).order('sort_order')
+  ]);
+  if (oe || ie || !o || !Array.isArray(items)) { alert('订单报价资料读取失败，请刷新后重试。'); return; }
+  if (o.status !== 'draft') { alert('只有销售草稿可以发送报价链接。'); return; }
+  if (!o.customers?.name || String(o.customers?.phone||'').replace(/\D/g,'').length < 6) { alert('请先补全客户姓名和手机号（至少 6 位）。'); return; }
+  const langChoice=prompt('选择客户查看语言：输入 1 中文，输入 2 English', '1'); if(langChoice===null)return;
+  const lang = langChoice.trim() === '2' ? 'en' : 'zh';
+  const daysRaw = prompt('链接有效天数（1–60）', '7'); if (daysRaw === null) return;
+  const days = Number(daysRaw); if (!Number.isInteger(days) || days < 1 || days > 60) { alert('有效天数须为 1–60 天。'); return; }
+  const payload = { kind:'sales_order_quote', lang, order_no:o.order_no, store_name:o.stores?.name||'', currency:o.currency||'MYR', amount:Number(o.amount)||0, discount:Number(o.order_discount_amount)||0, discount_reason:o.order_discount_reason||'', install_fee:Number(o.install_fee)||0, designer_discount_pct:Number(o.designer_discount_pct)||0, description:o.description||'', created_at:o.created_at, items:items.map(i=>({product_name:i.product_name||'',model_spec:i.model_spec||'',quantity:Number(i.quantity)||0,unit:i.unit||'项',unit_price:Number(i.unit_price)||0,total_price:Number(i.total_price ?? Number(i.quantity)*Number(i.unit_price))||0})) , plans:[{name:o.order_no,total:Number(o.amount)||0,spaces:[],stages:[],pay:[]}] };
+  try {
+    const {data:r,error}=await sb.rpc('quote_share_create',{p_data:{customer_name:o.customers.name,phone:o.customers.phone,days,payload}});
+    if(error) throw error;
+    const link=new URL('quote-share.html',location.href);link.search='';link.searchParams.set('s',r.id);link.searchParams.set('t',r.token);link.searchParams.set('l',lang);
+    const text=`${o.customers.name} 您好，这是 HOUZY HOME 为您准备的报价，请打开链接查看商品明细。链接有效期 ${days} 天；打开后输入您手机号后 4 位：${link.href}`;
+    try { await navigator.clipboard.writeText(text); alert('客户报价链接已生成，链接和手机号后四位提示已复制，可直接粘贴发送给客户。\n\n'+link.href); }
+    catch (_) { prompt('复制以下报价信息发送给客户：',text); }
+  } catch(e) { alert('生成客户报价链接失败：'+(e.message||e)); }
 }
 
 async function downloadOrderPDF(orderId) {

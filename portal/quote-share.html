@@ -24,6 +24,14 @@
   .items { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .items span { background: #eef2f5; border-radius: 999px; padding: 2px 10px; font-size: 13px; }
   .pay div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
   .warn { color: #b42318; }
+  .quote-lang {float:right;border-color:#c7b27e;background:#fff;color:#24372c;padding:6px 12px;font-size:13px}
+  .quote-table-wrap {overflow-x:auto}
+  .quote-table {width:100%;border-collapse:collapse;min-width:560px;font-size:14px}
+  .quote-table th,.quote-table td {padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  .quote-table th {font-size:12px;color:var(--muted);background:#f7f8f5}
+  .quote-table .num {text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .quote-total {display:flex;justify-content:space-between;gap:12px;padding:9px 0;color:var(--muted)}
+  .quote-grand {font-size:22px;font-weight:800;color:#173b2b;border-top:1px solid var(--line);padding-top:14px}
   .line { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0 6px 12px; border-bottom: 1px dashed var(--line); font-size: 14px; }
   .line small { display: block; color: var(--muted); font-size: 12px; }
   #wm { position: fixed; inset: 0; pointer-events: none; z-index: 5; opacity: .13; background-repeat: repeat; }
@@ -34,6 +42,7 @@
 <div id="wm" hidden></div>
 <main id="app"><div class="card"><p class="muted" id="msg">正在读取…</p></div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
+<script src="quote-v2-i18n.js?v=20261130"></script>
 <script>
 'use strict';
 (() => {
@@ -78,6 +87,7 @@
     const wm = document.getElementById('wm'); wm.style.backgroundImage = `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`; wm.hidden = false;
   }
   function render() {
+    if (data.payload?.kind === 'sales_order_quote') { renderSalesOrderQuote(); return; }
     const plans = data.payload.plans || [], p = plans[planIdx] || plans[0];
     app.innerHTML = `<div class="card"><p class="muted">${L(`${E(data.customer_name)} 您好，以下是为您准备的装修方案${data.payload.houseType ? `（${E(data.payload.houseType)}）` : ''}。`, `Dear ${E(data.customer_name)}, here is the renovation proposal prepared for you${data.payload.houseType ? ` (${E(data.payload.houseType)})` : ''}.`)}</p>
       ${plans.length > 1 ? `<div class="tabs">${plans.map((x, i) => `<button type="button" data-i="${i}" class="${i === planIdx ? 'on' : ''}">${E(x.name)}</button>`).join('')}</div>` : ''}
@@ -90,6 +100,22 @@
       <p class="muted">${L(`链接有效期至 ${day(data.expires_at)}。本方案仅供 ${E(data.customer_name)} 本人查看，请勿转发。`, `This link is valid until ${day(data.expires_at)}. This proposal is for ${E(data.customer_name)} only — please do not forward it.`)}</p>`;
     app.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => { planIdx = +b.dataset.i; render(); window.scrollTo(0, 0); }));
     app.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { view = b.dataset.v; render(); }));
+  }
+  function renderSalesOrderQuote() {
+    const p=data.payload, money=n=>`${E(p.currency==='MYR'?'RM':p.currency||'RM')} ${Number(n||0).toLocaleString(en?'en-MY':'zh-MY',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+    const tx=v=>en?(window.HOUZY_QUOTE_I18N?.translateLoose(String(v||''))||String(v||'')):String(v||'');
+    const rows=(p.items||[]).map(i=>`<tr><td>${E(tx(i.product_name))}${i.model_spec?`<small style="display:block;color:var(--muted);margin-top:3px">${E(tx(i.model_spec))}</small>`:''}</td><td class="money">${Number(i.quantity).toLocaleString(en?'en-MY':'zh-MY')} ${E(tx(i.unit))}</td><td class="num">${money(i.unit_price)}</td><td class="num">${money(i.total_price)}</td></tr>`).join('');
+    const discount=Number(p.discount)||0;
+    const itemBase=(p.items||[]).reduce((s,i)=>s+Number(i.total_price||0),0), designerDiscount=itemBase*(Number(p.designer_discount_pct)||0)/100;
+    app.innerHTML=`<div class="card"><button type="button" class="quote-lang" id="lang-toggle">${en?'中文':'English'}</button><p class="muted">${en?'Prepared for':'报价客户'}：<b>${E(data.customer_name)}</b></p><h1>${en?'Sales quotation':'销售报价'}</h1><p class="muted">${en?'Quotation no.':'报价单号'} ${E(p.order_no)} · ${E(p.store_name)} · ${day(p.created_at)}</p></div>
+      ${p.description?`<div class="card"><b>${en?'Project notes':'项目说明'}</b><p>${E(p.description)}</p></div>`:''}
+      <div class="card"><h2>${en?'Itemised quotation':'报价明细'}</h2><div class="quote-table-wrap"><table class="quote-table"><thead><tr><th>${en?'Item / specification':'货品 / 规格'}</th><th>${en?'Qty':'数量'}</th><th class="num">${en?'Unit price':'单价'}</th><th class="num">${en?'Amount':'金额'}</th></tr></thead><tbody>${rows}</tbody></table></div>
+        ${Number(p.install_fee)>0?`<div class="quote-total"><span>${en?'Installation':'安装费'}</span><b>${money(p.install_fee)}</b></div>`:''}
+        ${designerDiscount>0?`<div class="quote-total"><span>${en?'Designer discount':'设计师优惠'} (${Number(p.designer_discount_pct)}%)</span><b>− ${money(designerDiscount)}</b></div>`:''}
+        ${discount>0?`<div class="quote-total"><span>${en?'Discount':'优惠'}${p.discount_reason?` · ${E(p.discount_reason)}`:''}</span><b>− ${money(discount)}</b></div>`:''}
+        <div class="quote-total quote-grand"><span>${en?'Quotation total':'报价总额'}</span><b>${money(p.amount)}</b></div>
+      </div><p class="muted">${en?'This quotation is for review. It is not a payment notice or confirmed order. Please contact your HOUZY HOME consultant with any questions.':'本报价供您查看确认，当前为销售草稿，不是付款通知或正式订单。如需调整，请联系 HOUZY HOME 顾问。'}<br>${en?'Link expires':'链接有效期至'} ${day(data.expires_at)} · ${en?'For recipient only':'仅供本人查看'}</p>`;
+    document.getElementById('lang-toggle')?.addEventListener('click',()=>{en=!en;document.documentElement.lang=en?'en':'zh-CN';render();});
   }
   let saved = null; try { saved = sessionStorage.getItem(KEY); } catch (e) {}
   saved ? load(saved) : gate();
