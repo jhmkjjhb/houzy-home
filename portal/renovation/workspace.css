@@ -110,6 +110,21 @@
 .renovation-workspace #actual-payments>.grid:first-child>div:last-child b{font-size:14px}
 .renovation-workspace #project-additions>.grid:first-child{background:#f9f7fc;border:1px solid #ede5f5;border-radius:9px;padding:18px;grid-template-columns:repeat(3,minmax(0,1fr));font-size:11px}
 .renovation-workspace #project-additions>.grid:first-child b{display:inline-block;font-size:18px;margin-top:8px;font-variant-numeric:tabular-nums}
+.reno-material-editor{margin:20px 0;padding:20px;border:1px solid #e6e9df;border-radius:10px;background:#fbfcf8}
+.reno-material-editor>header,.reno-material-editor>footer{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.reno-material-editor>header strong{display:block;color:var(--hz-green);font-size:15px}.reno-material-editor>header small{display:block;margin-top:5px;color:var(--muted);font-size:11px}
+.reno-material-editor>footer{margin-top:15px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.reno-material-editor>footer strong{color:var(--hz-green);font-size:13px}.reno-material-editor>footer strong b{font-size:20px;font-variant-numeric:tabular-nums}
+.reno-material-rows{display:grid;gap:10px;margin-top:16px}
+.reno-material-row{position:relative;display:grid;grid-template-columns:minmax(160px,1.35fr) minmax(130px,1.2fr) minmax(86px,.55fr) minmax(95px,.6fr) minmax(125px,.75fr) minmax(110px,.65fr);gap:12px;align-items:end;padding:16px 42px 16px 14px;border:1px solid #e9ebe5;border-radius:8px;background:white}
+.reno-material-row label{display:grid;gap:6px;font-size:11px}.reno-material-row input,.reno-material-row select{width:100%;min-width:0}
+.reno-material-remove{position:absolute;top:11px;right:10px;width:28px;height:28px;padding:0;border:1px solid #ead7d3;border-radius:50%;background:#fff;color:#a44a3d;font-size:19px;line-height:1}
+.reno-material-subtotal{display:grid;gap:6px;padding-bottom:10px;color:var(--muted);font-size:11px}.reno-material-subtotal b{color:var(--hz-green);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.reno-material-group{display:grid;grid-template-columns:minmax(200px,360px);gap:6px;margin-top:16px}
+.reno-addition-items{margin:12px 0;border:1px solid #e6e9e2;border-radius:8px;overflow:hidden;background:#fff}
+.reno-addition-items-head,.reno-addition-item{display:grid;grid-template-columns:1.25fr 1.2fr .8fr .8fr .85fr;gap:12px;align-items:center;padding:10px 12px;font-size:12px}
+.reno-addition-items-head{background:#f6f7f2;color:#697367;font-size:10px}.reno-addition-item{border-top:1px solid #eef0eb}.reno-addition-item span{color:#5f6959}.reno-addition-item strong{text-align:right;color:var(--hz-green);white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:850px){.reno-material-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.reno-material-row .reno-product-field{grid-column:1/-1}.reno-material-subtotal{padding-bottom:0}.reno-addition-items-head{display:none}.reno-addition-item{grid-template-columns:1fr auto;gap:5px 12px;padding:12px}.reno-addition-item b{grid-column:1/-1}.reno-addition-item span:nth-of-type(1){grid-column:1/-1}.reno-addition-item strong{grid-column:2;grid-row:4;text-align:right}}
 .renovation-workspace #actual-payments section[aria-label="合同付款计划"] ol{border-top:1px solid var(--line)}
 .renovation-workspace #actual-payments section[aria-label="合同付款计划"] li .grid{grid-template-columns:repeat(2,minmax(0,1fr));font-size:12px;background:#fafbf7;padding:12px;border-radius:6px}
 @media(max-width:1150px) and (min-width:851px){.renovation-workspace #actual-payments>.grid:first-child{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 0}.renovation-workspace #actual-payments>.grid:first-child>div:nth-child(2){border:0}}
