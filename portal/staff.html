@@ -4812,10 +4812,13 @@ async function openDetail(id, backView) {
 async function shareDraftOrderQuote(orderId) {
   if (!canDo(1)) { alert(t('err_no_permission')); return; }
   const [{data:o,error:oe},{data:items,error:ie}] = await Promise.all([
-    sb.from('orders').select('id,order_no,status,amount,currency,order_discount_amount,order_discount_reason,install_fee,designer_discount_pct,description,created_at,customers(name,phone),stores(name)').eq('id',orderId).single(),
-    sb.from('order_items').select('product_name,model_spec,quantity,unit,unit_price,total_price,sort_order').eq('order_id',orderId).order('sort_order')
+    sb.from('orders').select('*,customers(name,phone),stores(name)').eq('id',orderId).single(),
+    sb.from('order_items').select('*').eq('order_id',orderId).order('sort_order')
   ]);
-  if (oe || ie || !o || !Array.isArray(items)) { alert('订单报价资料读取失败，请刷新后重试。'); return; }
+  if (oe || ie || !o || !Array.isArray(items)) {
+    const detail=[oe&&`订单：${oe.message}`,ie&&`商品：${ie.message}`].filter(Boolean).join('\n');
+    alert('订单报价资料读取失败，请刷新后重试。'+(detail?'\n\n'+detail:'')); return;
+  }
   if (o.status !== 'draft') { alert('只有销售草稿可以发送报价链接。'); return; }
   if (!o.customers?.name || String(o.customers?.phone||'').replace(/\D/g,'').length < 6) { alert('请先补全客户姓名和手机号（至少 6 位）。'); return; }
   const langChoice=prompt('选择客户查看语言：输入 1 中文，输入 2 English', '1'); if(langChoice===null)return;
