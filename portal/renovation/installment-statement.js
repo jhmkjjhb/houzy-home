@@ -44,27 +44,40 @@ window.RenoInstallmentStatement=(()=>{
   ${data.status==='review'&&Number(data.pending)>0?`<p class="note">A payment for this ${variation?'addition':'milestone'} is pending verification. Please confirm with HOUZY before paying again.<br>${variation?'本增项':'本期'}有待核对付款，请先与门店确认，避免重复付款。</p>`:''}
   <footer>This document reflects the latest confirmed payment allocation when generated. It is a progress payment statement, not a tax invoice or a MyInvois-validated e-Invoice. A tax e-Invoice, where applicable, is issued separately.<br>本单按生成时已确认归期的收款记录显示；并非税务发票或经 MyInvois 验证的电子发票。适用时税务电子发票另行开具。<br>HOUZY HOME · ${esc(date(data.generated_at))}</footer></article>`;
  }
+ // 手机上生成 PDF 不能再卡死：以前 html2pdf 会把整个整装订单页复制一份再截图（几千个元素，手机内存扛不住）。
+ // 现在把付款单单独放进一个看不见的小页面（iframe），只截这一张单，再做成一页 A4。
+ const isPhone=()=>/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||Math.min(screen.width,screen.height)<700;
+ async function saveFile(blob,name){
+  // 手机（尤其 iPhone 主屏幕打开的 App）不一定支持直接下载：先试系统分享面板（可存到文件 / 发 WhatsApp），不行再下载
+  const file=typeof File==='function'?new File([blob],name,{type:'application/pdf'}):null;
+  if(isPhone()&&file&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+ }
  async function download(data,company){
-  // PDF 组件较大，用到时才下载，不拖慢打开页面
-  if(typeof html2pdf!=='function')await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js';sc.onload=ok;sc.onerror=()=>no(new Error('PDF component is unavailable / PDF 组件未加载，请检查网络后重试'));document.head.appendChild(sc);});
-  if(typeof html2pdf!=='function')throw new Error('PDF component is unavailable / PDF 组件未加载，请刷新重试');
-  const wrapper=document.createElement('div');wrapper.className='reno-pdf-capture';wrapper.style.cssText='position:absolute;left:0;top:0;width:750px;background:#fff;z-index:-1;pointer-events:none';
-  wrapper.innerHTML=render(data,company);document.body.appendChild(wrapper);
+  const html=render(data,company);
+  const fr=document.createElement('iframe');fr.setAttribute('aria-hidden','true');fr.tabIndex=-1;
+  fr.style.cssText='position:fixed;left:-10000px;top:0;width:800px;height:1400px;border:0;opacity:0;pointer-events:none';
+  document.body.appendChild(fr);
   try{
-   await document.fonts.ready;
-   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-   const content=wrapper.firstElementChild;
+   const d=fr.contentDocument,w=fr.contentWindow;
+   d.open();d.write(`<!doctype html><html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet"></head><body style="margin:0;background:#fff">${html}</body></html>`);d.close();
+   const load=src=>new Promise((ok,no)=>{const sc=d.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>no(new Error('PDF component is unavailable / PDF 组件未加载，请检查网络后重试'));d.head.appendChild(sc);});
+   await load('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js');
+   await load('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
+   if(typeof w.html2canvas!=='function'||!w.jspdf)throw new Error('PDF component is unavailable / PDF 组件未加载，请刷新重试');
+   try{await Promise.race([d.fonts.ready,new Promise(r=>setTimeout(r,4000))]);}catch(e){}
+   const content=d.querySelector('.reno-statement');
    if(!content||content.textContent.trim().length<100)throw new Error('Payment statement content is empty / 付款单内容为空');
-   // One A4 page: capture the statement, then place it on a single page, scaled down only if taller than the page.
-   const renderHeight=Math.max(content.scrollHeight,content.offsetHeight),renderScale=Math.min(2,12000/Math.max(750,renderHeight));
-   const worker=html2pdf().set({margin:0,image:{type:'jpeg',quality:0.97},html2canvas:{scale:renderScale,useCORS:true,logging:false,backgroundColor:'#fff',scrollX:0,scrollY:0,onclone:doc=>{const capture=doc.querySelector('.reno-pdf-capture');if(capture){capture.style.zIndex='2147483647';capture.style.visibility='visible';}}},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:[]}}).from(content);
-   const canvas=await worker.toCanvas().get('canvas');const pdf=await worker.toPdf().get('pdf');
-   pdf.addPage('a4','portrait');while(pdf.getNumberOfPages()>1)pdf.deletePage(1);
-   const margin=8,maxW=210-margin*2,maxH=297-margin*2,ratio=Math.min(maxW/canvas.width,maxH/canvas.height),w=canvas.width*ratio,h=canvas.height*ratio;
-   pdf.setFillColor(255,255,255);pdf.rect(0,0,210,297,'F');
-   pdf.addImage(canvas.toDataURL('image/jpeg',0.97),'JPEG',(210-w)/2,margin,w,h,undefined,'FAST');
-   pdf.save(`${String(data.reference).replace(/[^a-zA-Z0-9_-]/g,'_')}-${data.status}-${new Date().toISOString().slice(0,10)}.pdf`);
-  }finally{wrapper.remove();}
+   // 清晰度：电脑 2 倍，手机 1.5 倍（够打印，又不会把手机内存撑爆）
+   const hgt=Math.max(content.scrollHeight,content.offsetHeight),scale=Math.min(isPhone()?1.5:2,9000/Math.max(750,hgt));
+   const canvas=await w.html2canvas(content,{scale,useCORS:true,logging:false,backgroundColor:'#fff',windowWidth:800,scrollX:0,scrollY:0});
+   const pdf=new w.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
+   const margin=8,maxW=210-margin*2,maxH=297-margin*2,ratio=Math.min(maxW/canvas.width,maxH/canvas.height),pw=canvas.width*ratio,ph=canvas.height*ratio;
+   pdf.addImage(canvas.toDataURL('image/jpeg',0.92),'JPEG',(210-pw)/2,margin,pw,ph,undefined,'FAST');
+   canvas.width=canvas.height=0;
+   await saveFile(pdf.output('blob'),`${String(data.reference).replace(/[^a-zA-Z0-9_-]/g,'_')}-${data.status}-${new Date().toISOString().slice(0,10)}.pdf`);
+  }finally{fr.remove();}
  }
  return Object.freeze({render,download,overview});
 })();
