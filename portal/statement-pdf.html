@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#153927">
+<title>HOUZY HOME · 付款单 Payment statement</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+  body { margin: 0; background: #f7f4ee; color: #183b2d; font: 16px/1.6 -apple-system, "PingFang SC", sans-serif; }
+  main { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: calc(24px + env(safe-area-inset-top)) 22px 32px; text-align: center; }
+  b { font-size: 20px; letter-spacing: .2em; }
+  p { margin: 0; color: #5b6a62; }
+  a, button { font: inherit; min-height: 48px; min-width: 220px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; padding: 0 22px; text-decoration: none; cursor: pointer; }
+  .main { background: #153927; color: #f3ead8; border: 0; }
+  .sec { background: #fff; color: #153927; border: 1px solid #c9b48a; }
+  .err { color: #a3361c; }
+</style>
+</head><body>
+<main><b>HOUZY HOME</b><p id="msg">正在生成付款单…<br>Preparing payment statement…</p><div id="acts" style="display:flex;flex-direction:column;gap:10px" hidden></div></main>
+<script src="order-pdf-company.js?v=20261203"></script>
+<script src="renovation/installment-statement.js?v=tab-20261203"></script>
+<script>
+// 苹果手机下载付款单用的独立网页：系统页面把资料放进本机暂存（用完马上删），这里单独生成 PDF，再用 Safari 自带的 PDF 查看器打开（可分享、存到文件、打印）。
+(async () => {
+  const msg = document.getElementById('msg'), acts = document.getElementById('acts');
+  const fail = t => { msg.innerHTML = t; msg.className = 'err'; };
+  const key = new URLSearchParams(location.search).get('k') || '';
+  let data = null;
+  try { if (/^stmt-[a-z0-9]+$/.test(key)) { data = JSON.parse(localStorage.getItem(key) || 'null'); localStorage.removeItem(key); } } catch (e) {}
+  if (!data) { fail('这个页面已经用过或已过期，请回到系统重新点「付款单」。<br>This page has expired. Please tap the statement button again.'); return; }
+  try {
+    const blob = await RenoInstallmentStatement.makeBlob(data, window.HOUZY_PDF_COMPANY), name = RenoInstallmentStatement.fileName(data);
+    const url = URL.createObjectURL(blob), file = typeof File === 'function' ? new File([blob], name, { type: 'application/pdf' }) : null;
+    msg.innerHTML = '付款单已生成 ✓<br>Payment statement is ready';
+    acts.innerHTML = `<a class="main" href="${url}">打开 PDF · Open PDF</a>${file && navigator.canShare && navigator.canShare({ files: [file] }) ? '<button type="button" class="sec" id="share">分享 / 保存到文件 · Share</button>' : ''}<a class="sec" href="${url}" download="${name}">下载 · Download</a>`;
+    acts.hidden = false;
+    document.getElementById('share')?.addEventListener('click', () => navigator.share({ files: [file], title: name }).catch(() => {}));
+    location.href = url;  // 直接用 Safari 的 PDF 查看器打开；点左上角返回能回到这一页的按钮
+  } catch (e) { fail((e.message || '生成失败') + '<br>请回到系统重新点「付款单」。'); }
+})();
+</script>
+</body></html>

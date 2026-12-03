@@ -54,7 +54,27 @@ window.RenoInstallmentStatement=(()=>{
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),60000);
  }
- async function download(data,company){
+ // 苹果手机：点按钮时先开一个新网页（必须在点击那一刻开，不然会被拦），资料准备好后让新网页自己生成 PDF 并用 Safari 自带的 PDF 查看器打开
+ const isIOS=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ function openTab(){
+  if(!isIOS())return null;
+  const w=window.open('','_blank');
+  try{if(w)w.document.write('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HOUZY HOME</title><body style="margin:0;font:16px -apple-system,sans-serif;color:#183b2d;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center">正在准备付款单…<br>Preparing payment statement…</body>');}catch(e){}
+  return w;
+ }
+ async function download(data,company,win){
+  if(win&&!win.closed){
+   render(data,company);
+   const key='stmt-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+   try{localStorage.setItem(key,JSON.stringify(data));}catch(e){win.close();throw new Error('手机存储空间不足，请稍后再试');}
+   win.location.replace(new URL('statement-pdf.html?k='+key,location.href).href);
+   return;
+  }
+  const blob=await makeBlob(data,company);
+  await saveFile(blob,fileName(data));
+ }
+ const fileName=data=>`${String(data.reference).replace(/[^a-zA-Z0-9_-]/g,'_')}-${data.status}-${new Date().toISOString().slice(0,10)}.pdf`;
+ async function makeBlob(data,company){
   const html=render(data,company);
   const fr=document.createElement('iframe');fr.setAttribute('aria-hidden','true');fr.tabIndex=-1;
   fr.style.cssText='position:fixed;left:-10000px;top:0;width:800px;height:1400px;border:0;opacity:0;pointer-events:none';
@@ -76,8 +96,8 @@ window.RenoInstallmentStatement=(()=>{
    const margin=8,maxW=210-margin*2,maxH=297-margin*2,ratio=Math.min(maxW/canvas.width,maxH/canvas.height),pw=canvas.width*ratio,ph=canvas.height*ratio;
    pdf.addImage(canvas.toDataURL('image/jpeg',0.92),'JPEG',(210-pw)/2,margin,pw,ph,undefined,'FAST');
    canvas.width=canvas.height=0;
-   await saveFile(pdf.output('blob'),`${String(data.reference).replace(/[^a-zA-Z0-9_-]/g,'_')}-${data.status}-${new Date().toISOString().slice(0,10)}.pdf`);
+   return pdf.output('blob');
   }finally{fr.remove();}
  }
- return Object.freeze({render,download,overview});
+ return Object.freeze({render,download,overview,openTab,makeBlob,fileName});
 })();

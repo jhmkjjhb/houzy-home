@@ -22,6 +22,7 @@ window.RenoFinance=(()=>{
    const installment=Number(button.dataset.stageStatement),stage=stages.find(p=>Number(p.number)===installment);
    if(!stage||stage.cancelled)return;
    statementBusy=true;button.disabled=true;const oldText=button.textContent;button.textContent='Preparing latest PDF / 正在生成最新付款单…';
+   const win=window.RenoInstallmentStatement?.openTab?.();
    try{
     if(!window.RenoInstallmentStatement||!window.HOUZY_PDF_COMPANY)throw new Error('PDF组件未加载，请刷新页面重试。');
     const history=(data.entries||[]).filter(e=>!e.voided_at).flatMap(e=>{
@@ -34,9 +35,9 @@ window.RenoFinance=(()=>{
     const statement={reference:`${project.contract_no}-${stage.is_addition?'A'+String(additionNumber).padStart(2,'0'):'P'+String(installment).padStart(2,'0')}`,contract_no:project.contract_no,customer_name:project.customer_name,address:project.address,installment,addition_number:additionNumber,stage_name:stage.name,is_addition:Boolean(stage.is_addition),amount,received:Number(stage.received||0),refunded:Number(stage.refunded||0),paid,pending,balance:Number(stage.balance??Math.max(0,amount-paid)),project_total:Number(data.summary.total),original_total:Number(data.summary.original_total??data.summary.total),additions_total:Number(data.summary.additions_total||0),deductions_total:Number(data.summary.deductions_total||0),unassigned_paid:Math.max(0,unassignedPaid),status:paid>=amount&&amount>0?'paid':pending>0||unassignedPaid>0?'review':paid>0?'partial':'unpaid',entries:history,generated_at:new Date().toISOString()};
     // The order owner's phone goes on the PDF; without one the store number is used.
     const contact=await sb.rpc('renovation_statement_contact',{p_id:project.id});if(contact.error)throw contact.error;statement.contact_phone=contact.data?.contact_phone||'';statement.overview=RenoInstallmentStatement.overview(data);
-    await RenoInstallmentStatement.download(statement,window.HOUZY_PDF_COMPANY);
-    el.querySelector('[data-feedback]').textContent=`${stageLabel(installment)}付款单已按最新收款记录生成。`;
-   }catch(error){el.querySelector('[data-feedback]').textContent=error.message||'付款单PDF生成失败，请刷新后重试。';}
+    await RenoInstallmentStatement.download(statement,window.HOUZY_PDF_COMPANY,win);
+    el.querySelector('[data-feedback]').textContent=win?`${stageLabel(installment)}付款单已在新网页打开，可以在那里保存或分享。`:`${stageLabel(installment)}付款单已按最新收款记录生成。`;
+   }catch(error){try{win?.close();}catch(e){}el.querySelector('[data-feedback]').textContent=error.message||'付款单PDF生成失败，请刷新后重试。';}
    finally{statementBusy=false;button.disabled=false;button.textContent=oldText;}
   };
   let busy=false,entryId=crypto.randomUUID();const feedback=el.querySelector('[data-feedback]');
