@@ -124,6 +124,7 @@
 .reno-material-row label:nth-of-type(1){grid-column:span 7}.reno-material-row label:nth-of-type(2){grid-column:span 5}
 .reno-material-row label:nth-of-type(3){grid-column:span 2}.reno-material-row label:nth-of-type(4){grid-column:span 3}.reno-material-row label:nth-of-type(5){grid-column:span 3}
 .reno-material-row input,.reno-material-row select{width:100%;min-width:0;margin-top:7px;background:#fff;font-weight:400}
+.reno-material-row [aria-invalid="true"]{border-color:#b42318;background:#fff8f6;box-shadow:0 0 0 2px #b4231820}
 .reno-material-row input::placeholder{color:#929b94}
 .reno-material-subtotal{grid-column:span 4;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;padding:8px 12px;border-radius:7px;background:#f4f7f2;color:#607064;font-size:12px}
 .reno-material-subtotal b{color:var(--hz-green);font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
