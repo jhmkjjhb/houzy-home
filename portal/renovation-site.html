@@ -7,9 +7,9 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif}
 main{max-width:560px;margin:0 auto;padding:0 0 40px}
 #message{padding:24px 16px}#message.error,.site-msg.error{color:#b42318}
-.site-head{background:var(--green);color:#fff;padding:18px 16px 16px}.site-head h1{margin:2px 0;font-size:21px}.site-head p{margin:0;color:#d6e2da;font-size:13px}
+.site-head{background:var(--green);color:#fff;padding:calc(14px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left))}.site-head h1{margin:2px 0;font-size:21px}.site-head p{margin:0;color:#d6e2da;font-size:13px}
 .site-eyebrow{color:var(--gold)!important;font-weight:700;letter-spacing:1px;font-size:12px!important}
-.site-back{background:none;border:0;color:var(--gold);font:inherit;font-size:13px;padding:0 0 6px;cursor:pointer}
+.site-back{background:none;border:0;color:var(--gold);font:inherit;font-size:15px;font-weight:600;padding:8px 12px 8px 0;margin:-4px 0 2px;min-height:44px;cursor:pointer}
 .site-card{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;margin:12px;padding:14px 14px 12px}
 .site-card h2{margin:0 0 10px;font-size:16px}
 button{font:inherit;cursor:pointer}
