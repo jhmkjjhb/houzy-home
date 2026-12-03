@@ -71,6 +71,15 @@
     color:var(--ow-ink);
   }
   #v-detail.order-workbench {max-width:1320px;}
+  #v-orders .orders-create-cta {
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:0 17px;
+    border:1px solid #c7b27e;border-radius:9px;background:#fff;color:#24372c;
+    font-size:14px;font-weight:600;letter-spacing:.01em;box-shadow:inset 0 0 0 1px #f3ead3;
+    transition:background .18s ease,border-color .18s ease,box-shadow .18s ease;
+  }
+  #v-orders .orders-create-cta:hover {background:#fbfaf6;border-color:#aa8b56;box-shadow:0 3px 10px rgba(102,83,43,.08);}
+  #v-orders .orders-create-cta svg {width:18px;height:18px;stroke:#9b7c42;stroke-width:2.2;}
+  @media(max-width:600px){#v-orders .orders-create-cta{min-height:42px;padding:0 13px;gap:7px;font-size:13px;}}
   #v-detail.order-workbench > .flex:first-child {
     margin-bottom:20px;
   }
@@ -388,7 +397,7 @@
     <div id="v-orders" class="hidden p-6 max-w-5xl mx-auto">
       <div class="flex items-center justify-between mb-5">
         <h1 class="text-xl font-bold text-gray-800" data-i18n="orders_title">订单管理</h1>
-        <button onclick="goto('create')" class="btn-gold" data-hz-icon="plus"><span data-i18n="orders_new_btn">新建订单</span></button>
+        <button onclick="goto('create')" class="orders-create-cta" data-hz-icon="plus"><span data-i18n="orders_new_btn">新建订单</span></button>
       </div>
       <!-- Filters -->
       <div class="card p-4 mb-4 space-y-2">
