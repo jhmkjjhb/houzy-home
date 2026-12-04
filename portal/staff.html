@@ -236,7 +236,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
 .ws{font-family:var(--hz-sans)}
 .ws .ws-title{font-family:var(--hz-sans)!important;font-size:24px!important;font-weight:800!important;letter-spacing:-.03em;color:#1f2d26!important;line-height:1.2}
 .ws .ws-title::before{content:attr(data-eyebrow);display:block;font-size:10px;letter-spacing:.17em;color:var(--hz-gold);font-weight:700;margin-bottom:4px}
-.ws .card{background:#fff!important;border:1px solid #e7e1d4!important;border-radius:12px!important;box-shadow:0 2px 10px rgba(25,50,36,.04)!important}
+.ws .card{border-color:#e7e1d4}.ws .card:not([style*="border"]){border:1px solid #e7e1d4!important}.ws .card:not([style*="background"]){background:#fff!important}.ws .card{border-radius:12px!important;box-shadow:0 2px 10px rgba(25,50,36,.04)!important}
 .ws h2{font-family:var(--hz-sans)!important;font-size:15px!important;font-weight:700!important;color:#1f2d26;letter-spacing:-.01em}
 .ws .input{min-height:40px;border:1px solid #dce2dc!important;border-radius:8px!important;padding:8px 10px!important;background:#fff!important;font-size:14px;color:#1f2d26;outline:none;transition:border-color .15s,box-shadow .15s}
 .ws .input:focus{border-color:var(--hz-green)!important;box-shadow:0 0 0 3px rgba(21,57,39,.10)}
@@ -248,7 +248,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
 .ws .orders-create-cta{background:var(--hz-green)!important;color:#fff!important;border-color:var(--hz-green)!important;border-radius:8px!important}
 @media(max-width:767px){.ws{padding:16px 14px!important}.ws .ws-title{font-size:22px!important}.ws .card{border-radius:14px!important}}
 .dz-tabs{display:flex;gap:6px;margin:6px 0 14px}.dz-tabs button{border:1px solid #dce2dc;background:#fff;border-radius:999px;padding:6px 16px;font-size:13px;font-weight:600;color:#5b6a62;cursor:pointer}.dz-tabs button.on{background:var(--hz-green);border-color:var(--hz-green);color:#fff}
-/* 玫瑰配色时标志底色也换成玫瑰色 */body[data-theme=rose] img[src="/favicon.svg"]{content:url(/favicon-rose.svg)}/* 写死的绿/金改成变量：森林绿配色时跟原来一模一样，玫瑰配色时跟着变 */:root{--st-g:#1a3a2a;--st-gold:#c8a96e}body[data-theme=rose]{--st-g:#754256;--st-gold:#b27c8e}
+/* 玫瑰配色时标志底色也换成玫瑰色 */body[data-theme=rose] img[src="/favicon.svg"]{content:url(/favicon-rose.svg)}/* 写死的绿/金改成变量：森林绿配色时跟原来一模一样，玫瑰配色时跟着变 */:root{--st-g:#1a3a2a;--st-g2:#2d5e43;--st-gold:#c8a96e;--st-on:#c8a96e}body[data-theme=rose]{--st-g:#754256;--st-g2:#9a6478;--st-gold:#b27c8e;--st-on:#f6e4ea}
 </style>
 <script src="order-pdf-company.js"></script>
 <script src="order-pdf.js?v=product-code-20261104"></script>
@@ -942,7 +942,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
       <div id="rpane-store" class="rpane hidden"><div id="store-performance-content"></div></div>
       <!-- SST Tab -->
       <div id="rpane-sst" class="rpane">
-        <div class="card p-4 mb-3" style="background:linear-gradient(135deg,var(--st-g) 0%,#2d5e43 100%);color:var(--st-gold)">
+        <div class="card p-4 mb-3" style="background:linear-gradient(135deg,var(--st-g) 0%,var(--st-g2) 100%);color:var(--st-on)">
           <div class="text-xs opacity-80 mb-1">SST 税务总结（默认近 12 个月）</div>
           <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-2">
             <div><div class="text-xs opacity-70">总销售额</div><div id="sst-gross-total" class="text-lg font-bold">-</div></div>
@@ -3226,7 +3226,7 @@ function renderDashboardKpis(d) {
     </div>
 
     <!-- KPI 10: 与上月对比 -->
-    <div class="card p-4 md:col-span-2 lg:col-span-3" style="background:linear-gradient(135deg,var(--st-g) 0%,#2d5e43 100%);color:var(--st-gold)">
+    <div class="card p-4 md:col-span-2 lg:col-span-3" style="background:linear-gradient(135deg,var(--st-g) 0%,var(--st-g2) 100%);color:var(--st-on)">
       <div class="text-xs opacity-80 mb-2">📈 与上月对比</div>
       <div class="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
         <div>
@@ -5646,7 +5646,7 @@ function renderItemsCard(items, o, supList) {
           ${canEditItems ? `<input class="item-edit-field" data-item-id="${item.id}" data-field="product_name" value="${escHtml(item.product_name||'')}" aria-label="货品名称">` : `<div class="text-sm text-gray-800">${escHtml(item.product_name||'')}</div>`}
           ${item.product_code ? `<div class="text-xs font-mono text-gray-500 mt-0.5">${escHtml(item.product_code)}</div>` : ''}
           <div class="mt-0.5 flex items-center gap-1 flex-wrap">
-            ${item.section ? `<span class="text-xs px-1.5 py-0.5 rounded-full font-semibold" style="background:var(--st-g);color:var(--st-gold)">${item.section}</span>` : ''}
+            ${item.section ? `<span class="text-xs px-1.5 py-0.5 rounded-full font-semibold" style="background:var(--st-g);color:var(--st-on)">${item.section}</span>` : ''}
             ${item.product_type ? ptBadge(item.product_type) : `<span class="text-xs text-orange-400">未设类型</span>`}
             ${item.fulfillment_type === 'stock'
               ? `<span class="text-xs px-1.5 py-0.5 rounded-full font-semibold" style="background:#d1fae5;color:#065f46">现货</span>`
