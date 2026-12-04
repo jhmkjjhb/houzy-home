@@ -212,6 +212,23 @@
 
 /* 首页统计卡：数字太长或出错文字不要超出卡片（手机上原来会被截掉） */
 #dash-store-revenue{white-space:normal;overflow-wrap:anywhere}
+/* 柔雾玫瑰配色（和财务页同一套）：只改员工后台自己，不影响客户看的页面 */
+body[data-theme=rose]{--hz-green:#754256;--hz-green2:#8a5368;--hz-green3:#4f2b3a;--hz-gold:#d2a3b1;--hz-gold2:#ead0d8;--hz-cream:#faf7f8;--hz-paper:#fffdfd;--hz-line:rgba(210,163,177,.35)}
+body[data-theme=rose] .bg-hg{background-color:#754256!important}body[data-theme=rose] .text-hg{color:#754256!important}body[data-theme=rose] .border-hg{border-color:#754256!important}
+body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=rose] .text-gd{color:#d2a3b1!important}body[data-theme=rose] .bg-gd{background-color:#d2a3b1!important}
+/* 侧栏待办角标 */
+.nav-badge{margin-left:auto;min-width:19px;height:19px;padding:0 6px;border-radius:999px;background:var(--hz-gold);color:var(--hz-green3);font-size:11px;font-weight:700;line-height:19px;text-align:center}
+.nav-badge.red{background:#ef4444;color:#fff}
+/* 手机底部导航（和财务页一样）：总览 / 订单 / 开单 / 请款 / 更多 */
+.st-dock{display:none}
+@media(max-width:767px){
+ .st-dock{position:fixed;left:0;right:0;bottom:0;z-index:35;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);backdrop-filter:blur(14px);border-top:1px solid #e7e1d4;box-shadow:0 -8px 24px rgba(23,47,34,.08)}
+ .st-dock button{position:relative;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:48px;justify-content:center;color:#7c8980;font:inherit;font-size:10px}
+ .st-dock .ic{font-size:18px;line-height:1.1}
+ .st-dock .on{color:var(--hz-green);font-weight:700}.st-dock .on .ic{background:rgba(21,57,39,.08);border-radius:9px;padding:2px 10px}
+ .st-dock .cnt{position:absolute;top:2px;left:calc(50% + 8px);min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:#ef4444;color:#fff;font-size:9px;line-height:16px}
+ main{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+}
 @media(max-width:640px){.hz-kpi .hz-kpi-val{font-size:20px;white-space:normal;overflow-wrap:anywhere}#dash-store-revenue{font-size:15px;line-height:1.3}}
 </style>
 <script src="order-pdf-company.js"></script>
@@ -220,7 +237,7 @@
 <!-- 样式提前生成好（scripts/tailwind/staff.config.cjs），不再在手机上现场生成；放在 head 最后，和原来现场生成的样式顺序一样 -->
 <link rel="stylesheet" href="staff-tw.css?v=20261120">
 </head>
-<body class="bg-gc min-h-screen" style="font-family:Inter,'Noto Sans SC',sans-serif">
+<body class="bg-gc min-h-screen" style="font-family:Inter,'Noto Sans SC',sans-serif"><script>(function(){try{var t=JSON.parse(localStorage.getItem('sb-csabbxiijzghooppayae-auth-token')||'null'),id=t&&t.user&&t.user.id||'guest',m=localStorage.getItem('houzy-finance-theme:'+id)||'auto',h=Number(new Intl.DateTimeFormat('en-MY',{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',hourCycle:'h23'}).format(new Date()));document.body.dataset.theme=m==='auto'?(h>=7&&h<19?'forest':'rose'):m;}catch(e){}})();</script>
 
 <!-- Mobile Top Bar -->
 <div class="md:hidden bg-hg flex items-center justify-between px-4 h-14 fixed top-0 left-0 right-0 z-30">
@@ -245,7 +262,7 @@
       <button onclick="toggleMobileMenu()" class="text-gray-400 hover:text-white">✕</button>
     </div>
     <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
-      <div class="nav-sec">主面板</div>
+      <div class="nav-sec">日常处理</div>
       <div class="nav-link" data-hz-icon="dashboard" onclick="goto('dashboard');toggleMobileMenu()"><span data-i18n="nav_dashboard">总览</span></div>
       <div class="nav-link" data-hz-icon="orders" onclick="goto('orders');toggleMobileMenu()"><span data-i18n="nav_orders">订单管理</span></div>
       <div class="nav-link" data-hz-icon="create" onclick="goto('create');toggleMobileMenu()"><span data-i18n="nav_new">新建订单</span></div>
@@ -278,6 +295,7 @@
       </div>
     </nav>
     <div class="p-3 border-t border-white/10">
+<label class="flex items-center gap-2 px-3 py-1 text-xs text-gray-400" style="white-space:nowrap">🎨 配色<select data-theme-pref style="flex:1;background:transparent;border:1px solid rgba(255,255,255,.2);border-radius:6px;color:#e5ece6;font-size:11px;padding:3px 4px"><option value="auto">自动（白天绿 / 夜间玫瑰）</option><option value="forest">森林绿</option><option value="rose">柔雾玫瑰</option></select></label>
       <div id="mobile-user-info" class="text-xs text-gray-400 mb-2 px-2"></div>
       <button onclick="logout()" class="nav-link w-full text-red-400" data-hz-icon="logout"><span data-i18n="nav_logout">退出</span></button>
     </div>
@@ -302,7 +320,7 @@
 
     <!-- Nav -->
     <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
-      <div class="nav-sec">主面板</div>
+      <div class="nav-sec">日常处理</div>
       <div class="nav-link active" id="nav-dashboard" data-hz-icon="dashboard" onclick="goto('dashboard')">
         <span data-i18n="nav_dashboard">总览</span>
       </div>
@@ -365,6 +383,7 @@
           <button onclick="setLang('th')" class="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 text-gray-700">ภาษาไทย</button>
         </div>
       </div>
+<label class="flex items-center gap-2 px-3 py-1 text-xs text-gray-400" style="white-space:nowrap">🎨 配色<select data-theme-pref style="flex:1;background:transparent;border:1px solid rgba(255,255,255,.2);border-radius:6px;color:#e5ece6;font-size:11px;padding:3px 4px"><option value="auto">自动（白天绿 / 夜间玫瑰）</option><option value="forest">森林绿</option><option value="rose">柔雾玫瑰</option></select></label>
       <div id="user-info" class="text-xs text-gray-400 mb-2 px-2"></div>
       <button onclick="logout()" class="nav-link w-full text-red-400 hover:text-red-300 hover:bg-red-900/20">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
@@ -1057,6 +1076,13 @@
     </div>
 
   </main>
+  <nav class="st-dock" aria-label="快捷导航">
+    <button type="button" data-dock="dashboard" class="on" onclick="goto('dashboard')"><span class="ic">▦</span><span>总览</span></button>
+    <button type="button" data-dock="orders" onclick="goto('orders')"><span class="ic">▤</span><span>订单</span><span class="cnt" data-dock-cnt="overdue" hidden></span></button>
+    <button type="button" data-dock="create" onclick="goto('create')"><span class="ic">＋</span><span>开单</span></button>
+    <button type="button" onclick="location.href='finance.html'"><span class="ic">¤</span><span>请款</span><span class="cnt" data-dock-cnt="finance" hidden></span></button>
+    <button type="button" onclick="toggleMobileMenu()"><span class="ic">☰</span><span>更多</span><span class="cnt" data-dock-cnt="more" hidden></span></button>
+  </nav>
 </div>
 
 <!-- 扫码加货弹窗 -->
@@ -2638,7 +2664,15 @@ function startView() {
 // ---------- 首页「今天要处理」：一次问数据库拿齐笔数（staff_today），点了直达；为 0 的不显示。上次的数字先显示并标「更新中」 ----------
 const TODAY_CACHE = 'houzy-staff-today';
 let todayAt = 0;
+function navBadges(t) {
+  const set = (id, n, red) => { const el = document.getElementById(id); if (!el) return; let b = el.querySelector('.nav-badge'); if (!n) { b?.remove(); return; } if (!b) { b = document.createElement('span'); b.className = 'nav-badge'; el.appendChild(b); } b.textContent = n; b.classList.toggle('red', !!red); };
+  const fin = Number(t?.approve || 0) + Number(t?.my_rejected || 0) + Number(t?.cash || 0) + Number(t?.recon_problem || 0), site = Number(t?.issue_confirm || 0) + Number(t?.delay_confirm || 0), od = Number(t?.overdue || 0);
+  set('nav-orders', od, true); set('nav-finance', Number(t?.approve || 0) + Number(t?.my_rejected || 0)); set('nav-site-feed', site);
+  const dk = (k, n) => { const el = document.querySelector(`[data-dock-cnt="${k}"]`); if (el) { el.hidden = !n; el.textContent = n; } };
+  dk('overdue', od); dk('finance', Number(t?.approve || 0) + Number(t?.my_rejected || 0)); dk('more', site);
+}
 function drawToday(t, stale) {
+  navBadges(t);
   const box = document.getElementById('today-box'); if (!box) return;
   if (!t) { box.innerHTML = ''; return; }
   const items = [
@@ -2654,6 +2688,13 @@ function drawToday(t, stale) {
     (items.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px">${items.map(([k, ic, txt, href]) => `<a href="${href}" style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid #e7e1d4;text-decoration:none;color:#1f2d26;box-shadow:0 2px 8px rgba(25,50,36,.04)"><span style="font-size:20px">${ic}</span><span style="flex:1;font-size:14px"><b style="font-size:20px;color:${k === 'overdue' || k === 'recon_problem' ? '#b42318' : '#153927'}">${Number(t[k])}</b> ${txt}</span><span style="color:#8a8170">→</span></a>`).join('')}</div>`
       : `<div style="padding:12px 14px;border-radius:12px;background:#eef6f0;color:#15803d;font-size:14px">✓ 现在没有要你处理的事</div>`);
 }
+function staffTheme(mode) {
+  let h = 12; try { h = Number(new Intl.DateTimeFormat('en-MY', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', hourCycle: 'h23' }).format(new Date())); } catch (e) {}
+  document.body.dataset.theme = mode === 'auto' ? (h >= 7 && h < 19 ? 'forest' : 'rose') : mode;
+  document.querySelectorAll('[data-theme-pref]').forEach(x => { x.value = mode; });
+}
+document.addEventListener('change', e => { const s = e.target.closest('[data-theme-pref]'); if (!s) return; try { localStorage.setItem('houzy-finance-theme:' + (profile?.id || 'guest'), s.value); } catch (er) {} staffTheme(s.value); });
+setTimeout(() => { let m = 'auto'; try { const tk = JSON.parse(localStorage.getItem('sb-csabbxiijzghooppayae-auth-token') || 'null'); m = localStorage.getItem('houzy-finance-theme:' + (tk?.user?.id || 'guest')) || 'auto'; } catch (e) {} staffTheme(m); }, 0);
 async function loadToday() {
   try { const c = JSON.parse(localStorage.getItem(TODAY_CACHE) || 'null'); if (c && c.uid === profile?.id) drawToday(c.t, true); } catch (e) {}
   if (todayAt && Date.now() - todayAt < 60000) return;
@@ -2878,6 +2919,7 @@ function goto(view) {
     document.getElementById('v-' + v)?.classList.toggle('hidden', v !== view);
     const navId = v === 'detail' ? 'orders' : v;
     document.getElementById('nav-' + navId)?.classList.toggle('active', v === view || (v === 'detail' && view === 'detail'));
+    document.querySelector(`.st-dock [data-dock="${navId}"]`)?.classList.toggle('on', v === view || (v === 'detail' && view === 'detail'));
   });
   if (view === 'dashboard') renderDashboard();
   if (view === 'dashboard') loadToday();
