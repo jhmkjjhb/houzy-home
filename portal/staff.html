@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;700;900&family=Playfair+Display:wght@600;700&family=Noto+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="houzy-brand.css?v=5">
 <script src="houzy-icons.js?v=5"></script>
-<script src="push.js?v=fold-20261204"></script>
+<script src="push.js?v=theme-20261204"></script>
 <style>
   .nav-link { @apply flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-300 hover:bg-white/10 hover:text-white transition cursor-pointer; }
   .nav-link.active { @apply bg-white/15 text-white font-semibold; }
@@ -35,12 +35,12 @@
   input:focus, select:focus, textarea:focus {
     outline: none !important;
     -webkit-appearance: none;
-    border-color: #1a3a2a !important;
+    border-color: var(--st-g) !important;
     box-shadow: 0 0 0 3px rgba(26,58,42,0.25) !important;
     -webkit-box-shadow: 0 0 0 3px rgba(26,58,42,0.25) !important;
   }
   select { cursor: pointer; }
-  select option:checked { background-color: #1a3a2a; color: #ffffff; }
+  select option:checked { background-color: var(--st-g); color: #ffffff; }
   @keyframes overduePulse {
     0%,100% { opacity: 1; }
     50%      { opacity: 0.6; }
@@ -248,7 +248,8 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
 .ws .orders-create-cta{background:var(--hz-green)!important;color:#fff!important;border-color:var(--hz-green)!important;border-radius:8px!important}
 @media(max-width:767px){.ws{padding:16px 14px!important}.ws .ws-title{font-size:22px!important}.ws .card{border-radius:14px!important}}
 .dz-tabs{display:flex;gap:6px;margin:6px 0 14px}.dz-tabs button{border:1px solid #dce2dc;background:#fff;border-radius:999px;padding:6px 16px;font-size:13px;font-weight:600;color:#5b6a62;cursor:pointer}.dz-tabs button.on{background:var(--hz-green);border-color:var(--hz-green);color:#fff}
-/* 玫瑰配色时标志底色也换成玫瑰色 */body[data-theme=rose] img[src="/favicon.svg"]{content:url(/favicon-rose.svg)}</style>
+/* 玫瑰配色时标志底色也换成玫瑰色 */body[data-theme=rose] img[src="/favicon.svg"]{content:url(/favicon-rose.svg)}/* 写死的绿/金改成变量：森林绿配色时跟原来一模一样，玫瑰配色时跟着变 */:root{--st-g:#1a3a2a;--st-gold:#c8a96e}body[data-theme=rose]{--st-g:#754256;--st-gold:#b27c8e}
+</style>
 <script src="order-pdf-company.js"></script>
 <script src="order-pdf.js?v=product-code-20261104"></script>
 <script async src="https://hit-pay.com/hitpay.js"></script>
@@ -540,7 +541,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
             <input type="text" id="c-name" placeholder="客户姓名" data-i18n-ph="ph_name" class="input">
           </div>
         </div>
-        <div id="customer-found" class="hidden rounded-lg p-3 text-sm mb-3" style="background:#d6e8db;color:#1a3a2a;border:1px solid #aed0b8"></div>
+        <div id="customer-found" class="hidden rounded-lg p-3 text-sm mb-3" style="background:#d6e8db;color:var(--st-g);border:1px solid #aed0b8"></div>
         <div>
           <label class="label" data-i18n="lbl_address">地址</label>
           <input type="text" id="c-address" placeholder="配送地址（选填）" data-i18n-ph="ph_address" class="input">
@@ -563,7 +564,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
       </div>
 
       <!-- Supplement order: read-only customer summary (replaces step-customer) -->
-      <div id="supplement-customer-info" class="hidden card p-4 mb-4 flex items-center gap-3" style="border-left:3px solid #c8a96e">
+      <div id="supplement-customer-info" class="hidden card p-4 mb-4 flex items-center gap-3" style="border-left:3px solid var(--st-gold)">
         <span class="text-xl">👤</span>
         <div>
           <div class="text-xs text-gray-400 mb-0.5">补件单关联客户</div>
@@ -578,24 +579,22 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
           <div class="flex items-center gap-2 flex-wrap">
             <button type="button" onclick="addBundle('橱柜')"
                     class="text-xs font-semibold px-2.5 py-1 rounded-full" data-i18n="oi_add_cabinet"
-                    style="background:#1a3a2a;color:#c8a96e">+ 橱柜（全套模块）</button>
+                    style="background:var(--st-g);color:#fff">+ 橱柜（全套模块）</button>
             <button type="button" onclick="addBundle('衣柜')"
                     class="text-xs font-semibold px-2.5 py-1 rounded-full" data-i18n="oi_add_wardrobe"
-                    style="background:#1a3a2a;color:#c8a96e">+ 衣柜（全套模块）</button>
+                    style="background:var(--st-g);color:#fff">+ 衣柜（全套模块）</button>
             <button type="button" onclick="addWindowRow()"
                     class="text-xs font-semibold px-2.5 py-1 rounded-full" data-i18n="oi_add_window"
-                    style="background:#1a3a2a;color:#c8a96e">+ 铝合金门窗</button>
+                    style="background:var(--st-g);color:#fff">+ 铝合金门窗</button>
+            <button type="button" onclick="addItemRow()"
+                    class="text-xs font-semibold px-2.5 py-1 rounded-full" style="background:var(--st-g);color:#fff">+ <span data-i18n="oi_add_single">单个商品</span></button>
             <button type="button" onclick="document.getElementById('reno-quote-upload').click()"
                     class="text-xs font-semibold px-2.5 py-1 rounded-full" data-i18n="oi_import_reno"
-                    style="background:#c8a96e;color:#1a3a2a">📋 导入整装报价单</button>
+                    style="background:#fff;color:var(--st-g);border:1px solid var(--st-gold)">📋 导入整装报价单</button>
             <input type="file" id="reno-quote-upload" accept=".xlsx,.xls" class="hidden" onchange="importRenovationQuote(this)">
-            <button type="button" onclick="addItemRow()"
-                    class="text-sm font-medium flex items-center gap-1" style="color:#c8a96e">
-              <span class="text-lg leading-none">+</span> <span data-i18n="oi_add_single">单个商品</span>
-            </button>
             <button type="button" onclick="openScanModal()"
                     class="text-xs font-semibold px-2.5 py-1 rounded-full" data-i18n="oi_scan"
-                    style="background:#c8a96e;color:#1a3a2a">📷 扫码加货</button>
+                    style="background:#fff;color:var(--st-g);border:1px solid var(--st-gold)">📷 扫码加货</button>
           </div>
         </div>
         <div class="text-xs text-gray-400 mb-3" data-i18n="oi_hint">点「橱柜/衣柜（全套模块）」一次带出整套模块行，逐项填数量单价、用不到的按 × 删掉；散卖单品用「单个商品」</div>
@@ -641,14 +640,14 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
             </div>
             <!-- SST 税务模式（3 选 1：不收税 / 含税 / 外加税）-->
             <div class="mt-2 p-2 rounded-lg" style="background:#f5f2ed;border:1px solid #e0c992">
-              <div class="text-xs font-semibold mb-1.5" style="color:#1a3a2a" data-i18n="oi_tax_mode">SST 税务</div>
+              <div class="text-xs font-semibold mb-1.5" style="color:var(--st-g)" data-i18n="oi_tax_mode">SST 税务</div>
               <div class="flex gap-1.5">
                 <button type="button" id="tax-mode-none" onclick="setTaxMode('none')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold border-2 border-hg bg-hg text-white" data-i18n="oi_tax_none">不收税</button>
                 <button type="button" id="tax-mode-incl" onclick="setTaxMode('inclusive')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold border-2 border-gray-200 text-gray-600" data-i18n="oi_tax_incl">含税</button>
                 <button type="button" id="tax-mode-addon" onclick="setTaxMode('addon')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold border-2 border-gray-200 text-gray-600" data-i18n="oi_tax_addon">外加税</button>
               </div>
             </div>
-            <p id="tax-hint" class="text-xs mt-1 hidden" style="color:#1a3a2a">
+            <p id="tax-hint" class="text-xs mt-1 hidden" style="color:var(--st-g)">
               <span id="tax-net-hint" class="font-mono"></span>
             </p>
         </div>
@@ -917,7 +916,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
       <div class="flex items-center gap-3 mb-5">
         <button id="detail-back" onclick="goto('orders')" class="text-gray-400 hover:text-gray-600">←</button>
         <h1 class="text-xl font-bold text-gray-800 ws-title" data-eyebrow="ORDER">订单详情</h1>
-        <a id="detail-expense" href="finance.html" class="ml-auto text-sm font-semibold text-emerald-800 border border-emerald-800 rounded-lg px-3 py-1.5">💰 记支出 / 请款</a>
+        <a id="detail-expense" href="finance.html" class="ml-auto text-sm font-semibold border rounded-lg px-3 py-1.5" style="color:var(--st-g);border-color:var(--st-g)">💰 记支出 / 请款</a>
       </div>
       <div id="detail-content"></div>
     </div>
@@ -935,7 +934,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
       <!-- Tabs -->
       <div class="flex gap-2 border-b border-gray-200 mb-4 overflow-x-auto">
         <button id="rtab-store" onclick="switchReportTab('store')" class="px-4 py-2 text-sm font-semibold border-b-2 border-transparent text-gray-500">门店业绩（商品＋整装）</button>
-        <button id="rtab-sst"   onclick="switchReportTab('sst')"   class="px-4 py-2 text-sm font-semibold border-b-2" style="color:#1a3a2a;border-color:#1a3a2a">SST 税务</button>
+        <button id="rtab-sst"   onclick="switchReportTab('sst')"   class="px-4 py-2 text-sm font-semibold border-b-2" style="color:var(--st-g);border-color:var(--st-g)">SST 税务</button>
         <button id="rtab-perf"  onclick="switchReportTab('perf')"  class="px-4 py-2 text-sm font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-800">员工业绩 · 提成</button>
         <button id="rtab-rates" onclick="switchReportTab('rates')" class="px-4 py-2 text-sm font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-800">提成比例配置</button>
       </div>
@@ -943,7 +942,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
       <div id="rpane-store" class="rpane hidden"><div id="store-performance-content"></div></div>
       <!-- SST Tab -->
       <div id="rpane-sst" class="rpane">
-        <div class="card p-4 mb-3" style="background:linear-gradient(135deg,#1a3a2a 0%,#2d5e43 100%);color:#c8a96e">
+        <div class="card p-4 mb-3" style="background:linear-gradient(135deg,var(--st-g) 0%,#2d5e43 100%);color:var(--st-gold)">
           <div class="text-xs opacity-80 mb-1">SST 税务总结（默认近 12 个月）</div>
           <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-2">
             <div><div class="text-xs opacity-70">总销售额</div><div id="sst-gross-total" class="text-lg font-bold">-</div></div>
@@ -968,7 +967,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
 
       <!-- Performance + Commission Tab -->
       <div id="rpane-perf" class="rpane hidden">
-        <div class="card p-4 mb-3" style="background:linear-gradient(135deg,#c8a96e 0%,#e0c992 100%);color:#1a3a2a">
+        <div class="card p-4 mb-3" style="background:linear-gradient(135deg,var(--st-gold) 0%,#e0c992 100%);color:var(--st-g)">
           <div class="text-xs opacity-80 mb-1">本月业绩 + 提成</div>
           <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mt-2">
             <div><div class="text-xs opacity-70">参与员工数</div><div id="perf-staff-cnt" class="text-lg font-bold">-</div></div>
@@ -1857,21 +1856,21 @@ const STATUS = {
   // Core 7-step flow
   draft:           { label:'销售草稿', s:'background:#e0e7ff;color:#3730a3', step:-1 },
   pending_payment: { label:'待付款', s:'background:#fef3c7;color:#92400e',   step:0 },
-  paid:            { label:'已付款', s:'background:#d6e8db;color:#1a3a2a',   step:1 },
-  in_production:   { label:'生产中', s:'background:#c8a96e33;color:#7a5a00', step:2 },
-  shipped:         { label:'已发货', s:'background:#2d5e4322;color:#1a3a2a', step:3 },
-  arrived:         { label:'已到货', s:'background:#2d5e4344;color:#1a3a2a', step:4 },
-  installing:      { label:'安装中', s:'background:#1a3a2a22;color:#1a3a2a', step:5 },
-  completed:       { label:'已完成', s:'background:#1a3a2a;color:#ffffff',   step:6 },
+  paid:            { label:'已付款', s:'background:#d6e8db;color:var(--st-g)',   step:1 },
+  in_production:   { label:'生产中', s:'background:color-mix(in srgb,var(--st-gold) 20%,transparent);color:#7a5a00', step:2 },
+  shipped:         { label:'已发货', s:'background:#2d5e4322;color:var(--st-g)', step:3 },
+  arrived:         { label:'已到货', s:'background:#2d5e4344;color:var(--st-g)', step:4 },
+  installing:      { label:'安装中', s:'background:color-mix(in srgb,var(--st-g) 13%,transparent);color:var(--st-g)', step:5 },
+  completed:       { label:'已完成', s:'background:var(--st-g);color:#ffffff',   step:6 },
   // Special
   after_sales:     { label:'质保服务', s:'background:#dbeafe;color:#1e40af',  step:-1 },
   closed:          { label:'已关闭', s:'background:#f3f4f6;color:#9ca3af',   step:-1 },
   cancelled:       { label:'已取消', s:'background:#fee2e2;color:#991b1b',   step:-1 },
   // Legacy — badge display only (old orders)
-  assigned:           { label:'已分配',   s:'background:#d6e8db;color:#1a3a2a',   step:1, legacy:true },
-  accepted:           { label:'已接单',   s:'background:#c8a96e22;color:#7a5a00', step:2, legacy:true },
-  production_complete:{ label:'生产完成', s:'background:#c8a96e44;color:#5a3f00', step:2, legacy:true },
-  in_transit:         { label:'运输中',   s:'background:#2d5e4333;color:#1a3a2a', step:3, legacy:true },
+  assigned:           { label:'已分配',   s:'background:#d6e8db;color:var(--st-g)',   step:1, legacy:true },
+  accepted:           { label:'已接单',   s:'background:color-mix(in srgb,var(--st-gold) 13%,transparent);color:#7a5a00', step:2, legacy:true },
+  production_complete:{ label:'生产完成', s:'background:color-mix(in srgb,var(--st-gold) 27%,transparent);color:#5a3f00', step:2, legacy:true },
+  in_transit:         { label:'运输中',   s:'background:#2d5e4333;color:var(--st-g)', step:3, legacy:true },
 };
 const CORE_STEPS = ['pending_payment','paid','in_production','shipped','arrived','installing','completed'];
 const PROD_STAGE_KEYS   = ['drawing','material','producing','qc'];
@@ -2045,17 +2044,17 @@ function renderStatusTimeline(currentStatus, logs, deadlineAt, prodStage, acked,
     const current = s === currentStatus;
     const lbl     = t('status_' + s) || STATUS[s].label;
     let bg, color, icon;
-    if (done)         { bg='#1a3a2a'; color='#fff'; icon='✓'; }
+    if (done)         { bg='var(--st-g)'; color='#fff'; icon='✓'; }
     else if (current) { bg=STATUS[s].s.match(/background:([^;]+)/)?.[1]||'#e5e7eb'; color=STATUS[s].s.match(/color:([^;]+)/)?.[1]||'#333'; icon='●'; }
     else              { bg='#f3f4f6'; color='#9ca3af'; icon=String(i+1); }
-    const border  = current ? 'border:2px solid #1a3a2a;' : 'border:2px solid transparent;';
+    const border  = current ? 'border:2px solid var(--st-g);' : 'border:2px solid transparent;';
     const tl      = stepTimeLabel(s, sStep, curStep, current);
     const subText = (s === 'in_production' && current && prodStage)
       ? (PROD_STAGE_LABELS[prodStage] || prodStage)
       : tl.text;
     const subColor = (s === 'in_production' && current && prodStage) ? '#b45309' : tl.color;
     const connector = i < steps.length - 1
-      ? `<div class="flex-shrink-0 w-3" style="height:2px;background:${sStep<curStep?'#1a3a2a':'#e5e7eb'};margin-top:20px;align-self:flex-start"></div>`
+      ? `<div class="flex-shrink-0 w-3" style="height:2px;background:${sStep<curStep?'var(--st-g)':'#e5e7eb'};margin-top:20px;align-self:flex-start"></div>`
       : '';
     return `<div class="flex flex-col items-center flex-shrink-0" style="min-width:64px">
               <div id="step-${s}"
@@ -2076,7 +2075,7 @@ function renderStatusTimeline(currentStatus, logs, deadlineAt, prodStage, acked,
     return `<div class="flex flex-col items-center">
               <div id="step-${s}"
                 class="px-3 py-1.5 rounded-lg text-xs font-medium border"
-                style="${active ? STATUS[s].s+';border-color:#1a3a2a' : 'background:white;color:#6b7280;border-color:#e5e7eb'};cursor:default;">
+                style="${active ? STATUS[s].s+';border-color:var(--st-g)' : 'background:white;color:#6b7280;border-color:#e5e7eb'};cursor:default;">
                 ${lbl}
               </div>
               <span id="step-time-${s}" style="font-size:9px;color:${tl.color}">${tl.text}</span>
@@ -2114,19 +2113,19 @@ function selectStep(s) {
     const done    = !isSpecial && i < curStep;
     const current = step === s;
     let bg, color, icon;
-    if (done)         { bg='#1a3a2a'; color='#fff'; icon='✓'; }
+    if (done)         { bg='var(--st-g)'; color='#fff'; icon='✓'; }
     else if (current) { bg=STATUS[step].s.match(/background:([^;]+)/)?.[1]||'#e5e7eb'; color=STATUS[step].s.match(/color:([^;]+)/)?.[1]||'#333'; icon='●'; }
     else              { bg='#f3f4f6'; color='#9ca3af'; icon=String(i+1); }
-    btn.style.cssText = `background:${bg};color:${color};border:2px solid ${current?'#1a3a2a':'transparent'};cursor:pointer;`;
+    btn.style.cssText = `background:${bg};color:${color};border:2px solid ${current?'var(--st-g)':'transparent'};cursor:pointer;`;
     btn.querySelector('.step-icon').textContent = icon;
     // connector color
     const connector = btn.nextElementSibling;
-    if (connector && connector.tagName === 'DIV') connector.style.background = done ? '#1a3a2a' : '#e5e7eb';
+    if (connector && connector.tagName === 'DIV') connector.style.background = done ? 'var(--st-g)' : '#e5e7eb';
   });
   ['after_sales','closed','cancelled'].forEach(spec => {
     const btn = document.getElementById('step-' + spec);
     if (!btn) return;
-    btn.style.cssText = spec === s ? STATUS[spec].s+';border-color:#1a3a2a;cursor:pointer;' : 'background:white;color:#6b7280;border-color:#e5e7eb;cursor:pointer;';
+    btn.style.cssText = spec === s ? STATUS[spec].s+';border-color:var(--st-g);cursor:pointer;' : 'background:white;color:#6b7280;border-color:#e5e7eb;cursor:pointer;';
   });
   // Refresh time labels for all steps
   const savedCurStep = STATUS[_tlStatus]?.step ?? -1;
@@ -2162,7 +2161,7 @@ function selectStep(s) {
       if (pctEl) pctEl.textContent = pct + '%';
       const dots = document.getElementById('progress-dots');
       if (dots) dots.querySelectorAll('div').forEach((dot, i) => {
-        dot.style.background = i <= newStep ? '#1a3a2a' : '#e5e7eb';
+        dot.style.background = i <= newStep ? 'var(--st-g)' : '#e5e7eb';
       });
     }
   }
@@ -2236,14 +2235,14 @@ function renderDesignerCard(o, items) {
   if (payable > 0) {
     rows += `<div class="flex justify-between text-gray-500"><span>商品原价</span><span>${f(orig)}</span></div>`;
     if (discPct > 0) {
-      rows += `<div class="flex justify-between" style="color:#1a3a2a"><span>客户专享 -${discPct}%</span><span>- ${f(discAmt)}</span></div>`;
+      rows += `<div class="flex justify-between" style="color:var(--st-g)"><span>客户专享 -${discPct}%</span><span>- ${f(discAmt)}</span></div>`;
       rows += `<div class="flex justify-between font-bold border-t border-gray-200 pt-1"><span>客户实付</span><span>${f(payable)}</span></div>`;
     }
   }
   let commRow = '';
   if (commPct > 0) {
     commRow = `<div class="mt-2 pt-2 border-t border-dashed border-amber-300">
-      <div class="flex justify-between" style="color:#c8a96e">
+      <div class="flex justify-between" style="color:var(--st-gold)">
         <span>🔒 应返设计师 ${commPct}%</span>
         <span class="font-bold">${f(commAmt)}</span>
       </div>
@@ -2258,11 +2257,11 @@ function renderDesignerCard(o, items) {
     </div>`;
   }
 
-  return `<div class="card p-5 mb-4" style="border-left:3px solid #c8a96e">
+  return `<div class="card p-5 mb-4" style="border-left:3px solid var(--st-gold)">
     <div class="flex items-center gap-2 mb-2">
       <span class="text-lg">🎨</span>
       <h3 class="font-semibold text-gray-800">${escHtml(d.name || '合作设计师')}</h3>
-      ${modeLabel ? `<span class="text-xs px-2 py-0.5 rounded-full ml-auto" style="background:#fdf6ec;color:#c8a96e;border:1px solid #e8d5b0">${modeLabel}</span>` : ''}
+      ${modeLabel ? `<span class="text-xs px-2 py-0.5 rounded-full ml-auto" style="background:#fdf6ec;color:var(--st-gold);border:1px solid #e8d5b0">${modeLabel}</span>` : ''}
     </div>
     ${d.studio ? `<div class="text-xs text-gray-400 mb-1">${escHtml(d.studio)}</div>` : ''}
     ${d.phone ? `<div class="text-xs text-gray-400 mb-3">📞 ${escHtml(d.phone)}</div>` : ''}
@@ -2388,7 +2387,7 @@ function extendBtn(o) {
     const atCap=h.max_expires_at&&Math.floor((new Date(h.max_expires_at)-new Date(h.expires_at))/86400000)<1;
     const disabled=used>=2||expired||atCap||!h.enabled||!h.max_expires_at;
     const text=expired?'挂单已到期，等待系统作废':used>=2?'延期已用完（2/2），本次到期后作废':atCap?'已达60天挂单上限，不可再延期':!h.enabled||!h.max_expires_at?'挂单延期规则未启用':`延期挂单（还可 ${2-used} 次，最长60天）`;
-    return `<div class="mb-3 text-sm"><p class="text-gray-500 mb-2">待客户付款 · 已延期 ${used}/2 次 · 必须手动延期并填写原因 · 未延期按建单24小时未付款自动取消；已延期按新截止时间执行 · 总期限不超过建单60天</p><button type="button" ${disabled?'disabled':''} onclick="extendPaymentHold('${o.id}')" class="px-3 py-1.5 rounded-lg font-semibold disabled:opacity-50" style="background:#c8a96e;color:#1a3a2a">${text}</button></div>`;
+    return `<div class="mb-3 text-sm"><p class="text-gray-500 mb-2">待客户付款 · 已延期 ${used}/2 次 · 必须手动延期并填写原因 · 未延期按建单24小时未付款自动取消；已延期按新截止时间执行 · 总期限不超过建单60天</p><button type="button" ${disabled?'disabled':''} onclick="extendPaymentHold('${o.id}')" class="px-3 py-1.5 rounded-lg font-semibold disabled:opacity-50" style="background:var(--st-gold);color:var(--st-g)">${text}</button></div>`;
   }
   let cfg = null;
   if (o.status === 'shipped')    cfg = { kind:'ship',    used:o.ship_extend_count||0,    max:2, days:7, label:'发货延期' };
@@ -2402,7 +2401,7 @@ function extendBtn(o) {
   }
   return `<div class="mb-3"><button type="button" onclick="extendDeadline('${o.id}','${cfg.kind}')"
     class="px-3 py-1.5 rounded-lg text-sm font-semibold"
-    style="background:#c8a96e;color:#1a3a2a">＋${cfg.label} +${cfg.days}天（还可 ${left} 次）</button></div>`;
+    style="background:var(--st-gold);color:var(--st-g)">＋${cfg.label} +${cfg.days}天（还可 ${left} 次）</button></div>`;
 }
 
 function tickDetailBigCd() {
@@ -2663,7 +2662,7 @@ function rerenderCurrentView() {
 function cacheBanner(show) {
   let b = document.getElementById('cache-banner');
   if (!show) { b?.remove(); return; }
-  if (!b) { b = document.createElement('div'); b.id = 'cache-banner'; b.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:60;background:#153927;color:#fff;font-size:12px;padding:6px 12px;border-radius:999px;opacity:.9;pointer-events:none'; b.textContent = '显示的是上次的数据，正在更新…'; document.body.appendChild(b); }
+  if (!b) { b = document.createElement('div'); b.id = 'cache-banner'; b.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:60;background:var(--st-g);color:#fff;font-size:12px;padding:6px 12px;border-radius:999px;opacity:.9;pointer-events:none'; b.textContent = '显示的是上次的数据，正在更新…'; document.body.appendChild(b); }
 }
 // 链接优先：链接 / 提醒指定了去哪（?order=订单号、?view=页面），就去那里，不被「上次停在哪」盖掉
 function startView() {
@@ -2701,7 +2700,7 @@ function drawToday(t, stale) {
     ['my_rejected', '↩️', '笔你的请款被退回', 'finance.html?tab=mine'],
   ].filter(([k]) => Number(t[k]) > 0);
   box.innerHTML = `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 8px"><b style="font-size:15px;color:#1f2d26">今天要处理</b><span style="font-size:12px;color:#8a8170">${stale ? '更新中…' : ''}</span></div>` +
-    (items.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px">${items.map(([k, ic, txt, href]) => `<a href="${href}" style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid #e7e1d4;text-decoration:none;color:#1f2d26;box-shadow:0 2px 8px rgba(25,50,36,.04)"><span style="font-size:20px">${ic}</span><span style="flex:1;font-size:14px"><b style="font-size:20px;color:${k === 'overdue' || k === 'recon_problem' ? '#b42318' : '#153927'}">${Number(t[k])}</b> ${txt}</span><span style="color:#8a8170">→</span></a>`).join('')}</div>`
+    (items.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px">${items.map(([k, ic, txt, href]) => `<a href="${href}" style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid #e7e1d4;text-decoration:none;color:#1f2d26;box-shadow:0 2px 8px rgba(25,50,36,.04)"><span style="font-size:20px">${ic}</span><span style="flex:1;font-size:14px"><b style="font-size:20px;color:${k === 'overdue' || k === 'recon_problem' ? '#b42318' : 'var(--st-g)'}">${Number(t[k])}</b> ${txt}</span><span style="color:#8a8170">→</span></a>`).join('')}</div>`
       : `<div style="padding:12px 14px;border-radius:12px;background:#eef6f0;color:#15803d;font-size:14px">✓ 现在没有要你处理的事</div>`);
 }
 function staffTheme(mode) {
@@ -3013,7 +3012,7 @@ function renderDashboard() {
   const _emptyMsg = _ordersLoaded
     ? `<p class="text-gray-400 text-sm text-center py-6">${t('no_orders')}</p>`
     : `<p class="text-gray-400 text-sm text-center py-6">
-         <span class="inline-block w-3 h-3 mr-2 align-middle rounded-full" style="background:#1a3a2a;animation:houzyPulse 1.2s infinite ease-in-out"></span>
+         <span class="inline-block w-3 h-3 mr-2 align-middle rounded-full" style="background:var(--st-g);animation:houzyPulse 1.2s infinite ease-in-out"></span>
          加载中…
        </p>`;
   document.getElementById('recent-orders').innerHTML = recent.length
@@ -3023,7 +3022,7 @@ function renderDashboard() {
         const cd2 = deadlineRowInfo(o);
         const bg2 = cd2?.overdue ? 'background:#fef2f2;border-left:3px solid #ef4444;' : cd2?.warn ? 'background:#fffbeb;border-left:3px solid #f59e0b;' : '';
         return `<tr class="border-b border-gray-50 hover:opacity-90 cursor-pointer" style="${bg2}" onclick="openDetail('${o.id}')">
-          <td class="py-2 font-mono text-xs" style="color:${cd2?.overdue?'#dc2626':'#1a3a2a'}">${o.order_no}<div class="mt-1"><span style="background:#eaf2fd;color:#245ea6;padding:2px 6px;border-radius:4px;font-family:inherit">📦 普通销售订单 / Sales</span></div></td>
+          <td class="py-2 font-mono text-xs" style="color:${cd2?.overdue?'#dc2626':'var(--st-g)'}">${o.order_no}<div class="mt-1"><span style="background:#eaf2fd;color:#245ea6;padding:2px 6px;border-radius:4px;font-family:inherit">📦 普通销售订单 / Sales</span></div></td>
           <td class="py-2">${o.customers?.name || '-'}</td>
           <td class="py-2">${fmtAmt(o.amount, o.currency)}</td>
           <td class="py-2">${badge(o.status)}</td>
@@ -3082,8 +3081,8 @@ function renderDashboardKpis(d) {
   // 支付方式拆分图（横向条）
   const pay = cur.payment_breakdown || {};
   const payOrdered = [
-    ['现金',          pay.cash || 0,     '#1a3a2a'],
-    ['Touch n Go',    pay.tng || 0,      '#c8a96e'],
+    ['现金',          pay.cash || 0,     'var(--st-g)'],
+    ['Touch n Go',    pay.tng || 0,      'var(--st-gold)'],
     ['银行转账 FPX',   pay.fpx || 0,      '#2d5e43'],
     ['信用卡',         pay.card || 0,    '#a07f4a'],
     ['转账',           pay.transfer || 0, '#5b8a6e'],
@@ -3101,7 +3100,7 @@ function renderDashboardKpis(d) {
 
   // 5 大品类
   const catLabels = { 'ZZ':'整装','CG':'橱柜','WY':'卫浴','DZ':'衣柜','DB':'瓷砖/地板','MC':'门窗','QT':'其他' };
-  const catColors = { 'ZZ':'#7a5c2e','CG':'#1a3a2a','WY':'#2d5e43','DZ':'#c8a96e','DB':'#a07f4a','MC':'#5b8a6e','QT':'#9ca3af' };
+  const catColors = { 'ZZ':'#7a5c2e','CG':'var(--st-g)','WY':'#2d5e43','DZ':'var(--st-gold)','DB':'#a07f4a','MC':'#5b8a6e','QT':'#9ca3af' };
   const cat = cur.category_breakdown || {};
   const catEntries = Object.entries(cat).filter(([k,v]) => v > 0).sort((a,b) => b[1] - a[1]);
   const catTotal = catEntries.reduce((s,[,v]) => s + Number(v), 0);
@@ -3133,7 +3132,7 @@ function renderDashboardKpis(d) {
           <span class="font-medium text-gray-800">${s.staff_name}</span>
           <span class="text-gray-400">${s.order_cnt}单</span>
         </span>
-        <span class="font-mono font-semibold" style="color:#1a3a2a">${fmtAmt(s.gross)}</span>
+        <span class="font-mono font-semibold" style="color:var(--st-g)">${fmtAmt(s.gross)}</span>
       </div>`).join('')
     : '<p class="text-xs text-gray-400 text-center py-3">本月暂无员工业绩</p>';
 
@@ -3156,7 +3155,7 @@ function renderDashboardKpis(d) {
         <div class="text-xs text-gray-400">💰 本月收款（商品 + 整装）</div>
         ${trend(cur.revenue_total, prev.revenue_total)}
       </div>
-      <div class="text-2xl font-bold mb-1" style="color:#1a3a2a">${fmtAmt(cur.revenue_total)}</div>
+      <div class="text-2xl font-bold mb-1" style="color:var(--st-g)">${fmtAmt(cur.revenue_total)}</div>
       <div class="text-xs text-gray-500 mb-3">商品订单 ${fmtAmt(cur.goods_revenue ?? cur.revenue_total)} · 整装 ${fmtAmt(cur.renovation_revenue || 0)}</div>
       <div class="space-y-1.5">${payBars}</div>
     </div>
@@ -3167,17 +3166,17 @@ function renderDashboardKpis(d) {
       <div class="space-y-2">
         <div class="flex items-baseline justify-between">
           <span class="text-xs text-gray-500">订单数${cur.renovation_cnt ? `<span class="text-gray-400">（含整装 ${cur.renovation_cnt}）</span>` : ''}</span>
-          <span class="font-bold text-lg" style="color:#1a3a2a">${cur.order_cnt||0}</span>
+          <span class="font-bold text-lg" style="color:var(--st-g)">${cur.order_cnt||0}</span>
           ${trend(cur.order_cnt, prev.order_cnt)}
         </div>
         <div class="flex items-baseline justify-between">
           <span class="text-xs text-gray-500">客户数</span>
-          <span class="font-bold text-lg" style="color:#1a3a2a">${cur.customer_cnt||0}</span>
+          <span class="font-bold text-lg" style="color:var(--st-g)">${cur.customer_cnt||0}</span>
           ${trend(cur.customer_cnt, prev.customer_cnt)}
         </div>
         <div class="flex items-baseline justify-between pt-1 border-t border-gray-100">
           <span class="text-xs text-gray-500">客单价</span>
-          <span class="font-bold text-lg" style="color:#c8a96e">${fmtAmt(cur.avg_order_value)}</span>
+          <span class="font-bold text-lg" style="color:var(--st-gold)">${fmtAmt(cur.avg_order_value)}</span>
         </div>
       </div>
     </div>
@@ -3194,18 +3193,18 @@ function renderDashboardKpis(d) {
       <div class="text-xs text-gray-400 mb-2">👥 新客 vs 复购</div>
       ${totC > 0 ? `
       <div class="flex h-3 rounded-full overflow-hidden mb-3">
-        <div style="width:${newPct}%;background:#c8a96e" title="新客 ${newC} 人"></div>
-        <div style="width:${retPct}%;background:#1a3a2a" title="复购 ${retC} 人"></div>
+        <div style="width:${newPct}%;background:var(--st-gold)" title="新客 ${newC} 人"></div>
+        <div style="width:${retPct}%;background:var(--st-g)" title="复购 ${retC} 人"></div>
       </div>
       <div class="grid grid-cols-2 gap-2 text-xs">
         <div class="text-center p-2 rounded" style="background:#f5f2ed">
           <div class="text-gray-500">新客</div>
-          <div class="font-bold text-lg" style="color:#c8a96e">${newC}</div>
+          <div class="font-bold text-lg" style="color:var(--st-gold)">${newC}</div>
           <div class="text-xs text-gray-400">${newPct}%</div>
         </div>
         <div class="text-center p-2 rounded" style="background:#f5f2ed">
           <div class="text-gray-500">复购</div>
-          <div class="font-bold text-lg" style="color:#1a3a2a">${retC}</div>
+          <div class="font-bold text-lg" style="color:var(--st-g)">${retC}</div>
           <div class="text-xs text-gray-400">${retPct}%</div>
         </div>
       </div>` : '<p class="text-xs text-gray-400 text-center py-6">本月暂无客户</p>'}
@@ -3227,7 +3226,7 @@ function renderDashboardKpis(d) {
     </div>
 
     <!-- KPI 10: 与上月对比 -->
-    <div class="card p-4 md:col-span-2 lg:col-span-3" style="background:linear-gradient(135deg,#1a3a2a 0%,#2d5e43 100%);color:#c8a96e">
+    <div class="card p-4 md:col-span-2 lg:col-span-3" style="background:linear-gradient(135deg,var(--st-g) 0%,#2d5e43 100%);color:var(--st-gold)">
       <div class="text-xs opacity-80 mb-2">📈 与上月对比</div>
       <div class="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
         <div>
@@ -3306,7 +3305,7 @@ function renderMonthlyStats(orders, period, specificDate) {
     if (o.payment_status === 'paid') storeMap[n].rev += Number(o.amount);
   });
   const storeRows = Object.entries(storeMap).map(([n, v]) =>
-    `<span class="inline-block rounded px-2 py-0.5 text-xs mr-1 mb-1" style="background:#d6e8db;color:#1a3a2a">${n}: ${v.count}单 / ${fmtAmt(v.rev)}</span>`
+    `<span class="inline-block rounded px-2 py-0.5 text-xs mr-1 mb-1" style="background:#d6e8db;color:var(--st-g)">${n}: ${v.count}单 / ${fmtAmt(v.rev)}</span>`
   ).join('');
 
   const dayPfx = t('stat_day_pfx'); const monPfx = t('stat_month_pfx');
@@ -3318,19 +3317,19 @@ function renderMonthlyStats(orders, period, specificDate) {
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
       <div class="rounded-lg p-3 text-center" style="background:#f5f2ed">
         <div class="text-xs text-gray-400 mb-1">${t('stat_total_ord')}</div>
-        <div class="text-2xl font-bold" style="color:#1a3a2a">${total}</div>
+        <div class="text-2xl font-bold" style="color:var(--st-g)">${total}</div>
       </div>
       <div class="rounded-lg p-3 text-center" style="background:#d6e8db">
         <div class="text-xs text-gray-400 mb-1">${t('stat_paid_cnt')}</div>
-        <div class="text-2xl font-bold" style="color:#1a3a2a">${paid}</div>
+        <div class="text-2xl font-bold" style="color:var(--st-g)">${paid}</div>
       </div>
       <div class="rounded-lg p-3 text-center" style="background:#fef3c7">
         <div class="text-xs text-gray-400 mb-1">${t('stat_unpaid_cnt')}</div>
         <div class="text-2xl font-bold" style="color:#92400e">${unpaid}</div>
       </div>
-      <div class="rounded-lg p-3 text-center" style="background:#1a3a2a">
-        <div class="text-xs mb-1" style="color:#c8a96e">${t('stat_revenue_total')}</div>
-        <div class="text-base font-bold" style="color:#c8a96e">${fmtAmt(revenue)}</div>
+      <div class="rounded-lg p-3 text-center" style="background:var(--st-g)">
+        <div class="text-xs mb-1" style="color:var(--st-gold)">${t('stat_revenue_total')}</div>
+        <div class="text-base font-bold" style="color:var(--st-gold)">${fmtAmt(revenue)}</div>
       </div>
     </div>
     ${storeRows ? `<div class="text-xs text-gray-500 font-medium mb-1">${t('stat_store_detail')}</div><div>${storeRows}</div>` : ''}
@@ -3348,7 +3347,7 @@ function renderOrderKindTabs(all) {
   const el = document.getElementById('order-kind-tabs'); if (!el) return;
   const n = { all: all.length, sales: all.filter(o => !o.__renovation).length, reno: all.filter(o => o.__renovation).length };
   const tab = (k, label, color, bg) => `<button type="button" onclick="setOrderKind('${k}')" aria-pressed="${orderKind === k}" class="px-3 py-1.5 rounded-full border font-semibold" style="${orderKind === k ? `background:${color};color:#fff;border-color:${color}` : `background:${bg};color:${color};border-color:${bg}`}">${label} <span style="opacity:.75">${n[k]}</span></button>`;
-  el.innerHTML = tab('all', '全部', '#1a3a2a', '#eef2ef') + tab('sales', '📦 普通销售订单', '#245ea6', '#eaf2fd') + tab('reno', '🏠 整装订单', '#633899', '#f2ebfa');
+  el.innerHTML = tab('all', '全部', 'var(--st-g)', '#eef2ef') + tab('sales', '📦 普通销售订单', '#245ea6', '#eaf2fd') + tab('reno', '🏠 整装订单', '#633899', '#f2ebfa');
 }
 function renderOrdersTable(orders) {
   const errorEl=document.getElementById('renovation-list-error');
@@ -3373,7 +3372,7 @@ function renderOrdersTable(orders) {
     const msg = _ordersLoaded
       ? `<p class="text-gray-400 text-sm text-center py-10">${t('no_orders')}</p>`
       : `<p class="text-gray-400 text-sm text-center py-10">
-           <span class="inline-block w-3 h-3 mr-2 align-middle rounded-full" style="background:#1a3a2a;animation:houzyPulse 1.2s infinite ease-in-out"></span>
+           <span class="inline-block w-3 h-3 mr-2 align-middle rounded-full" style="background:var(--st-g);animation:houzyPulse 1.2s infinite ease-in-out"></span>
            加载中…
          </p>`;
     document.getElementById('orders-table').innerHTML = msg;
@@ -3406,7 +3405,7 @@ function renderOrdersTable(orders) {
       if(o.__renovation)return RenoOrderList.content(o,false,fmtAmt,fmtDate,stores);
       const rowBg = alarming ? 'background:#fef2f2;border-left:3px solid #ef4444;' : cd?.warn ? 'background:#fffbeb;border-left:3px solid #f59e0b;' : 'border-left:3px solid #b2925b;';
       return `<tr class="border-t border-gray-100 cursor-pointer hover:opacity-90" style="${rowBg}" onclick="openDetail('${o.id}')">
-        <td class="px-4 py-3 font-mono text-xs font-semibold" style="color:${alarming?'#dc2626':'#1a3a2a'}">${o.order_no}<div class="mt-1 text-xs" style="color:#68776f">普通销售订单</div></td>
+        <td class="px-4 py-3 font-mono text-xs font-semibold" style="color:${alarming?'#dc2626':'var(--st-g)'}">${o.order_no}<div class="mt-1 text-xs" style="color:#68776f">普通销售订单</div></td>
         <td class="px-4 py-3"><div class="font-medium">${o.customers?.name||'-'}</div><div class="text-gray-400 text-xs">${o.customers?.phone||''}</div></td>
         <td class="px-4 py-3 text-gray-500 text-xs">${o.stores?.name||'-'}</td>
         <td class="px-4 py-3 font-semibold">${fmtAmt(o.amount,o.currency)}</td>
@@ -3426,7 +3425,7 @@ function renderOrdersTable(orders) {
     const borderColor = alarming ? 'border-l-4 border-red-400' : cd?.warn ? 'border-l-4 border-amber-400' : '';
     return `<div class="p-4 active:bg-gray-50 cursor-pointer ${borderColor}" style="background:#fff" onclick="openDetail('${o.id}')">
       <div class="flex items-start justify-between gap-2 mb-1.5">
-        <span class="font-mono text-sm font-bold" style="color:${alarming?'#dc2626':'#1a3a2a'}">${o.order_no}<span class="block text-xs mt-1" style="color:#68776f">普通销售订单</span></span>
+        <span class="font-mono text-sm font-bold" style="color:${alarming?'#dc2626':'var(--st-g)'}">${o.order_no}<span class="block text-xs mt-1" style="color:#68776f">普通销售订单</span></span>
         <div class="flex items-center gap-1 flex-wrap justify-end">
           ${orderListBadge(o.status)}
           ${o.status==='in_production'&&o.prod_stage ? `<span class="text-xs px-1.5 py-0.5 rounded font-medium" style="background:#fffbeb;color:#92400e;border:1px solid #f59e0b">${PROD_STAGE_LABELS[o.prod_stage]||o.prod_stage}</span>` : ''}
@@ -3439,7 +3438,7 @@ function renderOrdersTable(orders) {
           <div class="text-xs text-gray-400">${o.customers?.phone||''} ${o.stores?.name ? '· '+o.stores.name : ''}</div>
         </div>
         <div class="text-right">
-          <div class="font-semibold text-sm" style="color:#1a3a2a">${fmtAmt(o.amount,o.currency)}</div>
+          <div class="font-semibold text-sm" style="color:var(--st-g)">${fmtAmt(o.amount,o.currency)}</div>
           <div class="text-xs text-gray-400">${fmtDate(o.created_at)}</div>
         </div>
       </div>
@@ -3559,7 +3558,7 @@ function addItemRow(data = {}) {
       </div>
       <div class="col-span-2">
         <select id="item-section-${id}" onchange="onSectionChange(${id})" class="input text-sm w-full"
-                style="${data.section?'border-color:#1a3a2a':''}">
+                style="${data.section?'border-color:var(--st-g)':''}">
           <option value="">${t('oi_module_select')}</option>
           ${QUOTE_SECTIONS.map(s => `<option value="${s}" ${data.section===s?'selected':''}>${sectionLabel(s)}</option>`).join('')}
         </select>
@@ -3574,7 +3573,7 @@ function addItemRow(data = {}) {
       <div class="flex gap-1">
         <button type="button" id="item-ft-custom-${id}" onclick="setItemFT(${id},'custom')"
                 class="flex-1 py-1 text-xs rounded border font-semibold transition-colors"
-                style="${(data.fulfillment_type||'custom')==='custom'?'background:#1a3a2a;color:white;border-color:#1a3a2a':'background:white;color:#666;border-color:#ddd'}">${t('oi_ft_custom')}</button>
+                style="${(data.fulfillment_type||'custom')==='custom'?'background:var(--st-g);color:white;border-color:var(--st-g)':'background:white;color:#666;border-color:#ddd'}">${t('oi_ft_custom')}</button>
         <button type="button" id="item-ft-stock-${id}" onclick="setItemFT(${id},'stock')"
                 class="flex-1 py-1 text-xs rounded border font-semibold transition-colors"
                 style="${(data.fulfillment_type||'custom')==='stock'?'background:#065f46;color:white;border-color:#065f46':'background:white;color:#666;border-color:#ddd'}">${t('oi_ft_stock')}</button>
@@ -3771,7 +3770,7 @@ function addWindowRow() {
   div.style.cssText = 'border:1px solid #e5d9c0;border-radius:10px;padding:12px;margin-bottom:10px;background:#fcfaf5;position:relative';
   div.innerHTML = `
     <button type="button" onclick="removeWindowRow(${id})" class="absolute top-2 right-2 text-gray-300 hover:text-red-500 text-xl leading-none">×</button>
-    <div class="text-xs font-semibold mb-2" style="color:#1a3a2a">铝合金门窗 #${id}</div>
+    <div class="text-xs font-semibold mb-2" style="color:var(--st-g)">铝合金门窗 #${id}</div>
     <div class="grid grid-cols-2 gap-2 pr-6">
       <input id="win-pos-${id}" class="input text-sm" placeholder="安装位置(如 客厅)">
       <input id="win-series-${id}" class="input text-sm" list="win-dl-series" onchange="onWinSeries(${id})" placeholder="窗型系列(选阿尔维系列自动带参)">
@@ -3786,11 +3785,11 @@ function addWindowRow() {
       <div class="flex items-center text-sm text-gray-600 gap-1"><span>面积</span><b id="win-area-${id}">0</b><span>m²</span></div>
       <label class="flex items-center text-xs text-gray-500 gap-1"><input type="checkbox" id="win-min1-${id}" checked onchange="calcWindowRow(${id})">不足1㎡按1㎡</label>
       <input id="win-price-${id}" type="number" class="input text-sm" placeholder="单价 RM/m²" oninput="calcWindowRow(${id})">
-      <div class="flex items-center text-sm font-bold gap-1" style="color:#1a3a2a"><span>合计</span><span id="win-total-${id}">0.00</span></div>
-      <div id="win-cost-${id}" class="col-span-2 text-xs" style="color:#c8a96e"></div>
+      <div class="flex items-center text-sm font-bold gap-1" style="color:var(--st-g)"><span>合计</span><span id="win-total-${id}">0.00</span></div>
+      <div id="win-cost-${id}" class="col-span-2 text-xs" style="color:var(--st-gold)"></div>
     </div>
     <div id="win-addons-${id}" class="mt-2 space-y-1"></div>
-    <button type="button" onclick="addWindowAddon(${id})" class="text-xs mt-2" style="color:#c8a96e">+ 附加项(开启扇/纱窗/护栏…)</button>`;
+    <button type="button" onclick="addWindowAddon(${id})" class="text-xs mt-2" style="color:var(--st-gold)">+ 附加项(开启扇/纱窗/护栏…)</button>`;
   wrap.appendChild(div);
   calcWindowRow(id);
 }
@@ -3909,7 +3908,7 @@ function onSectionChange(id) {
   const sel = document.getElementById(`item-section-${id}`);
   if (!sel) return;
   const section = sel.value;
-  sel.style.borderColor = section ? '#1a3a2a' : '';
+  sel.style.borderColor = section ? 'var(--st-g)' : '';
   // 选了有参考价的模块（如 橱柜·地柜）且单价还空白 → 预填参考价 + 单位带「延米」
   const ref = QUOTE_SECTION_REF_PRICE[section];
   if (ref) {
@@ -4018,13 +4017,13 @@ function renderDesignerBreakdown(itemsTotal, bd, currency) {
   const f = v => `${sym} ${Number(v).toFixed(2)}`;
   let html = `<div class="flex justify-between text-gray-500"><span>原价</span><span>${f(itemsTotal)}</span></div>`;
   if (bd.discountPct > 0) {
-    html += `<div class="flex justify-between" style="color:#1a3a2a"><span>设计师专享 -${bd.discountPct}%</span><span>- ${f(bd.discountAmt)}</span></div>`;
-    html += `<div class="flex justify-between font-bold border-t border-gray-200 pt-1 mt-1"><span>客户实付</span><span style="color:#1a3a2a">${f(bd.payable)}</span></div>`;
+    html += `<div class="flex justify-between" style="color:var(--st-g)"><span>设计师专享 -${bd.discountPct}%</span><span>- ${f(bd.discountAmt)}</span></div>`;
+    html += `<div class="flex justify-between font-bold border-t border-gray-200 pt-1 mt-1"><span>客户实付</span><span style="color:var(--st-g)">${f(bd.payable)}</span></div>`;
   } else {
     html += `<div class="flex justify-between font-bold"><span>客户实付(原价)</span><span>${f(bd.payable)}</span></div>`;
   }
   if (bd.commPct > 0) {
-    html += `<div class="flex justify-between mt-1 pt-1 border-t border-dashed border-amber-200" style="color:#c8a96e">
+    html += `<div class="flex justify-between mt-1 pt-1 border-t border-dashed border-amber-200" style="color:var(--st-gold)">
       <span>🔒 应返设计师 ${bd.commPct}%(内部·客户看不到)</span><span>${f(bd.commAmt)}</span></div>`;
   }
   box.innerHTML = html;
@@ -4177,7 +4176,7 @@ function validatePhone() {
     err.textContent = '手机号码位数过多（最多12位）'; err.classList.remove('hidden');
     inp.style.borderColor = '#ef4444'; return false;
   }
-  err.classList.add('hidden'); inp.style.borderColor = '#1a3a2a'; return true;
+  err.classList.add('hidden'); inp.style.borderColor = 'var(--st-g)'; return true;
 }
 
 // 开单给公司：公司资料按订单单独保存
@@ -4869,7 +4868,7 @@ async function openDetail(id, backView) {
       <button onclick="updateOrder('${o.id}')" class="btn-primary w-full py-2.5">
         ${t('btn_save')}
       </button>
-      <p id="upd-msg" class="text-sm mt-2 text-center hidden font-semibold" style="color:#1a3a2a">✓ ${t('msg_saved')}</p>
+      <p id="upd-msg" class="text-sm mt-2 text-center hidden font-semibold" style="color:var(--st-g)">✓ ${t('msg_saved')}</p>
 
       ${canDo(3) ? `
       <div class="mt-4 pt-4 border-t border-dashed border-red-200">
@@ -5322,7 +5321,7 @@ function setItemFT(id, val) {
   hidEl.value = val;
   const cBtn = document.getElementById(`item-ft-custom-${id}`);
   const sBtn = document.getElementById(`item-ft-stock-${id}`);
-  if (cBtn) cBtn.style.cssText = val === 'custom' ? 'background:#1a3a2a;color:white;border-color:#1a3a2a' : 'background:white;color:#666;border-color:#ddd';
+  if (cBtn) cBtn.style.cssText = val === 'custom' ? 'background:var(--st-g);color:white;border-color:var(--st-g)' : 'background:white;color:#666;border-color:#ddd';
   if (sBtn) sBtn.style.cssText = val === 'stock'  ? 'background:#065f46;color:white;border-color:#065f46' : 'background:white;color:#666;border-color:#ddd';
   autoSuggestFulfillmentMode();
 }
@@ -5362,7 +5361,7 @@ function setFulfillmentMode(mode) {
 function _fold(key, icon, title, contentHtml, open) {
   if (!contentHtml || !String(contentHtml).trim()) return '';
   const _ik = (window.HZ_EMO2ICON||{})[icon];
-  const _ic = (_ik && window.hzIconSvg) ? window.hzIconSvg(_ik, {style:'width:1.05em;height:1.05em;display:inline-block;flex-shrink:0;stroke:#1a3a2a;'}) : icon;
+  const _ic = (_ik && window.hzIconSvg) ? window.hzIconSvg(_ik, {style:'width:1.05em;height:1.05em;display:inline-block;flex-shrink:0;stroke:var(--st-g);'}) : icon;
   return `<div class="fold mb-3 bg-white rounded-xl shadow-sm overflow-hidden" data-fold-key="${key}">
     <button type="button" onclick="toggleFold(this)" class="w-full flex items-center justify-between px-5 py-3 hover:bg-gray-50 transition text-left">
       <span class="font-semibold text-gray-800" style="display:inline-flex;align-items:center;gap:8px">${_ic}<span>${title}</span></span>
@@ -5540,7 +5539,7 @@ function renderDrawingCard(o, items, supList, drawings) {
         <button onclick="drawingUpload('${o.id}','${sid}')"
           class="shrink-0 px-3 py-1.5 border border-hg text-hg text-xs font-semibold rounded-lg hover:bg-green-50">用链接</button>
       </div>
-      <label class="inline-flex items-center gap-1 text-xs font-semibold cursor-pointer mb-2" style="color:#c8a96e">
+      <label class="inline-flex items-center gap-1 text-xs font-semibold cursor-pointer mb-2" style="color:var(--st-gold)">
         📎 选文件直接上传（图片/PDF）
         <input type="file" accept="image/*,.pdf" class="hidden"
                onchange="drawingUploadFile('${o.id}','${sid}',this)">
@@ -5647,7 +5646,7 @@ function renderItemsCard(items, o, supList) {
           ${canEditItems ? `<input class="item-edit-field" data-item-id="${item.id}" data-field="product_name" value="${escHtml(item.product_name||'')}" aria-label="货品名称">` : `<div class="text-sm text-gray-800">${escHtml(item.product_name||'')}</div>`}
           ${item.product_code ? `<div class="text-xs font-mono text-gray-500 mt-0.5">${escHtml(item.product_code)}</div>` : ''}
           <div class="mt-0.5 flex items-center gap-1 flex-wrap">
-            ${item.section ? `<span class="text-xs px-1.5 py-0.5 rounded-full font-semibold" style="background:#1a3a2a;color:#c8a96e">${item.section}</span>` : ''}
+            ${item.section ? `<span class="text-xs px-1.5 py-0.5 rounded-full font-semibold" style="background:var(--st-g);color:var(--st-gold)">${item.section}</span>` : ''}
             ${item.product_type ? ptBadge(item.product_type) : `<span class="text-xs text-orange-400">未设类型</span>`}
             ${item.fulfillment_type === 'stock'
               ? `<span class="text-xs px-1.5 py-0.5 rounded-full font-semibold" style="background:#d1fae5;color:#065f46">现货</span>`
@@ -5798,7 +5797,7 @@ function renderChecklistPanel(o, items, childOrders) {
         ⏳ 本单不需要安装服务，等客户在查询端电子签字即可直接完成
       </div>` :
       allInspect ? `
-      <div class="card p-5 mb-4" style="border-left:3px solid #1a3a2a">
+      <div class="card p-5 mb-4" style="border-left:3px solid var(--st-g)">
         <h3 class="font-semibold text-gray-800 mb-3">预约安装</h3>
         <div class="space-y-3">
           <div>
@@ -5847,7 +5846,7 @@ function renderChecklistPanel(o, items, childOrders) {
       </div>` : '';
 
     return `
-      <div class="card p-5 mb-4" style="border-left:3px solid #1a3a2a">
+      <div class="card p-5 mb-4" style="border-left:3px solid var(--st-g)">
         <div class="flex items-center justify-between mb-3">
           <h3 class="font-semibold text-gray-800">验货核对</h3>
           <span class="text-sm ${allInspect?'text-green-600 font-medium':'text-gray-400'}">${inspCount} / ${items.length} 件已核对</span>
@@ -5927,7 +5926,7 @@ function renderChecklistPanel(o, items, childOrders) {
         </button>
       </div>` : installerInfo;
     return `
-      <div class="card p-5 mb-4" style="border-left:3px solid #1a3a2a">
+      <div class="card p-5 mb-4" style="border-left:3px solid var(--st-g)">
         <h3 class="font-semibold text-gray-800 mb-3">客户签收确认</h3>
         ${installerSection}
         ${o.signed_at
@@ -6385,7 +6384,7 @@ function renderAttachmentsCard(attachments, orderId) {
     <div class="card p-5 mb-4" id="attach-card-${orderId}">
       <div class="flex items-center justify-between mb-3">
         <h3 class="font-semibold text-gray-800">附件 / 图片</h3>
-        <label class="text-sm font-medium cursor-pointer flex items-center gap-1" style="color:#c8a96e">
+        <label class="text-sm font-medium cursor-pointer flex items-center gap-1" style="color:var(--st-gold)">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
           </svg>
@@ -6399,7 +6398,7 @@ function renderAttachmentsCard(attachments, orderId) {
       </div>
       <div id="attach-progress-${orderId}" class="hidden mt-2">
         <div class="h-1.5 rounded-full bg-gray-100">
-          <div id="attach-bar-${orderId}" class="h-full rounded-full transition-all" style="width:0%;background:#c8a96e"></div>
+          <div id="attach-bar-${orderId}" class="h-full rounded-full transition-all" style="width:0%;background:var(--st-gold)"></div>
         </div>
         <p class="text-xs text-gray-400 mt-1">上传中…</p>
       </div>
@@ -6475,7 +6474,7 @@ function renderChildOrdersCard(children) {
       </div>`;
   }).join('');
   return `
-    <div class="card p-5 mb-4" style="border-left:3px solid #c8a96e">
+    <div class="card p-5 mb-4" style="border-left:3px solid var(--st-gold)">
       <div class="flex items-center gap-2 mb-3">
         <h3 class="font-semibold text-gray-800">补件单</h3>
         <span class="text-xs px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 font-medium">${children.length}</span>
@@ -6520,7 +6519,7 @@ function renderProdStagePanel(o) {
                class="input flex-1 text-sm">
         <button type="button" onclick="saveProdDays('${o.id}')"
                 class="px-3 py-2 rounded-lg text-sm font-semibold whitespace-nowrap"
-                style="background:#1a3a2a;color:#fff">更新生产期</button>
+                style="background:var(--st-g);color:#fff">更新生产期</button>
       </div>
     </div>
   </div>`;
@@ -7291,7 +7290,7 @@ async function renderSuppliersPage() {
                 <span class="font-medium text-sm text-gray-800">${s.name}</span>
                 ${s.supplier_code ? `<span class="text-xs text-gray-400 font-mono">${s.supplier_code}</span>` : ''}
                 ${s.user_id ? '<span class="text-xs text-blue-400">已注册</span>' : ''}
-                <span class="text-xs px-2 py-0.5 rounded-full font-medium" style="${s.active?'background:#d6e8db;color:#1a3a2a':'background:#f3f4f6;color:#9ca3af'}">
+                <span class="text-xs px-2 py-0.5 rounded-full font-medium" style="${s.active?'background:#d6e8db;color:var(--st-g)':'background:#f3f4f6;color:#9ca3af'}">
                   ${s.active ? t('sup_active') : t('sup_inactive')}
                 </span>
               </div>
@@ -7478,7 +7477,7 @@ function renderPricingTable() {
   const totalCnt = _pricingAll.length;
   const setCnt   = _pricingAll.filter(p => p.price && Number(p.price) > 0).length;
   document.getElementById('pricing-summary').innerHTML =
-    `共 <b>${totalCnt}</b> 个 SKU,已定价 <b style="color:#1a3a2a">${setCnt}</b> 个 · 未定价 <b style="color:#c83a3a">${totalCnt-setCnt}</b> 个 ` +
+    `共 <b>${totalCnt}</b> 个 SKU,已定价 <b style="color:var(--st-g)">${setCnt}</b> 个 · 未定价 <b style="color:#c83a3a">${totalCnt-setCnt}</b> 个 ` +
     (list.length !== totalCnt ? `· 当前筛选 <b>${list.length}</b> 行` : '');
 
   if (!list.length) {
@@ -7610,7 +7609,7 @@ async function uploadPricingXlsx(input) {
     const row = _pricingAll.find(p => p.id === id); if (row) row.price = v;
     ok++;
   }
-  box.style.color = ok ? '#1a3a2a' : '#dc2626';
+  box.style.color = ok ? 'var(--st-g)' : '#dc2626';
   box.innerHTML = `✓ 已更新 <b>${ok}</b> 个 SKU` +
     (skipped ? ` · 跳过 ${skipped}(空/格式错)` : '') +
     (miss    ? ` · ⚠ ${miss} 个 SKU 系统里没有,未更新` : '') +
@@ -7651,13 +7650,13 @@ function houzyPrompt({ title, hint, fields, okText, cancelText }) {
     overlay.innerHTML = `
       <div style="background:#fff;border-radius:14px;max-width:420px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.3)">
         <div style="padding:18px 20px 8px;border-bottom:1px solid #f3f4f6">
-          <h3 style="font-size:16px;font-weight:700;color:#1a3a2a;margin:0">${escHtml(title || '')}</h3>
+          <h3 style="font-size:16px;font-weight:700;color:var(--st-g);margin:0">${escHtml(title || '')}</h3>
           ${hint ? `<p style="font-size:12px;color:#6b7280;margin:6px 0 0">${escHtml(hint)}</p>` : ''}
         </div>
         <div style="padding:14px 20px 4px">${fieldsHtml}</div>
         <div style="padding:6px 20px 18px;display:flex;gap:8px;justify-content:flex-end">
           <button id="hzp-cancel" style="padding:9px 18px;border:1px solid #d1d5db;background:#fff;color:#374151;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer">${escHtml(cancelText || '取消')}</button>
-          <button id="hzp-ok"     style="padding:9px 18px;background:#1a3a2a;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">${escHtml(okText || '确认')}</button>
+          <button id="hzp-ok"     style="padding:9px 18px;background:var(--st-g);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">${escHtml(okText || '确认')}</button>
         </div>
       </div>`;
     document.body.appendChild(overlay);
@@ -7718,7 +7717,7 @@ function renderDesignersTable() {
   if (af === '0') list = list.filter(d => !d.active);
 
   document.getElementById('designers-summary').innerHTML =
-    `共 <b>${_designersAll.length}</b> 位设计师 · 启用 <b style="color:#1a3a2a">${_designersAll.filter(d=>d.active).length}</b>` +
+    `共 <b>${_designersAll.length}</b> 位设计师 · 启用 <b style="color:var(--st-g)">${_designersAll.filter(d=>d.active).length}</b>` +
     (list.length !== _designersAll.length ? ` · 当前筛选 <b>${list.length}</b>` : '');
 
   if (!list.length) {
@@ -7739,8 +7738,8 @@ function renderDesignersTable() {
       <td class="px-3 py-2 text-xs text-gray-500 font-mono">${escHtml(d.phone||'')}</td>
       <td class="px-3 py-2 text-xs text-gray-500">${escHtml((stores.find(s=>s.id===d.store_id)||{}).name || '通用')}</td>
       <td class="px-3 py-2 text-xs">${modeLabel[d.model_type] || d.model_type}</td>
-      <td class="px-3 py-2 text-xs text-right">${showDisc ? `<b style="color:#1a3a2a">-${Number(d.discount_pct).toFixed(1)}%</b>` : '<span class="text-gray-300">—</span>'}</td>
-      <td class="px-3 py-2 text-xs text-right">${showComm ? `<b style="color:#c8a96e">+${Number(d.commission_pct).toFixed(1)}%</b>` : '<span class="text-gray-300">—</span>'}</td>
+      <td class="px-3 py-2 text-xs text-right">${showDisc ? `<b style="color:var(--st-g)">-${Number(d.discount_pct).toFixed(1)}%</b>` : '<span class="text-gray-300">—</span>'}</td>
+      <td class="px-3 py-2 text-xs text-right">${showComm ? `<b style="color:var(--st-gold)">+${Number(d.commission_pct).toFixed(1)}%</b>` : '<span class="text-gray-300">—</span>'}</td>
       <td class="px-3 py-2 text-xs text-center">${d.active ? '<span style="color:#10b981">● 启用</span>' : '<span class="text-gray-400">○ 停用</span>'}</td>
       <td class="px-3 py-2 text-right">
         <button onclick="openDesignerModal('${d.id}')" class="text-xs text-hg hover:underline">编辑</button>
@@ -7805,7 +7804,7 @@ function setDesignerModel(m) {
     const btn = document.getElementById('dz-m-'+k);
     if (!btn) return;
     if (k === m) {
-      btn.style.background = '#1a3a2a'; btn.style.color = 'white'; btn.style.borderColor = '#1a3a2a';
+      btn.style.background = 'var(--st-g)'; btn.style.color = 'white'; btn.style.borderColor = 'var(--st-g)';
     } else {
       btn.style.background = 'white'; btn.style.color = '#666'; btn.style.borderColor = '#ddd';
     }
@@ -7930,7 +7929,7 @@ function renderSettleTable() {
   const unsettledComm= unsettledArr.reduce((s,o) => s + Number(o.designer_commission_amount||0), 0);
 
   document.getElementById('settle-summary').innerHTML =
-    `本期 <b>${rows.length}</b> 单 · 应返合计 <b style="color:#c8a96e">${fmtAmt(totalComm,'MYR')}</b>` +
+    `本期 <b>${rows.length}</b> 单 · 应返合计 <b style="color:var(--st-gold)">${fmtAmt(totalComm,'MYR')}</b>` +
     ` · 其中未结算 <b style="color:#d97706">${fmtAmt(unsettledComm,'MYR')}</b>(${unsettledArr.length} 单)`;
 
   if (!rows.length) {
@@ -7948,7 +7947,7 @@ function renderSettleTable() {
       <td class="px-3 py-2 text-sm">${escHtml(cust)}</td>
       <td class="px-3 py-2 text-xs text-right text-gray-500">${fmtAmt(Number(o.amount||0),'MYR')}</td>
       <td class="px-3 py-2 text-xs text-right">${Number(o.designer_commission_pct||0)}%</td>
-      <td class="px-3 py-2 text-sm text-right font-semibold" style="color:#c8a96e">${fmtAmt(Number(o.designer_commission_amount||0),'MYR')}</td>
+      <td class="px-3 py-2 text-sm text-right font-semibold" style="color:var(--st-gold)">${fmtAmt(Number(o.designer_commission_amount||0),'MYR')}</td>
       <td class="px-3 py-2 text-center text-xs">${settled ? '<span style="color:#10b981">✓ 已结算</span>' : '<span style="color:#d97706">○ 未结算</span>'}</td>
       <td class="px-3 py-2 text-right">
         <button onclick="settleToggle('${o.id}', ${settled})" class="text-xs ${settled?'text-gray-400':'text-hg'} hover:underline">
@@ -8080,8 +8079,8 @@ function switchReportTab(tab) {
     const pane = document.getElementById(paneId);
     if (!btn || !pane) return;
     if (k === tab) {
-      btn.style.color = '#1a3a2a';
-      btn.style.borderColor = '#1a3a2a';
+      btn.style.color = 'var(--st-g)';
+      btn.style.borderColor = 'var(--st-g)';
       btn.classList.remove('text-gray-500','border-transparent');
       pane.classList.remove('hidden');
     } else {
@@ -8147,7 +8146,7 @@ function renderSstReport(rows) {
       <th class="px-3 py-2 text-right">含税单总额</th>
       <th class="px-3 py-2 text-right">不含税单总额</th>
       <th class="px-3 py-2 text-right">净销售</th>
-      <th class="px-3 py-2 text-right" style="color:#1a3a2a;background:#f5f2ed">应缴 SST</th>
+      <th class="px-3 py-2 text-right" style="color:var(--st-g);background:#f5f2ed">应缴 SST</th>
       <th class="px-3 py-2 text-right">总销售额</th>
     </tr></thead>
     <tbody>${rows.map(r => `<tr class="border-t border-gray-100">
@@ -8157,7 +8156,7 @@ function renderSstReport(rows) {
       <td class="px-3 py-2 text-right">${fmtAmt(r.tax_inc_total)}</td>
       <td class="px-3 py-2 text-right">${fmtAmt(r.tax_exc_total)}</td>
       <td class="px-3 py-2 text-right">${fmtAmt(r.net_sales)}</td>
-      <td class="px-3 py-2 text-right font-semibold" style="color:#1a3a2a;background:#f5f2ed">${fmtAmt(r.sst_payable)}</td>
+      <td class="px-3 py-2 text-right font-semibold" style="color:var(--st-g);background:#f5f2ed">${fmtAmt(r.sst_payable)}</td>
       <td class="px-3 py-2 text-right font-semibold">${fmtAmt(r.gross_total)}</td>
     </tr>`).join('')}</tbody>
   </table>`;
@@ -8224,7 +8223,7 @@ function renderPerfReport(rows) {
       <th class="px-3 py-2">角色</th>
       <th class="px-3 py-2 text-right">订单数</th>
       <th class="px-3 py-2 text-right">总成交额</th>
-      <th class="px-3 py-2 text-right" style="color:#1a3a2a;background:#f5f2ed">应付提成</th>
+      <th class="px-3 py-2 text-right" style="color:var(--st-g);background:#f5f2ed">应付提成</th>
     </tr></thead>
     <tbody>${rows.map((r, i) => `<tr class="border-t border-gray-100">
       <td class="px-3 py-2">${i < 3 ? medals[i] : i+1}</td>
@@ -8232,7 +8231,7 @@ function renderPerfReport(rows) {
       <td class="px-3 py-2 text-xs text-gray-500">${r.staff_role || '-'}</td>
       <td class="px-3 py-2 text-right">${r.order_cnt}</td>
       <td class="px-3 py-2 text-right">${fmtAmt(r.gross_sales)}</td>
-      <td class="px-3 py-2 text-right font-bold" style="color:#1a3a2a;background:#f5f2ed">${fmtAmt(r.commission_total)}</td>
+      <td class="px-3 py-2 text-right font-bold" style="color:var(--st-g);background:#f5f2ed">${fmtAmt(r.commission_total)}</td>
     </tr>`).join('')}</tbody>
   </table>`;
 }

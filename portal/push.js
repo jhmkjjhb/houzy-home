@@ -35,11 +35,11 @@ window.HouzyPush = (() => {
       if (b.dataset.ib === 'all') { await sb.rpc('notifications_read', { p_id: null }); await load(); return; }
       if (b.dataset.ib === 'back') { await load(); return; }
       if (b.dataset.ib === 'open') { location.href = b.dataset.url || '/portal/staff.html'; return; }
-      if (b.dataset.ib === 'rules') { await detailLib(); pane(`<button type="button" data-ib="back" style="min-height:40px;border:0;background:none;color:#153927;font:inherit;font-weight:600;padding:0">‹ 返回提醒列表</button><h3 style="margin:8px 0 0">提醒规则</h3>${window.HouzyPushDetail ? HouzyPushDetail.rules() : ''}`); return; }
+      if (b.dataset.ib === 'rules') { await detailLib(); pane(`<button type="button" data-ib="back" style="min-height:40px;border:0;background:none;color:var(--green,var(--hz-green,#153927));font:inherit;font-weight:600;padding:0">‹ 返回提醒列表</button><h3 style="margin:8px 0 0">提醒规则</h3>${window.HouzyPushDetail ? HouzyPushDetail.rules() : ''}`); return; }
       if (b.dataset.ibGo) {
         const id = b.dataset.ibGo, n = last.find(x => x.id === id) || {};
         sb.rpc('notifications_read', { p_id: id }).then(() => onChange?.());
-        pane(`<button type="button" data-ib="back" style="min-height:40px;border:0;background:none;color:#153927;font:inherit;font-weight:600;padding:0">‹ 返回提醒列表</button><h3 style="margin:8px 0 2px;font-size:17px">${esc(n.title)}</h3><p style="margin:0;color:#6b7280;font-size:13px">${esc(when(n.created_at))}</p><p style="margin:8px 0;white-space:pre-wrap">${esc(n.body)}</p><div data-ib-detail style="color:#6b7280;font-size:13px">正在读取详细内容…</div><button type="button" data-ib="open" data-url="${esc(n.url)}" style="margin-top:14px;width:100%;min-height:48px;border:0;border-radius:10px;background:#153927;color:#fff;font:inherit;font-weight:600">打开相关页面 ›</button>`);
+        pane(`<button type="button" data-ib="back" style="min-height:40px;border:0;background:none;color:var(--green,var(--hz-green,#153927));font:inherit;font-weight:600;padding:0">‹ 返回提醒列表</button><h3 style="margin:8px 0 2px;font-size:17px">${esc(n.title)}</h3><p style="margin:0;color:#6b7280;font-size:13px">${esc(when(n.created_at))}</p><p style="margin:8px 0;white-space:pre-wrap">${esc(n.body)}</p><div data-ib-detail style="color:#6b7280;font-size:13px">正在读取详细内容…</div><button type="button" data-ib="open" data-url="${esc(n.url)}" style="margin-top:14px;width:100%;min-height:48px;border:0;border-radius:10px;background:var(--green,var(--hz-green,#153927));color:#fff;font:inherit;font-weight:600">打开相关页面 ›</button>`);
         await detailLib();
         const { data: row } = await sb.from('notifications').select('tag').eq('id', id).maybeSingle();
         const h = window.HouzyPushDetail ? await HouzyPushDetail.body(sb, { ...n, tag: row?.tag || '' }) : '';
@@ -56,16 +56,16 @@ window.HouzyPush = (() => {
   function mount(el, sb) {
     if (!el) return;
     // 一行就够：提醒记录 + 手机提醒状态；点「手机提醒 ▾」才展开开启 / 测试 / 关闭（展开状态记在这台设备）
-    const pill = 'display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;border:1px solid #d9cfb8;background:#fff;color:#153927;font:inherit;font-size:13px;min-height:32px;cursor:pointer';
+    const pill = 'display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;border:1px solid #d9cfb8;background:#fff;color:var(--green,var(--hz-green,#153927));font:inherit;font-size:13px;min-height:32px;cursor:pointer';
     el.innerHTML = `<div data-inbox-row style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><button type="button" data-ib-open title="系统发过的每条提醒都能在这里翻到" style="${pill}">📬 提醒记录 <span data-ib-count style="display:none;min-width:18px;padding:0 5px;border-radius:9px;background:#c2410c;color:#fff;font-size:11px;text-align:center"></span></button><button type="button" data-hp-toggle style="${pill}">🔔 <span data-hp-state>手机提醒</span> <span data-hp-arrow style="font-size:10px;color:#8a8170">▾</span></button></div><div data-push-area hidden style="margin-top:8px"></div>`;
     const row = el.querySelector('[data-inbox-row]'), area = el.querySelector('[data-push-area]'), KEYO = 'houzy-push-open';
     const setOpen = o => { area.hidden = !o; row.querySelector('[data-hp-arrow]').textContent = o ? '▴' : '▾'; try { localStorage.setItem(KEYO, o ? '1' : '0'); } catch (e) {} };
     row.querySelector('[data-hp-toggle]').onclick = () => setOpen(area.hidden);
-    const state = (t, c) => { const s = row.querySelector('[data-hp-state]'); s.textContent = t; s.style.color = c || '#153927'; };
+    const state = (t, c) => { const s = row.querySelector('[data-hp-state]'); s.textContent = t; s.style.color = c || 'var(--green,var(--hz-green,#153927))'; };
     row.querySelector('[data-ib-open]').onclick = () => openInbox(sb, () => badge(row, sb));
     badge(row, sb).catch(() => {});
     const elOrig = el; el = area;
-    const btn = (t, a, cls = '') => `<button type="button" data-push="${a}" style="padding:6px 12px;border-radius:8px;border:1px solid #c9a96a;background:${cls === 'pri' ? '#153927' : '#fff'};color:${cls === 'pri' ? '#fff' : '#153927'};font-weight:600;cursor:pointer;font-size:13px">${t}</button>`;
+    const btn = (t, a, cls = '') => `<button type="button" data-push="${a}" style="padding:6px 12px;border-radius:8px;border:1px solid #c9a96a;background:${cls === 'pri' ? 'var(--green,var(--hz-green,#153927))' : '#fff'};color:${cls === 'pri' ? '#fff' : 'var(--green,var(--hz-green,#153927))'};font-weight:600;cursor:pointer;font-size:13px">${t}</button>`;
     const say = (h, st, c) => { if (st) state(st, c); el.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px">${h}</div><p data-push-msg style="font-size:12px;color:#6b7280;margin:4px 0 0"></p>`; };
     const msg = t => { const m = el.querySelector('[data-push-msg]'); if (m) m.textContent = t; };
     async function draw() {
