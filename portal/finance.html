@@ -100,6 +100,82 @@ header{position:relative}
  .mobile-dock .dock-count{position:absolute;top:0;left:calc(50% + 9px);min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:#b42318;color:#fff;font-size:9px;line-height:16px}
 }
 </style>
+<style>
+/* 财务工作台（按《HOUZY 财务端 UI 设计案例》）：电脑左侧分组菜单 + 白色顶栏；「财务总览」首页；手机沿用底部导航 */
+#tabs .fx-brand,#tabs .fx-group,#tabs .fx-foot,#tabs .ico{display:none}
+.fx-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin:6px 0 14px;flex-wrap:wrap}
+.fx-eyebrow{font-size:10px;letter-spacing:.17em;color:var(--gold);font-weight:700}
+.fx-head h2{margin:4px 0 2px;font-size:25px;letter-spacing:-.04em}.fx-head p{margin:0;color:var(--muted);font-size:12px}
+.fx-tools{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.fx-tools select,.fx-tools button{height:36px;border:1px solid #dce2dc;border-radius:7px;background:#fff;padding:0 10px;color:#536158;font:inherit;font-size:12px;cursor:pointer}
+.fx-tools .cta{background:var(--green);border-color:var(--green);color:#fff;font-weight:650;padding:0 14px}
+.fx-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:11px}
+.fx-stat,.fx-panel{background:var(--surface,#fff);border:1px solid var(--line);border-radius:9px}
+.fx-stat{padding:13px 15px;min-height:103px;position:relative;overflow:hidden}
+.fx-stat .lab{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}
+.fx-glyph{width:25px;height:25px;border-radius:6px;display:grid;place-items:center;background:var(--soft,#edf2ed);color:var(--green);font-size:13px}
+.fx-glyph.w{background:#f7f0df;color:#946c28}.fx-glyph.r{background:#f8eae8;color:#a65047}
+.fx-val{font-size:21px;font-weight:720;letter-spacing:-.03em;margin:9px 0 2px;font-variant-numeric:tabular-nums}.fx-val small{font-size:11px;color:var(--muted);font-weight:500;letter-spacing:0}
+.fx-foot2{font-size:10px;color:#87928a}
+.fx-queues{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.fx-queue{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface,#fff);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;gap:9px;align-items:center;min-height:56px}
+.fx-queue:hover{border-color:var(--gold)}.fx-queue b{display:block;font-size:12px}.fx-queue small{font-size:10px;color:var(--muted)}.fx-queue .go{margin-left:auto;color:#8e9990}
+.fx-qi{height:30px;width:30px;border-radius:7px;display:grid;place-items:center;background:#f7f0df;color:#946c28;flex:0 0 30px}.fx-qi.r{background:#f8eae8;color:#a65047}.fx-qi.g{background:var(--soft,#eaf1eb);color:var(--green)}
+.fx-row{display:grid;grid-template-columns:1.4fr .85fr;gap:11px;margin-bottom:12px}
+.fx-ph{padding:13px 15px 9px;display:flex;justify-content:space-between;align-items:center}.fx-ph b{font-size:12px}.fx-ph span{font-size:10px;color:var(--muted)}
+.fx-chart{padding:0 12px 10px}
+.fx-ringarea{display:flex;align-items:center;gap:18px;padding:4px 17px 17px}
+.fx-ring{width:118px;height:118px;border-radius:50%;position:relative;flex:none}.fx-ring:after{content:"";position:absolute;inset:14px;border-radius:50%;background:var(--surface,#fff)}
+.fx-ringc{position:absolute;inset:0;z-index:1;display:grid;align-content:center;text-align:center;font-size:10px;color:var(--muted)}.fx-ringc b{font-size:15px;color:var(--ink)}
+.fx-legend{display:grid;gap:8px;width:100%;font-size:11px;color:#66736a}.fx-legend div{display:flex;justify-content:space-between;gap:8px}
+.fx-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.fx-th{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 15px 10px;flex-wrap:wrap}.fx-th b{font-size:12px}.fx-th small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+.fx-filter{display:flex;gap:6px}.fx-filter input,.fx-filter select{height:31px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:0 8px;font:inherit;font-size:12px;color:#59665e}
+.fx-table{border-collapse:collapse;width:100%;font-size:12px}
+.fx-table th{text-align:left;background:#f7f8f6;color:#7c8880;font-size:10px;font-weight:600;padding:9px 12px;border-block:1px solid var(--line);white-space:nowrap}
+.fx-table td{padding:10px 12px;border-bottom:1px solid #eef0ed;color:#48564d;text-align:left;white-space:normal;vertical-align:top}
+.fx-table .ord{font-weight:700;color:var(--green)}.fx-table .sub{display:block;color:#929c95;font-size:10px;margin-top:2px}
+.fx-table .amt{text-align:right;white-space:nowrap;font-weight:700;color:#263b2f;font-variant-numeric:tabular-nums}
+.fx-pill{display:inline-block;border-radius:4px;padding:3px 7px;font-size:10px;font-weight:650;white-space:nowrap}.p-ok{background:#eaf1eb;color:#45674b}.p-wait{background:#f7f0df;color:#85682e}.p-review{background:#edf2f6;color:#4c6980}.p-refund{background:#f8eae8;color:#a65047}
+.fx-act{all:unset;cursor:pointer;color:#426f4e;font-weight:650}
+.fx-tfoot{padding:10px 15px;border-top:1px solid var(--line);font-size:10px;color:#87928a;display:flex;justify-content:space-between;gap:8px}
+@media(min-width:900px){
+ body{padding-left:230px}
+ #tabs{position:fixed;left:0;top:0;bottom:0;width:230px;background:var(--green)!important;padding:24px 14px!important;display:flex!important;flex-direction:column;flex-wrap:nowrap!important;gap:2px!important;overflow:auto;z-index:20;margin:0}
+ #tabs .fx-brand{display:block;color:#fff;font-weight:750;letter-spacing:.08em;padding:0 12px 22px}#tabs .fx-brand small{display:block;font-size:9px;letter-spacing:.2em;color:#a9b9ad;margin-top:5px;font-weight:500}
+ #tabs .fx-group{display:block;font-size:10px;letter-spacing:.15em;color:#9db0a2;padding:13px 12px 6px}
+ #tabs button,#tabs a{all:unset;box-sizing:border-box;min-height:40px;border-radius:7px;display:flex!important;align-items:center;gap:10px;padding:0 12px;color:#dce5de;font-size:13px;cursor:pointer;width:100%}
+ #tabs button:hover,#tabs a:hover{background:#ffffff0d}
+ #tabs button.on{background:#ffffff17;color:#fff;box-shadow:inset 3px 0 var(--gold);font-weight:650}
+ #tabs .ico{display:inline-block;width:17px;text-align:center}
+ #tabs b{margin-left:auto;background:#d3bd8b!important;color:#24382d!important;border-radius:20px;padding:1px 7px;font-size:10px}
+ #tabs .fx-foot{display:block;margin-top:auto;border-top:1px solid #ffffff25;padding:14px 12px 0;color:#bdc9bf;font-size:10px;line-height:1.6}
+ header{background:var(--surface,#fff)!important;color:var(--muted)!important;min-height:62px;padding:0 32px!important;display:flex;align-items:center;gap:18px;border-bottom:1px solid var(--line);border-radius:0!important;box-shadow:none!important;position:sticky;top:0;z-index:15}
+ header h1{font-size:14px!important;margin:0!important;color:var(--ink)!important;letter-spacing:0!important}
+ header #back{color:var(--muted)!important;font-size:12px}
+ header #who{margin:0 0 0 auto!important;color:var(--muted)!important;font-size:12px;padding:0!important}
+ header .theme-pref{position:static!important;color:var(--muted)}header .theme-pref select{border-color:#dce2dc!important;background:#fff!important;color:#536158!important}
+ #push-box{max-width:1420px!important;margin:14px 32px 0!important}
+ main{max-width:1420px!important;padding:12px 32px 45px!important}
+}
+@media(max-width:899px){.fx-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.fx-row{grid-template-columns:1fr}}
+@media(max-width:640px){
+ .fx-head{flex-direction:column;align-items:flex-start}.fx-head h2{font-size:23px}.fx-tools{width:100%}
+ .fx-stats{gap:8px}.fx-stat{border-radius:11px;padding:11px;min-height:96px;box-shadow:0 2px 8px #23382a08}.fx-val{font-size:18px}
+ .fx-stats .fx-stat:first-child{grid-column:1/-1;min-height:116px;background:var(--green);border-color:var(--green);color:#fff}
+ .fx-stats .fx-stat:first-child:after{content:"";position:absolute;width:120px;height:120px;border:1px solid #ffffff20;border-radius:50%;right:-24px;top:28px;box-shadow:0 0 0 13px #ffffff08,0 0 0 27px #ffffff05}
+ .fx-stats .fx-stat:first-child .lab,.fx-stats .fx-stat:first-child .fx-foot2{color:#dce7df}.fx-stats .fx-stat:first-child .fx-glyph{background:#ffffff1c;color:#e8d8ae}.fx-stats .fx-stat:first-child .fx-val{font-size:28px;position:relative;z-index:1}
+ .fx-queues{grid-template-columns:1fr;gap:7px}.fx-queue{border-radius:11px;min-height:58px}
+ .fx-row{gap:9px}.fx-panel{border-radius:11px}
+ .fx-th{flex-direction:column;align-items:flex-start}.fx-filter{width:100%}.fx-filter input{flex:1}
+ .fx-table thead{display:none}.fx-table,.fx-table tbody{display:block}.fx-table tbody{padding:0 10px 8px}
+ .fx-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 9px;background:var(--surface,#fff);border:1px solid var(--line);border-radius:9px;margin:7px 0;padding:10px 11px}
+ .fx-table td{border:0;padding:0;font-size:11px}
+ .fx-table td:nth-child(1){grid-column:1;grid-row:1;color:var(--muted)}.fx-table td:nth-child(2){grid-column:2;grid-row:1;text-align:right}
+ .fx-table td:nth-child(3){grid-column:1/-1;grid-row:2;font-size:13px;padding:3px 0}.fx-table td:nth-child(4){display:none}
+ .fx-table td:nth-child(5){grid-column:1/-1;grid-row:3;color:var(--muted)}.fx-table td:nth-child(6){grid-column:1;grid-row:4}
+ .fx-table td:nth-child(7){grid-column:2;grid-row:4;text-align:right;font-size:13px}.fx-table td:nth-child(8){grid-column:1/-1;grid-row:5}
+}
+</style>
 </head><body>
 <header><a href="staff.html" id="back">← 返回员工后台</a><script>/* 从监理工地页点「请款」进来的，返回回到工地页 */if(new URLSearchParams(location.search).get('project')){const b=document.getElementById('back');b.href='renovation-site.html';b.textContent='← 返回我的工地';}</script><h1>财务</h1><p id="who">正在读取…</p><label class="theme-pref" for="finance-theme"><span>个人配色</span><select id="finance-theme" aria-label="个人配色"><option value="auto">◷ 自动 · 白天绿 / 夜间玫瑰</option><option value="forest">森林绿</option><option value="rose">柔雾玫瑰</option></select></label></header>
 <div id="push-box" style="max-width:960px;margin:10px auto 0;padding:10px 14px;background:#fff;border-radius:12px;border:1px solid #e5e7eb"></div>
@@ -147,7 +223,7 @@ const CAT = { material: '材料', labour: '工人', subcontract: '外包 / 厂�
 const DOC = { invoice: '正式发票', receipt: '收据', voucher: '付款签收单' };
 const ST = { pending: '待店长批准', approved: '待财务付款', paid: '已付', rejected: '已退回', void: '已撤回' };
 const MANAGER = ['store_manager', 'regional_manager', 'general_manager', 'admin', 'superadmin'];
-let me = null, T = null, tab = 'new', counts = {}, form = null;
+let me = null, T = null, tab = 'new', counts = {}, form = null, lists = {};
 const say = (t, err) => { $('msg').textContent = t || ''; $('msg').className = 'msg' + (err ? ' err' : ''); };
 const errText = e => { const m = e?.message || String(e); return /renovation_expense|renovation_finance|schema cache|function/i.test(m) && !/[一-龥]/.test(m) ? '财务功能还没装好：需要先在 Supabase 运行 renovation_expenses_migration.sql。' : m; };
 async function guarded(fn) { try { await fn(); } catch (e) { say(errText(e), true); } }
@@ -180,12 +256,15 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-doc]
 // ---------- 栏目 ----------
 const isMgr = () => MANAGER.includes(T.role), isFin = () => !!T.finance;
 function tabs() {
-  const list = [['new', '请款'], ['mine', '我的请款'], ...(isMgr() ? [['approve', '待批准']] : []), ...(isFin() ? [['pay', '待付款'], ['recon', '收款对账']] : []), ...(isMgr() || isFin() ? [['board', '看板'], ['profit', '每单利润'], ['month', '门店月账']] : []), ...(isFin() ? [['people', '人员看板']] : [])];
-  $('tabs').innerHTML = list.map(([k, n]) => `<button type="button" data-tab="${k}" class="${tab === k ? 'on' : ''}">${n}${counts[k] ? `<b>${counts[k]}</b>` : ''}</button>`).join('') + (isFin() ? `<a href="company-ledger.html" style="display:inline-flex;align-items:center;flex:0 0 auto;border:1px solid var(--green);background:var(--green);color:#fff;border-radius:999px;padding:7px 14px;text-decoration:none;font-size:14px;font-weight:600">公司总账 ↗</a>` : '');
+  const ICO = { overview: '▦', recon: '↙', pay: '↗', approve: '✓', new: '＋', mine: '▤', board: '◴', profit: '▥', month: '▦', people: '♙' };
+  const daily = [...(isMgr() || isFin() ? [['overview', '财务总览']] : []), ...(isFin() ? [['recon', '收款对账'], ['pay', '待付款']] : []), ...(isMgr() ? [['approve', '待批准']] : []), ['new', '请款'], ['mine', '我的请款']];
+  const ana = isMgr() || isFin() ? [['board', '看板'], ['profit', '每单利润'], ['month', '门店月账'], ...(isFin() ? [['people', '人员看板']] : [])] : [];
+  const btn = ([k, n]) => `<button type="button" data-tab="${k}" class="${tab === k ? 'on' : ''}"><span class="ico">${ICO[k] || '·'}</span><span>${n}</span>${counts[k] ? `<b>${counts[k]}</b>` : ''}</button>`;
+  $('tabs').innerHTML = '<div class="fx-brand">HOUZY HOME<small>FINANCE WORKSPACE</small></div><div class="fx-group">日常处理</div>' + daily.map(btn).join('') + (ana.length ? '<div class="fx-group">经营分析</div>' + ana.map(btn).join('') : '') + (isFin() ? `<a href="company-ledger.html" style="display:inline-flex;align-items:center;flex:0 0 auto;border:1px solid var(--green);background:var(--green);color:#fff;border-radius:999px;padding:7px 14px;text-decoration:none;font-size:14px;font-weight:600">公司总账 ↗</a>` : '');
   const mobile = $('mobile-tabs');
   if (mobile) {
-    const quick = isFin() ? [['pay', '待付款', '↗'], ['recon', '收款对账', '↙'], ['board', '财务看板', '▦'], ['month', '门店月账', '◴'], ['ledger', '公司总账', '¤']]
-      : isMgr() ? [['new', '请款', '＋'], ['approve', '待批准', '✓'], ['mine', '我的请款', '▤'], ['board', '财务看板', '◴']]
+    const quick = isFin() ? [['overview', '总览', '▦'], ['recon', '收款', '↙'], ['pay', '付款', '↗'], ['board', '报表', '◴'], ['ledger', '总账', '¤']]
+      : isMgr() ? [['overview', '总览', '▦'], ['new', '请款', '＋'], ['approve', '待批准', '✓'], ['mine', '我的请款', '▤']]
       : [['new', '发起请款', '＋'], ['mine', '我的请款', '▤'], ['home', T.role === 'supervisor' ? 'renovation-site.html' : 'staff.html', '员工后台', '⌂']];
     mobile.style.setProperty('--dock-count', quick.length);
     mobile.innerHTML = quick.map(item => {
@@ -201,9 +280,9 @@ $('mobile-tabs').addEventListener('click', e => { const b = e.target.closest('[d
 async function show() { tabs(); $('view').innerHTML = '<p class="msg">正在读取…</p>'; await guarded(VIEWS[tab]); }
 async function refreshCounts() {
   const jobs = [];
-  if (isMgr()) jobs.push(rpc('renovation_expense_list', { p_scope: 'approve' }).then(r => counts.approve = r.length));
-  if (isFin()) jobs.push(rpc('renovation_expense_list', { p_scope: 'pay' }).then(r => counts.pay = r.length));
-  if (isFin()) jobs.push(rpc('renovation_payment_reconcile_list', { p_scope: 'todo' }).then(r => counts.recon = r.length).catch(() => {}));
+  if (isMgr()) jobs.push(rpc('renovation_expense_list', { p_scope: 'approve' }).then(r => { lists.approve = r; counts.approve = r.length; }));
+  if (isFin()) jobs.push(rpc('renovation_expense_list', { p_scope: 'pay' }).then(r => { lists.pay = r; counts.pay = r.length; }));
+  if (isFin()) jobs.push(rpc('renovation_payment_reconcile_list', { p_scope: 'todo' }).then(r => { lists.recon = r; counts.recon = r.length; }).catch(() => {}));
   await Promise.all(jobs).catch(() => {}); tabs();
 }
 
@@ -550,6 +629,65 @@ VIEWS.profit = async () => {
 };
 $('view').addEventListener('click', e => { const r = e.target.closest('[data-open-p]'); if (r) { const s = $('view').querySelector(`[data-sub-of="${r.dataset.openP}"]`); s.hidden = !s.hidden; } });
 
+// ---------- 财务总览（首页）：先处理要你确认的款项，再看本月收支、趋势和支出构成 ----------
+// 数字全部来自现有数据：renovation_finance_overview（和看板同一份）+ 待对账 / 待批准 / 待付款列表。马币以外的币种不相加。
+let homePeriod = 'month', homeQ = '', homeKind = 'all';
+VIEWS.overview = async () => {
+  OV = OV || await rpc('renovation_finance_overview', {});
+  const inStore = x => !boardStore || x.store_id === boardStore, ms = OV.months.filter(inStore), months = monthsBack(12);
+  const cur = homePeriod === 'last' ? months[10] : months[11], prev = homePeriod === 'last' ? months[9] : months[10];
+  const now = boardSums(ms, 'MYR', cur), before = boardSums(ms, 'MYR', prev);
+  const pct = before.income ? (now.income - before.income) / Math.abs(before.income) * 100 : null;
+  const sum = (a, sign) => (a || []).reduce((t, x) => t + (sign && x.kind === 'refund' ? -1 : 1) * Number(x.amount || 0), 0);
+  const sName = (T.all_stores.find(x => x.id === boardStore) || {}).name, recon = (lists.recon || []).filter(x => !boardStore || x.store_id === boardStore || (!x.store_id && x.store === sName)), appr = (lists.approve || []).filter(inStore), pay = (lists.pay || []).filter(inStore);
+  const stores = T.all_stores.filter(x => !x.is_entity);
+  // 支出构成：整装项目成本 / 商品订单成本 / 门店开销
+  const part = { p: 0, o: 0, h: 0 }; ms.filter(m => m.currency === 'MYR' && m.month === cur).forEach(m => { part.p += Number(m.project_cost); part.o += Number(m.order_cost); part.h += Number(m.overhead); });
+  const tot = part.p + part.o + part.h, pc = v => tot ? Math.round(v / tot * 100) : 0, a1 = pc(part.p), a2 = a1 + pc(part.o);
+  const short = v => v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'k' : Math.round(v);
+  const trendRows = months.map(m => { const r = boardSums(ms, 'MYR', m); return { month: m, income: r.income, cost: r.cost }; });
+  // 需要处理的记录：待对账收款 + 待批准 + 待付款，按日期从新到旧
+  const rows = [
+    ...recon.map(x => ({ d: x.paid_on, kind: x.kind === 'refund' ? '整装退款' : '整装收款', pill: x.kind === 'refund' ? 'p-refund' : 'p-ok', ord: x.contract_no, sub: `${x.customer_name || ''}`, store: x.store || '', how: PMETHOD[x.method] || x.method, howSub: '参考号 ' + (x.reference || ''), st: '待财务对账', stp: 'p-wait', amt: (x.kind === 'refund' ? '− ' : '+ ') + money(x.amount), go: 'recon', act: '对账', type: 'in' })),
+    ...appr.map(x => ({ d: x.spent_on, kind: '请款', pill: 'p-review', ord: x.contract_no || x.order_no || (x.store_name || '') + ' · 门店开销', sub: `${x.payee} · ${CAT[x.category] || ''}`, store: x.store_name || '', how: DOC[x.doc_type] || '', howSub: `${(x.docs || []).length} 份单据 · ${x.creator || ''}`, st: '待店长批准', stp: 'p-wait', amt: '− ' + money(x.amount, x.currency), go: 'approve', act: '审批', type: 'out' })),
+    ...pay.map(x => ({ d: x.spent_on, kind: '请款', pill: 'p-review', ord: x.contract_no || x.order_no || (x.store_name || '') + ' · 门店开销', sub: `${x.payee} · ${CAT[x.category] || ''}`, store: x.store_name || '', how: x.payee_bank || DOC[x.doc_type] || '', howSub: '已批准，待登记付款', st: '待付款', stp: 'p-review', amt: '− ' + money(x.amount, x.currency), go: 'pay', act: '处理', type: 'out' })),
+  ].filter(r => (homeKind === 'all' || r.type === homeKind) && (!homeQ || `${r.ord} ${r.sub} ${r.how} ${r.howSub}`.toLowerCase().includes(homeQ.toLowerCase())))
+   .sort((a, b) => String(b.d || '').localeCompare(String(a.d || '')));
+  const q = (icon, cls, n, title, sub, go) => n ? `<button type="button" class="fx-queue" data-go="${go}"><span class="fx-qi ${cls}">${icon}</span><span><b>${title}</b><small>${sub}</small></span><span class="go">→</span></button>` : '';
+  const queues = [isFin() ? q('↙', '', recon.length, `${recon.length} 笔整装收款待对账`, '核对金额、日期及银行参考号', 'recon') : '', isMgr() ? q('✓', 'r', appr.length, `${appr.length} 笔请款待批准`, '超过 RM 500，店长审批', 'approve') : '', isFin() ? q('↗', 'g', pay.length, `${pay.length} 笔请款待付款`, '登记日期、参考号和转账凭证', 'pay') : ''].join('');
+  $('view').innerHTML = `<div class="fx-head"><div><div class="fx-eyebrow">HOUZY FINANCE</div><h2>财务总览</h2><p>先处理需要你确认的款项，再查看门店收支与订单利润。</p></div>
+   <div class="fx-tools"><select data-home-store aria-label="门店"><option value="">全部门店</option>${stores.map(x => `<option value="${x.id}"${boardStore === x.id ? ' selected' : ''}>${E(x.name)}</option>`).join('')}</select>
+    <select data-home-period aria-label="期间"><option value="month"${homePeriod === 'month' ? ' selected' : ''}>本月</option><option value="last"${homePeriod === 'last' ? ' selected' : ''}>上月</option></select>
+    <button type="button" class="cta" data-go="new">＋ 新建请款</button></div></div>
+   <section class="fx-stats">
+    <article class="fx-stat"><div class="lab">${homePeriod === 'last' ? '上月' : '本月'}已收款 <span class="fx-glyph">↙</span></div><div class="fx-val">${RM(now.income)}</div><div class="fx-foot2">${pct === null ? '上月没有数据' : `<b style="color:${pct >= 0 ? 'var(--ok)' : 'var(--red)'}">${pct >= 0 ? '↑' : '↓'} ${Math.abs(pct).toFixed(1)}%</b>　较上月`} · 商品 + 整装</div></article>
+    <article class="fx-stat"><div class="lab">${homePeriod === 'last' ? '上月' : '本月'}支出 <span class="fx-glyph">↗</span></div><div class="fx-val">${RM(now.cost)}</div><div class="fx-foot2">项目成本 + 订单成本 + 门店开销</div></article>
+    <article class="fx-stat"><div class="lab">待对账收款 <span class="fx-glyph w">!</span></div><div class="fx-val">${isFin() ? recon.length : '—'} <small>笔${isFin() ? ' · ' + RM(sum(recon, true)) : ''}</small></div><div class="fx-foot2">${isFin() ? '整装收款，等财务核对银行流水' : '财务负责对账'}</div></article>
+    <article class="fx-stat"><div class="lab">待批准 / 待付款 <span class="fx-glyph r">⌛</span></div><div class="fx-val">${appr.length + pay.length} <small>笔 · ${RM(sum(appr) + sum(pay))}</small></div><div class="fx-foot2">请款审批后，由财务登记实际付款</div></article>
+   </section>
+   ${queues ? `<section class="fx-queues">${queues}</section>` : '<p class="hint" style="margin:0 0 12px">✓ 现在没有要你处理的款项。</p>'}
+   <section class="fx-row">
+    <article class="fx-panel"><div class="fx-ph"><b>收支趋势</b><span>RM · 近 12 个月</span></div><div class="fx-chart">${trendSVG(trendRows, 'MYR')}</div></article>
+    <article class="fx-panel"><div class="fx-ph"><b>支出构成</b><span>${homePeriod === 'last' ? '上月' : '本月'} · MYR</span></div>
+     <div class="fx-ringarea"><div class="fx-ring" style="background:${tot ? `conic-gradient(var(--green) 0 ${a1}%,#7d9782 ${a1}% ${a2}%,#bba878 ${a2}% 100%)` : '#e2e8e1'}"><div class="fx-ringc"><b>RM ${short(tot)}</b><span>支出</span></div></div>
+      <div class="fx-legend"><div><span><i class="fx-dot" style="background:var(--green)"></i>整装项目成本</span><b>${pc(part.p)}%</b></div><div><span><i class="fx-dot" style="background:#7d9782"></i>商品订单成本</span><b>${pc(part.o)}%</b></div><div><span><i class="fx-dot" style="background:#bba878"></i>门店开销</span><b>${pc(part.h)}%</b></div></div></div></article>
+   </section>
+   <section class="fx-panel"><div class="fx-th"><div><b>需要处理的财务记录</b><small>整装收款待对账、请款待批准、请款待付款，一起看</small></div>
+    <div class="fx-filter"><input data-home-q placeholder="搜合同号 / 客户 / 参考号 / 收款人" value="${E(homeQ)}"><select data-home-kind><option value="all">全部</option><option value="in"${homeKind === 'in' ? ' selected' : ''}>收款</option><option value="out"${homeKind === 'out' ? ' selected' : ''}>请款支出</option></select></div></div>
+    <div style="overflow:auto"><table class="fx-table"><thead><tr><th>日期</th><th>类型</th><th>订单 / 项目</th><th>门店</th><th>付款方式 / 单据</th><th>状态</th><th style="text-align:right">金额</th><th></th></tr></thead><tbody>
+     ${rows.slice(0, 30).map(r => `<tr><td>${E(String(r.d || '').slice(5).replace('-', '月'))}${r.d ? '日' : ''}</td><td><span class="fx-pill ${r.pill}">${r.kind}</span></td><td><span class="ord">${E(r.ord)}</span><span class="sub">${E(r.sub)}</span></td><td>${E(r.store)}</td><td>${E(r.how)}<span class="sub">${E(r.howSub)}</span></td><td><span class="fx-pill ${r.stp}">${r.st}</span></td><td class="amt">${r.amt}</td><td><button type="button" class="fx-act" data-go="${r.go}">${r.act}</button></td></tr>`).join('') || '<tr><td colspan="8" style="color:var(--muted)">没有需要处理的记录。</td></tr>'}
+    </tbody></table></div>
+    <div class="fx-tfoot"><span>共 ${rows.length} 条${rows.length > 30 ? '，显示最新 30 条' : ''}</span><button type="button" class="fx-act" data-go="${isFin() ? 'recon' : 'approve'}">进入${isFin() ? '收款对账' : '审批'}队列 →</button></div></section>
+   <p class="hint" style="margin:10px 1px 0">多币种金额分币种统计，不跨币种相加；收支数字和「看板」同一份数据。</p>`;
+};
+$('view').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && tab === 'overview') { tab = b.dataset.go; say(''); show(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+$('view').addEventListener('change', e => {
+  if (tab !== 'home') return;
+  if (e.target.matches('[data-home-store]')) { boardStore = e.target.value; guarded(VIEWS.overview); }
+  if (e.target.matches('[data-home-period]')) { homePeriod = e.target.value; guarded(VIEWS.overview); }
+  if (e.target.matches('[data-home-kind]')) { homeKind = e.target.value; guarded(VIEWS.overview); }
+});
+$('view').addEventListener('input', e => { if (tab === 'overview' && e.target.matches('[data-home-q]')) { homeQ = e.target.value; clearTimeout(VIEWS._hq); VIEWS._hq = setTimeout(async () => { await VIEWS.overview(); const i = document.querySelector('[data-home-q]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 300); } });
 // ---------- 门店月账 + 导出 ----------
 VIEWS.month = async () => {
   OV = await rpc('renovation_finance_overview', {});
@@ -622,7 +760,7 @@ $('view').addEventListener('change', e => { if (tab === 'people' && e.target.mat
     $('who').textContent = { finance: '公司财务：所有门店的付款和利润', supervisor: '监理：给自己的工地请款' }[T.role] || (isMgr() ? '店长 / 管理：批准请款、看利润' : '请款，并查看自己提交的记录');
     const want = new URLSearchParams(location.search).get('tab');
     const deep = new URLSearchParams(location.search).has('project') || new URLSearchParams(location.search).has('order');
-    tab = deep ? 'new' : want && (want !== 'pay' || isFin()) && (want !== 'approve' || isMgr()) && (want !== 'people' || isFin()) && (want !== 'recon' || isFin()) && (want !== 'board' || isMgr() || isFin()) ? want : T.role === 'finance' ? 'pay' : 'new';
+    tab = deep ? 'new' : want && (want !== 'overview' || isMgr() || isFin()) && (want !== 'pay' || isFin()) && (want !== 'approve' || isMgr()) && (want !== 'people' || isFin()) && (want !== 'recon' || isFin()) && (want !== 'board' || isMgr() || isFin()) ? want : isMgr() || isFin() ? 'overview' : 'new';
     await refreshCounts(); await show();
     if (window.HouzyPush) HouzyPush.mount($('push-box'), sb);
   } catch (e) { say(errText(e), true); $('view').innerHTML = ''; }
