@@ -265,8 +265,8 @@ const isMgr = () => MANAGER.includes(T.role), isFin = () => !!T.finance;
 // 自己提交的请款不能自己批（管理员除外），也不算进「待批准」
 const mineToApprove = x => x.created_by === me?.id && !['admin', 'superadmin'].includes(T.role);
 function tabs() {
-  const ICO = { overview: '▦', recon: '↙', pay: '↗', approve: '✓', new: '＋', mine: '▤', board: '◴', profit: '▥', month: '▦', people: '♙' };
-  const daily = [...(isMgr() || isFin() ? [['overview', '财务总览']] : []), ...(isFin() ? [['recon', '收款对账'], ['pay', '待付款']] : []), ...(isMgr() ? [['approve', '待批准']] : []), ['new', '请款'], ['mine', '我的请款']];
+  const ICO = { bankout: '⇄', overview: '▦', recon: '↙', pay: '↗', approve: '✓', new: '＋', mine: '▤', board: '◴', profit: '▥', month: '▦', people: '♙' };
+  const daily = [...(isMgr() || isFin() ? [['overview', '财务总览']] : []), ...(isFin() ? [['recon', '收款对账'], ['pay', '待付款'], ['bankout', '付款对账']] : []), ...(isMgr() ? [['approve', '待批准']] : []), ['new', '请款'], ['mine', '我的请款']];
   const ana = isMgr() || isFin() ? [['board', '看板'], ['profit', '每单利润'], ['month', '门店月账'], ...(isFin() ? [['people', '人员看板']] : [])] : [];
   const btn = ([k, n]) => `<button type="button" data-tab="${k}" class="${tab === k || (tab === 'project' && k === 'profit') ? 'on' : ''}"><span class="ico">${ICO[k] || '·'}</span><span>${n}</span>${counts[k] ? `<b>${counts[k]}</b>` : ''}</button>`;
   $('tabs').innerHTML = '<div class="fx-brand">HOUZY HOME<small>FINANCE WORKSPACE</small></div><div class="fx-group">日常处理</div>' + daily.map(btn).join('') + (ana.length ? '<div class="fx-group">经营分析</div>' + ana.map(btn).join('') : '') + (isFin() ? `<a href="company-ledger.html" style="display:inline-flex;align-items:center;flex:0 0 auto;border:1px solid var(--green);background:var(--green);color:#fff;border-radius:999px;padding:7px 14px;text-decoration:none;font-size:14px;font-weight:600">公司总账 ↗</a>` : '');
@@ -280,7 +280,7 @@ function tabs() {
       const [k, a, b, c] = item, href = k === 'home' ? a : '', label = k === 'home' ? b : a, icon = k === 'home' ? c : b;
       return k === 'home' ? `<a href="${href}"><span class="dock-icon">${icon}</span><span>${label}</span></a>`
         : k === 'ledger' ? `<a class="${location.pathname.endsWith('company-ledger.html') ? 'active' : ''}" href="company-ledger.html"><span class="dock-icon">${icon}</span><span>${label}</span></a>`
-        : `<button type="button" data-mobile-tab="${k}" class="${tab === k ? 'active' : ''}"><span class="dock-icon">${icon}</span><span>${label}</span>${counts[k] ? `<span class="dock-count">${counts[k]}</span>` : ''}</button>`;
+        : `<button type="button" data-mobile-tab="${k}" class="${tab === k || (tab === 'bankout' && k === 'pay') ? 'active' : ''}"><span class="dock-icon">${icon}</span><span>${label}</span>${counts[k] ? `<span class="dock-count">${counts[k]}</span>` : ''}</button>`;
     }).join('');
   }
 }
@@ -297,6 +297,7 @@ async function refreshCounts() {
   const jobs = [];
   if (isMgr()) jobs.push(rpc('renovation_expense_list', { p_scope: 'approve' }).then(r => { lists.approve = r.filter(x => !mineToApprove(x)); counts.approve = lists.approve.length; }));
   if (isFin()) jobs.push(rpc('renovation_expense_list', { p_scope: 'pay' }).then(r => { lists.pay = r; counts.pay = r.length; }));
+  if (isFin()) jobs.push(rpc('renovation_expense_bank_list', { p_scope: 'todo' }).then(r => { lists.bankout = r; counts.bankout = r.length; }).catch(() => {}));
   if (isFin()) jobs.push(rpc('renovation_payment_reconcile_list', { p_scope: 'todo' }).then(r => { lists.recon = r; counts.recon = r.length; }).catch(() => {}));
   await Promise.all(jobs).catch(() => {}); tabs();
 }
@@ -593,9 +594,46 @@ async function moveClick(e) {
   } catch (err) { mv.err = errText(err); moveDraw(); }
 }
 $('view').addEventListener('click', e => { const b = e.target.closest('[data-move]'); if (b) { e.preventDefault(); e.stopPropagation(); moveOpen(b.dataset.move); } }, true);
+const paySwitch = () => `<div class="fx-rsw" style="display:flex">${[['pay', '待付款'], ['bankout', '付款对账']].map(([k, n]) => `<button type="button" data-rsw="${k}" class="${tab === k ? 'on' : ''}">${n}${counts[k] ? ' · ' + counts[k] : ''}</button>`).join('')}</div>`;
+// ---------- 付款对账：公司付出去的每一笔（已付款的请款），对照银行流水打勾 ----------
+let bankScope = 'todo';
+VIEWS.bankout = async () => {
+  let r;
+  try { r = await rpc('renovation_expense_bank_list', { p_scope: bankScope, p_store: boardStore || null }); }
+  catch (e) { if (/function|schema cache/i.test(e.message)) throw new Error('付款对账还没开通：需要先在数据库运行 expense_bank_reconcile_migration.sql'); throw e; }
+  const byCur = {}; r.forEach(x => byCur[x.currency] = (byCur[x.currency] || 0) + Number(x.amount));
+  const sum = Object.entries(byCur).map(([c, n]) => money(n, c)).join(' + ') || money(0), bad = r.filter(x => x.bank_status === 'problem').length;
+  $('view').innerHTML = paySwitch() + `<div class="card"><h2>${bankScope === 'todo' ? '已付款待对银行流水' : '近 90 天已对上'} · ${r.length} 笔 · ${sum}</h2>
+   <p class="hint">公司付出去的每一笔都在这里（店长批的请款、财务直接登记的已付款）。对照银行流水：金额、日期、参考号都对上，点「对上了」；对不上点「有问题」写原因。${bad ? `<b style="color:var(--red)">其中 ${bad} 笔标了有问题。</b>` : ''}</p>
+   <div class="row" style="align-items:flex-end"><label style="max-width:260px">门店<select data-bank-store><option value="">全部门店</option>${T.all_stores.map(x => `<option value="${x.id}"${boardStore === x.id ? ' selected' : ''}>${E(x.name)}</option>`).join('')}</select></label>
+    <div class="acts" style="flex:0 0 auto;margin-bottom:10px"><button type="button" class="btn sec" data-bank-scope="${bankScope === 'todo' ? 'done' : 'todo'}">${bankScope === 'todo' ? '看已对上的' : '回到待对账'}</button></div></div>
+   ${r.length ? r.map(x => `<div class="item" style="border-left:4px solid ${x.bank_status === 'problem' ? '#b42318' : x.bank_status === 'ok' ? '#15803d' : '#c9a227'};padding-left:10px">
+     <div class="item-head"><b>${E(x.payee)}</b><span class="money">− ${money(x.amount, x.currency)}</span></div>
+     <small>${E(x.paid_on || '')} 付款 · 参考号 ${E(x.paid_ref || '（没填）')}${x.payee_bank ? ' · 收款账号 ' + E(x.payee_bank) : ''}</small><br>
+     <small>${E(x.store_name || '')} · ${E(x.where)} · ${CAT[x.category] || ''}${x.payer ? ' · 付款登记：' + E(x.payer) : ''}${x.creator ? ' · 请款：' + E(x.creator) : ''}</small>
+     ${x.bank_status === 'problem' ? `<br><small style="color:#b42318">⚠ 有问题：${E(x.bank_note)}${x.bank_checker ? '（' + E(x.bank_checker) + '）' : ''}</small>` : ''}
+     ${x.bank_status === 'ok' ? `<br><small style="color:var(--ok)">✓ ${E(String(x.bank_checked_at || '').slice(0, 10))} ${E(x.bank_checker || '')} 已对上</small>` : ''}
+     <div class="docs">${x.paid_proof ? `<a href="#" data-doc="${E(x.paid_proof)}">转账截图</a>` : '<small style="color:var(--muted)">没有转账截图</small>'}</div>
+     ${bankScope === 'todo' ? `<div class="acts" data-bank-row="${x.id}"><button type="button" class="btn" data-bank="ok">对上了</button><input data-bank-note placeholder="对不上：写哪里不对" value="${E(x.bank_status === 'problem' ? x.bank_note : '')}" style="flex:1;min-width:160px;font:inherit;padding:8px;border:1px solid #d0c8b8;border-radius:8px"><button type="button" class="btn red" data-bank="problem">有问题</button></div>` : `<div class="acts" data-bank-row="${x.id}"><input data-bank-note placeholder="发现不对：写原因" style="flex:1;min-width:160px;font:inherit;padding:8px;border:1px solid #d0c8b8;border-radius:8px"><button type="button" class="btn red" data-bank="problem">改为有问题</button></div>`}
+   </div>`).join('') : `<p class="hint">${bankScope === 'todo' ? '✓ 已付款都对上了。' : '近 90 天还没有对上的记录。'}</p>`}</div>`;
+};
+$('view').addEventListener('change', e => { if (tab === 'bankout' && e.target.matches('[data-bank-store]')) { boardStore = e.target.value; guarded(VIEWS.bankout); } });
+$('view').addEventListener('click', e => {
+  if (tab !== 'bankout') return;
+  const sc = e.target.closest('[data-bank-scope]'); if (sc) { bankScope = sc.dataset.bankScope; guarded(VIEWS.bankout); return; }
+  const b = e.target.closest('[data-bank]'); if (!b) return;
+  const row = b.closest('[data-bank-row]'), note = row.querySelector('[data-bank-note]')?.value.trim() || '';
+  if (b.dataset.bank === 'problem' && !note) { say('请先在框里写哪里对不上', true); row.querySelector('[data-bank-note]').focus(); return; }
+  guarded(async () => {
+    b.disabled = true;
+    await rpc('renovation_expense_bank_mark', { p_id: row.dataset.bankRow, p_status: b.dataset.bank, p_note: b.dataset.bank === 'ok' ? '' : note });
+    say(b.dataset.bank === 'ok' ? '已对上。' : '已标记有问题。');
+    await refreshCounts(); tabs(); await VIEWS.bankout();
+  });
+});
 VIEWS.pay = async () => {
   const r = await rpc('renovation_expense_list', { p_scope: 'pay' }), byCur = {}; r.forEach(x => byCur[x.currency] = (byCur[x.currency] || 0) + Number(x.amount)); const sum = Object.entries(byCur).map(([c, n]) => money(n, c)).join(' + ') || money(0);
-  $('view').innerHTML = `<div class="card"><h2>待付款 · ${r.length} 笔 · ${sum}</h2><p class="hint">照着收款人和账号转账，转完上传转账截图（或填参考号），点「已付」。</p>${r.length ? r.map(x => itemHTML(x, `<div class="acts" data-payrow="${x.id}"><input type="date" value="${today()}" data-paid-on style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px"><input placeholder="转账参考号" data-paid-ref style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px;width:150px"><label class="btn sec" style="margin:0;min-height:36px;padding:6px 12px;font-size:14px;color:var(--green)">转账截图<input type="file" accept="image/*,application/pdf" data-paid-proof hidden></label><button type="button" class="btn" data-act="pay" data-id="${x.id}">已付</button><button type="button" class="btn red" data-act="reject" data-id="${x.id}">退回</button></div>`)).join('') : '<p class="hint">没有待付款。</p>'}</div>`;
+  $('view').innerHTML = paySwitch() + `<div class="card"><h2>待付款 · ${r.length} 笔 · ${sum}</h2><p class="hint">照着收款人和账号转账，转完上传转账截图（或填参考号），点「已付」。</p>${r.length ? r.map(x => itemHTML(x, `<div class="acts" data-payrow="${x.id}"><input type="date" value="${today()}" data-paid-on style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px"><input placeholder="转账参考号" data-paid-ref style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px;width:150px"><label class="btn sec" style="margin:0;min-height:36px;padding:6px 12px;font-size:14px;color:var(--green)">转账截图<input type="file" accept="image/*,application/pdf" data-paid-proof hidden></label><button type="button" class="btn" data-act="pay" data-id="${x.id}">已付</button><button type="button" class="btn red" data-act="reject" data-id="${x.id}">退回</button></div>`)).join('') : '<p class="hint">没有待付款。</p>'}</div>`;
   // 最近 60 天已付款：方便发现挂错单的，点「改归属」改过去
   const since = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
   const done = (await rpc('renovation_expense_list', { p_scope: 'all' })).filter(x => x.status === 'paid' && String(x.paid_on || '') >= since).slice(0, 40);
@@ -715,6 +753,7 @@ VIEWS.profit = async () => {
    ${os.map(o => { const g = o.contract - o.committed, none = !Number(o.committed) && !Number(o.pending), cats = Object.entries(o.by_category || {}).map(([k, v]) => `${CAT[k]} ${money(v, o.currency)}`).join(' · '); return `<tr${none ? ' style="color:var(--muted)"' : ''}><td><b>${E(o.order_no)}</b> · ${E(o.customer_name || '')}<br><small style="color:var(--muted)">${E(store[o.store_id] || '')}${o.supplier ? ' · ' + E(o.supplier) : ''}${cats ? '<br>' + cats : ''}</small></td><td data-l="金额">${money(o.contract, o.currency)}</td><td data-l="已收">${money(o.received, o.currency)}</td><td data-l="已花">${money(o.committed, o.currency)}</td><td data-l="待批">${Number(o.pending) ? money(o.pending, o.currency) : '—'}</td><td data-l="毛利" class="${none ? '' : g < 0 ? 'bad' : 'good'}">${none ? '未记支出' : money(g, o.currency)}</td><td data-l="毛利率" class="${!none && g < 0 ? 'bad' : ''}">${none ? '—' : pct(g, o.contract)}</td></tr>`; }).join('') || '<tr><td colspan="7">没有普通订单。</td></tr>'}
    </tbody></table></div></div>`;
 };
+$('view').addEventListener('change', e => { if (tab === 'month' && e.target.matches('[data-month-store]')) { boardStore = e.target.value; show(); } });
 $('view').addEventListener('click', e => { const q = e.target.closest('[data-rsw]'); if (q) { tab = q.dataset.rsw; show(); } });
 $('view').addEventListener('click', e => { const r = e.target.closest('[data-open-p]'); if (r && (tab === 'profit' || tab === 'overview')) { projId = r.dataset.openP; tab = 'project'; show(); window.scrollTo({ top: 0 }); } });
 
@@ -793,7 +832,7 @@ VIEWS.overview = async () => {
   ].filter(r => (homeKind === 'all' || r.type === homeKind) && (!homeQ || `${r.ord} ${r.sub} ${r.how} ${r.howSub}`.toLowerCase().includes(homeQ.toLowerCase())))
    .sort((a, b) => String(b.d || '').localeCompare(String(a.d || '')));
   const q = (icon, cls, n, title, sub, go) => n ? `<button type="button" class="fx-queue" data-go="${go}"><span class="fx-qi ${cls}">${icon}</span><span><b>${title}</b><small>${sub}</small></span><span class="go">→</span></button>` : '';
-  const queues = [isFin() ? q('↙', '', recon.length, `${recon.length} 笔整装收款待对账`, '核对金额、日期及银行参考号', 'recon') : '', isMgr() ? q('✓', 'r', appr.length, `${appr.length} 笔请款待批准`, '超过 RM 500，店长审批', 'approve') : '', isFin() ? q('↗', 'g', pay.length, `${pay.length} 笔请款待付款`, '登记日期、参考号和转账凭证', 'pay') : ''].join('');
+  const queues = [isFin() ? q('↙', '', recon.length, `${recon.length} 笔整装收款待对账`, '核对金额、日期及银行参考号', 'recon') : '', isMgr() ? q('✓', 'r', appr.length, `${appr.length} 笔请款待批准`, '超过 RM 500，店长审批', 'approve') : '', isFin() ? q('↗', 'g', pay.length, `${pay.length} 笔请款待付款`, '登记日期、参考号和转账凭证', 'pay') : '', isFin() ? q('⇄', '', (lists.bankout || []).filter(inStore).length, `${(lists.bankout || []).filter(inStore).length} 笔已付款待对银行流水`, '核对付款金额、日期和参考号', 'bankout') : ''].join('');
   $('view').innerHTML = `<div class="fx-head"><div><div class="fx-eyebrow">HOUZY FINANCE</div><h2>财务总览</h2><p>先处理需要你确认的款项，再查看门店收支与订单利润。</p></div>
    <div class="fx-tools"><select data-home-store aria-label="门店"><option value="">全部门店</option>${stores.map(x => `<option value="${x.id}"${boardStore === x.id ? ' selected' : ''}>${E(x.name)}</option>`).join('')}</select>
     <select data-home-period aria-label="期间"><option value="month"${homePeriod === 'month' ? ' selected' : ''}>本月</option><option value="last"${homePeriod === 'last' ? ' selected' : ''}>上月</option></select>
@@ -832,8 +871,8 @@ $('view').addEventListener('input', e => { if (tab === 'overview' && e.target.ma
 // ---------- 门店月账 + 导出 ----------
 VIEWS.month = async () => {
   OV = await rpc('renovation_finance_overview', {});
-  const store = Object.fromEntries(T.all_stores.map(s => [s.id, s.name])), ms = OV.months;
-  $('view').innerHTML = `<div class="card"><h2>门店月账</h2><p class="hint">收入 = 当月收到的整装款（扣退款）+ 普通订单收款；支出按单据日期算；门店开销是房租、水电、办公等。马币和新币分开列，不相加。这是管理账，报税还要会计按规定做。</p>
+  const store = Object.fromEntries(T.all_stores.map(s => [s.id, s.name])), ms = OV.months.filter(m => !boardStore || m.store_id === boardStore);
+  $('view').innerHTML = `<div class="card"><h2>门店月账</h2><label style="max-width:260px">门店<select data-month-store><option value="">全部门店</option>${T.all_stores.map(x => `<option value="${x.id}"${boardStore === x.id ? ' selected' : ''}>${E(x.name)}</option>`).join('')}</select></label><p class="hint">收入 = 当月收到的整装款（扣退款）+ 普通订单收款；支出按单据日期算；门店开销是房租、水电、办公等。马币和新币分开列，不相加。这是管理账，报税还要会计按规定做。</p>
    <div class="scroll"><table class="resp"><thead><tr><th>月份 · 门店</th><th>整装收款</th><th>订单收款</th><th>整装支出</th><th>订单支出</th><th>门店开销</th><th>结余</th></tr></thead><tbody>
    ${ms.map(m => { const c = m.currency, net = m.income - m.project_cost - m.order_cost - m.overhead; return `<tr><td>${E(m.month)} · ${E(store[m.store_id] || '')}${c !== 'MYR' ? ' · ' + E(c) : ''}</td><td data-l="整装收款">${money(m.reno_income, c)}</td><td data-l="订单收款">${money(m.goods_income, c)}</td><td data-l="整装支出">${money(m.project_cost, c)}</td><td data-l="订单支出">${money(m.order_cost, c)}</td><td data-l="门店开销">${money(m.overhead, c)}</td><td data-l="结余" class="${net < 0 ? 'bad' : 'good'}">${money(net, c)}</td></tr>`; }).join('') || '<tr><td colspan="7">还没有数据。</td></tr>'}
    </tbody></table></div><p class="hint">普通订单还没开始记支出时，「订单支出」会偏少、结余会偏高。</p></div>
@@ -901,7 +940,7 @@ $('view').addEventListener('change', e => { if (tab === 'people' && e.target.mat
     $('who').textContent = { finance: '公司财务：所有门店的付款和利润', supervisor: '监理：给自己的工地请款' }[T.role] || (isMgr() ? '店长 / 管理：批准请款、看利润' : '请款，并查看自己提交的记录');
     const want = new URLSearchParams(location.search).get('tab');
     const deep = new URLSearchParams(location.search).has('project') || new URLSearchParams(location.search).has('order');
-    tab = deep ? 'new' : want && (want !== 'overview' || isMgr() || isFin()) && (want !== 'pay' || isFin()) && (want !== 'approve' || isMgr()) && (want !== 'people' || isFin()) && (want !== 'recon' || isFin()) && (want !== 'board' || isMgr() || isFin()) ? want : isMgr() || isFin() ? 'overview' : 'new';
+    tab = deep ? 'new' : want && (want !== 'overview' || isMgr() || isFin()) && (want !== 'pay' || isFin()) && (want !== 'approve' || isMgr()) && (want !== 'people' || isFin()) && (want !== 'recon' || isFin()) && (want !== 'bankout' || isFin()) && (want !== 'board' || isMgr() || isFin()) ? want : isMgr() || isFin() ? 'overview' : 'new';
     await refreshCounts(); await show();
     if (window.HouzyPush) HouzyPush.mount($('push-box'), sb);
   } catch (e) { say(errText(e), true); $('view').innerHTML = ''; }
