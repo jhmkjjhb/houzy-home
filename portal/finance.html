@@ -297,6 +297,7 @@ async function refreshCounts() {
   const jobs = [];
   if (isMgr()) jobs.push(rpc('renovation_expense_list', { p_scope: 'approve' }).then(r => { lists.approve = r.filter(x => !mineToApprove(x)); counts.approve = lists.approve.length; }));
   if (isFin()) jobs.push(rpc('renovation_expense_list', { p_scope: 'pay' }).then(r => { lists.pay = r; counts.pay = r.length; }));
+  if (isFin()) jobs.push(rpc('finance_statement_status').then(r => { lists.stmt = r || {}; }).catch(() => {}));
   if (isFin()) jobs.push(rpc('finance_unattributed_counts').then(r => { lists.unattr = r || {}; }).catch(() => {}));
   if (isFin()) jobs.push(rpc('renovation_expense_bank_list', { p_scope: 'todo' }).then(r => { lists.bankout = r; counts.bankout = r.length; }).catch(() => {}));
   if (isFin()) jobs.push(rpc('renovation_payment_reconcile_list', { p_scope: 'todo' }).then(r => { lists.recon = r; counts.recon = r.length; }).catch(() => {}));
@@ -689,7 +690,7 @@ const paySwitch = () => `<div class="fx-rsw" style="display:flex">${[['pay', '�
 let bankScope = 'todo', bankAcct = '';
 VIEWS.bankout = async () => {
   let r;
-  try { r = await rpc('renovation_expense_bank_list', { p_scope: bankScope, p_store: boardStore || null, p_account: bankAcct || null }); }
+  try { r = (await rpc('renovation_expense_bank_list', { p_scope: bankScope, p_store: boardStore || null, p_account: bankAcct || null })) || []; }
   catch (e) { if (/function|schema cache/i.test(e.message)) throw new Error('付款对账还没开通：需要先在数据库运行 expense_bank_reconcile_migration.sql'); throw e; }
   const byCur = {}; r.forEach(x => byCur[x.currency] = (byCur[x.currency] || 0) + Number(x.amount));
   const sum = Object.entries(byCur).map(([c, n]) => money(n, c)).join(' + ') || money(0), bad = r.filter(x => x.bank_status === 'problem').length;
@@ -797,10 +798,12 @@ async function runStatement(file) {
   const open = lines.filter(l => !l.assigned);
   const pairs = [...pairUp(open, recs, 'out'), ...pairUp(open, recs, 'in')];
   const usedL = new Set(pairs.map(p => p.l.i)), usedX = new Set(pairs.map(p => p.x.key));
+  rpc('finance_statement_log', { p_account: 'UOB 马币', p_from: from, p_to: to, p_file: file.name, p_lines: lines.length }).then(() => { lists.stmt = null; }).catch(() => {});
   stmt = { name: file.name, from, to, lines, pairs, unpaid, bankOnly: open.filter(l => !usedL.has(l.i)), sysOnly: recs.filter(x => x.kind !== 'unpaid' && !usedX.has(x.key) && x.d >= from && x.d <= to) };
 }
 function stmtHTML() {
-  if (!stmt) return `<div class="card"><h2>上传银行流水，自动配对</h2><p class="hint">从网银导出对账单（Excel 或 CSV，大华 UOB 的 .xls 直接能读），选文件后系统按「金额相同 + 日期相差 5 天内（参考号对上的优先）」配对：支取对已付款的请款，存入对客户收款。只拿「UOB 马币」和还没填户口的已付款来配，从国内银行、支付宝、微信、个人垫付付的不会混进来。文件只在这台电脑上读，不会上传。</p>
+  const ss = lists.stmt || {}, sLine = ss.missing?.length ? `<p class="hint" style="color:var(--red);margin:0 0 8px"><b>还没导：${E(ss.missing.join('、'))}</b>。每个月导一次。</p>` : ss.last ? `<p class="hint" style="color:var(--ok);margin:0 0 8px">✓ 已导到 ${E(String(ss.last.to || ''))}。每个月导一次。</p>` : '';
+  if (!stmt) return `<div class="card"><h2>上传银行流水，自动配对</h2>${sLine}<p class="hint">从网银导出对账单（Excel 或 CSV，大华 UOB 的 .xls 直接能读），选文件后系统按「金额相同 + 日期相差 5 天内（参考号对上的优先）」配对：支取对已付款的请款，存入对客户收款。只拿「UOB 马币」和还没填户口的已付款来配，从国内银行、支付宝、微信、个人垫付付的不会混进来。文件只在这台电脑上读，不会上传。</p>
    <label class="btn sec" style="display:inline-flex;align-items:center;cursor:pointer">选银行流水文件<input type="file" data-stmt-file accept=".xls,.xlsx,.csv" hidden></label></div>`;
   const L = l => `${E(l.d)} · ${E(l.desc || '（没有描述）')}`, amt = l => l.out ? `− ${RM(l.out)}` : `+ ${RM(l.inn)}`;
   return `<div class="card"><h2>银行流水配对 · ${E(stmt.name)}</h2><p class="hint">${E(stmt.from)} 至 ${E(stmt.to)} · 流水 ${stmt.lines.length} 笔：配上 ${stmt.pairs.length} 笔，银行有系统没有 ${stmt.bankOnly.filter(l => !l.assigned).length} 笔，系统有银行没有 ${stmt.sysOnly.length} 笔。</p>
@@ -1085,7 +1088,7 @@ VIEWS.overview = async () => {
   ].filter(r => (homeKind === 'all' || r.type === homeKind) && (!homeQ || `${r.ord} ${r.sub} ${r.how} ${r.howSub}`.toLowerCase().includes(homeQ.toLowerCase())))
    .sort((a, b) => String(b.d || '').localeCompare(String(a.d || '')));
   const q = (icon, cls, n, title, sub, go) => n ? `<button type="button" class="fx-queue" data-go="${go}"><span class="fx-qi ${cls}">${icon}</span><span><b>${title}</b><small>${sub}</small></span><span class="go">→</span></button>` : '';
-  const queues = [isFin() ? q('↙', '', recon.length, `${recon.length} 笔整装收款待对账`, '核对金额、日期及银行参考号', 'recon') : '', isMgr() ? q('✓', 'r', appr.length, `${appr.length} 笔请款待批准`, '超过 RM 500，店长审批', 'approve') : '', isFin() ? q('↗', 'g', pay.length, `${pay.length} 笔请款待付款`, '登记日期、参考号和转账凭证', 'pay') : '', isFin() ? (() => { const u = lists.unattr || {}, n = ['expense_no_dest', 'income_no_source', 'unclassified', 'no_person', 'no_pair'].reduce((t, k) => t + Number(u[k] || 0), 0); return n ? `<a class="fx-queue" href="company-ledger.html" style="text-decoration:none;color:inherit"><span class="fx-qi r">📒</span><span><b>公司总账还有 ${n} 笔没归</b><small>${[['expense_no_dest', '支出没归处'], ['income_no_source', '进账没来由'], ['unclassified', '没分类'], ['no_person', '没写是谁'], ['no_pair', '换汇 / 转账没配对']].filter(([k]) => Number(u[k])).map(([k, t]) => u[k] + ' 笔' + t).join(' · ')}</small></span><span class="go">→</span></a>` : ''; })() : '', isFin() && Number((lists.unattr || {}).paid_no_account) ? q('💳', 'r', Number(lists.unattr.paid_no_account), `${lists.unattr.paid_no_account} 笔已付款没选户口`, '在付款对账里筛「未填」补上', 'bankout') : '', isFin() ? q('⇄', '', (lists.bankout || []).filter(inStore).length, `${(lists.bankout || []).filter(inStore).length} 笔已付款待对银行流水`, '核对付款金额、日期和参考号', 'bankout') : ''].join('');
+  const queues = [isFin() ? q('↙', '', recon.length, `${recon.length} 笔整装收款待对账`, '核对金额、日期及银行参考号', 'recon') : '', isMgr() ? q('✓', 'r', appr.length, `${appr.length} 笔请款待批准`, '超过 RM 500，店长审批', 'approve') : '', isFin() ? q('↗', 'g', pay.length, `${pay.length} 笔请款待付款`, '登记日期、参考号和转账凭证', 'pay') : '', isFin() ? (() => { const u = lists.unattr || {}, n = ['expense_no_dest', 'income_no_source', 'unclassified', 'no_person', 'no_pair'].reduce((t, k) => t + Number(u[k] || 0), 0); return n ? `<a class="fx-queue" href="company-ledger.html" style="text-decoration:none;color:inherit"><span class="fx-qi r">📒</span><span><b>公司总账还有 ${n} 笔没归</b><small>${[['expense_no_dest', '支出没归处'], ['income_no_source', '进账没来由'], ['unclassified', '没分类'], ['no_person', '没写是谁'], ['no_pair', '换汇 / 转账没配对']].filter(([k]) => Number(u[k])).map(([k, t]) => u[k] + ' 笔' + t).join(' · ')}</small></span><span class="go">→</span></a>` : ''; })() : '', isFin() && ((lists.stmt || {}).missing || []).length ? q('🏦', 'r', lists.stmt.missing.length, `UOB 银行流水还没导：${lists.stmt.missing.join('、')}`, '每个月导一次：网银导出对账单 → 付款对账上传', 'bankout') : '', isFin() && Number((lists.unattr || {}).paid_no_account) ? q('💳', 'r', Number(lists.unattr.paid_no_account), `${lists.unattr.paid_no_account} 笔已付款没选户口`, '在付款对账里筛「未填」补上', 'bankout') : '', isFin() ? q('⇄', '', (lists.bankout || []).filter(inStore).length, `${(lists.bankout || []).filter(inStore).length} 笔已付款待对银行流水`, '核对付款金额、日期和参考号', 'bankout') : ''].join('');
   $('view').innerHTML = `<div class="fx-head"><div><div class="fx-eyebrow">HOUZY FINANCE</div><h2>财务总览</h2><p>先处理需要你确认的款项，再查看门店收支与订单利润。</p></div>
    <div class="fx-tools"><select data-home-store aria-label="门店"><option value="">全部门店</option>${stores.map(x => `<option value="${x.id}"${boardStore === x.id ? ' selected' : ''}>${E(x.name)}</option>`).join('')}</select>
     <select data-home-period aria-label="期间"><option value="month"${homePeriod === 'month' ? ' selected' : ''}>本月</option><option value="last"${homePeriod === 'last' ? ' selected' : ''}>上月</option></select>
