@@ -1068,12 +1068,26 @@ $('view').addEventListener('click', e => { if (tab === 'project' && e.target.clo
 
 // ---------- 财务总览（首页）：先处理要你确认的款项，再看本月收支、趋势和支出构成 ----------
 // 数字全部来自现有数据：renovation_finance_overview（和看板同一份）+ 待对账 / 待批准 / 待付款列表。马币以外的币种不相加。
-let homePeriod = 'month', homeQ = '', homeKind = 'all';
+let homePeriod = 'month', homeQ = '', homeKind = 'all', homeFrom = '', homeTo = '';
+// 期间：本月 / 上月 / 近 3、6、12 个月 / 今年 / 单独某一个月 / 自选起止月份；对比「紧挨着前面同样长的一段」
+const ymAdd = (m, n) => { const d = new Date(m + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); };
+const ymRange = (a, b) => { const o = []; for (let m = a; m <= b && o.length < 60; m = ymAdd(m, 1)) o.push(m); return o; };
+const ymZh = m => `${m.slice(0, 4)}年${Number(m.slice(5))}月`;
+function periodSel() {
+  const thisM = monthsBack(1)[0]; let a = thisM, b = thisM, label = '本月';
+  if (homePeriod === 'last') { a = b = ymAdd(thisM, -1); label = '上月'; }
+  else if (/^r\d+$/.test(homePeriod)) { const n = Number(homePeriod.slice(1)); a = ymAdd(thisM, 1 - n); label = `近 ${n} 个月`; }
+  else if (homePeriod === 'ytd') { a = thisM.slice(0, 4) + '-01'; label = '今年'; }
+  else if (homePeriod.startsWith('m:')) { a = b = homePeriod.slice(2); label = ymZh(a); }
+  else if (homePeriod === 'custom') { a = homeFrom || thisM; b = homeTo || thisM; if (a > b) [a, b] = [b, a]; label = a === b ? ymZh(a) : `${ymZh(a)}–${ymZh(b)}`; }
+  const sel = ymRange(a, b), len = sel.length;
+  return { sel, prev: ymRange(ymAdd(a, -len), ymAdd(a, -1)), label, len, cmp: len === 1 ? '较上个月' : `较前 ${len} 个月` };
+}
+const sumRange = (ms, cur, list) => list.reduce((r, m) => { const x = boardSums(ms, cur, m); r.income += x.income; r.cost += x.cost; return r; }, { income: 0, cost: 0 });
 VIEWS.overview = async () => {
   OV = OV || await loadOV();
   const inStore = x => !boardStore || x.store_id === boardStore, ms = OV.months.filter(inStore), months = monthsBack(12);
-  const cur = homePeriod === 'last' ? months[10] : months[11], prev = homePeriod === 'last' ? months[9] : months[10];
-  const now = boardSums(ms, 'MYR', cur), before = boardSums(ms, 'MYR', prev);
+  const P = periodSel(), now = sumRange(ms, 'MYR', P.sel), before = sumRange(ms, 'MYR', P.prev);
   const pct = before.income ? (now.income - before.income) / Math.abs(before.income) * 100 : null;
   const sum = (a, sign) => (a || []).reduce((t, x) => t + (sign && x.kind === 'refund' ? -1 : 1) * Number(x.amount || 0), 0);
   const sName = (T.all_stores.find(x => x.id === boardStore) || {}).name, recon = (lists.recon || []).filter(x => !boardStore || x.store_id === boardStore || (!x.store_id && x.store === sName)), appr = (lists.approve || []).filter(inStore), pay = (lists.pay || []).filter(inStore);
@@ -1081,7 +1095,7 @@ VIEWS.overview = async () => {
   // 整装单收款进度：还没收齐的排前面，最多 6 张
   const projRows = (OV.projects || []).filter(p => inStore(p) && Number(p.contract) > 0).sort((a, b) => (b.contract - b.received) - (a.contract - a.received)).slice(0, 6);
   // 支出构成：整装项目成本 / 商品订单成本 / 门店开销
-  const part = { p: 0, o: 0, h: 0 }; ms.filter(m => m.currency === 'MYR' && m.month === cur).forEach(m => { part.p += Number(m.project_cost); part.o += Number(m.order_cost); part.h += Number(m.overhead); });
+  const part = { p: 0, o: 0, h: 0 }; ms.filter(m => m.currency === 'MYR' && P.sel.includes(m.month)).forEach(m => { part.p += Number(m.project_cost); part.o += Number(m.order_cost); part.h += Number(m.overhead); });
   const tot = part.p + part.o + part.h, pc = v => tot ? Math.round(v / tot * 100) : 0, a1 = pc(part.p), a2 = a1 + pc(part.o);
   const short = v => v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'k' : Math.round(v);
   const trendRows = months.map(m => { const r = boardSums(ms, 'MYR', m); return { month: m, income: r.income, cost: r.cost }; });
@@ -1096,18 +1110,21 @@ VIEWS.overview = async () => {
   const queues = [isFin() ? q('↙', '', recon.length, `${recon.length} 笔整装收款待对账`, '核对金额、日期及银行参考号', 'recon') : '', isMgr() ? q('✓', 'r', appr.length, `${appr.length} 笔请款待批准`, '超过 RM 500，店长审批', 'approve') : '', isFin() ? q('↗', 'g', pay.length, `${pay.length} 笔请款待付款`, '登记日期、参考号和转账凭证', 'pay') : '', isFin() ? (() => { const u = lists.unattr || {}, n = ['expense_no_dest', 'income_no_source', 'unclassified', 'no_person', 'no_pair'].reduce((t, k) => t + Number(u[k] || 0), 0); return n ? `<a class="fx-queue" href="company-ledger.html" style="text-decoration:none;color:inherit"><span class="fx-qi r">📒</span><span><b>公司总账还有 ${n} 笔没归</b><small>${[['expense_no_dest', '支出没归处'], ['income_no_source', '进账没来由'], ['unclassified', '没分类'], ['no_person', '没写是谁'], ['no_pair', '换汇 / 转账没配对']].filter(([k]) => Number(u[k])).map(([k, t]) => u[k] + ' 笔' + t).join(' · ')}</small></span><span class="go">→</span></a>` : ''; })() : '', isFin() && ((lists.stmt || {}).missing || []).length ? q('🏦', 'r', lists.stmt.missing.length, `UOB 银行流水还没导：${lists.stmt.missing.join('、')}`, '每个月导一次：网银导出对账单 → 付款对账上传', 'bankout') : '', isFin() && Number((lists.unattr || {}).paid_no_account) ? q('💳', 'r', Number(lists.unattr.paid_no_account), `${lists.unattr.paid_no_account} 笔已付款没选户口`, '在付款对账里筛「未填」补上', 'bankout') : '', isFin() ? q('⇄', '', (lists.bankout || []).filter(inStore).length, `${(lists.bankout || []).filter(inStore).length} 笔已付款待对银行流水`, '核对付款金额、日期和参考号', 'bankout') : ''].join('');
   $('view').innerHTML = `<div class="fx-head"><div><div class="fx-eyebrow">HOUZY FINANCE</div><h2>财务总览</h2><p>先处理需要你确认的款项，再查看门店收支与订单利润。</p></div>
    <div class="fx-tools"><select data-home-store aria-label="门店"><option value="">全部门店</option>${stores.map(x => `<option value="${x.id}"${boardStore === x.id ? ' selected' : ''}>${E(x.name)}</option>`).join('')}</select>
-    <select data-home-period aria-label="期间"><option value="month"${homePeriod === 'month' ? ' selected' : ''}>本月</option><option value="last"${homePeriod === 'last' ? ' selected' : ''}>上月</option></select>
+    <select data-home-period aria-label="期间">${[['month', '本月'], ['last', '上月'], ['r3', '近 3 个月'], ['r6', '近 6 个月'], ['r12', '近 12 个月'], ['ytd', '今年']].map(([v, n]) => `<option value="${v}"${homePeriod === v ? ' selected' : ''}>${n}</option>`).join('')}
+     <optgroup label="单独某一个月">${monthsBack(18).reverse().map(m => `<option value="m:${m}"${homePeriod === 'm:' + m ? ' selected' : ''}>${ymZh(m)}</option>`).join('')}</optgroup>
+     <option value="custom"${homePeriod === 'custom' ? ' selected' : ''}>自选几个月…</option></select>
+    ${homePeriod === 'custom' ? `<input type="month" data-home-from value="${E(homeFrom || monthsBack(1)[0])}" aria-label="从" style="height:36px;border:1px solid #dce2dc;border-radius:7px;padding:0 6px;font:inherit;font-size:12px"><span style="color:var(--muted)">到</span><input type="month" data-home-to value="${E(homeTo || monthsBack(1)[0])}" aria-label="到" style="height:36px;border:1px solid #dce2dc;border-radius:7px;padding:0 6px;font:inherit;font-size:12px">` : ''}
     <button type="button" class="cta" data-go="new">＋ 新建请款</button></div></div>
    <section class="fx-stats">
-    <article class="fx-stat"><div class="lab">${homePeriod === 'last' ? '上月' : '本月'}已收款 <span class="fx-glyph">↙</span></div><div class="fx-val">${RM(now.income)}</div><div class="fx-foot2">${pct === null ? '上月没有数据' : `<b style="color:${pct >= 0 ? 'var(--ok)' : 'var(--red)'}">${pct >= 0 ? '↑' : '↓'} ${Math.abs(pct).toFixed(1)}%</b>　较上月`} · 商品 + 整装</div></article>
-    <article class="fx-stat"><div class="lab">${homePeriod === 'last' ? '上月' : '本月'}支出 <span class="fx-glyph">↗</span></div><div class="fx-val">${RM(now.cost)}</div><div class="fx-foot2">项目成本 + 订单成本 + 门店开销</div></article>
+    <article class="fx-stat"><div class="lab">${E(P.label)}已收款 <span class="fx-glyph">↙</span></div><div class="fx-val">${RM(now.income)}</div><div class="fx-foot2">${pct === null ? '前一段没有数据' : `<b style="color:${pct >= 0 ? 'var(--ok)' : 'var(--red)'}">${pct >= 0 ? '↑' : '↓'} ${Math.abs(pct).toFixed(1)}%</b>　${P.cmp}`} · 商品 + 整装</div></article>
+    <article class="fx-stat"><div class="lab">${E(P.label)}支出 <span class="fx-glyph">↗</span></div><div class="fx-val">${RM(now.cost)}</div><div class="fx-foot2">项目成本 + 订单成本 + 门店开销</div></article>
     <article class="fx-stat"><div class="lab">待对账收款 <span class="fx-glyph w">!</span></div><div class="fx-val">${isFin() ? recon.length : '—'} <small>笔${isFin() ? ' · ' + RM(sum(recon, true)) : ''}</small></div><div class="fx-foot2">${isFin() ? '整装收款，等财务核对银行流水' : '财务负责对账'}</div></article>
     <article class="fx-stat"><div class="lab">待批准 / 待付款 <span class="fx-glyph r">⌛</span></div><div class="fx-val">${appr.length + pay.length} <small>笔 · ${RM(sum(appr) + sum(pay))}</small></div><div class="fx-foot2">请款审批后，由财务登记实际付款</div></article>
    </section>
    ${queues ? `<section class="fx-queues">${queues}</section>` : '<p class="hint" style="margin:0 0 12px">✓ 现在没有要你处理的款项。</p>'}
    <section class="fx-row">
     <article class="fx-panel"><div class="fx-ph"><b>收支趋势</b><span>RM · 近 12 个月</span></div><div class="fx-chart">${trendSVG(trendRows, 'MYR')}</div></article>
-    <article class="fx-panel"><div class="fx-ph"><b>支出构成</b><span>${homePeriod === 'last' ? '上月' : '本月'} · MYR</span></div>
+    <article class="fx-panel"><div class="fx-ph"><b>支出构成</b><span>${E(P.label)} · MYR</span></div>
      <div class="fx-ringarea"><div class="fx-ring" style="background:${tot ? `conic-gradient(var(--green) 0 ${a1}%,#7d9782 ${a1}% ${a2}%,#bba878 ${a2}% 100%)` : '#e2e8e1'}"><div class="fx-ringc"><b>RM ${short(tot)}</b><span>支出</span></div></div>
       <div class="fx-legend"><div><span><i class="fx-dot" style="background:var(--green)"></i>整装项目成本</span><b>${pc(part.p)}%</b></div><div><span><i class="fx-dot" style="background:#7d9782"></i>商品订单成本</span><b>${pc(part.o)}%</b></div><div><span><i class="fx-dot" style="background:#bba878"></i>门店开销</span><b>${pc(part.h)}%</b></div></div></div></article>
    </section>
@@ -1123,9 +1140,11 @@ VIEWS.overview = async () => {
 };
 $('view').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && tab === 'overview') { tab = b.dataset.go; say(''); show(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
 $('view').addEventListener('change', e => {
-  if (tab !== 'home') return;
+  if (tab !== 'overview') return;
   if (e.target.matches('[data-home-store]')) { boardStore = e.target.value; guarded(VIEWS.overview); }
-  if (e.target.matches('[data-home-period]')) { homePeriod = e.target.value; guarded(VIEWS.overview); }
+  if (e.target.matches('[data-home-period]')) { homePeriod = e.target.value; if (homePeriod === 'custom' && !homeFrom) { homeTo = monthsBack(1)[0]; homeFrom = ymAdd(homeTo, -2); } guarded(VIEWS.overview); }
+  if (e.target.matches('[data-home-from]')) { homeFrom = e.target.value; guarded(VIEWS.overview); }
+  if (e.target.matches('[data-home-to]')) { homeTo = e.target.value; guarded(VIEWS.overview); }
   if (e.target.matches('[data-home-kind]')) { homeKind = e.target.value; guarded(VIEWS.overview); }
 });
 $('view').addEventListener('input', e => { if (tab === 'overview' && e.target.matches('[data-home-q]')) { homeQ = e.target.value; clearTimeout(VIEWS._hq); VIEWS._hq = setTimeout(async () => { await VIEWS.overview(); const i = document.querySelector('[data-home-q]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 300); } });
