@@ -308,9 +308,14 @@ const KIND = { project: '整装单', order: '普通订单', store: '门店开销
 const selLabel = s => s.kind === 'store' ? (/国内|合屋整装/.test(s.name) ? `🇨🇳 国内公司开销 · ${E(s.name)}` : `门店开销 · ${E(s.name)}`) : `${E(s.no)} · ${E(s.customer_name || '')}`;
 const selSub = s => s.kind === 'project' ? E(s.address || '') : s.kind === 'order' ? [s.supplier && '厂家：' + E(s.supplier), s.description && E(s.description), s.currency !== 'MYR' && s.currency].filter(Boolean).join(' · ') : /国内|合屋整装/.test(s.name || '') ? '国内公司的采购、工资、费用等，人民币，不计入马来西亚门店' : '房租、水电、办公、员工开销等，不挂订单';
 const cur = () => form.sel?.kind === 'store' ? form.cur : (form.sel?.currency || 'MYR');
+const FX_CUR = ['CNY', 'USD', 'SGD', 'EUR', 'HKD', 'MYR'], FX_NAME = { CNY: '人民币 CNY', USD: '美元 USD', SGD: '新币 SGD', EUR: '欧元 EUR', HKD: '港币 HKD', MYR: '马币 MYR' };
+function fxTotal() {
+  const f = form, total = f.parts.reduce((t, p) => t + (Number(String(p.amount).replace(/,/g, '')) || 0), 0), r = Number(f.fx_rate);
+  return r > 0 && total > 0 ? `折合 <b>${money(Math.round(total * r * 100) / 100, cur())}</b>，算进这一单的成本。` : '填外币金额和汇率，系统折成马币。';
+}
 function blankForm() {
   const one = T.projects.length === 1 && T.role === 'supervisor' ? { ...T.projects[0] } : null;
-  return { sel: one, q: '', all: false, hits: null, cur: 'MYR', parts: [{ wo: '', amount: '' }], category: '', payee: '', bank: '', sst: '', doc_type: '', doc_no: '', spent_on: today(), note: '', files: [], paid: false, paid_on: today(), paid_ref: '', proof: null, ai: null, aiBusy: false, aiHits: null };
+  return { sel: one, q: '', all: false, hits: null, cur: 'MYR', fx: '', fx_rate: '', parts: [{ wo: '', amount: '' }], category: '', payee: '', bank: '', sst: '', doc_type: '', doc_no: '', spent_on: today(), note: '', files: [], paid: false, paid_on: today(), paid_ref: '', proof: null, ai: null, aiBusy: false, aiHits: null };
 }
 function pickHTML(list, attr) { return list.map((s, i) => `<button type="button" class="btn sec" ${attr}="${i}" style="display:block;width:100%;text-align:left;margin:0 0 6px;min-height:0;padding:8px 10px"><span class="tag">${KIND[s.kind]}</span> <b>${selLabel(s)}</b><small style="display:block;color:var(--muted);font-size:12px">${selSub(s)}</small></button>`).join(''); }
 function drawHits() {
@@ -391,9 +396,12 @@ function drawNew() {
       ${T.stores.length ? `<p class="hint" style="margin-top:8px">不属于任何订单：</p>${pickHTML(T.stores.map(x => ({ kind: 'store', id: x.id, name: x.name })), 'data-store')}` : ''}`}
    ${s ? `
    ${cats.length ? `<label>类别<div class="pick">${cats.map(k => `<button type="button" data-cat="${k}" class="${f.category === k ? 'on' : ''}">${CAT[k]}</button>`).join('')}</div></label>` : ''}
+   ${C !== 'CNY' ? `<div class="row"><label>付款币种（国外买材料用外币付就改这里）<select data-f="fx"><option value="">${C === 'MYR' ? 'RM 马币' : C}（和这一单一样）</option>${FX_CUR.filter(c => c !== C).map(c => `<option value="${c}"${f.fx === c ? ' selected' : ''}>${FX_NAME[c] || c}</option>`).join('')}</select></label>
+    ${f.fx ? `<label>汇率：1 ${f.fx} = ? ${C === 'MYR' ? 'RM' : C}<input data-f="fx_rate" inputmode="decimal" value="${E(f.fx_rate)}" placeholder="例：0.62"></label>` : ''}</div>
+    ${f.fx ? `<p class="hint" style="margin-top:-4px"><span data-fx-total>${fxTotal()}</span>${f.paid ? '已付款请填付款当天的实际汇率。' : '这里先填预估汇率；财务付款时按付款当天实际汇率重算。'}</p>` : ''}` : ''}
    ${f.parts.map((p, i) => `<div class="row">${proj ? `<label>子订单<select data-part="${i}" data-k="wo"><option value="">整单公共（清运、运费等）</option>${wos.map(w => `<option value="${w.id}" ${p.wo === w.id ? 'selected' : ''}>${E(w.name)}${w.assignee ? ' · ' + E(w.assignee) : ''}</option>`).join('')}</select></label>` : ''}
-     <label>金额 ${C === 'MYR' ? 'RM' : C}<input data-part="${i}" data-k="amount" inputmode="decimal" value="${E(p.amount)}" placeholder="0.00"></label>${f.parts.length > 1 ? `<div style="flex:0 0 auto;align-self:end;margin-bottom:10px"><button type="button" class="btn red" data-unsplit="${i}">删</button></div>` : ''}</div>`).join('')}
-   ${proj && wos.length ? `<p class="hint"><a href="#" class="link" data-split>＋ 这笔钱要分到几个子订单（同一张单据）</a>${f.parts.length > 1 ? ` · 合计 <b>${money(total, C)}</b>` : ''}</p>` : ''}
+     <label>金额 ${f.fx || (C === 'MYR' ? 'RM' : C)}<input data-part="${i}" data-k="amount" inputmode="decimal" value="${E(p.amount)}" placeholder="0.00"></label>${f.parts.length > 1 ? `<div style="flex:0 0 auto;align-self:end;margin-bottom:10px"><button type="button" class="btn red" data-unsplit="${i}">删</button></div>` : ''}</div>`).join('')}
+   ${proj && wos.length ? `<p class="hint"><a href="#" class="link" data-split>＋ 这笔钱要分到几个子订单（同一张单据）</a>${f.parts.length > 1 ? ` · 合计 <b>${money(total, f.fx || C)}</b>` : ''}</p>` : ''}
    <div class="row"><label>收款人（店名 / 厂家 / 工人名字）<input data-f="payee" value="${E(f.payee)}" maxlength="120"></label><label>收款银行和账号<input data-f="bank" value="${E(f.bank)}" maxlength="200" placeholder="例：Maybank 1234 5678 9012"></label></div>
    <label>单据类型<div class="pick">${Object.entries(DOC).map(([k, n]) => `<button type="button" data-doctype="${k}" class="${f.doc_type === k ? 'on' : ''}">${n}</button>`).join('')}</div></label>
    ${f.doc_type === 'voucher' ? '<p class="hint">工人没有发票时用：请让收款人在纸上写「收到 HOUZY 金额 · 日期 · IC 号码 · 签名」，拍下来上传。</p>' : ''}
@@ -421,8 +429,9 @@ VIEWS.new = async () => {
 $('view').addEventListener('input', e => {
   if (tab !== 'new') return; const t = e.target;
   if (t.matches('[data-search]')) { form.q = t.value; runSearch(); return; }
-  if (t.dataset.f) { form[t.dataset.f] = t.value; if (t.dataset.f === 'cur') drawNew(); }
+  if (t.dataset.f) { form[t.dataset.f] = t.value; if (t.dataset.f === 'cur' || t.dataset.f === 'fx') drawNew(); }
   else if (t.dataset.part !== undefined) form.parts[+t.dataset.part][t.dataset.k] = t.value;
+  const ft = document.querySelector('[data-fx-total]'); if (ft && form.fx) ft.innerHTML = fxTotal();
 });
 $('view').addEventListener('change', e => {
   const t = e.target; if (tab !== 'new') return;
@@ -455,6 +464,8 @@ async function submitForm(btn) {
   const parts = f.parts.map(p => ({ ...p, amount: Math.round((Number(String(p.amount).replace(/,/g, '')) || 0) * 100) / 100 }));
   const miss = [!s && '这笔钱属于哪一单', s?.kind !== 'store' && !f.category && '类别', parts.some(p => !(p.amount > 0)) && '金额', !f.payee.trim() && '收款人', !f.doc_type && '单据类型', !f.files.length && '单据照片'].filter(Boolean);
   if (miss.length) return say('还没填：' + miss.join('、'), true);
+  const fxRate = f.fx ? Number(String(f.fx_rate).replace(/,/g, '')) : 0;
+  if (f.fx && !(fxRate > 0)) return say(`请填汇率：1 ${f.fx} 等于多少 ${cur() === 'MYR' ? 'RM' : cur()}`, true);
   if (f.paid && !f.proof && !f.paid_ref.trim()) return say('已付款请上传转账截图或填写转账参考号', true);
   if (parts.length > 1 && new Set(parts.map(p => p.wo)).size < parts.length) return say('分到的子订单有重复，请合并成一行', true);
   btn.disabled = true;
@@ -463,9 +474,11 @@ async function submitForm(btn) {
     for (const x of f.files) { const h = await fingerprint(x.file); if (h) hashes.push(h); docs.push(await upload(x.file)); }
     const proof = f.paid && f.proof ? await upload(f.proof) : null;
     say('正在提交…'); const sst = Number(f.sst) || 0, sum = parts.reduce((t, p) => t + p.amount, 0); let pending = 0;
+    if (f.fx) parts.forEach(p => { p.orig = p.amount; p.amount = Math.round(p.amount * fxRate * 100) / 100; });
     for (const [i, p] of parts.entries()) {
       // SST 按金额比例分到各子订单
       const r = await rpc('renovation_expense_submit', { p_data: { project_id: s.kind === 'project' ? s.id : null, order_id: s.kind === 'order' ? s.id : null, store_id: s.kind === 'store' ? s.id : null, currency: cur(), work_order_id: p.wo || null, category: s.kind === 'store' ? 'overhead' : f.category, payee: f.payee, payee_bank: f.bank, amount: p.amount, sst: f.doc_type === 'invoice' ? Math.round(sst * p.amount / sum * 100) / 100 : 0, doc_type: f.doc_type, doc_no: f.doc_no, docs, doc_hashes: hashes, spent_on: f.spent_on, ...(f.paid ? { paid: true, paid_on: f.paid_on, paid_ref: f.paid_ref.trim(), paid_proof: proof } : {}), note: f.note + (parts.length > 1 ? `（同一单据分 ${parts.length} 笔，第 ${i + 1} 笔）` : '') } });
+      if (f.fx) await rpc('renovation_expense_fx', { p_id: r.id, p_currency: f.fx, p_orig: p.orig, p_rate: fxRate, p_final: false });
       if (r.status === 'pending') pending++;
     }
     form = blankForm(); drawNew(); refreshCounts();
@@ -481,6 +494,7 @@ function itemHTML(x, acts = '') {
   return `<div class="item"><div class="item-head"><b>${E(x.payee)}<span class="tag ${x.status}">${ST[x.status]}</span><span class="tag ${x.doc_type}">${DOC[x.doc_type]}</span></b><span class="money">${money(x.amount, x.currency)}</span></div>
    <small>${where} · ${CAT[x.category]}${Number(x.sst) ? ` · 含 SST ${money(x.sst, x.currency)}` : ''}</small>
    <small>${E(x.spent_on)} · ${E(x.creator)} 提交${x.doc_no ? ' · 单据号 ' + E(x.doc_no) : ''}${x.payee_bank ? ' · ' + E(x.payee_bank) : ''}</small>
+   ${x.orig_currency ? `<small>原币 <b>${money(x.orig_amount, x.orig_currency)}</b> · 汇率 ${Number(x.fx_rate)}${x.fx_final ? '（付款当天实际）' : '（预估，付款时按实际汇率重算）'}</small>` : ''}
    ${x.note ? `<small>备注：${E(x.note)}</small>` : ''}
    ${x.status === 'paid' ? `<small style="color:var(--ok)">${E(x.paid_on)} 已付${x.paid_ref ? ' · 参考号 ' + E(x.paid_ref) : ''}${x.payer ? ' · ' + E(x.payer) : ''}</small>` : ''}
    ${x.closed_reason ? `<small style="color:var(--red)">${E(x.closed_reason)}</small>` : ''}
@@ -726,7 +740,7 @@ $('view').addEventListener('click', e => {
 });
 VIEWS.pay = async () => {
   const r = await rpc('renovation_expense_list', { p_scope: 'pay' }), byCur = {}; r.forEach(x => byCur[x.currency] = (byCur[x.currency] || 0) + Number(x.amount)); const sum = Object.entries(byCur).map(([c, n]) => money(n, c)).join(' + ') || money(0);
-  $('view').innerHTML = paySwitch() + `<div class="card"><h2>待付款 · ${r.length} 笔 · ${sum}</h2><p class="hint">照着收款人和账号转账，转完上传转账截图（或填参考号），点「已付」。</p>${r.length ? r.map(x => itemHTML(x, `<div class="acts" data-payrow="${x.id}"><input type="date" value="${today()}" data-paid-on style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px"><input placeholder="转账参考号" data-paid-ref style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px;width:150px"><label class="btn sec" style="margin:0;min-height:36px;padding:6px 12px;font-size:14px;color:var(--green)">转账截图<input type="file" accept="image/*,application/pdf" data-paid-proof hidden></label><button type="button" class="btn" data-act="pay" data-id="${x.id}">已付</button><button type="button" class="btn red" data-act="reject" data-id="${x.id}">退回</button></div>`)).join('') : '<p class="hint">没有待付款。</p>'}</div>`;
+  $('view').innerHTML = paySwitch() + `<div class="card"><h2>待付款 · ${r.length} 笔 · ${sum}</h2><p class="hint">照着收款人和账号转账，转完上传转账截图（或填参考号），点「已付」。</p>${r.length ? r.map(x => itemHTML(x, `<div class="acts" data-payrow="${x.id}">${x.orig_currency ? `<input data-paid-fx data-cur="${E(x.orig_currency)}" data-orig="${x.orig_amount}" inputmode="decimal" value="${Number(x.fx_rate)}" title="付款当天实际汇率" placeholder="实际汇率 1 ${E(x.orig_currency)} = ? RM" style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px;width:170px">` : ''}<input type="date" value="${today()}" data-paid-on style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px"><input placeholder="转账参考号" data-paid-ref style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px;width:150px"><label class="btn sec" style="margin:0;min-height:36px;padding:6px 12px;font-size:14px;color:var(--green)">转账截图<input type="file" accept="image/*,application/pdf" data-paid-proof hidden></label><button type="button" class="btn" data-act="pay" data-id="${x.id}">已付</button><button type="button" class="btn red" data-act="reject" data-id="${x.id}">退回</button></div>`)).join('') : '<p class="hint">没有待付款。</p>'}</div>`;
   // 最近 60 天已付款：方便发现挂错单的，点「改归属」改过去
   const since = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
   const done = (await rpc('renovation_expense_list', { p_scope: 'all' })).filter(x => x.status === 'paid' && String(x.paid_on || '') >= since).slice(0, 40);
@@ -743,6 +757,8 @@ $('view').addEventListener('click', e => {
       const row = b.closest('[data-payrow]'), file = row.querySelector('[data-paid-proof]').files[0];
       d.paid_on = row.querySelector('[data-paid-on]').value; d.paid_ref = row.querySelector('[data-paid-ref]').value.trim();
       if (!file && !d.paid_ref) return say('请上传转账截图或填写转账参考号', true);
+      const fx = row.querySelector('[data-paid-fx]');
+      if (fx) { const rate = Number(fx.value); if (!(rate > 0)) return say('请填付款当天的实际汇率', true); await rpc('renovation_expense_fx', { p_id: id, p_currency: fx.dataset.cur, p_orig: Number(fx.dataset.orig), p_rate: rate, p_final: true }); }
       b.disabled = true; if (file) d.paid_proof = await upload(file);
     }
     await rpc('renovation_expense_act', { p_id: id, p_action: a, p_data: d });
