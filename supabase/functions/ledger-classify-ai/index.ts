@@ -60,6 +60,7 @@ Deno.serve(async (req: Request) => {
   if (!dsKey && !openaiKey) return reply(503, { error: 'AI 还没开通：请配置 AI 服务密钥' });
 
   const body = await req.json().catch(() => null);
+  if (body?.mode === 'overhead') return reply(...await overhead(body, dsKey, openaiKey));
   const raw = Array.isArray(body?.items) ? body.items.slice(0, MAX_ITEMS) : [];
   if (!raw.length) return reply(400, { error: '没有要归类的流水' });
   const s = (v: unknown, n: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -91,7 +92,7 @@ Deno.serve(async (req: Request) => {
   return reply(200, { items: out, engine: r[1].engine });
 });
 
-async function openai(apiKey: string, user: string): Promise<[number, any]> {
+async function openai(apiKey: string, user: string, system = SYSTEM, schema: any = SCHEMA, name = 'ledger_classify'): Promise<[number, any]> {
   let r: Response;
   try {
     r = await fetch('https://api.openai.com/v1/responses', {
@@ -100,8 +101,8 @@ async function openai(apiKey: string, user: string): Promise<[number, any]> {
       body: JSON.stringify({
         model: env('LEDGER_AI_OPENAI_MODEL') || env('EXPENSE_AI_OPENAI_MODEL') || env('QUOTE_PLAN_OPENAI_MODEL') || 'gpt-6.1-terra',
         reasoning: { effort: 'low' }, max_output_tokens: 12000, store: false,
-        input: [{ role: 'system', content: SYSTEM }, { role: 'user', content: user }],
-        text: { format: { type: 'json_schema', name: 'ledger_classify', schema: SCHEMA, strict: true } }
+        input: [{ role: 'system', content: system }, { role: 'user', content: user }],
+        text: { format: { type: 'json_schema', name, schema, strict: true } }
       })
     });
   } catch (_) { return [504, { error: 'AI 超时，请少选几笔再试' }]; }
@@ -114,14 +115,14 @@ async function openai(apiKey: string, user: string): Promise<[number, any]> {
   catch (_) { return [500, { error: 'AI 返回的结果读不懂，请再试一次' }]; }
 }
 
-async function deepseek(apiKey: string, user: string): Promise<[number, any]> {
+async function deepseek(apiKey: string, user: string, system = SYSTEM, schema: any = SCHEMA): Promise<[number, any]> {
   let r: Response;
   try {
     r = await fetch('https://api.deepseek.com/chat/completions', {
       method: 'POST', signal: AbortSignal.timeout(120_000),
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ model: 'deepseek-flash', stream: false, max_tokens: 12000, response_format: { type: 'json_object' },
-        messages: [{ role: 'system', content: SYSTEM + '\n只输出一个 JSON 对象 {"items":[...]}，每项字段：' + Object.keys(SCHEMA.properties.items.items.properties).join('、') + '。' }, { role: 'user', content: user }] })
+        messages: [{ role: 'system', content: system + '\n只输出一个 JSON 对象 {"items":[...]}，每项字段：' + Object.keys(schema.properties.items.items.properties).join('、') + '。' }, { role: 'user', content: user }] })
     });
   } catch (_) { return [504, { error: 'AI 超时，请少选几笔再试' }]; }
   if (r.status === 401) return [503, { error: 'DeepSeek API Key 不对，请联系管理员' }];
@@ -130,4 +131,33 @@ async function deepseek(apiKey: string, user: string): Promise<[number, any]> {
   const j = await r.json().catch(() => null);
   try { return [200, { ...JSON.parse(String(j?.choices?.[0]?.message?.content || '').replace(/^```(?:json)?\s*|\s*```$/g, '')), engine: 'AI（DeepSeek）' }]; }
   catch (_) { return [500, { error: 'AI 返回的结果读不懂，请再试一次' }]; }
+}
+
+// ---------- 门店开销分小类（2026-12-04）：员工工资 / 社保 / 房租 / 水电网络 / 其他 ----------
+const OT_SCHEMA = {
+  type: 'object', additionalProperties: false, required: ['items'],
+  properties: { items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'type', 'staff', 'confidence', 'reason'],
+    properties: { id: { type: 'string' }, type: { type: 'string', enum: ['salary', 'statutory', 'rent', 'utility', 'other'] }, staff: { type: 'string' }, confidence: { type: 'number' }, reason: { type: 'string' } } } } }
+};
+const OT_SYSTEM = `你是马来西亚柔佛新山装修公司 HOUZY HOME 的财务助理。下面是已经归到「门店 / 公司日常开销」的支出，请给每一笔分小类：
+- salary 员工工资：付给公司员工个人的工资、补贴、奖金、提成以外的固定薪水。收款人是个人名字、每月差不多同一天同一个人、金额整数，多半是工资。
+- statutory 社保：EPF / KWSP、SOCSO / PERKESO、EIS、所得税 PCB 这类法定缴款。
+- rent 房租：店铺、仓库、员工宿舍、公寓租金和押金。
+- utility 水电网络：TNB 电费、水费、网络、电话费。
+- other 其他日常开销：手续费、秘书费、执照、维修、清洁、文具、餐饮、快递、差旅、广告等。
+staff：salary / statutory 时写员工名字（就是收款人或备注里的人名；社保全员一起交写「全员」）；其他写空字符串。
+confidence：0 到 1。和以前已分好的例子同一个收款人、或备注明确写了工资 / 租金 / 电费，给 0.85 以上；只凭人名猜是工资，给 0.6 左右；看不出来给 0.4 以下并选 other。
+reason：一句简体中文，说根据什么判断。不要编造。每个 id 都要回一条。`;
+async function overhead(body: any, dsKey: string, openaiKey: string): Promise<[number, any]> {
+  const s = (v: unknown, n: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+  const items = (Array.isArray(body.items) ? body.items.slice(0, MAX_ITEMS) : []).map((x: any) => ({ id: s(x.id, 40), date: s(x.date, 10), payee: s(x.payee, 120), note: s(x.note, 200), amount: Number(x.amount) || 0, currency: s(x.currency, 3), store: s(x.store, 60) }));
+  if (!items.length) return [400, { error: '没有要分小类的支出' }];
+  const examples = (Array.isArray(body.examples) ? body.examples.slice(0, 80) : []).map((x: any) => ({ payee: s(x.payee, 120), note: s(x.note, 120), type: s(x.type, 12), staff: s(x.staff, 60) }));
+  const user = `要分小类的支出：\n${JSON.stringify(items)}\n\n以前已经分好的例子：\n${JSON.stringify(examples)}\n\n按要求输出 JSON：{"items":[...]}`;
+  const r = dsKey ? await deepseek(dsKey, user, OT_SYSTEM, OT_SCHEMA) : await openai(openaiKey, user, OT_SYSTEM, OT_SCHEMA, 'overhead_type');
+  if (r[0] !== 200) return r;
+  const ids = new Set(items.map((x: any) => x.id)), T = ['salary', 'statutory', 'rent', 'utility', 'other'];
+  const out = (Array.isArray(r[1]?.items) ? r[1].items : []).filter((x: any) => ids.has(String(x?.id)) && T.includes(String(x?.type))).map((x: any) => ({
+    id: String(x.id), type: String(x.type), staff: ['salary', 'statutory'].includes(String(x.type)) ? s(x.staff, 80) : '', confidence: Math.max(0, Math.min(1, Number(x.confidence) || 0)), reason: s(x.reason, 200) }));
+  return [200, { items: out, engine: r[1].engine }];
 }

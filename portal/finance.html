@@ -71,6 +71,13 @@ details>summary{cursor:pointer}
 .rc-tag{font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;background:#eaf4ed;color:#2f6b45;white-space:nowrap}.rc-tag.bad{background:#fdecea;color:var(--red,#b42318)}
 .rc-note{grid-column:2/-1;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted);margin-top:-4px}.rc-note .bad{color:var(--red,#b42318)}
 @media(max-width:860px){.rc-q{margin-left:0;flex:1 1 100%;min-width:0}.rc-row{grid-template-columns:52px minmax(0,1fr) auto;gap:4px 12px}.rc-date{grid-row:1/3}.rc-who{grid-column:2}.rc-amt{grid-column:3;grid-row:1}.rc-ref{grid-column:2/4}.rc-act{grid-column:1/-1;justify-content:flex-start;margin-top:6px;order:9}.rc-act .btn{flex:1}.rc-note{grid-column:1/-1;margin-top:2px;order:8}}
+.ot-tools{margin-left:auto;display:flex;gap:6px}.ot-tools .btn{min-height:36px;padding:0 12px;font-size:13px}
+.ot-bar{position:sticky;top:8px;z-index:5;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--surface,#fff);border:2px solid var(--green);border-radius:12px;padding:8px 12px;margin:0 0 10px}.ot-bar .btn{min-height:34px;padding:0 12px;font-size:13px}
+.ot-row{display:grid;grid-template-columns:22px 56px minmax(0,1.4fr) minmax(0,1.3fr) auto;gap:8px 14px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}.ot-row:first-child{border-top:0}.ot-row.ok{opacity:.75}
+.ot-row b{display:block;font-size:14px;font-weight:600}.ot-row small{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere}.ot-row .rc-amt b{font-size:15px;white-space:nowrap}.ot-bar .chip{border:1px solid var(--line);background:var(--surface,#fff);color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}.ot-bar .chip:hover{border-color:var(--green)}
+.ot-ck input{width:18px;height:18px}.ot-set{display:flex;gap:6px;flex-wrap:wrap}.ot-set select,.ot-set input{height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font:inherit;font-size:13px;background:var(--surface,#fff);color:var(--ink);min-width:0}.ot-set select{flex:1 1 150px}.ot-set input{flex:1 1 110px}
+.ot-why{color:var(--muted)}.ot-conf{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:0 7px;margin-right:5px}.ot-conf.hi{background:#eaf4ed;color:#2f6b45}.ot-conf.mid{background:#fbf3df;color:#8a6414}.ot-conf.lo{background:#f3f0ec;color:#7c776e}
+@media(max-width:860px){.ot-tools{margin-left:0}.ot-row{grid-template-columns:22px minmax(0,1fr) auto}.ot-row .rc-date{display:none}.ot-set{grid-column:2/-1}}
 </style>
 <style>
 :root{--surface:#fff;--soft:#edf2ed;--shadow:0 8px 24px rgba(25,50,36,.055)}
@@ -294,10 +301,10 @@ const isMgr = () => MANAGER.includes(T.role), isFin = () => !!T.finance;
 // 自己提交的请款不能自己批（管理员除外），也不算进「待批准」
 const mineToApprove = x => x.created_by === me?.id && !['admin', 'superadmin'].includes(T.role);
 function tabs() {
-  const LI = { advance: 'advance', bankout: 'bankout', overview: 'overview', recon: 'recon', pay: 'pay', approve: 'approve', new: 'create', mine: 'mine', board: 'board', profit: 'profit', month: 'month', people: 'people', ledger: 'ledger', home: 'overview' };
+  const LI = { otype: 'swatch', advance: 'advance', bankout: 'bankout', overview: 'overview', recon: 'recon', pay: 'pay', approve: 'approve', new: 'create', mine: 'mine', board: 'board', profit: 'profit', month: 'month', people: 'people', ledger: 'ledger', home: 'overview' };
   const ICO = new Proxy({}, { get: (_, k) => (window.HZLI && HZLI(LI[k])) || '·' });
   const daily = [...(isMgr() || isFin() ? [['overview', '财务总览']] : []), ...(isFin() ? [['recon', '收款对账'], ['pay', '待付款'], ['bankout', '付款对账']] : []), ...(isMgr() ? [['approve', '待批准']] : []), ['new', '请款'], ['mine', '我的请款']];
-  const ana = isMgr() || isFin() ? [['board', '看板'], ['profit', '每单利润'], ['month', '门店月账'], ...(isFin() ? [['advance', '垫付'], ['people', '人员看板']] : [])] : [];
+  const ana = isMgr() || isFin() ? [['board', '看板'], ['profit', '每单利润'], ['month', '门店月账'], ...(isFin() ? [['otype', '门店开销分类'], ['advance', '垫付'], ['people', '人员看板']] : [])] : [];
   const btn = ([k, n]) => `<button type="button" data-tab="${k}" class="${tab === k || (tab === 'project' && k === 'profit') ? 'on' : ''}"><span class="ico">${ICO[k] || '·'}</span><span>${n}</span>${counts[k] ? `<b>${counts[k]}</b>` : ''}</button>`;
   $('tabs').innerHTML = '<div class="fx-brand">HOUZY HOME<small>FINANCE WORKSPACE</small></div><div class="fx-group">日常处理</div>' + daily.map(btn).join('') + (ana.length ? '<div class="fx-group">经营分析</div>' + ana.map(btn).join('') : '') + (isFin() ? `<a href="company-ledger.html" style="display:inline-flex;align-items:center;flex:0 0 auto;border:1px solid var(--green);background:var(--green);color:#fff;border-radius:999px;padding:7px 14px;text-decoration:none;font-size:14px;font-weight:600">公司总账 ↗</a>` : '');
   const mobile = $('mobile-tabs');
@@ -319,7 +326,7 @@ $('mobile-tabs').addEventListener('click', e => { const b = e.target.closest('[d
 async function show() { tabs(); $('view').innerHTML = '<p class="msg">正在读取…</p>'; await guarded(VIEWS[tab]); reportSwitch(); }
 // 手机上没有左侧菜单：报表类页面顶部加一排切换（看板 / 每单利润 / 门店月账 / 人员看板）
 function reportSwitch() {
-  const ana = isMgr() || isFin() ? [['board', '看板'], ['profit', '每单利润'], ['month', '门店月账'], ...(isFin() ? [['advance', '垫付'], ['people', '人员看板']] : [])] : [];
+  const ana = isMgr() || isFin() ? [['board', '看板'], ['profit', '每单利润'], ['month', '门店月账'], ...(isFin() ? [['otype', '门店开销分类'], ['advance', '垫付'], ['people', '人员看板']] : [])] : [];
   if (!ana.some(([k]) => k === tab)) return;
   $('view').insertAdjacentHTML('afterbegin', `<div class="fx-rsw">${ana.map(([k, n]) => `<button type="button" data-rsw="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`);
 }
@@ -1252,6 +1259,76 @@ $('view').addEventListener('change', e => {
 });
 $('view').addEventListener('input', e => { if (tab === 'overview' && e.target.matches('[data-home-q]')) { homeQ = e.target.value; clearTimeout(VIEWS._hq); VIEWS._hq = setTimeout(async () => { await VIEWS.overview(); const i = document.querySelector('[data-home-q]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 300); } });
 // ---------- 门店月账 + 导出 ----------
+// ---------- 门店开销分类（只有财务）：把门店开销批量分成 员工工资 / 社保 / 房租 / 水电网络 / 其他；AI 只给建议，勾选保存才算 ----------
+let OTV = { rows: [], all: false, ai: {}, pick: new Set(), busy: false, err: '' };
+const otRow = x => OTV.ai[x.id] || (OTV.ai[x.id] = { type: x.overhead_type || '', staff: x.salary_staff || '', month: x.salary_month || String(x.spent_on || '').slice(0, 7), conf: null, reason: '' });
+function otGuess() {
+  // 先用以前分好的：同一个收款人以前分成什么，就建议什么（不用 AI）
+  const hist = {}; OTV.rows.filter(x => x.overhead_type).forEach(x => { const k = String(x.payee || '').trim().toLowerCase(); if (k) hist[k] = x; });
+  OTV.rows.filter(x => !x.overhead_type).forEach(x => { const r = otRow(x), h = hist[String(x.payee || '').trim().toLowerCase()]; if (h && !r.type) { r.type = h.overhead_type; r.staff = h.salary_staff || ''; r.conf = 0.9; r.reason = '同一个收款人以前分成「' + OTYPE[h.overhead_type] + '」'; } });
+}
+VIEWS.otype = async () => {
+  if (!isFin()) { $('view').innerHTML = '<p class="hint">只有财务能用。</p>'; return; }
+  const all = await rpc('renovation_expense_list', { p_scope: 'all' });
+  OTV.rows = all.filter(x => x.category === 'overhead' && !['rejected', 'void'].includes(x.status)).sort((a, b) => String(b.spent_on).localeCompare(String(a.spent_on)));
+  otGuess(); otDraw();
+};
+function otDraw() {
+  const todo = OTV.rows.filter(x => !x.overhead_type), list = OTV.all ? OTV.rows : todo;
+  const sum = {}; OTV.rows.filter(x => x.overhead_type && x.currency === 'MYR').forEach(x => { sum[x.overhead_type] = (sum[x.overhead_type] || 0) + Number(x.amount); });
+  const md = d => d ? String(d).slice(5).replace('-', '月') + '日' : '';
+  $('view').innerHTML = `<div class="fx-head"><div><div class="fx-eyebrow">OVERHEAD · 门店开销</div><h2>门店开销分类</h2><p>把门店 / 公司日常开销分成员工工资、社保、房租、水电网络、其他。AI 和以前的记录只给建议，勾选后点「保存」才算。</p></div></div>
+   <section class="rc-sum">
+    <div class="rc-seg"><button type="button" class="${OTV.all ? '' : 'on'}" data-ot-all="0">还没分 ${todo.length}</button><button type="button" class="${OTV.all ? 'on' : ''}" data-ot-all="1">全部 ${OTV.rows.length}</button></div>
+    <div class="rc-kpi">${Object.entries(OTYPE).filter(([k]) => sum[k]).map(([k, n]) => `<span><small>${n}</small><b>${money(sum[k])}</b></span>`).join('')}</div>
+    <div class="ot-tools"><button type="button" class="btn sec" data-ot-ai ${OTV.busy || !todo.length ? 'disabled' : ''}>${OTV.busy ? 'AI 正在看…' : 'AI 给建议'}</button><button type="button" class="btn sec" data-ot-sure>勾选有把握的</button><button type="button" class="btn sec" data-ot-pickall>${OTV.pick.size ? '全不选' : '全选'}</button></div>
+   </section>
+   ${OTV.err ? `<p class="msg err">${E(OTV.err)}</p>` : ''}
+   ${OTV.pick.size ? `<section class="ot-bar"><b>已勾选 ${OTV.pick.size} 笔</b><span class="hint" style="margin:0">一起设为：</span>${Object.entries(OTYPE).map(([k, n]) => `<button type="button" class="chip" data-ot-bulk="${k}">${n}</button>`).join('')}<button type="button" class="btn" data-ot-save>保存勾选的 ${OTV.pick.size} 笔</button><button type="button" class="btn sec" data-ot-clear>取消勾选</button></section>` : ''}
+   ${list.length ? `<section class="rc-list">${list.map(x => { const r = otRow(x), need = r.type === 'salary' || r.type === 'statutory';
+     return `<article class="ot-row ${x.overhead_type ? 'ok' : ''}"><label class="ot-ck"><input type="checkbox" data-ot-pick="${x.id}" ${OTV.pick.has(x.id) ? 'checked' : ''}></label>
+      <div class="rc-date"><b>${md(x.spent_on)}</b><small>${E(String(x.spent_on || '').slice(0, 4))}</small></div>
+      <div class="rc-who"><b>${E(x.payee)}</b><small>${E(x.store_name || '')}${x.note ? ' · ' + E(x.note) : ''}</small>${r.reason ? `<small class="ot-why">${r.conf != null ? `<span class="ot-conf ${r.conf >= 0.8 ? 'hi' : r.conf >= 0.5 ? 'mid' : 'lo'}">${Math.round(r.conf * 100)}%</span>` : ''}${E(r.reason)}</small>` : ''}</div>
+      <div class="ot-set"><select data-ot-type="${x.id}"><option value="">选小类</option>${Object.entries(OTYPE).map(([k, n]) => `<option value="${k}"${r.type === k ? ' selected' : ''}>${n}</option>`).join('')}</select>
+       ${need ? `<input data-ot-staff="${x.id}" value="${E(r.staff)}" placeholder="哪个员工" maxlength="80"><input type="month" data-ot-month="${x.id}" value="${E(r.month)}">` : ''}</div>
+      <div class="rc-amt"><b>${money(x.amount, x.currency)}</b><small>${x.overhead_type ? '已分：' + OTYPE[x.overhead_type] : ST[x.status] || ''}</small></div></article>`; }).join('')}</section>` : `<p class="hint" style="padding:18px 2px">${OTV.all ? '还没有门店开销。' : '门店开销都分好小类了 ✓'}</p>`}`;
+}
+document.addEventListener('change', e => {
+  if (tab !== 'otype') return; const t = e.target;
+  if (t.matches('[data-ot-pick]')) { t.checked ? OTV.pick.add(t.dataset.otPick) : OTV.pick.delete(t.dataset.otPick); otDraw(); }
+  if (t.matches('[data-ot-type]')) { const r = OTV.ai[t.dataset.otType]; r.type = t.value; r.conf = null; r.reason = '手动选的'; if ((r.type === 'salary' || r.type === 'statutory') && !r.staff) r.staff = r.type === 'statutory' ? '全员' : (OTV.rows.find(x => x.id === t.dataset.otType)?.payee || ''); if (t.value) OTV.pick.add(t.dataset.otType); otDraw(); }
+  if (t.matches('[data-ot-month]')) OTV.ai[t.dataset.otMonth].month = t.value;
+});
+document.addEventListener('input', e => { if (tab === 'otype' && e.target.matches('[data-ot-staff]')) OTV.ai[e.target.dataset.otStaff].staff = e.target.value; });
+document.addEventListener('click', e => {
+  if (tab !== 'otype') return; const t = e.target;
+  const al = t.closest('[data-ot-all]'); if (al) { OTV.all = al.dataset.otAll === '1'; return otDraw(); }
+  if (t.closest('[data-ot-clear]')) { OTV.pick.clear(); return otDraw(); }
+  if (t.closest('[data-ot-pickall]')) { if (OTV.pick.size) OTV.pick.clear(); else (OTV.all ? OTV.rows : OTV.rows.filter(x => !x.overhead_type)).forEach(x => OTV.pick.add(x.id)); return otDraw(); }
+  if (t.closest('[data-ot-sure]')) { OTV.rows.filter(x => !x.overhead_type).forEach(x => { const r = otRow(x); if (r.type && r.conf >= 0.8 && (r.type !== 'salary' || r.staff.trim())) OTV.pick.add(x.id); }); return otDraw(); }
+  const bk = t.closest('[data-ot-bulk]'); if (bk) { OTV.pick.forEach(id => { const r = OTV.ai[id]; if (r) { r.type = bk.dataset.otBulk; if ((r.type === 'salary' || r.type === 'statutory') && !r.staff) r.staff = r.type === 'statutory' ? '全员' : (OTV.rows.find(x => x.id === id)?.payee || ''); } }); return otDraw(); }
+  if (t.closest('[data-ot-ai]')) return guarded(async () => {
+    const todo = OTV.rows.filter(x => !x.overhead_type && !(OTV.ai[x.id]?.conf >= 0.85)).slice(0, 200);
+    const examples = OTV.rows.filter(x => x.overhead_type).slice(0, 80).map(x => ({ payee: x.payee, note: x.note, type: x.overhead_type, staff: x.salary_staff }));
+    OTV.busy = true; OTV.err = ''; otDraw(); let n = 0;
+    try {
+      for (let i = 0; i < todo.length; i += 40) {
+        const { data, error } = await sb.functions.invoke('ledger-classify-ai', { body: { mode: 'overhead', items: todo.slice(i, i + 40).map(x => ({ id: x.id, date: x.spent_on, payee: x.payee, note: x.note, amount: x.amount, currency: x.currency, store: x.store_name })), examples } });
+        if (error || data?.error) { let m = data?.error || ''; try { m = m || (await error.context.json()).error; } catch (_) {} throw new Error(m || 'AI 没成功：可能还没重新部署 ledger-classify-ai'); }
+        (data.items || []).forEach(s => { const r = OTV.ai[s.id]; if (!r) return; r.type = s.type; r.staff = s.staff || r.staff; r.conf = s.confidence; r.reason = s.reason; n++; });
+        otDraw();
+      }
+      say(`AI 给了 ${n} 笔建议。核对后勾选，点「保存」才算。`);
+    } catch (e2) { OTV.err = e2.message; } finally { OTV.busy = false; otDraw(); }
+  });
+  if (t.closest('[data-ot-save]')) return guarded(async () => {
+    const ids = [...OTV.pick], miss = ids.filter(id => { const r = OTV.ai[id]; return !r?.type || (r.type === 'salary' && !String(r.staff || '').trim()); });
+    if (miss.length) { OTV.err = `有 ${miss.length} 笔还没选小类或员工工资没写员工，先补上`; return otDraw(); }
+    let ok = 0; const fail = [];
+    for (const id of ids) { const r = OTV.ai[id]; try { await otypeSave(id, { otype: r.type, ostaff: r.staff, omonth: r.month }); ok++; OTV.pick.delete(id); } catch (e2) { fail.push(e2.message); } }
+    OTV.err = fail.length ? `${fail.length} 笔没保存成功：${fail[0]}` : ''; say(`已保存 ${ok} 笔。`); await VIEWS.otype();
+  });
+});
 VIEWS.month = async () => {
   OV = await getOV();
   const store = Object.fromEntries(T.all_stores.map(s => [s.id, s.name])), ms = OV.months.filter(m => !boardStore || m.store_id === boardStore);
