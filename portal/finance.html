@@ -57,6 +57,20 @@ details>summary{cursor:pointer}
 .bal-name b{display:block;font-size:14px;font-weight:600}.bal-name small{font-size:12px;color:var(--muted)}.bal-name em{color:var(--red,#b42318);font-style:normal}
 .bal-row strong{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px}.bal-tot b.neg,.bal-row.neg strong{color:var(--red,#b42318)}
 .bal-sub{font-size:12px;color:var(--muted);margin:12px 0 0;font-weight:600}.bal-note,.bal-empty{font-size:12px;color:var(--muted);margin:8px 0 0}
+/* 收款对账 */.rc-sum{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;background:var(--surface,#fff);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px}
+.rc-seg{display:inline-flex;background:var(--soft,#f1f4f1);border-radius:999px;padding:3px}.rc-seg button{border:0;background:none;font:inherit;font-size:13px;padding:7px 14px;border-radius:999px;cursor:pointer;color:var(--muted);min-height:34px}.rc-seg button.on{background:var(--green);color:#fff;font-weight:600}
+.rc-kpi{display:flex;gap:18px;flex-wrap:wrap}.rc-kpi span{display:flex;flex-direction:column}.rc-kpi small{font-size:11px;color:var(--muted)}.rc-kpi b{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}.rc-kpi .bad b{color:var(--red,#b42318)}
+.rc-q{margin-left:auto;min-width:220px;flex:0 1 300px;height:38px;border:1px solid var(--line);border-radius:9px;padding:0 12px;font:inherit;font-size:14px;background:var(--surface,#fff);color:var(--ink)}
+.rc-list{background:var(--surface,#fff);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.rc-row{display:grid;grid-template-columns:64px minmax(0,1.3fr) minmax(0,1.2fr) minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:12px 14px;border-top:1px solid var(--line);border-left:3px solid #d9b867}
+.rc-row:first-child{border-top:0}.rc-row.ok{border-left-color:#4f8a63}.rc-row.bad{border-left-color:var(--red,#b42318);background:color-mix(in srgb,var(--red,#b42318) 4%,transparent)}
+.rc-row b{display:block;font-size:14px;font-weight:600}.rc-row small{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.rc-date b{font-size:14px;white-space:nowrap}.rc-ref{display:flex;gap:8px;align-items:center}.rc-ic{color:var(--green);--li-acc:var(--gold);flex:0 0 20px}.rc-ic svg{width:20px;height:20px}.mono{font-family:ui-monospace,Menlo,monospace}
+.rc-amt{text-align:right}.rc-amt b{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rc-act{display:flex;gap:6px;justify-content:flex-end}.rc-act .btn{min-height:36px;padding:0 12px;font-size:13px;white-space:nowrap}
+.rc-tag{font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;background:#eaf4ed;color:#2f6b45;white-space:nowrap}.rc-tag.bad{background:#fdecea;color:var(--red,#b42318)}
+.rc-note{grid-column:2/-1;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted);margin-top:-4px}.rc-note .bad{color:var(--red,#b42318)}
+@media(max-width:860px){.rc-q{margin-left:0;flex:1 1 100%;min-width:0}.rc-row{grid-template-columns:52px minmax(0,1fr) auto;gap:4px 12px}.rc-date{grid-row:1/3}.rc-who{grid-column:2}.rc-amt{grid-column:3;grid-row:1}.rc-ref{grid-column:2/4}.rc-act{grid-column:1/-1;justify-content:flex-start;margin-top:6px;order:9}.rc-act .btn{flex:1}.rc-note{grid-column:1/-1;margin-top:2px;order:8}}
 </style>
 <style>
 :root{--surface:#fff;--soft:#edf2ed;--shadow:0 8px 24px rgba(25,50,36,.055)}
@@ -575,22 +589,33 @@ VIEWS.approve = async () => {
 // 门店登记的每笔收款都在这里等财务核对银行流水。
 let reconScope = 'todo';
 const PMETHOD = { bank_transfer: '银行转账', ewallet: '电子钱包', card: '刷卡', cash: '现金' };
-VIEWS.recon = async () => {
+let reconQ = '', reconCache = null;
+VIEWS.recon = async (cached) => {
   let r;
-  try { r = await rpc('renovation_payment_reconcile_list', { p_scope: reconScope }); }
+  if (cached && reconCache) r = reconCache;
+  else try { r = reconCache = await rpc('renovation_payment_reconcile_list', { p_scope: reconScope }); }
   catch (e) { if (/function|schema cache/i.test(e.message)) throw new Error('收款对账还没开通：需要先在数据库运行 renovation_payment_reconcile_migration.sql'); throw e; }
   const sum = r.reduce((t, x) => t + (x.kind === 'refund' ? -1 : 1) * Number(x.amount), 0);
-  $('view').innerHTML = `<div class="card"><h2>${reconScope === 'todo' ? '待对账收款' : '近 60 天已对账'} · ${r.length} 笔 · ${money(sum)}</h2>
-   <p class="hint">门店每登记一笔客户收款都会出现在这里。请对照银行流水：金额、日期、参考号都对上，点「对账无误」；对不上点「有问题」并写明原因，门店会看到。</p>
-   <div class="acts"><button type="button" class="btn sec" data-recon-scope="${reconScope === 'todo' ? 'done' : 'todo'}">${reconScope === 'todo' ? '看已对账的' : '回到待对账'}</button></div>
-   ${r.length ? r.map(x => `<div class="item" style="border-left:4px solid ${x.reconcile_status === 'problem' ? '#b42318' : x.reconcile_status === 'ok' ? '#15803d' : '#c9a227'}">
-     <b>${x.kind === 'refund' ? '退款 ' : ''}${money(x.amount)}</b> · ${E(x.contract_no)} · ${E(x.customer_name)} <small>${E(x.store || '')}</small><br>
-     <small>${E(x.paid_on)} · ${E(PMETHOD[x.method] || x.method)} · 参考号 ${E(x.reference)} · 登记人 ${E(x.created_by || '')}${x.verified ? '' : ' · 现金待店长核对'}</small>
-     ${x.note ? `<br><small>门店备注：${E(x.note)}</small>` : ''}
-     ${x.reconcile_status === 'problem' ? `<br><small style="color:#b42318">⚠ 已标记有问题：${E(x.reconcile_note)}</small>` : ''}
-     ${reconScope === 'todo' ? `<div class="acts"><button type="button" class="btn" data-recon="ok" data-id="${x.id}">对账无误</button><button type="button" class="btn sec" data-recon="problem" data-id="${x.id}">有问题</button></div>` : ''}
-   </div>`).join('') : '<p class="hint">没有要对账的收款。</p>'}</div>`;
+  const probs = r.filter(x => x.reconcile_status === 'problem').length, cash = r.filter(x => !x.verified).length;
+  const md = d => d ? String(d).slice(5).replace('-', '月') + '日' : '';
+  const q = (reconQ || '').trim().toLowerCase();
+  const list = q ? r.filter(x => [x.contract_no, x.customer_name, x.reference, x.note, x.amount, x.store].join(' ').toLowerCase().includes(q)) : r;
+  $('view').innerHTML = `<div class="fx-head"><div><div class="fx-eyebrow">RECONCILE · 收款</div><h2>收款对账</h2><p>门店每登记一笔客户收款都会出现在这里。对照银行流水，金额、日期、参考号都对上就点「对账无误」。</p></div></div>
+   <section class="rc-sum">
+    <div class="rc-seg" role="tablist"><button type="button" role="tab" class="${reconScope === 'todo' ? 'on' : ''}" data-recon-scope="todo">待对账</button><button type="button" role="tab" class="${reconScope === 'done' ? 'on' : ''}" data-recon-scope="done">近 60 天已对账</button></div>
+    <div class="rc-kpi"><span><small>${reconScope === 'todo' ? '待对账' : '已对账'}</small><b>${r.length} 笔</b></span><span><small>合计</small><b>${money(sum)}</b></span>${probs ? `<span class="bad"><small>有问题</small><b>${probs} 笔</b></span>` : ''}${cash ? `<span><small>现金待店长核对</small><b>${cash} 笔</b></span>` : ''}</div>
+    <input class="rc-q" data-recon-q type="search" placeholder="搜参考号 / 客户 / 合同号 / 金额" value="${E(reconQ || '')}">
+   </section>
+   ${list.length ? `<section class="rc-list">${list.map(x => `<article class="rc-row ${x.reconcile_status === 'problem' ? 'bad' : x.reconcile_status === 'ok' ? 'ok' : ''}">
+     <div class="rc-date"><b>${md(x.paid_on)}</b><small>${E(String(x.paid_on || '').slice(0, 4))}</small></div>
+     <div class="rc-who"><b>${E(x.customer_name || '—')}</b><small>${E(x.contract_no || '')} · ${E(x.store || '')}</small></div>
+     <div class="rc-ref"><span class="rc-ic">${window.HZLI ? HZLI(x.method === 'cash' ? 'finance' : 'bankout') : ''}</span><span><b>${E(PMETHOD[x.method] || x.method || '')}</b><small>参考号 <span class="mono">${E(x.reference || '—')}</span></small></span></div>
+     <div class="rc-amt"><b>${x.kind === 'refund' ? '退款 −' : ''}${money(x.amount)}</b><small>登记人 ${E(x.created_by || '')}${x.verified ? '' : ' · 现金待核对'}</small></div>
+     ${reconScope === 'todo' ? `<div class="rc-act"><button type="button" class="btn" data-recon="ok" data-id="${x.id}">对账无误</button><button type="button" class="btn sec" data-recon="problem" data-id="${x.id}">有问题</button></div>` : `<div class="rc-act"><span class="rc-tag ${x.reconcile_status === 'problem' ? 'bad' : 'ok'}">${x.reconcile_status === 'problem' ? '有问题' : '已对账 ✓'}</span></div>`}
+     ${x.note || x.reconcile_status === 'problem' ? `<div class="rc-note">${x.note ? `<span>门店备注：${E(x.note)}</span>` : ''}${x.reconcile_status === 'problem' ? `<span class="bad">已标记有问题：${E(x.reconcile_note)}</span>` : ''}</div>` : ''}
+   </article>`).join('')}</section>` : `<p class="hint" style="padding:18px 2px">${q ? '没有搜到符合的收款。' : reconScope === 'todo' ? '没有要对账的收款 ✓' : '近 60 天没有已对账的收款。'}</p>`}`;
 };
+document.addEventListener('input', e => { if (e.target.matches('[data-recon-q]')) { reconQ = e.target.value; const pos = e.target.selectionStart; guarded(() => VIEWS.recon(true)).then(() => { const i = document.querySelector('[data-recon-q]'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (_) {} } }); } });
 $('view').addEventListener('click', e => {
   const sc = e.target.closest('[data-recon-scope]'); if (sc) { reconScope = sc.dataset.reconScope; guarded(VIEWS.recon); return; }
   const b = e.target.closest('[data-recon]'); if (!b) return;
