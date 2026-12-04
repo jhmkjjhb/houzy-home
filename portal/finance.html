@@ -483,7 +483,8 @@ function itemHTML(x, acts = '') {
    ${x.note ? `<small>备注：${E(x.note)}</small>` : ''}
    ${x.status === 'paid' ? `<small style="color:var(--ok)">${E(x.paid_on)} 已付${x.paid_ref ? ' · 参考号 ' + E(x.paid_ref) : ''}${x.payer ? ' · ' + E(x.payer) : ''}</small>` : ''}
    ${x.closed_reason ? `<small style="color:var(--red)">${E(x.closed_reason)}</small>` : ''}
-   <div class="docs">${(x.docs || []).map((d, i) => `<a href="#" data-doc="${E(d)}">单据 ${i + 1}</a>`).join('')}${x.paid_proof ? `<a href="#" data-doc="${E(x.paid_proof)}">转账截图</a>` : ''}</div>${acts}</div>`;
+   ${movesLine(x)}
+   <div class="docs">${(x.docs || []).map((d, i) => `<a href="#" data-doc="${E(d)}">单据 ${i + 1}</a>`).join('')}${x.paid_proof ? `<a href="#" data-doc="${E(x.paid_proof)}">转账截图</a>` : ''}${moveBtn(x)}</div>${acts}</div>`;
 }
 VIEWS.mine = async () => {
   const r = await rpc('renovation_expense_list', { p_scope: 'mine' });
@@ -525,9 +526,80 @@ $('view').addEventListener('click', e => {
     await refreshCounts(); await VIEWS.recon();
   });
 });
+// ---------- 改归属（只有财务）：把一笔请款改到别的整装单 / 子订单 / 普通订单 / 门店开销，必须写原因，留记录 ----------
+const MOVE_ITEMS = {};
+const canMove = x => isFin() && ['pending', 'approved', 'paid'].includes(x.status);
+const moveBtn = x => { if (!canMove(x)) return ''; MOVE_ITEMS[x.id] = x; return `<button type="button" class="fx-act" data-move="${x.id}" style="margin-left:10px;font-size:12px">改归属</button>`; };
+const movesLine = x => (x.moves || []).length ? `<small style="color:var(--muted)">↪ 改过 ${x.moves.length} 次归属，最近：${E(x.moves[x.moves.length - 1].from)} → ${E(x.moves[x.moves.length - 1].to)}（${E(x.moves[x.moves.length - 1].by_name || '')}：${E(x.moves[x.moves.length - 1].reason)}）</small>` : '';
+let mv = null, mvTimer = null;
+function moveDraw() {
+  const box = document.getElementById('move-box'), x = mv.item, C = x.currency || 'MYR';
+  const sel = mv.sel, wos = sel?.kind === 'project' ? sel.work_orders || [] : [];
+  const cats = Object.entries(CAT).filter(([k]) => k !== 'overhead');
+  box.innerHTML = `<div style="background:var(--surface,#fff);border-radius:14px;max-width:520px;margin:6vh auto;padding:16px;max-height:86vh;overflow:auto;box-shadow:0 20px 60px #0004">
+   <h2 style="margin:0 0 4px;font-size:17px">改归属</h2>
+   <p class="hint" style="margin:0 0 10px">付给 <b>${E(x.payee)}</b> · ${money(x.amount, C)} · ${({ pending: '待批准', approved: '待付款', paid: '已付款' })[x.status]}<br>金额、单据、付款信息都不变，只改这笔钱算在哪。</p>
+   <div class="pick" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px">${[['project', '整装单'], ['order', '普通订单'], ['store', '门店开销']].map(([k, n]) => `<button type="button" data-mv-kind="${k}" class="${mv.kind === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+   ${mv.kind === 'store' ? `<label>哪家门店 / 公司<select data-mv-store><option value="">请选</option>${T.all_stores.map(s => `<option value="${s.id}"${mv.store === s.id ? ' selected' : ''}>${E(s.name)}</option>`).join('')}</select></label>`
+    : sel ? `<div style="padding:9px 11px;border:2px solid var(--green);border-radius:10px;margin-bottom:10px;background:#e7f0ea"><b>${E(sel.no)}</b> · ${E(sel.customer_name || '')}${sel.currency && sel.currency !== C ? ` <span style="color:var(--red)">（${E(sel.currency)}，币种不同，改不了）</span>` : ''} <button type="button" class="fx-act" data-mv-clear style="float:right">换一张</button></div>
+      ${sel.kind === 'project' ? `<label>哪个子订单<select data-mv-wo><option value="">整单公共（清运、运费等）</option>${wos.map(w => `<option value="${w.id}"${mv.wo === w.id ? ' selected' : ''}>${E(w.name)}</option>`).join('')}</select></label>` : ''}`
+    : `<label>搜${mv.kind === 'project' ? '合同号 / 业主 / 地址' : '订单号 / 客户'}<input data-mv-q value="${E(mv.q)}" placeholder="至少 2 个字" autocomplete="off"></label>
+      <div>${(mv.hits || []).filter(h => h.kind === mv.kind).map((h, i) => `<button type="button" class="btn sec" data-mv-hit="${i}" style="display:block;width:100%;text-align:left;margin:0 0 6px;min-height:0;padding:8px 10px"><b>${E(h.no)}</b> · ${E(h.customer_name || '')}<br><small style="color:var(--muted)">${E(h.address || h.description || '')}${h.currency && h.currency !== 'MYR' ? ' · ' + E(h.currency) : ''}</small></button>`).join('') || (mv.q.trim().length >= 2 ? '<p class="hint">没找到。</p>' : '')}</div>`}
+   ${mv.kind !== 'store' ? `<label>费用类别<select data-mv-cat>${cats.map(([k, n]) => `<option value="${k}"${mv.cat === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
+   <label>改的原因（会留记录）<input data-mv-reason value="${E(mv.reason)}" placeholder="例如：当时选错单了，这是 xx 家的橱柜货款"></label>
+   <p class="msg err" data-mv-msg style="margin:4px 0">${E(mv.err || '')}</p>
+   <div class="acts" style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn sec" data-mv-cancel>取消</button><button type="button" class="btn" data-mv-ok>确认改过去</button></div></div>`;
+}
+function moveOpen(id) {
+  const x = MOVE_ITEMS[id]; if (!x) return;
+  let box = document.getElementById('move-box');
+  if (!box) { box = document.createElement('div'); box.id = 'move-box'; box.style.cssText = 'position:fixed;inset:0;z-index:60;background:#0006;padding:0 12px;overflow:auto'; document.body.appendChild(box); box.addEventListener('click', moveClick); box.addEventListener('input', moveInput); box.addEventListener('change', moveChange); }
+  mv = { item: x, kind: x.project_id ? 'project' : x.order_id ? 'order' : 'store', sel: null, wo: '', store: x.project_id || x.order_id ? '' : x.store_id, cat: x.category === 'overhead' ? 'material' : x.category, q: '', hits: [], reason: '', err: '' };
+  box.hidden = false; moveDraw();
+}
+function moveClose() { const b = document.getElementById('move-box'); if (b) { b.hidden = true; b.innerHTML = ''; } mv = null; }
+function moveInput(e) {
+  if (e.target.matches('[data-mv-reason]')) { mv.reason = e.target.value; if (mv.err) { mv.err = ''; const m = document.querySelector('[data-mv-msg]'); if (m) m.textContent = ''; } }
+  if (e.target.matches('[data-mv-q]')) {
+    mv.q = e.target.value; clearTimeout(mvTimer);
+    mvTimer = setTimeout(async () => {
+      if (!mv || mv.q.trim().length < 2) return;
+      try { mv.hits = await rpc('renovation_expense_search', { p_q: mv.q.trim(), p_all: true }); } catch (err) { mv.err = errText(err); }
+      moveDraw(); const i = document.querySelector('[data-mv-q]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+    }, 300);
+  }
+}
+function moveChange(e) {
+  if (e.target.matches('[data-mv-store]')) mv.store = e.target.value;
+  if (e.target.matches('[data-mv-wo]')) mv.wo = e.target.value;
+  if (e.target.matches('[data-mv-cat]')) mv.cat = e.target.value;
+}
+async function moveClick(e) {
+  const t = e.target;
+  if (t.id === 'move-box' || t.closest('[data-mv-cancel]')) return moveClose();
+  const k = t.closest('[data-mv-kind]'); if (k) { mv.kind = k.dataset.mvKind; mv.sel = null; mv.hits = []; mv.q = ''; mv.err = ''; return moveDraw(); }
+  const h = t.closest('[data-mv-hit]'); if (h) { mv.sel = mv.hits.filter(x => x.kind === mv.kind)[Number(h.dataset.mvHit)]; mv.wo = ''; mv.err = ''; return moveDraw(); }
+  if (t.closest('[data-mv-clear]')) { mv.sel = null; return moveDraw(); }
+  const ok = t.closest('[data-mv-ok]'); if (!ok) return;
+  const d = { reason: mv.reason.trim() };
+  if (mv.kind === 'store') { if (!mv.store) { mv.err = '请选门店'; return moveDraw(); } d.store_id = mv.store; }
+  else { if (!mv.sel) { mv.err = '请先搜出并点选要改到的单'; return moveDraw(); } d[mv.kind === 'project' ? 'project_id' : 'order_id'] = mv.sel.id; if (mv.wo) d.work_order_id = mv.wo; d.category = mv.cat; }
+  if (!d.reason) { mv.err = '请写改的原因'; return moveDraw(); }
+  ok.disabled = true;
+  try {
+    const r = await rpc('renovation_expense_reassign', { p_id: mv.item.id, p_data: d });
+    const last = (r.moves || [])[r.moves.length - 1];
+    moveClose(); OV = null; say(last ? `已改归属：${last.from} → ${last.to}` : '已改归属'); await show();
+  } catch (err) { mv.err = errText(err); moveDraw(); }
+}
+$('view').addEventListener('click', e => { const b = e.target.closest('[data-move]'); if (b) { e.preventDefault(); e.stopPropagation(); moveOpen(b.dataset.move); } }, true);
 VIEWS.pay = async () => {
   const r = await rpc('renovation_expense_list', { p_scope: 'pay' }), byCur = {}; r.forEach(x => byCur[x.currency] = (byCur[x.currency] || 0) + Number(x.amount)); const sum = Object.entries(byCur).map(([c, n]) => money(n, c)).join(' + ') || money(0);
   $('view').innerHTML = `<div class="card"><h2>待付款 · ${r.length} 笔 · ${sum}</h2><p class="hint">照着收款人和账号转账，转完上传转账截图（或填参考号），点「已付」。</p>${r.length ? r.map(x => itemHTML(x, `<div class="acts" data-payrow="${x.id}"><input type="date" value="${today()}" data-paid-on style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px"><input placeholder="转账参考号" data-paid-ref style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px;width:150px"><label class="btn sec" style="margin:0;min-height:36px;padding:6px 12px;font-size:14px;color:var(--green)">转账截图<input type="file" accept="image/*,application/pdf" data-paid-proof hidden></label><button type="button" class="btn" data-act="pay" data-id="${x.id}">已付</button><button type="button" class="btn red" data-act="reject" data-id="${x.id}">退回</button></div>`)).join('') : '<p class="hint">没有待付款。</p>'}</div>`;
+  // 最近 60 天已付款：方便发现挂错单的，点「改归属」改过去
+  const since = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+  const done = (await rpc('renovation_expense_list', { p_scope: 'all' })).filter(x => x.status === 'paid' && String(x.paid_on || '') >= since).slice(0, 40);
+  if (tab === 'pay') $('view').insertAdjacentHTML('beforeend', `<div class="card"><h2>最近 60 天已付款 · ${done.length} 笔</h2><p class="hint">发现挂错了订单或子订单，点「改归属」改过去，要写原因，会留记录。</p>${done.map(x => itemHTML(x)).join('') || '<p class="hint">没有。</p>'}</div>`);
 };
 $('view').addEventListener('change', e => { const t = e.target; if (t.matches('[data-paid-proof]')) t.closest('label').firstChild.textContent = t.files[0] ? '✓ 已选截图' : '转账截图'; });
 $('view').addEventListener('click', e => {
@@ -688,7 +760,7 @@ VIEWS.project = async () => {
     ${pays.map(x => `<tr><td>${E(String(x.paid_on || ''))}</td><td><span class="fx-pill ${x.kind === 'refund' ? 'p-refund' : 'p-ok'}">${x.kind === 'refund' ? '退款' : '收款'}</span></td><td>${x.installment ? '第 ' + x.installment + ' 期' : '多期合并'}</td><td>${E(PMETHOD[x.method] || x.method)}<span class="sub">${E(x.reference || '')}${x.by ? ' · ' + E(x.by) : ''}</span></td><td>${payState(x)}</td><td class="amt">${x.kind === 'refund' ? '− ' : '+ '}${RM(x.amount)}</td></tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted)">还没有收款。</td></tr>'}
    </tbody></table></div></section>
    <section class="fx-panel"><div class="fx-ph"><b>支出记录</b><span>${exps.length} 笔</span></div><div style="overflow:auto"><table class="fx-table fx-t6"><thead><tr><th>日期</th><th>类别</th><th>付给</th><th>子订单</th><th>状态</th><th style="text-align:right">金额</th></tr></thead><tbody>
-    ${exps.map(x => `<tr><td>${E(String(x.spent_on || ''))}</td><td>${CAT[x.category] || E(x.category)}</td><td>${E(x.payee)}<span class="sub">${E(x.by || '')}${x.note ? ' · ' + E(x.note) : ''}</span></td><td>${E(x.work_order || '整单公共')}</td><td><span class="fx-pill ${x.status === 'paid' ? 'p-ok' : x.status === 'approved' ? 'p-review' : 'p-wait'}">${EST[x.status] || E(x.status)}</span></td><td class="amt">− ${RM(x.amount)}</td></tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted)">还没有支出。</td></tr>'}
+    ${exps.map(x => `<tr><td>${E(String(x.spent_on || ''))}</td><td>${CAT[x.category] || E(x.category)}</td><td>${E(x.payee)}<span class="sub">${E(x.by || '')}${x.note ? ' · ' + E(x.note) : ''}</span></td><td>${E(x.work_order || '整单公共')}${moveBtn({ ...x, project_id: d.id })}</td><td><span class="fx-pill ${x.status === 'paid' ? 'p-ok' : x.status === 'approved' ? 'p-review' : 'p-wait'}">${EST[x.status] || E(x.status)}</span></td><td class="amt">− ${RM(x.amount)}</td></tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted)">还没有支出。</td></tr>'}
    </tbody></table></div></section>
    <p class="hint" style="margin:10px 1px 0">已收款只算已核对的（现金要店长核对后才算）。总支出 = 已批准 + 已付款，待批准的不算。</p>`;
 };
