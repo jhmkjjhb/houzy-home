@@ -521,6 +521,7 @@
     body { background: #fff; color: #000; }
     .card { border: none; padding: 0; }
   }
+/* HOUZY 线条图标 */.tab .hz-li{width:17px;height:17px;vertical-align:-3.5px;margin-right:5px;flex:0 0 auto}.tab{--li-acc:#c8a96e}.tab.on{--li-acc:#153927}.house .hico{display:block;margin-bottom:6px;--li-acc:#b8935a}.house .hico svg{width:30px;height:30px}
 </style>
 </head>
 <body>
@@ -553,7 +554,7 @@
 
 <script src="quote-v2-price.js?v=20261127ledlab"></script>
 <script src="quote-v2-market-20261116.js?v=2"></script>
-<script src="quote-v2-icons.js?v=20261115j"></script>
+<script src="houzy-line-icons.js?v=20261204c"></script><script src="quote-v2-icons.js?v=20261115j"></script>
 <script src="quote-v2-tile-products.js?v=1"></script>
 <script src="quote-v2-pricebook.js?v=20261126onelay"></script>
 <script src="quote-v2-rules.js?v=20261130cost"></script>
@@ -1680,7 +1681,7 @@
     const bad = badRooms(C.K);
     const bl = backups();
     let h = (syncNote ? `<div class="issue y" style="margin-bottom:10px"><b>已同步</b><span>${esc(syncNote)}</span></div>` : '') + `<div class="noprint" style="margin:8px 0 16px"><button type="button" class="btn" data-cloud-list>打开我的云端报价（最多 3 份）</button></div><h2>① 选房屋类型</h2><p class="hint">选好后自动排出常见房间，按实际情况增删。点任何一个房间就进入该房间。</p><div class="houses">`;
-    h += Object.entries(HOUSES).map(([k, x]) => `<button class="house ${P.houseType === k ? 'on' : ''}" data-house="${k}"><b>${x.label}</b><span>${x.en}${x.landed ? ' · 有地' : ''}</span></button>`).join('') + '</div>';
+    h += Object.entries(HOUSES).map(([k, x]) => `<button class="house ${P.houseType === k ? 'on' : ''}" data-house="${k}"><i class="hico">${window.HZLI ? HZLI('h_' + k) : ''}</i><b>${x.label}</b><span>${x.en}${x.landed ? ' · 有地' : ''}</span></button>`).join('') + '</div>';
     if (!P.houseType) return h;
     const levels = Math.max(HOUSES[P.houseType].levels, ...P.rooms.map(r => r.level || 1));
     h += layoutCard() + planCard() + recogCard();
@@ -2231,9 +2232,10 @@
     const C = compute(); if (persist) save();
     document.getElementById('grand').textContent = rm(C.T.total);
     { const hi = document.getElementById('headInfo'); if (hi) hi.textContent = headInfoText(); }
-    const tabs = PHONE ? [['house', '户型'], ['room', '房间'], ['all', '全屋'], ['spec', '选材'], ['quote', '报价单'], ['supplier', '询价'], ['book', ic('gear')]]
-      : [['house', '① 户型'], ['room', '② 房间'], ['all', '③ 全屋'], ['spec', '④ 选材'], ['quote', '⑤ 报价单'], ['supplier', '供应商询价'], ['book', ic('gear') + '<span class="tl"> 价目表</span>']];
-    document.getElementById('tabs').innerHTML = tabs.map(([k, l]) => `<button class="tab ${tab === k ? 'on' : ''}" data-tab="${k}">${l}${k === 'quote' && C.K.red.length ? `<span class="dot">${C.K.red.length}</span>` : ''}</button>`).join('');
+    const tabs = PHONE ? [['house', '户型'], ['room', '房间'], ['all', '全屋'], ['spec', '选材'], ['quote', '报价单'], ['supplier', '询价'], ['book', window.HZLI ? HZLI('pricing') : ic('gear')]]
+      : [['house', '① 户型'], ['room', '② 房间'], ['all', '③ 全屋'], ['spec', '④ 选材'], ['quote', '⑤ 报价单'], ['supplier', '供应商询价'], ['book', (window.HZLI ? HZLI('pricing') : ic('gear')) + '<span class="tl"> 价目表</span>']];
+    const TLI = { house: 'reno', room: 'door', all: 'overview', spec: 'swatch', quote: 'orders', supplier: 'inquiry' };
+    document.getElementById('tabs').innerHTML = tabs.map(([k, l]) => `<button class="tab ${tab === k ? 'on' : ''}" data-tab="${k}">${TLI[k] && window.HZLI ? HZLI(TLI[k]) : ''}${l}${k === 'quote' && C.K.red.length ? `<span class="dot">${C.K.red.length}</span>` : ''}</button>`).join('');
     document.getElementById('viewer').innerHTML = viewerHtml();
     const dm = document.getElementById('demo');
     document.body.classList.toggle('demo-on', demoOn); dm.hidden = !demoOn;

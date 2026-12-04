@@ -19,7 +19,7 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config={theme:{extend:{colors:{'hg':'#153927','gd':'#c8a96e','gc':'#fbf8f1'}}}}</script>
 <link rel="stylesheet" href="houzy-brand.css?v=5">
-<script src="houzy-icons.js?v=5"></script>
+<script src="houzy-line-icons.js?v=20261204c"></script><script src="houzy-icons.js?v=5"></script>
 <style>
   input, select, textarea {
     -webkit-tap-highlight-color: rgba(26,58,42,0.1);
@@ -33,6 +33,7 @@
   }
   select { cursor: pointer; }
   select option:checked { background-color: #1a3a2a; color: #fff; }
+/* HOUZY 线条图标 */.hz-li{vertical-align:-4px}.cu-h{display:flex;align-items:center;gap:8px}.cu-leg .hz-li{width:15px;height:15px}.cu-empty .hz-li{width:56px;height:56px;margin:0 auto;color:#9aa69f}body{--li-acc:#b8935a}
 </style>
 <script src="renovation/core.js?v=phone-contract-20261024"></script>
 </head>
@@ -121,7 +122,7 @@
     <button onclick="searchOrders()" id="search-btn"
             class="w-full py-3 bg-hg text-white font-semibold rounded-lg hover:bg-green-900 transition text-sm"
             data-i18n="btn_search">查询订单</button>
-    <p class="text-xs text-gray-500 mt-3 text-center">📦 商品订单 <span style="color:#633899"> · 🏠 整装订单</span></p>
+    <p class="text-xs text-gray-500 mt-3 text-center cu-leg"><span data-li="orders" aria-hidden="true"></span> 商品订单 <span style="color:#633899"> · <span data-li="reno" aria-hidden="true"></span> 整装订单</span></p>
     <p id="phone-err" class="text-red-500 text-xs mt-2 hidden"></p>
   </div>
 
@@ -134,7 +135,7 @@
 <!-- Screen: orders list -->
 <div id="s-orders" class="hidden max-w-2xl mx-auto px-4 py-8">
   <div class="flex items-center justify-between mb-5">
-    <h2 class="text-lg font-bold text-hg" data-i18n="my_orders">我的订单</h2>
+    <h2 class="text-lg font-bold text-hg cu-h"><span data-li="orders" aria-hidden="true"></span><span data-i18n="my_orders">我的订单</span></h2>
     <button onclick="show('s-phone')" class="text-sm text-gray-400 hover:text-hg" data-i18n="research">← 重新查询</button>
   </div>
   <div id="order-query-message" class="text-sm text-red-600 mb-3" role="status"></div>
@@ -146,7 +147,7 @@
 <!-- Screen: order detail -->
 <div id="s-detail" class="hidden max-w-2xl mx-auto px-4 py-8">
   <div class="flex items-center justify-between mb-5">
-    <h2 class="text-lg font-bold text-hg" data-i18n="order_detail">订单详情</h2>
+    <h2 class="text-lg font-bold text-hg cu-h"><span data-li="mine" aria-hidden="true"></span><span data-i18n="order_detail">订单详情</span></h2>
     <button onclick="show('s-orders')" class="text-sm text-gray-400 hover:text-hg" data-i18n="back_list">← 返回列表</button>
   </div>
   <div id="detail-content"></div>
@@ -403,7 +404,7 @@ function renderOrders() {
   const el = document.getElementById('orders-list');
   if (!myOrders.length) {
     el.innerHTML = `<div class="text-center py-16">
-      <div class="text-5xl mb-3">📦</div>
+      <div class="mb-3 cu-empty">${window.HZLI?HZLI('orders'):'📦'}</div>
       <p class="text-gray-500 font-medium">${ct('no_orders')}</p>
       <p class="text-gray-400 text-sm mt-1">${ct('no_orders_sub')}</p>
       <a href="https://wa.me/60105898786" target="_blank"
@@ -418,7 +419,7 @@ function renderOrders() {
          class="bg-white rounded-xl shadow-sm p-5 mb-3 cursor-pointer hover:shadow-md transition-shadow border border-gray-100 active:scale-[0.99]">
       <div class="flex items-start justify-between mb-2">
         <div>
-          <div class="font-mono font-bold text-hg text-sm">${esc(o.order_no)}</div><span style="display:inline-block;background:#eaf2fd;color:#245ea6;border-radius:4px;padding:2px 6px;font-size:12px;margin-top:4px">📦 商品订单 / Product</span>
+          <div class="font-mono font-bold text-hg text-sm">${esc(o.order_no)}</div><span style="display:inline-block;background:#eaf2fd;color:#245ea6;border-radius:4px;padding:2px 6px;font-size:12px;margin-top:4px">${window.HZLI?HZLI('orders'):'📦'} 商品订单 / Product</span>
           <div class="text-gray-400 text-xs mt-0.5">${esc(o.store_name)} · ${fmtDate(o.created_at)}</div>
         </div>
         ${badge(o.status)}
@@ -523,7 +524,7 @@ function renderCustomerWarranty(o, logs) {
 
   return `<div class="bg-white rounded-xl shadow-sm p-5 mb-4" style="border-left:3px solid ${borderClr}">
     <div class="flex items-center gap-2 mb-2">
-      <span class="text-lg">${allExpired ? '⚠️' : '🛡️'}</span>
+      <span class="text-lg">${window.HZLI ? HZLI(allExpired ? 'issue' : 'warranty') : (allExpired ? '⚠️' : '🛡️')}</span>
       <h3 class="font-semibold text-gray-800">${ct('warranty_title')}</h3>
       <span class="text-xs px-2 py-0.5 rounded-full ml-auto"
             style="background:${allExpired?'#fef2f2':'#eff6ff'};color:${borderClr};border:1px solid ${borderClr}33">
@@ -775,7 +776,7 @@ async function openDetail(id) {
         </div>
         ${(freshOrder?.designer_discount_pct > 0) ? `
         <div class="flex justify-between">
-          <span style="color:#c8a96e">🎨 ${itx('designer_discount')}</span>
+          <span style="color:#c8a96e">${window.HZLI?HZLI('designer'):'🎨'} ${itx('designer_discount')}</span>
           <span class="font-medium" style="color:#c8a96e">-${Number(freshOrder.designer_discount_pct)}%</span>
         </div>` : ''}
         ${(Number(freshOrder?.order_discount_amount || 0) > 0) ? `
