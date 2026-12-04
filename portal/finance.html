@@ -57,6 +57,7 @@ header{position:relative}
 .theme-pref{position:absolute;right:max(16px,calc(50% - 478px));top:18px;display:flex;align-items:center;gap:7px;color:#e5ece6;font-size:11px}
 .theme-pref select{max-width:205px;border:1px solid #ffffff55;border-radius:8px;background:#ffffff12;color:#fff;padding:7px 9px;font:inherit;font-size:11px}
 .theme-pref option{background:#fff;color:#1f2d26}
+.theme-pref span{white-space:nowrap}
 .mobile-dock{display:none}
 @media(max-width:640px){
  body{background:var(--bg);padding-bottom:calc(76px + env(safe-area-inset-bottom))}
@@ -185,7 +186,7 @@ header{position:relative}
 </style>
 </head><body>
 <header><a href="staff.html" id="back">← 返回员工后台</a><script>/* 从监理工地页点「请款」进来的，返回回到工地页 */if(new URLSearchParams(location.search).get('project')){const b=document.getElementById('back');b.href='renovation-site.html';b.textContent='← 返回我的工地';}</script><h1>财务</h1><p id="who">正在读取…</p><label class="theme-pref" for="finance-theme"><span>个人配色</span><select id="finance-theme" aria-label="个人配色"><option value="auto">◷ 自动 · 白天绿 / 夜间玫瑰</option><option value="forest">森林绿</option><option value="rose">柔雾玫瑰</option></select></label></header>
-<div id="push-box" style="max-width:960px;margin:10px auto 0;padding:10px 14px;background:#fff;border-radius:12px;border:1px solid #e5e7eb"></div>
+<div id="push-box" style="max-width:960px;margin:8px auto 0;padding:0 2px"></div>
 <main>
 <nav id="tabs"></nav>
 <p class="msg" id="msg"></p>
@@ -193,7 +194,7 @@ header{position:relative}
 <nav class="mobile-dock" id="mobile-tabs" aria-label="财务快捷导航"></nav>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-<script src="push.js?v=detail-20261204"></script>
+<script src="push.js?v=fold-20261204"></script>
 <script>
 'use strict';
 (() => {

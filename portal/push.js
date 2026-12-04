@@ -55,20 +55,27 @@ window.HouzyPush = (() => {
   }
   function mount(el, sb) {
     if (!el) return;
-    el.innerHTML = '<div data-push-area></div><div data-inbox-row style="margin-top:8px"><button type="button" data-ib-open style="padding:6px 12px;border-radius:8px;border:1px solid #c9a96a;background:#fff;color:#153927;font:inherit;font-size:13px;min-height:36px;cursor:pointer">📬 提醒记录 <span data-ib-count style="display:none;min-width:18px;padding:0 5px;border-radius:9px;background:#c2410c;color:#fff;font-size:11px;text-align:center"></span></button> <span style="font-size:12px;color:#6b7280">系统发过的每条提醒都能在这里翻到</span></div>';
-    const row = el.querySelector('[data-inbox-row]'), area = el.querySelector('[data-push-area]');
+    // 一行就够：提醒记录 + 手机提醒状态；点「手机提醒 ▾」才展开开启 / 测试 / 关闭（展开状态记在这台设备）
+    const pill = 'display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;border:1px solid #d9cfb8;background:#fff;color:#153927;font:inherit;font-size:13px;min-height:32px;cursor:pointer';
+    el.innerHTML = `<div data-inbox-row style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><button type="button" data-ib-open title="系统发过的每条提醒都能在这里翻到" style="${pill}">📬 提醒记录 <span data-ib-count style="display:none;min-width:18px;padding:0 5px;border-radius:9px;background:#c2410c;color:#fff;font-size:11px;text-align:center"></span></button><button type="button" data-hp-toggle style="${pill}">🔔 <span data-hp-state>手机提醒</span> <span data-hp-arrow style="font-size:10px;color:#8a8170">▾</span></button></div><div data-push-area hidden style="margin-top:8px"></div>`;
+    const row = el.querySelector('[data-inbox-row]'), area = el.querySelector('[data-push-area]'), KEYO = 'houzy-push-open';
+    const setOpen = o => { area.hidden = !o; row.querySelector('[data-hp-arrow]').textContent = o ? '▴' : '▾'; try { localStorage.setItem(KEYO, o ? '1' : '0'); } catch (e) {} };
+    row.querySelector('[data-hp-toggle]').onclick = () => setOpen(area.hidden);
+    const state = (t, c) => { const s = row.querySelector('[data-hp-state]'); s.textContent = t; s.style.color = c || '#153927'; };
     row.querySelector('[data-ib-open]').onclick = () => openInbox(sb, () => badge(row, sb));
     badge(row, sb).catch(() => {});
     const elOrig = el; el = area;
     const btn = (t, a, cls = '') => `<button type="button" data-push="${a}" style="padding:6px 12px;border-radius:8px;border:1px solid #c9a96a;background:${cls === 'pri' ? '#153927' : '#fff'};color:${cls === 'pri' ? '#fff' : '#153927'};font-weight:600;cursor:pointer;font-size:13px">${t}</button>`;
-    const say = (h) => { el.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px">${h}</div><p data-push-msg style="font-size:12px;color:#6b7280;margin:4px 0 0"></p>`; };
+    const say = (h, st, c) => { if (st) state(st, c); el.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px">${h}</div><p data-push-msg style="font-size:12px;color:#6b7280;margin:4px 0 0"></p>`; };
     const msg = t => { const m = el.querySelector('[data-push-msg]'); if (m) m.textContent = t; };
     async function draw() {
-      if (ios && !standalone) return say('🔔 手机提醒：iPhone 请先在 Safari 点「分享 → <b>添加到主屏幕</b>」，再从桌面图标打开，就能开启。');
-      if (!ok) return say('🔔 这个浏览器不支持手机提醒，请用 Chrome（安卓 / 电脑）或 iPhone 桌面图标打开。');
-      if (Notification.permission === 'denied') return say('🔔 提醒被拒绝了：请到手机「设置 → 通知」或浏览器网站设置里，允许 houzyhome.com 发通知，再刷新。');
+      let open = null; try { open = localStorage.getItem(KEYO); } catch (e) {}
+      if (ios && !standalone) { setOpen(open === '1'); return say('iPhone 请先在 Safari 点「分享 → <b>添加到主屏幕</b>」，再从桌面图标打开，就能开启手机提醒。', '手机提醒：要先加到主屏幕', '#8a5a00'); }
+      if (!ok) { setOpen(open === '1'); return say('这个浏览器不支持手机提醒，请用 Chrome（安卓 / 电脑）或 iPhone 桌面图标打开。', '手机提醒：这个浏览器不支持', '#6b7280'); }
+      if (Notification.permission === 'denied') { setOpen(open !== '0'); return say('提醒被拒绝了：请到手机「设置 → 通知」或浏览器网站设置里，允许 houzyhome.com 发通知，再刷新。', '手机提醒：被拒绝了', '#b42318'); }
       const sub = await current().catch(() => null);
-      say(sub ? `<span style="color:#15803d;font-weight:600">🔔 手机提醒已开启</span>${btn('发一条测试', 'test')}${btn('关闭', 'off')}` : `<span>🔔 新订单 / 收款对账 / 请款，手机响铃提醒</span>${btn('开启手机提醒', 'on', 'pri')}`);
+      setOpen(sub ? open === '1' : open !== '0');
+      say(sub ? `<span style="color:#15803d;font-weight:600">这台设备已开启</span>${btn('发一条测试', 'test')}${btn('关闭', 'off')}` : `<span>新订单 / 收款对账 / 请款，手机响铃提醒</span>${btn('开启手机提醒', 'on', 'pri')}`, sub ? '手机提醒已开启 ✓' : '手机提醒没开', sub ? '#15803d' : '#b45309');
     }
     el.addEventListener('click', async e => {
       const b = e.target.closest('[data-push]'); if (!b) return; b.disabled = true;
