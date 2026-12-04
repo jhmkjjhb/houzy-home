@@ -16,7 +16,7 @@ body[data-theme=rose]{--green:#754256;--gold:#d2a3b1;--ink:#342a30;--muted:#796f
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script defer src="houzy-line-icons.js?v=20261204c"></script><script defer src="company-ledger.js?v=20261204o"></script>
+<script defer src="houzy-line-icons.js?v=20261204c"></script><script defer src="company-ledger.js?v=20261204p"></script>
 </head><body><script>/* 一打开就套上配色，不要先闪一下默认绿色再变（配色按登录的人记在这台设备） */(function(){try{var t=JSON.parse(localStorage.getItem('sb-csabbxiijzghooppayae-auth-token')||'null'),id=t&&t.user&&t.user.id||'guest',m=localStorage.getItem('houzy-finance-theme:'+id)||'auto',h=Number(new Intl.DateTimeFormat('en-MY',{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',hourCycle:'h23'}).format(new Date())),th=m==='auto'?(h>=7&&h<19?'forest':'rose'):m;document.body.dataset.theme=th;var c=document.querySelector('meta[name="theme-color"]');if(c)c.content=th==='rose'?'#754256':'#153927';}catch(e){}})();</script>
 <header><a href="finance.html">← 返回财务</a><h1>公司总账</h1><p>人民币与马币分开记；确认后才计入余额。</p></header>
 <main>

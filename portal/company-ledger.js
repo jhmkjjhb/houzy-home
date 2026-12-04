@@ -55,12 +55,13 @@
  const fxToRate=(c,v)=>{const n=Number(String(v??'').replace(/,/g,''));return n>0?(FX_WEAK.includes(c)?Math.round(1e6/n)/1e6:n):0;};
  let targets=null;
  async function loadTargets(){if(!targets){const {data,error}=await sb.rpc('renovation_expense_targets');if(error)throw error;targets=data||{};}return targets;}
+ const OTYPE={salary:'员工工资',statutory:'社保（EPF / SOCSO / EIS）',rent:'房租',utility:'水电网络',other:'其他日常开销'};
  function makeAttach(x,host,optional){
   // 马币的租金、水电这类默认就归到门店开销
   // 目前只在用 001 Austin（新山店），其他门店不用：默认选它
   const one=((targets.all_stores||[]).find(s=>/austin/i.test(s.name||''))||{}).id||'';
   const overhead=x.currency==='MYR'&&/租金|水电|电费|手续费|秘书|执照|垃圾|话费|维修/.test(x.category||'');
-  const st={kind:optional?(overhead&&one?'store':''):'project',q:'',hits:[],sel:null,wo:'',store:one,cat:'material',payee:x.counterparty||'',rate:'',note:'',err:'',aname:x.description||'',months:'36'};
+  const st={kind:optional?(overhead&&one?'store':''):'project',q:'',hits:[],sel:null,wo:'',store:one,cat:'material',payee:x.counterparty||'',rate:'',note:'',err:'',aname:x.description||'',months:'36',otype:/工资|薪|salary|gaji|payroll/i.test((x.description||'')+(x.category||''))?'salary':/社保|epf|kwsp|socso|perkeso/i.test((x.description||'')+(x.category||''))?'statutory':/租金|rent|sewa/i.test((x.description||'')+(x.category||''))?'rent':/水电|电费|水费|网络|话费|tnb|tenaga|indah|unifi/i.test((x.description||'')+(x.category||''))?'utility':'',ostaff:'',omonth:(x.entry_date||'').slice(0,7)};
   const tCur=()=>st.kind==='store'||st.kind==='asset'?(/国内|合屋整装/.test((targets.all_stores||[]).find(s=>s.id===st.store)?.name||'')?'CNY':'MYR'):st.kind==='order'?(st.sel?.currency||'MYR'):'MYR';
   const conv=()=>{const r=fxToRate(x.currency,st.rate);return st.kind&&x.currency!==tCur()&&r>0?`${MONEY(x.amount,x.currency)} 折合 ${MONEY(Math.round(x.amount*r*100)/100,tCur())}，算进那张单的成本`:'填当天换汇或扣款时的汇率，下面会算出折合多少马币'};
   const draw=()=>{const C=tCur(),need=st.kind&&x.currency!==C;
@@ -70,7 +71,7 @@
     ${st.kind==='asset'?`<p class="sub" style="margin:0 0 8px">门店装修、展厅样品、空调、车、电脑这类用好几年的投入：记总额，按月分摊进门店开销，不会让某一个月看起来巨亏。</p>
      <label style="display:block;margin-bottom:10px"><span>资产名称</span><input data-a="aname" value="${esc(st.aname)}" maxlength="200" style="width:100%"></label>
      <label style="display:block;margin-bottom:10px"><span>分几个月摊（默认 36 个月 = 3 年）</span><input data-a="months" inputmode="numeric" value="${esc(st.months)}" style="width:100%"></label>`:''}
-    ${st.kind==='store'||st.kind==='asset'?`<label style="display:block;margin-bottom:10px"><span>哪家门店 / 公司</span><select data-a="store" style="width:100%"><option value="">请选</option>${(targets.all_stores||[]).filter(s=>s.active!==false||s.is_entity).map(s=>`<option value="${s.id}"${st.store===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label>`
+    ${st.kind==='store'||st.kind==='asset'?`<label style="display:block;margin-bottom:10px"><span>哪家门店 / 公司</span><select data-a="store" style="width:100%"><option value="">请选</option>${(targets.all_stores||[]).filter(s=>s.active!==false||s.is_entity).map(s=>`<option value="${s.id}"${st.store===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label>${st.kind==='store'?`<div style="margin-bottom:10px"><span class="sub">开销小类</span><div class="row-actions" style="margin:4px 0 0">${Object.entries(OTYPE).map(([k,n])=>`<button type="button" class="btn ${st.otype===k?'':'secondary'}" data-aot="${k}" style="padding:4px 10px;min-height:32px">${n}</button>`).join('')}</div>${st.otype==='salary'||st.otype==='statutory'?`<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><label style="flex:1 1 160px"><span>${st.otype==='salary'?'哪个员工':'哪个员工（全员写「全员」）'}</span><input data-a="ostaff" value="${esc(st.ostaff)}" maxlength="80" style="width:100%"></label><label style="flex:1 1 140px"><span>哪个月</span><input type="month" data-a="omonth" value="${esc(st.omonth)}" style="width:100%"></label></div>`:''}</div>`:''}`
      :st.sel?`<div style="padding:9px 11px;border:2px solid var(--green);border-radius:10px;margin-bottom:10px;background:var(--surface)"><b>${esc(st.sel.no)}</b> · ${esc(st.sel.customer_name||'')} <button type="button" class="btn secondary" data-aclear style="float:right;padding:2px 10px;min-height:0">换一张</button></div>
       ${st.kind==='project'?`<label style="display:block;margin-bottom:10px"><span>哪个子订单</span><select data-a="wo" style="width:100%"><option value="">整单公共（清运、运费等）</option>${(st.sel.work_orders||[]).map(w=>`<option value="${w.id}"${st.wo===w.id?' selected':''}>${esc(w.name)}</option>`).join('')}</select></label>`:''}`
      :`<label style="display:block;margin-bottom:6px"><span>搜${st.kind==='project'?'合同号 / 业主 / 地址':'订单号 / 客户'}</span><input data-a="q" value="${esc(st.q)}" placeholder="至少 2 个字" autocomplete="off" style="width:100%"></label>
@@ -83,27 +84,28 @@
   };
   let timer=null;
   host.addEventListener('input',e=>{const a=e.target.dataset.a;if(!a)return;
-   if(a==='payee')st.payee=e.target.value;if(a==='note')st.note=e.target.value;if(a==='aname')st.aname=e.target.value;if(a==='months')st.months=e.target.value;
+   if(a==='payee')st.payee=e.target.value;if(a==='ostaff')st.ostaff=e.target.value;if(a==='omonth')st.omonth=e.target.value;if(a==='note')st.note=e.target.value;if(a==='aname')st.aname=e.target.value;if(a==='months')st.months=e.target.value;
    if(a==='rate'){st.rate=e.target.value;const c=host.querySelector('[data-aconv]');if(c)c.textContent=conv();}
    if(a==='q'){st.q=e.target.value;clearTimeout(timer);timer=setTimeout(async()=>{if(st.q.trim().length<2)return;const {data,error}=await sb.rpc('renovation_expense_search',{p_q:st.q.trim(),p_all:true});st.hits=error?[]:(data||[]);st.err=error?error.message:'';draw();const i=host.querySelector('[data-a="q"]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},300);}});
   host.addEventListener('change',e=>{const a=e.target.dataset.a;if(a==='store'){st.store=e.target.value;draw();}if(a==='wo')st.wo=e.target.value;if(a==='cat')st.cat=e.target.value;});
   host.addEventListener('click',e=>{const t=e.target;
    const k=t.closest('[data-ak]');if(k){st.kind=k.dataset.ak;st.sel=null;st.hits=[];st.q='';st.err='';return draw();}
    const h=t.closest('[data-ahit]');if(h){st.sel=st.hits.filter(y=>y.kind===st.kind)[Number(h.dataset.ahit)];st.wo='';st.err='';return draw();}
-   if(t.closest('[data-aclear]')){st.sel=null;return draw();}});
+   if(t.closest('[data-aclear]')){st.sel=null;return draw();}
+   const ot=t.closest('[data-aot]');if(ot){st.otype=ot.dataset.aot;st.err='';return draw();}});
   draw();
   return {
    // {skip:true} 不归；{d} 要归；{err} 还没填好
    payload(){if(!st.kind)return {skip:true};const d={category:st.cat,payee:st.payee.trim(),note:st.note.trim()};
     if(st.kind==='asset'){if(!st.store)return {err:'门店资产：请选门店'};const m=Number(st.months);if(!(m>=1&&m<=120))return {err:'门店资产：分摊月数要在 1 到 120 之间'};d.asset=true;d.store_id=st.store;d.name=st.aname.trim();d.months=m;}
-    else if(st.kind==='store'){if(!st.store)return {err:'归到订单：请选门店'};d.store_id=st.store;}
+    else if(st.kind==='store'){if(!st.store)return {err:'归到订单：请选门店'};if(!st.otype)return {err:'门店开销：请选小类（员工工资 / 社保 / 房租 / 水电网络 / 其他）'};if(st.otype==='salary'&&!st.ostaff.trim())return {err:'员工工资：请写是哪个员工'};d.store_id=st.store;d.otype={type:st.otype,staff:st.ostaff.trim(),month:st.omonth};}
     else{if(!st.sel)return {err:'归到订单：请先搜出并点选单子'};d[st.kind==='project'?'project_id':'order_id']=st.sel.id;if(st.wo)d.work_order_id=st.wo;}
     if(x.currency!==tCur()){const r=fxToRate(x.currency,st.rate);if(!(r>0))return {err:`归到订单：请填汇率（${fxAsk(x.currency,tCur())}）`};d.fx_rate=r;}
     return {d};},
    fail(msg){st.err=msg;draw();}
   };
  }
- async function attachSave(x,d){if(d.asset){const {data,error}=await sb.rpc('finance_asset_create',{p_data:{ledger_id:x.id,store_id:d.store_id,name:d.name,months:d.months,fx_rate:d.fx_rate,note:d.note}});if(error)throw error;return data;}const {data,error}=await sb.rpc('company_ledger_to_expense',{p_entry:x.id,p_data:d});if(error)throw error;return data;}
+ async function attachSave(x,d){if(d.asset){const {data,error}=await sb.rpc('finance_asset_create',{p_data:{ledger_id:x.id,store_id:d.store_id,name:d.name,months:d.months,fx_rate:d.fx_rate,note:d.note}});if(error)throw error;return data;}const ot=d.otype;delete d.otype;const {data,error}=await sb.rpc('company_ledger_to_expense',{p_entry:x.id,p_data:d});if(error)throw error;if(ot&&data?.expense_id){const r=await sb.rpc('expense_set_overhead_type',{p_id:data.expense_id,p_type:ot.type,p_staff:ot.staff,p_month:ot.type==='salary'||ot.type==='statutory'?ot.month:''});if(r.error)throw r.error;}return data;}
  // 进账的来由：哪张整装单 / 订单，或写明
  function makeSource(x,host){
   const st={kind:'project',q:'',hits:[],sel:null,note:'',err:''};
