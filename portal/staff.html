@@ -249,6 +249,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
 @media(max-width:767px){.ws{padding:16px 14px!important}.ws .ws-title{font-size:22px!important}.ws .card{border-radius:14px!important}}
 .dz-tabs{display:flex;gap:6px;margin:6px 0 14px}.dz-tabs button{border:1px solid #dce2dc;background:#fff;border-radius:999px;padding:6px 16px;font-size:13px;font-weight:600;color:#5b6a62;cursor:pointer}.dz-tabs button.on{background:var(--hz-green);border-color:var(--hz-green);color:#fff}
 /* 玫瑰配色时标志底色也换成玫瑰色 */body[data-theme=rose] img[src="/favicon.svg"]{content:url(/favicon-rose.svg)}/* 写死的绿/金改成变量：森林绿配色时跟原来一模一样，玫瑰配色时跟着变 */:root{--st-g:#1a3a2a;--st-g2:#2d5e43;--st-gold:#c8a96e;--st-on:#c8a96e}body[data-theme=rose]{--st-g:#754256;--st-g2:#9a6478;--st-gold:#b27c8e;--st-on:#f6e4ea}
+/* 侧栏图标：和财务同一套简洁符号 */.nav-ico{display:inline-block;width:20px;flex:0 0 20px;text-align:center;font-size:15px;line-height:1;opacity:.9;font-family:-apple-system,'Segoe UI Symbol','Noto Sans Symbols 2',sans-serif}
 </style>
 <script src="order-pdf-company.js"></script>
 <script src="order-pdf.js?v=product-code-20261104"></script>
@@ -282,21 +283,21 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
     </div>
     <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
       <div class="nav-sec">日常处理</div>
-      <div class="nav-link" data-hz-icon="dashboard" onclick="goto('dashboard');toggleMobileMenu()"><span data-i18n="nav_dashboard">总览</span></div>
-      <div class="nav-link" data-hz-icon="orders" onclick="goto('orders');toggleMobileMenu()"><span data-i18n="nav_orders">订单管理</span></div>
-      <div class="nav-link" data-hz-icon="create" onclick="goto('create');toggleMobileMenu()"><span data-i18n="nav_new">新建订单</span></div>
-      <div class="nav-link" data-hz-icon="customers" onclick="goto('customers');toggleMobileMenu()"><span data-i18n="nav_customers">客户管理</span></div>
-      <div class="nav-link" data-hz-icon="pricing" onclick="location.href='quote-v2.html'"><span>整装报价器</span></div>
-      <div class="nav-link" data-hz-icon="pricing" onclick="location.href='finance.html'"><span>财务 · 请款</span></div>
-      <div class="nav-link" data-hz-icon="pricing" onclick="location.href='site-feed.html'"><span>工地动态</span></div>
-      <div class="nav-link hidden" id="nav-site-m" data-hz-icon="pricing" onclick="location.href='renovation-site.html'"><span>我的工地（监理）</span></div>
+      <div class="nav-link" onclick="goto('dashboard');toggleMobileMenu()"><span class="nav-ico" aria-hidden="true">▦︎</span><span data-i18n="nav_dashboard">总览</span></div>
+      <div class="nav-link" onclick="goto('orders');toggleMobileMenu()"><span class="nav-ico" aria-hidden="true">▤︎</span><span data-i18n="nav_orders">订单管理</span></div>
+      <div class="nav-link" onclick="goto('create');toggleMobileMenu()"><span class="nav-ico" aria-hidden="true">＋︎</span><span data-i18n="nav_new">新建订单</span></div>
+      <div class="nav-link" onclick="goto('customers');toggleMobileMenu()"><span class="nav-ico" aria-hidden="true">♙︎</span><span data-i18n="nav_customers">客户管理</span></div>
+      <div class="nav-link" onclick="location.href='quote-v2.html'"><span class="nav-ico" aria-hidden="true">◫︎</span><span>整装报价器</span></div>
+      <div class="nav-link" onclick="location.href='finance.html'"><span class="nav-ico" aria-hidden="true">¤︎</span><span>财务 · 请款</span></div>
+      <div class="nav-link" onclick="location.href='site-feed.html'"><span class="nav-ico" aria-hidden="true">⚑︎</span><span>工地动态</span></div>
+      <div class="nav-link hidden" id="nav-site-m" onclick="location.href='renovation-site.html'"><span class="nav-ico" aria-hidden="true">⚐︎</span><span>我的工地（监理）</span></div>
       <div class="nav-sec hidden admin-nav" data-perm="pricing">经营</div>
-      <div class="nav-link hidden admin-nav" data-hz-icon="pricing" data-perm="pricing" onclick="goto('pricing');toggleMobileMenu()"><span>商品价目</span></div>
-      <div class="nav-link hidden admin-nav" data-hz-icon="designers" data-perm="designers" onclick="goto('designers');toggleMobileMenu()"><span>设计师（档案 · 对账）</span></div>
-      <div class="nav-link hidden admin-nav" data-hz-icon="dashboard" data-perm="reports" onclick="goto('reports');toggleMobileMenu()"><span>经营报表</span></div>
+      <div class="nav-link hidden admin-nav" data-perm="pricing" onclick="goto('pricing');toggleMobileMenu()"><span class="nav-ico" aria-hidden="true">▥︎</span><span>商品价目</span></div>
+      <div class="nav-link hidden admin-nav" data-perm="designers" onclick="goto('designers');toggleMobileMenu()"><span class="nav-ico" aria-hidden="true">✎︎</span><span>设计师（档案 · 对账）</span></div>
+      <div class="nav-link hidden admin-nav" data-perm="reports" onclick="goto('reports');toggleMobileMenu()"><span class="nav-ico" aria-hidden="true">◴︎</span><span>经营报表</span></div>
       <div class="nav-sec hidden admin-nav" data-perm="registrations">管理</div>
-      <div class="nav-link hidden admin-nav" data-hz-icon="registrations" data-perm="registrations" onclick="goto('registrations');toggleMobileMenu()"><span>注册审核</span><span id="reg-badge-m" class="hidden ml-1 bg-red-500 text-white text-xs rounded-full px-1.5">0</span></div>
-      <div class="nav-link hidden admin-nav" data-hz-icon="users" data-perm="users" onclick="goto('users');toggleMobileMenu()"><span>用户管理</span></div>
+      <div class="nav-link hidden admin-nav" data-perm="registrations" onclick="goto('registrations');toggleMobileMenu()"><span class="nav-ico" aria-hidden="true">✓︎</span><span>注册审核</span><span id="reg-badge-m" class="hidden ml-1 bg-red-500 text-white text-xs rounded-full px-1.5">0</span></div>
+      <div class="nav-link hidden admin-nav" data-perm="users" onclick="goto('users');toggleMobileMenu()"><span class="nav-ico" aria-hidden="true">⚇︎</span><span>用户管理</span></div>
       <!-- Language selector -->
       <div class="relative mt-2">
         <button onclick="toggleMobileLangDrop()" class="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-xs text-gray-400 hover:bg-white/10 hover:text-white transition">
@@ -339,45 +340,45 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
     <!-- Nav -->
     <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
       <div class="nav-sec">日常处理</div>
-      <div class="nav-link active" id="nav-dashboard" data-hz-icon="dashboard" onclick="goto('dashboard')">
+      <div class="nav-link active" id="nav-dashboard" onclick="goto('dashboard')"><span class="nav-ico" aria-hidden="true">▦︎</span>
         <span data-i18n="nav_dashboard">总览</span>
       </div>
-      <div class="nav-link" id="nav-orders" data-hz-icon="orders" onclick="goto('orders')">
+      <div class="nav-link" id="nav-orders" onclick="goto('orders')"><span class="nav-ico" aria-hidden="true">▤︎</span>
         <span data-i18n="nav_orders">订单管理</span>
       </div>
-      <div class="nav-link" id="nav-create" data-hz-icon="create" onclick="goto('create')">
+      <div class="nav-link" id="nav-create" onclick="goto('create')"><span class="nav-ico" aria-hidden="true">＋︎</span>
         <span data-i18n="nav_new">新建订单</span>
       </div>
-      <div class="nav-link" id="nav-customers" data-hz-icon="customers" onclick="goto('customers')">
+      <div class="nav-link" id="nav-customers" onclick="goto('customers')"><span class="nav-ico" aria-hidden="true">♙︎</span>
         <span data-i18n="nav_customers">客户管理</span>
       </div>
-      <div class="nav-link" id="nav-quote-tool" data-hz-icon="pricing" onclick="location.href='quote-v2.html'">
+      <div class="nav-link" id="nav-quote-tool" onclick="location.href='quote-v2.html'"><span class="nav-ico" aria-hidden="true">◫︎</span>
         <span>整装报价器</span>
       </div>
-      <div class="nav-link" id="nav-finance" data-hz-icon="pricing" onclick="location.href='finance.html'">
+      <div class="nav-link" id="nav-finance" onclick="location.href='finance.html'"><span class="nav-ico" aria-hidden="true">¤︎</span>
         <span>财务 · 请款</span>
       </div>
-      <div class="nav-link" id="nav-site-feed" data-hz-icon="pricing" onclick="location.href='site-feed.html'">
+      <div class="nav-link" id="nav-site-feed" onclick="location.href='site-feed.html'"><span class="nav-ico" aria-hidden="true">⚑︎</span>
         <span>工地动态</span>
       </div>
-      <div class="nav-link hidden" id="nav-site" data-hz-icon="pricing" onclick="location.href='renovation-site.html'">
+      <div class="nav-link hidden" id="nav-site" onclick="location.href='renovation-site.html'"><span class="nav-ico" aria-hidden="true">⚐︎</span>
         <span>我的工地（监理）</span>
       </div>
       <div class="nav-sec hidden admin-nav" data-perm="pricing">经营</div>
-      <div class="nav-link hidden admin-nav" id="nav-pricing" data-hz-icon="pricing" data-perm="pricing" onclick="goto('pricing')">
+      <div class="nav-link hidden admin-nav" id="nav-pricing" data-perm="pricing" onclick="goto('pricing')"><span class="nav-ico" aria-hidden="true">▥︎</span>
         <span>商品价目</span>
       </div>
-      <div class="nav-link hidden admin-nav" id="nav-designers" data-hz-icon="designers" data-perm="designers" onclick="goto('designers')">
+      <div class="nav-link hidden admin-nav" id="nav-designers" data-perm="designers" onclick="goto('designers')"><span class="nav-ico" aria-hidden="true">✎︎</span>
         <span>设计师</span>
       </div>
-      <div class="nav-link hidden admin-nav" id="nav-reports" data-hz-icon="dashboard" data-perm="reports" onclick="goto('reports')">
+      <div class="nav-link hidden admin-nav" id="nav-reports" data-perm="reports" onclick="goto('reports')"><span class="nav-ico" aria-hidden="true">◴︎</span>
         <span>经营报表</span>
       </div>
       <div class="nav-sec hidden admin-nav" data-perm="registrations">管理</div>
-      <div class="nav-link hidden admin-nav" id="nav-registrations" data-hz-icon="registrations" data-perm="registrations" onclick="goto('registrations')">
+      <div class="nav-link hidden admin-nav" id="nav-registrations" data-perm="registrations" onclick="goto('registrations')"><span class="nav-ico" aria-hidden="true">✓︎</span>
         <span>注册审核</span><span id="reg-badge" class="hidden ml-1 bg-red-500 text-white text-xs rounded-full px-1.5">0</span>
       </div>
-      <div class="nav-link hidden admin-nav" id="nav-users" data-hz-icon="users" data-perm="users" onclick="goto('users')">
+      <div class="nav-link hidden admin-nav" id="nav-users" data-perm="users" onclick="goto('users')"><span class="nav-ico" aria-hidden="true">⚇︎</span>
         <span>用户管理</span>
       </div>
     </nav>
