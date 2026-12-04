@@ -226,7 +226,7 @@ function loadFinanceTheme() {
     applyFinanceTheme(financeThemeMode);
   };
 }
-const CAT = { material: '材料', labour: '工人', subcontract: '外包 / 厂家', transport: '运输', misc: '杂费', commission: '佣金', overhead: '门店开销' };
+const CAT = { material: '材料', labour: '工人', subcontract: '外包 / 厂家', transport: '运输', misc: '杂费', commission: '佣金', overhead: '门店 / 公司日常开销' };
 const DOC = { invoice: '正式发票', receipt: '收据', voucher: '付款签收单' };
 const ST = { pending: '待店长批准', approved: '待财务付款', paid: '已付', rejected: '已退回', void: '已撤回' };
 const MANAGER = ['store_manager', 'regional_manager', 'general_manager', 'admin', 'superadmin'];
@@ -314,6 +314,25 @@ const fxAsk = (c, t = 'MYR') => FX_WEAK.includes(c) ? `1 ${FX_ZH[t] || t} = 几$
 const fxHint = c => FX_WEAK.includes(c) ? '例：1.62（就是 1 马币换 1.62 人民币）' : '例：3.45';
 const fxToRate = (c, v) => { const n = Number(String(v ?? '').replace(/,/g, '')); return n > 0 ? (FX_WEAK.includes(c) ? Math.round(1e6 / n) / 1e6 : n) : 0; };
 const fxFromRate = (c, r) => { const n = Number(r); return n > 0 ? (FX_WEAK.includes(c) ? Math.round(1e4 / n) / 1e4 : n) : ''; };
+// 门店资产按月分摊：每月 = 总额 ÷ 月数（最后一个月补零头），加进那家店那个月的「门店开销」
+let ASSETS = null;
+async function loadOV() {
+  const [ov, assets] = await Promise.all([rpc('renovation_finance_overview', {}), ASSETS ? Promise.resolve(ASSETS) : rpc('finance_assets_list').catch(() => [])]);
+  ASSETS = assets || [];
+  const rows = ov.months || (ov.months = []), key = (s, m, c) => s + '|' + m + '|' + c, idx = new Map(rows.map(r => [key(r.store_id, r.month, r.currency), r]));
+  for (const a of ASSETS) {
+    const per = Math.floor(Number(a.amount) * 100 / a.months) / 100, start = new Date(a.start_month + 'T00:00:00Z');
+    for (let i = 0; i < a.months; i++) {
+      const d = new Date(start); d.setUTCMonth(d.getUTCMonth() + i); const m = d.toISOString().slice(0, 7); if (m > today().slice(0, 7)) break; // 只摊到本月，未来的月份不显示
+      const amt = i === a.months - 1 ? Math.round((Number(a.amount) - per * (a.months - 1)) * 100) / 100 : per;
+      let r = idx.get(key(a.store_id, m, a.currency));
+      if (!r) { r = { store_id: a.store_id, month: m, currency: a.currency, income: 0, reno_income: 0, goods_income: 0, project_cost: 0, order_cost: 0, overhead: 0, asset_amort: 0 }; rows.push(r); idx.set(key(a.store_id, m, a.currency), r); }
+      r.overhead = Number(r.overhead) + amt; r.asset_amort = Number(r.asset_amort || 0) + amt;
+    }
+  }
+  rows.sort((x, y) => String(y.month).localeCompare(String(x.month)));
+  return ov;
+}
 const ACCTS = ['UOB 马币', '国内银行', '支付宝', '微信', '个人垫付'], acctOpts = (v, blank) => (blank ? `<option value="">${blank}</option>` : '') + ACCTS.map(a => `<option${a === v ? ' selected' : ''}>${a}</option>`).join('');
 const FX_CUR = ['CNY', 'USD', 'SGD', 'EUR', 'HKD', 'MYR'], FX_NAME = { CNY: '人民币 CNY', USD: '美元 USD', SGD: '新币 SGD', EUR: '欧元 EUR', HKD: '港币 HKD', MYR: '马币 MYR' };
 function fxTotal() {
@@ -571,13 +590,14 @@ function moveDraw() {
    <label>付给谁<input data-mv-payee value="${E(mv.payee)}" maxlength="120"></label>`
    : `<h2 style="margin:0 0 4px;font-size:17px">改归属</h2>
    <p class="hint" style="margin:0 0 10px">付给 <b>${E(x.payee)}</b> · ${money(x.amount, C)} · ${({ pending: '待批准', approved: '待付款', paid: '已付款' })[x.status]}<br>金额、单据、付款信息都不变，只改这笔钱算在哪。</p>`}
-   <div class="pick" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px">${[['project', '整装单'], ['order', '普通订单'], ['store', '门店开销']].map(([k, n]) => `<button type="button" data-mv-kind="${k}" class="${mv.kind === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-   ${mv.kind === 'store' ? `<label>哪家门店 / 公司<select data-mv-store><option value="">请选</option>${T.all_stores.map(s => `<option value="${s.id}"${mv.store === s.id ? ' selected' : ''}>${E(s.name)}</option>`).join('')}</select></label>`
+   <div class="pick" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px">${[['project', '整装单'], ['order', '普通订单'], ['store', '门店 / 公司日常开销'], ...(mv.bank ? [['asset', '门店资产（分摊）']] : [])].map(([k, n]) => `<button type="button" data-mv-kind="${k}" class="${mv.kind === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+   ${mv.kind === 'asset' ? `<p class="hint" style="margin:0 0 8px">门店装修、展厅样品、空调、车、电脑这类用好几年的投入：记总额，按月分摊进门店开销。</p><div class="row"><label>资产名称<input data-mv-aname value="${E(mv.aname ?? (mv.bank?.purpose || ''))}" maxlength="200"></label><label>分几个月摊<input data-mv-months inputmode="numeric" value="${E(mv.months ?? '36')}"></label></div>` : ''}
+   ${mv.kind === 'store' || mv.kind === 'asset' ? `<label>哪家门店 / 公司<select data-mv-store><option value="">请选</option>${T.all_stores.map(s => `<option value="${s.id}"${mv.store === s.id ? ' selected' : ''}>${E(s.name)}</option>`).join('')}</select></label>`
     : sel ? `<div style="padding:9px 11px;border:2px solid var(--green);border-radius:10px;margin-bottom:10px;background:#e7f0ea"><b>${E(sel.no)}</b> · ${E(sel.customer_name || '')}${sel.currency && sel.currency !== C ? ` <span style="color:var(--red)">（${E(sel.currency)}，币种不同，改不了）</span>` : ''} <button type="button" class="fx-act" data-mv-clear style="float:right">换一张</button></div>
       ${sel.kind === 'project' ? `<label>哪个子订单<select data-mv-wo><option value="">整单公共（清运、运费等）</option>${wos.map(w => `<option value="${w.id}"${mv.wo === w.id ? ' selected' : ''}>${E(w.name)}</option>`).join('')}</select></label>` : ''}`
     : `<label>搜${mv.kind === 'project' ? '合同号 / 业主 / 地址' : '订单号 / 客户'}<input data-mv-q value="${E(mv.q)}" placeholder="至少 2 个字" autocomplete="off"></label>
       <div>${(mv.hits || []).filter(h => h.kind === mv.kind).map((h, i) => `<button type="button" class="btn sec" data-mv-hit="${i}" style="display:block;width:100%;text-align:left;margin:0 0 6px;min-height:0;padding:8px 10px"><b>${E(h.no)}</b> · ${E(h.customer_name || '')}<br><small style="color:var(--muted)">${E(h.address || h.description || '')}${h.currency && h.currency !== 'MYR' ? ' · ' + E(h.currency) : ''}</small></button>`).join('') || (mv.q.trim().length >= 2 ? '<p class="hint">没找到。</p>' : '')}</div>`}
-   ${mv.kind !== 'store' ? `<label>费用类别<select data-mv-cat>${cats.map(([k, n]) => `<option value="${k}"${mv.cat === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
+   ${mv.kind !== 'store' && mv.kind !== 'asset' ? `<label>费用类别<select data-mv-cat>${cats.map(([k, n]) => `<option value="${k}"${mv.cat === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
    ${mv.bank ? `<label>备注（可不填）<input data-mv-reason value="${E(mv.reason)}" placeholder="例如：35 号单的楼梯玻璃扶手"></label>` : `<label>改的原因（会留记录）<input data-mv-reason value="${E(mv.reason)}" placeholder="例如：当时选错单了，这是 xx 家的橱柜货款"></label>`}
    <p class="msg err" data-mv-msg style="margin:4px 0">${E(mv.err || '')}</p>
    <div class="acts" style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn sec" data-mv-cancel>取消</button><button type="button" class="btn" data-mv-ok>${mv.bank ? '确认，记成已付款' : '确认改过去'}</button></div></div>`;
@@ -597,6 +617,8 @@ function moveOpen(id, pseudo) {
 function moveClose() { const b = document.getElementById('move-box'); if (b) { b.hidden = true; b.innerHTML = ''; } mv = null; }
 function moveInput(e) {
   if (e.target.matches('[data-mv-payee]')) mv.payee = e.target.value;
+  if (e.target.matches('[data-mv-aname]')) mv.aname = e.target.value;
+  if (e.target.matches('[data-mv-months]')) mv.months = e.target.value;
   if (e.target.matches('[data-mv-reason]')) { mv.reason = e.target.value; if (mv.err) { mv.err = ''; const m = document.querySelector('[data-mv-msg]'); if (m) m.textContent = ''; } }
   if (e.target.matches('[data-mv-q]')) {
     mv.q = e.target.value; clearTimeout(mvTimer);
@@ -631,14 +653,23 @@ async function moveClick(e) {
   }
   const ok = t.closest('[data-mv-ok]'); if (!ok) return;
   const d = { reason: mv.reason.trim() };
-  if (mv.kind === 'store') { if (!mv.store) { mv.err = '请选门店'; return moveDraw(); } d.store_id = mv.store; }
+  if (mv.kind === 'store' || mv.kind === 'asset') { if (!mv.store) { mv.err = '请选门店'; return moveDraw(); } d.store_id = mv.store; }
   else { if (!mv.sel) { mv.err = '请先搜出并点选要改到的单'; return moveDraw(); } d[mv.kind === 'project' ? 'project_id' : 'order_id'] = mv.sel.id; if (mv.wo) d.work_order_id = mv.wo; d.category = mv.cat; }
+  if (mv.bank && mv.kind === 'asset') {
+    const m = Number(mv.months ?? 36); if (!(m >= 1 && m <= 120)) { mv.err = '分摊月数要在 1 到 120 之间'; return moveDraw(); }
+    ok.disabled = true;
+    try {
+      const l = mv.bank, r = await rpc('finance_asset_create', { p_data: { bank_key: l.key, amount: l.out, paid_on: l.d, description: l.desc, store_id: mv.store, name: String(mv.aname ?? l.purpose ?? '').trim(), months: m, note: d.reason } });
+      l.assigned = r.where; moveClose(); OV = null; ASSETS = null; say(`已记成 ${r.where}：总额 ${money(r.amount)}，每月摊 ${money(r.monthly)} 进门店开销。`); await refreshCounts(); await VIEWS.bankout();
+    } catch (err) { mv.err = errText(err); moveDraw(); }
+    return;
+  }
   if (mv.bank) {
     if (!mv.payee.trim()) { mv.err = '请写付给谁'; return moveDraw(); }
     ok.disabled = true;
     try {
       const l = mv.bank, r = await rpc('renovation_expense_from_bank', { p_data: { ...d, reason: undefined, note: d.reason, payee: mv.payee.trim(), amount: l.out, paid_on: l.d, description: l.desc, bank_key: l.key } });
-      l.assigned = mv.kind === 'store' ? (T.all_stores.find(x => x.id === mv.store)?.name || '') + ' · 门店开销' : `${mv.sel.no}${mv.kind === 'project' ? ' · ' + ((mv.sel.work_orders || []).find(w => w.id === mv.wo)?.name || '整单公共') : ''}`;
+      l.assigned = mv.kind === 'store' ? (T.all_stores.find(x => x.id === mv.store)?.name || '') + ' · 门店 / 公司日常开销' : `${mv.sel.no}${mv.kind === 'project' ? ' · ' + ((mv.sel.work_orders || []).find(w => w.id === mv.wo)?.name || '整单公共') : ''}`;
       moveClose(); OV = null; say(`已记成已付款：${money(r.amount)} → ${l.assigned}`); await refreshCounts(); await VIEWS.bankout();
     } catch (err) { mv.err = errText(err); moveDraw(); }
     return;
@@ -915,7 +946,7 @@ function trendSVG(rows, cur) {
 }
 let boardRows = {};
 VIEWS.board = async () => {
-  OV = await rpc('renovation_finance_overview', {});
+  OV = await loadOV();
   const store = Object.fromEntries(T.all_stores.map(s => [s.id, s.name])), inStore = x => !boardStore || x.store_id === boardStore;
   const ms = OV.months.filter(inStore), months = monthsBack(12), now = months[11], prev = months[10];
   const curs = [...new Set(['MYR', ...ms.map(m => m.currency), ...OV.orders.filter(inStore).map(o => o.currency)])];
@@ -960,7 +991,7 @@ $('view').addEventListener('pointerout', e => { const svg = e.target.closest?.('
 const share = (a, b) => pct(a, b); // 总览里 pct 是本月涨跌，用这个算毛利率
 const bar = (a, b) => { const v = b > 0 ? Math.max(0, Math.min(100, a / b * 100)) : 0; return `<div style="display:flex;align-items:center;gap:6px"><div class="fx-bar" style="flex:1"><i style="width:${v}%"></i></div><small style="color:var(--muted);min-width:34px">${Math.round(v)}%</small></div>`; };
 VIEWS.profit = async () => {
-  OV = await rpc('renovation_finance_overview', {});
+  OV = await loadOV();
   const ps = OV.projects, os = OV.orders, sum = k => ps.reduce((t, p) => t + Number(p[k]), 0), store = Object.fromEntries(T.all_stores.map(s => [s.id, s.name]));
   const c = sum('contract'), cm = sum('committed');
   // 普通订单按币种分开合计
@@ -983,7 +1014,7 @@ let projId = null;
 const PST = { draft: '草稿', confirmed: '已签约', executing: '施工中', accepted: '已验收' }, EST = { pending: '待批准', approved: '待付款', paid: '已付款' };
 VIEWS.project = async () => {
   if (!projId) { tab = 'profit'; return VIEWS.profit(); }
-  const [d, ov] = await Promise.all([rpc('renovation_finance_project', { p_id: projId }), OV ? Promise.resolve(OV) : rpc('renovation_finance_overview', {})]);
+  const [d, ov] = await Promise.all([rpc('renovation_finance_project', { p_id: projId }), OV ? Promise.resolve(OV) : loadOV()]);
   OV = ov; const op = (OV.projects || []).find(x => x.id === projId) || { work_orders: [], shared: 0 };
   const pays = d.payments || [], exps = (d.expenses || []).filter(x => (x.currency || 'MYR') === 'MYR'), inst = (d.installments || []).filter(x => !x.cancelled && !x.merged);
   const received = pays.filter(x => x.verified).reduce((t, x) => t + (x.kind === 'refund' ? -1 : 1) * Number(x.amount), 0);
@@ -1030,7 +1061,7 @@ $('view').addEventListener('click', e => { if (tab === 'project' && e.target.clo
 // 数字全部来自现有数据：renovation_finance_overview（和看板同一份）+ 待对账 / 待批准 / 待付款列表。马币以外的币种不相加。
 let homePeriod = 'month', homeQ = '', homeKind = 'all';
 VIEWS.overview = async () => {
-  OV = OV || await rpc('renovation_finance_overview', {});
+  OV = OV || await loadOV();
   const inStore = x => !boardStore || x.store_id === boardStore, ms = OV.months.filter(inStore), months = monthsBack(12);
   const cur = homePeriod === 'last' ? months[10] : months[11], prev = homePeriod === 'last' ? months[9] : months[10];
   const now = boardSums(ms, 'MYR', cur), before = boardSums(ms, 'MYR', prev);
@@ -1091,12 +1122,16 @@ $('view').addEventListener('change', e => {
 $('view').addEventListener('input', e => { if (tab === 'overview' && e.target.matches('[data-home-q]')) { homeQ = e.target.value; clearTimeout(VIEWS._hq); VIEWS._hq = setTimeout(async () => { await VIEWS.overview(); const i = document.querySelector('[data-home-q]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 300); } });
 // ---------- 门店月账 + 导出 ----------
 VIEWS.month = async () => {
-  OV = await rpc('renovation_finance_overview', {});
+  OV = await loadOV();
   const store = Object.fromEntries(T.all_stores.map(s => [s.id, s.name])), ms = OV.months.filter(m => !boardStore || m.store_id === boardStore);
   $('view').innerHTML = `<div class="card"><h2>门店月账</h2><label style="max-width:260px">门店<select data-month-store><option value="">全部门店</option>${T.all_stores.map(x => `<option value="${x.id}"${boardStore === x.id ? ' selected' : ''}>${E(x.name)}</option>`).join('')}</select></label><p class="hint">收入 = 当月收到的整装款（扣退款）+ 普通订单收款；支出按单据日期算；门店开销是房租、水电、办公等。马币和新币分开列，不相加。这是管理账，报税还要会计按规定做。</p>
    <div class="scroll"><table class="resp"><thead><tr><th>月份 · 门店</th><th>整装收款</th><th>订单收款</th><th>整装支出</th><th>订单支出</th><th>门店开销</th><th>结余</th></tr></thead><tbody>
    ${ms.map(m => { const c = m.currency, net = m.income - m.project_cost - m.order_cost - m.overhead; return `<tr><td>${E(m.month)} · ${E(store[m.store_id] || '')}${c !== 'MYR' ? ' · ' + E(c) : ''}</td><td data-l="整装收款">${money(m.reno_income, c)}</td><td data-l="订单收款">${money(m.goods_income, c)}</td><td data-l="整装支出">${money(m.project_cost, c)}</td><td data-l="订单支出">${money(m.order_cost, c)}</td><td data-l="门店开销">${money(m.overhead, c)}</td><td data-l="结余" class="${net < 0 ? 'bad' : 'good'}">${money(net, c)}</td></tr>`; }).join('') || '<tr><td colspan="7">还没有数据。</td></tr>'}
-   </tbody></table></div><p class="hint">普通订单还没开始记支出时，「订单支出」会偏少、结余会偏高。</p></div>
+   </tbody></table></div><p class="hint">普通订单还没开始记支出时，「订单支出」会偏少、结余会偏高。门店开销里已经含门店资产的每月分摊。</p></div>
+   ${(ASSETS || []).filter(a => !boardStore || a.store_id === boardStore).length ? `<div class="card"><h2>门店资产 / 开办投入（按月分摊）</h2><p class="hint">装修、展厅样品、空调、车这类用好几年的投入，总额按月摊进门店开销。在公司总账「核对并确认」或付款对账「归到…」时选「门店资产（分摊）」就会记到这里。</p>
+    <div class="scroll"><table class="resp"><thead><tr><th>资产</th><th>门店</th><th>总额</th><th>从哪个月起</th><th>分几个月</th><th>每月摊</th><th>已摊 / 还剩</th></tr></thead><tbody>
+    ${(ASSETS || []).filter(a => !boardStore || a.store_id === boardStore).map(a => { const per = Number(a.amount) / a.months, nowM = today().slice(0, 7), st = String(a.start_month).slice(0, 7); const done = Math.max(0, Math.min(a.months, (Number(nowM.slice(0, 4)) - Number(st.slice(0, 4))) * 12 + Number(nowM.slice(5)) - Number(st.slice(5)) + 1)); return `<tr><td>${E(a.name)}${a.orig_currency ? `<br><small style="color:var(--muted)">原币 ${money(a.orig_amount, a.orig_currency)}</small>` : ''}</td><td data-l="门店">${E(a.store_name)}</td><td data-l="总额">${money(a.amount, a.currency)}</td><td data-l="起">${E(st)}</td><td data-l="月数">${a.months} 个月</td><td data-l="每月">${money(per, a.currency)}</td><td data-l="已摊">${done} 个月 / 还剩 ${money(Number(a.amount) - per * done, a.currency)}</td></tr>`; }).join('')}
+    </tbody></table></div></div>` : ''}
    <div class="card"><h2>导出给会计</h2><div class="row"><label>从<input type="date" id="ex-from" value="${today().slice(0, 8)}01"></label><label>到<input type="date" id="ex-to" value="${today()}"></label></div><button type="button" class="btn" id="ex-go">导出 Excel（CSV）</button><p class="hint">每笔支出一行：日期、门店、整装单或订单、子订单、类别、收款人、币种、金额、SST、单据类型和号码、状态、付款日期。单据照片在系统里点开看。</p></div>`;
   $('ex-go').onclick = () => guarded(async () => {
     const from = $('ex-from').value, to = $('ex-to').value, r = (await rpc('renovation_expense_list', { p_scope: 'all' })).filter(x => ['approved', 'paid'].includes(x.status) && (!from || x.spent_on >= from) && (!to || x.spent_on <= to));
