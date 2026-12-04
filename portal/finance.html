@@ -21,7 +21,7 @@ label{display:block;margin:0 0 10px;font-size:13px;color:var(--muted)}label>inpu
 .item{border-top:1px solid var(--line);padding:10px 0}.item:first-child{border-top:0}
 .item-head{display:flex;justify-content:space-between;gap:10px}.item-head b{font-size:15px}.money{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
 .item small{display:block;color:var(--muted);font-size:13px}.item .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.item .acts .btn{min-height:36px;padding:6px 12px;font-size:14px}
-.tag{display:inline-block;font-size:12px;border-radius:6px;padding:0 6px;margin-left:4px;background:#eef2f5;color:var(--muted)}.tag.pending{background:#fff4e0;color:#9a6700}.tag.approved{background:#e9f0ff;color:#2c4fa3}.tag.paid{background:#e7f5ec;color:var(--ok)}.tag.rejected,.tag.void{background:#fdeaea;color:var(--red)}.tag.invoice{background:#e7f5ec;color:var(--ok)}
+.tag{display:inline-block;font-size:12px;border-radius:6px;padding:0 6px;margin-left:4px;background:#eef2f5;color:var(--muted)}.tag.pending{background:#fff4e0;color:#9a6700}.tag.approved{background:#e9f0ff;color:#2c4fa3}.tag.paid{background:#e7f5ec;color:var(--ok)}.tag.rejected,.tag.void{background:#fdeaea;color:var(--red)}.tag.invoice{background:#e7f5ec;color:var(--ok)}.tag.claim{background:#f3ecfb;color:#633899}
 .docs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.docs a{font-size:13px;color:#2c4fa3}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left;white-space:normal}th{font-size:12px;color:var(--muted);font-weight:600}
 td.bad,b.bad{color:var(--red)}td.good{color:var(--ok)}tr.sub td{font-size:13px;color:var(--muted);background:#faf8f3}tr.sub td:first-child{padding-left:18px}
@@ -263,7 +263,7 @@ const thisMonth = () => new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 7
 const otypeHTML = (o, prefix) => `<label>开销小类<div class="pick">${Object.entries(OTYPE).map(([k, n]) => `<button type="button" data-${prefix}otype="${k}" class="${o.otype === k ? 'on' : ''}">${n}</button>`).join('')}</div></label>${o.otype === 'salary' || o.otype === 'statutory' ? `<div class="row"><label>${o.otype === 'salary' ? '哪个员工' : '哪个员工（全员一起交就写「全员」）'}<input data-${prefix}ostaff value="${E(o.ostaff || '')}" maxlength="80" placeholder="员工名字"></label><label>哪个月的${o.otype === 'salary' ? '工资' : '社保'}<input type="month" data-${prefix}omonth value="${E(o.omonth || thisMonth())}"></label></div>` : ''}`;
 const otypeMiss = o => !o.otype ? '开销小类' : (o.otype === 'salary' && !String(o.ostaff || '').trim()) ? '哪个员工' : '';
 const otypeSave = (id, o) => o.otype ? rpc('expense_set_overhead_type', { p_id: id, p_type: o.otype, p_staff: String(o.ostaff || '').trim(), p_month: o.otype === 'salary' || o.otype === 'statutory' ? (o.omonth || thisMonth()) : '' }) : null;
-const DOC = { invoice: '正式发票', receipt: '收据', voucher: '付款签收单' };
+const DOC = { invoice: '正式发票', receipt: '收据', voucher: '付款签收单', claim: '工人请款单' };
 const ST = { pending: '待店长批准', approved: '待财务付款', paid: '已付', rejected: '已退回', void: '已撤回' };
 const MANAGER = ['store_manager', 'regional_manager', 'general_manager', 'admin', 'superadmin'];
 let me = null, T = null, tab = 'new', counts = {}, form = null, lists = {};
@@ -297,7 +297,7 @@ async function openDoc(path) {
 document.addEventListener('click', e => { const a = e.target.closest('[data-doc]'); if (a) { e.preventDefault(); openDoc(a.dataset.doc); } });
 
 // ---------- 栏目 ----------
-const isMgr = () => MANAGER.includes(T.role), isFin = () => !!T.finance;
+const isMgr = () => MANAGER.includes(T.role), isFin = () => !!T.finance, isSup = () => T.role === 'supervisor';
 // 自己提交的请款不能自己批（管理员除外），也不算进「待批准」
 const mineToApprove = x => x.created_by === me?.id && !['admin', 'superadmin'].includes(T.role);
 function tabs() {
@@ -401,7 +401,7 @@ function fxTotal() {
 }
 function blankForm() {
   const one = T.projects.length === 1 && T.role === 'supervisor' ? { ...T.projects[0] } : null;
-  return { sel: one, q: '', all: false, hits: null, cur: 'MYR', fx: '', fx_rate: '', parts: [{ wo: '', amount: '' }], category: '', payee: '', bank: '', sst: '', doc_type: '', doc_no: '', spent_on: today(), note: '', files: [], paid: false, paid_on: today(), paid_ref: '', proof: null, ai: null, aiBusy: false, aiHits: null };
+  return { sel: one, q: '', all: false, hits: null, cur: 'MYR', fx: '', fx_rate: '', parts: [{ wo: '', amount: '' }], category: '', payee: '', bank: '', sst: '', doc_type: isSup() ? 'claim' : '', doc_no: '', spent_on: today(), note: '', files: [], paid: false, paid_on: today(), paid_ref: '', proof: null, ai: null, aiBusy: false, aiHits: null };
 }
 function pickHTML(list, attr) { return list.map((s, i) => `<button type="button" class="btn sec" ${attr}="${i}" style="display:block;width:100%;text-align:left;margin:0 0 6px;min-height:0;padding:8px 10px"><span class="tag">${KIND[s.kind]}</span> <b>${selLabel(s)}</b><small style="display:block;color:var(--muted);font-size:12px">${selSub(s)}</small></button>`).join(''); }
 function drawHits() {
@@ -489,10 +489,11 @@ function drawNew() {
      <label>金额 ${f.fx || (C === 'MYR' ? 'RM' : C)}<input data-part="${i}" data-k="amount" inputmode="decimal" value="${E(p.amount)}" placeholder="0.00"></label>${f.parts.length > 1 ? `<div style="flex:0 0 auto;align-self:end;margin-bottom:10px"><button type="button" class="btn red" data-unsplit="${i}">删</button></div>` : ''}</div>`).join('')}
    ${proj && wos.length ? `<p class="hint"><a href="#" class="link" data-split>＋ 这笔钱要分到几个子订单（同一张单据）</a>${f.parts.length > 1 ? ` · 合计 <b>${money(total, f.fx || C)}</b>` : ''}</p>` : ''}
    <div class="row"><label>收款人（店名 / 厂家 / 工人名字）<input data-f="payee" value="${E(f.payee)}" maxlength="120"></label><label>收款银行和账号<input data-f="bank" value="${E(f.bank)}" maxlength="200" placeholder="例：Maybank 1234 5678 9012"></label></div>
-   <label>单据类型<div class="pick">${Object.entries(DOC).map(([k, n]) => `<button type="button" data-doctype="${k}" class="${f.doc_type === k ? 'on' : ''}">${n}</button>`).join('')}</div></label>
+   <label>单据类型<div class="pick">${isSup() ? '<button type="button" class="on" disabled>工人请款单</button>' : Object.entries(DOC).map(([k, n]) => `<button type="button" data-doctype="${k}" class="${f.doc_type === k ? 'on' : ''}">${n}</button>`).join('')}</div></label>
+   ${f.doc_type === 'claim' ? '<p class="hint">监理请款要拍工人 / 师傅写的请款单：做了哪些活、数量、金额、日期、工人签名。财务看到请款单才付款。有收据、照片也可以一起拍上来。</p>' : ''}
    ${f.doc_type === 'voucher' ? '<p class="hint">工人没有发票时用：请让收款人在纸上写「收到 HOUZY 金额 · 日期 · IC 号码 · 签名」，拍下来上传。</p>' : ''}
    <div class="row"><label>单据号码（发票号 / 收据号）<input data-f="doc_no" value="${E(f.doc_no)}" maxlength="80"></label>${f.doc_type === 'invoice' ? `<label>其中 SST（没有就留空）<input data-f="sst" inputmode="decimal" value="${E(f.sst)}"></label>` : ''}<label>单据日期<input type="date" data-f="spent_on" value="${E(f.spent_on)}"></label></div>
-   <label>单据照片（必须，最多 8 张）</label>
+   <label>${isSup() ? '工人请款单照片' : '单据照片'}（必须，最多 8 张）</label>
    <div class="shots">${f.files.map((x, i) => `<div>${x.url ? `<img src="${x.url}" alt="">` : 'PDF'}<button type="button" data-unshot="${i}" aria-label="删除">×</button></div>`).join('')}</div>
    <div class="row"><label class="btn sec" style="text-align:center;color:var(--green)">📷 拍照<input type="file" accept="image/*" capture="environment" data-shot hidden></label><label class="btn sec" style="text-align:center;color:var(--green)">从相册 / 文件选<input type="file" accept="image/*,application/pdf" multiple data-shot hidden></label></div>
    ${aiHTML()}
@@ -537,7 +538,7 @@ $('view').addEventListener('click', e => {
   else if (b.hasAttribute('data-unpick')) { form.sel = null; form.hits = null; drawNew(); if (form.q) runSearch(); }
   else if (b.dataset.cat) { form.category = b.dataset.cat; drawNew(); }
   else if (b.dataset.otype) { form.otype = b.dataset.otype; drawNew(); }
-  else if (b.dataset.doctype) { form.doc_type = b.dataset.doctype; drawNew(); }
+  else if (b.dataset.doctype && !isSup()) { form.doc_type = b.dataset.doctype; drawNew(); }
   else if (b.dataset.unshot !== undefined) { form.files.splice(+b.dataset.unshot, 1); drawNew(); }
   else if (b.hasAttribute('data-split')) { e.preventDefault(); form.parts.push({ wo: '', amount: '' }); drawNew(); }
   else if (b.dataset.unsplit !== undefined) { form.parts.splice(+b.dataset.unsplit, 1); drawNew(); }
@@ -591,7 +592,7 @@ function itemHTML(x, acts = '') {
    ${x.status === 'paid' ? `<small style="color:var(--ok)">${E(x.paid_on)} 已付${x.paid_account ? ' · 从 ' + E(x.paid_account) + (x.advanced_by ? '（' + E(x.advanced_by) + '）' : '') : ''}${x.paid_ref ? ' · 参考号 ' + E(x.paid_ref) : ''}${x.payer ? ' · ' + E(x.payer) : ''}</small>` : ''}
    ${x.closed_reason ? `<small style="color:var(--red)">${E(x.closed_reason)}</small>` : ''}
    ${movesLine(x)}
-   <div class="docs">${(x.docs || []).map((d, i) => `<a href="#" data-doc="${E(d)}">单据 ${i + 1}</a>`).join('')}${x.paid_proof ? `<a href="#" data-doc="${E(x.paid_proof)}">转账截图</a>` : ''}${moveBtn(x)}${otypeBtn(x)}</div>${acts}</div>`;
+   <div class="docs">${(x.docs || []).map((d, i) => `<a href="#" data-doc="${E(d)}">${x.doc_type === 'claim' ? '请款单' : '单据'} ${i + 1}</a>`).join('')}${x.paid_proof ? `<a href="#" data-doc="${E(x.paid_proof)}">转账截图</a>` : ''}${moveBtn(x)}${otypeBtn(x)}</div>${acts}</div>`;
 }
 const OT_ITEMS = {};
 const otypeLine = x => x.overhead_type ? `<b>${OTYPE[x.overhead_type]}</b>${x.salary_staff ? ' · ' + E(x.salary_staff) : ''}${x.salary_month ? ' · ' + E(x.salary_month.replace('-', '年')) + '月' : ''}` : '<span style="color:var(--red)">还没分小类</span>';
