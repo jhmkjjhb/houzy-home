@@ -14,6 +14,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HOUZY HOME">
+<script>/* 点桌面图标打开：这台手机上次登录过、还在登录状态，就按上次的角色直接进对应页面，不用先等登录页问数据库。
+   只决定去哪页，不当权限用：到了页面会再核对角色，不对会自动转到对的页面；带 ?next= 或改密码时不走这条。 */
+(function(){try{var q=new URLSearchParams(location.search);if(q.get('next')||location.hash.indexOf('type=recovery')>=0)return;
+var t=JSON.parse(localStorage.getItem('sb-csabbxiijzghooppayae-auth-token')||'null'),c=JSON.parse(localStorage.getItem('houzy-home-role')||'null');
+if(!t||!t.user||!t.refresh_token||!c||c.uid!==t.user.id)return;
+var m={staff:'staff.html',store_manager:'staff.html',regional_manager:'staff.html',general_manager:'staff.html',superadmin:'staff.html',admin:'staff.html',warehouse:'warehouse.html',supplier:'supplier.html',logistics:'logistics.html',customer:'customer.html',supervisor:'renovation-site.html',finance:'finance.html'};
+if(m[c.role])location.replace(m[c.role]+'?app=1');}catch(e){}})();</script>
 <script>if('serviceWorker'in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(e){console.warn('[PWA] SW reg failed:',e);});});}</script>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Sans+Thai:wght@400;500;700&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
@@ -894,6 +901,8 @@ async function redirect(data) {
     window.location.href = 'renovation.html';
     return;
   }
+  // 记住这台手机上这个账号的角色，下次点图标直接进（只决定去哪页）
+  try { const tk = JSON.parse(localStorage.getItem('sb-csabbxiijzghooppayae-auth-token') || 'null'); if (tk?.user?.id) localStorage.setItem('houzy-home-role', JSON.stringify({ uid: tk.user.id, role })); } catch (e) {}
   window.location.href = map[role] || 'customer.html';
 }
 

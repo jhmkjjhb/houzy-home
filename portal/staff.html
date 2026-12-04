@@ -2673,6 +2673,9 @@ async function init() {
   }
 
   profile = await getProfilePatiently();
+  { const other = { finance: 'finance.html', supervisor: 'renovation-site.html', warehouse: 'warehouse.html', supplier: 'supplier.html', logistics: 'logistics.html', customer: 'customer.html' }[profile?.role];
+    try { if (profile?.id && profile?.role) localStorage.setItem('houzy-home-role', JSON.stringify({ uid: profile.id, role: profile.role })); } catch (e) {}
+    if (other) { location.replace(other); return; } }
   if ((profile?.extra_roles || []).includes('supervisor')) ['nav-site', 'nav-site-m'].forEach(id => document.getElementById(id)?.classList.remove('hidden'));
   // 门店名和下面的数据同时读，不再排队
   const storeNameP = profile?.store_id

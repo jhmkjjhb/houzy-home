@@ -1239,6 +1239,8 @@ $('view').addEventListener('change', e => { if (tab === 'people' && e.target.mat
     // 一次拿齐「我是谁」和待办数量；数据库还没开通 finance_boot 时退回原来的拿法
     let boot = null; try { boot = await rpc('finance_boot'); } catch (e) {}
     T = boot?.targets || await rpc('renovation_expense_targets');
+    try { localStorage.setItem('houzy-home-role', JSON.stringify({ uid: me.id, role: T.role })); } catch (e) {}
+    if (new URLSearchParams(location.search).get('app') && T.role !== 'finance') { location.replace(T.role === 'supervisor' ? 'renovation-site.html' : ['customer', 'supplier', 'logistics', 'warehouse'].includes(T.role) ? T.role + '.html' : 'staff.html'); return; }
     if (!T.role || ['customer', 'supplier', 'logistics', 'warehouse'].includes(T.role)) throw new Error('这个页面只给公司员工、监理和财务用');
     if (T.role === 'supervisor') { $('back').href = 'renovation-site.html'; $('back').textContent = '← 返回我的工地'; }
     if (T.role === 'finance') $('back').hidden = true;
