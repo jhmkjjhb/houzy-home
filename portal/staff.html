@@ -231,6 +231,22 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
 }
 @media(max-width:640px){.hz-kpi .hz-kpi-val{font-size:20px;white-space:normal;overflow-wrap:anywhere}#dash-store-revenue{font-size:15px;line-height:1.3}}
 [data-theme-pref] option{color:#1f2d26;background:#fff}
+
+/* 订单页 / 开单页：和财务工作台同一套样式（白卡片、清楚的输入框、标签在上、无衬线标题 + 金色眉标、浅灰表头）。只改样式，不动功能 */
+.ws{font-family:var(--hz-sans)}
+.ws .ws-title{font-family:var(--hz-sans)!important;font-size:24px!important;font-weight:800!important;letter-spacing:-.03em;color:#1f2d26!important;line-height:1.2}
+.ws .ws-title::before{content:attr(data-eyebrow);display:block;font-size:10px;letter-spacing:.17em;color:var(--hz-gold);font-weight:700;margin-bottom:4px}
+.ws .card{background:#fff!important;border:1px solid #e7e1d4!important;border-radius:12px!important;box-shadow:0 2px 10px rgba(25,50,36,.04)!important}
+.ws h2{font-family:var(--hz-sans)!important;font-size:15px!important;font-weight:700!important;color:#1f2d26;letter-spacing:-.01em}
+.ws .input{min-height:40px;border:1px solid #dce2dc!important;border-radius:8px!important;padding:8px 10px!important;background:#fff!important;font-size:14px;color:#1f2d26;outline:none;transition:border-color .15s,box-shadow .15s}
+.ws .input:focus{border-color:var(--hz-green)!important;box-shadow:0 0 0 3px rgba(21,57,39,.10)}
+.ws .label{display:block!important;font-size:12px;font-weight:600;color:#5b6a62;margin:0 0 5px}
+.ws table thead tr{background:#f7f8f6}
+.ws table th{color:#7c8880!important;font-size:11px!important;font-weight:600!important;padding:9px 12px!important;white-space:nowrap}
+.ws table td{padding-top:10px;padding-bottom:10px}
+.ws table tbody tr:hover{background:#fafaf6}
+.ws .orders-create-cta{background:var(--hz-green)!important;color:#fff!important;border-color:var(--hz-green)!important;border-radius:8px!important}
+@media(max-width:767px){.ws{padding:16px 14px!important}.ws .ws-title{font-size:22px!important}.ws .card{border-radius:14px!important}}
 </style>
 <script src="order-pdf-company.js"></script>
 <script src="order-pdf.js?v=product-code-20261104"></script>
@@ -425,9 +441,9 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
     </div>
 
     <!-- ── ORDERS LIST ── -->
-    <div id="v-orders" class="hidden p-6 max-w-5xl mx-auto">
+    <div id="v-orders" class="hidden p-6 max-w-6xl mx-auto ws">
       <div class="flex items-center justify-between mb-5">
-        <h1 class="text-xl font-bold text-gray-800" data-i18n="orders_title">订单管理</h1>
+        <h1 class="text-xl font-bold text-gray-800 ws-title" data-eyebrow="HOUZY ORDERS" data-i18n="orders_title">订单管理</h1>
         <button onclick="goto('create')" class="orders-create-cta" data-hz-icon="plus"><span data-i18n="orders_new_btn">新建订单</span></button>
       </div>
       <!-- Filters -->
@@ -475,10 +491,10 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
     </div>
 
     <!-- ── CREATE ORDER ── -->
-    <div id="v-create" class="hidden p-6 max-w-2xl mx-auto">
+    <div id="v-create" class="hidden p-6 max-w-3xl mx-auto ws">
       <div class="flex items-center gap-3 mb-6">
         <button onclick="goto('orders')" class="text-gray-400 hover:text-gray-600">←</button>
-        <h1 class="text-xl font-bold text-gray-800" data-i18n="create_title">新建订单</h1>
+        <h1 class="text-xl font-bold text-gray-800 ws-title" data-eyebrow="NEW ORDER" data-i18n="create_title">新建订单</h1>
       </div>
 
       <div class="card p-4 mb-4" style="border-left:4px solid #245ea6">
@@ -2920,8 +2936,12 @@ function goto(view) {
   ['dashboard','orders','create','customers','detail','registrations','users','pricing','designers','settle','reports'].forEach(v => {
     document.getElementById('v-' + v)?.classList.toggle('hidden', v !== view);
     const navId = v === 'detail' ? 'orders' : v;
-    document.getElementById('nav-' + navId)?.classList.toggle('active', v === view || (v === 'detail' && view === 'detail'));
-    document.querySelector(`.st-dock [data-dock="${navId}"]`)?.classList.toggle('on', v === view || (v === 'detail' && view === 'detail'));
+  });
+  // 当前页高亮：看订单详情时也算在「订单」（原来「订单详情」那一轮会把「订单」的高亮又关掉）
+  const curNav = view === 'detail' ? 'orders' : view;
+  ['dashboard','orders','create','customers','registrations','users','pricing','designers','settle','reports'].forEach(n => {
+    document.getElementById('nav-' + n)?.classList.toggle('active', n === curNav);
+    document.querySelector(`.st-dock [data-dock="${n}"]`)?.classList.toggle('on', n === curNav);
   });
   if (view === 'dashboard') renderDashboard();
   if (view === 'dashboard') loadToday();
