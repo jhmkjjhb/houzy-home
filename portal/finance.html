@@ -552,6 +552,10 @@ function moveDraw() {
   const sel = mv.sel, wos = sel?.kind === 'project' ? sel.work_orders || [] : [];
   const cats = Object.entries(CAT).filter(([k]) => k !== 'overhead');
   box.innerHTML = `<div style="background:var(--surface,#fff);border-radius:14px;max-width:520px;margin:6vh auto;padding:16px;max-height:86vh;overflow:auto;box-shadow:0 20px 60px #0004">
+   ${mv.bank && mv.dups?.length ? `<div style="border:2px solid #d9b867;background:#fbf6e8;border-radius:10px;padding:10px;margin-bottom:12px"><b>⚠ 系统里可能已经有这笔请款，还没点「已付」：</b>
+     ${mv.dups.map(x => `<div style="margin-top:8px"><b>${money(x.amount)}</b> · 付给 ${E(x.payee)} · ${E(x.spent_on)} · ${E(x.creator || '')} 请款 · ${x.status === 'approved' ? '待付款' : '待批准'}<br><small>${E(x.project_id ? '整装 ' + x.contract_no : x.order_id ? '订单 ' + x.order_no : (x.store_name || '') + ' 门店开销')}</small>
+      ${x.status === 'approved' ? `<button type="button" class="btn" data-mv-dup="${x.id}" style="display:block;margin-top:6px;min-height:36px;padding:6px 12px">就是这笔：标为已付并对上银行</button>` : '<small style="color:var(--red)">　还在等店长批准，先让店长批准再回来标已付</small>'}</div>`).join('')}
+     <p class="hint" style="margin:8px 0 0">确定不是同一笔，才在下面选单归属。</p></div>` : ''}
    ${mv.bank ? `<h2 style="margin:0 0 4px;font-size:17px">这笔钱用在哪里</h2>
    <p class="hint" style="margin:0 0 10px">银行流水：<b>− ${money(mv.bank.out, 'MYR')}</b> · ${E(mv.bank.d)}<br>${E(mv.bank.desc)}<br>确认后直接记成「已付款 + 已对上银行」，算进选的那一单。</p>
    <label>付给谁<input data-mv-payee value="${E(mv.payee)}" maxlength="120"></label>`
@@ -570,13 +574,14 @@ function moveDraw() {
 }
 function bankAssignOpen(l) {
   if (!l) return;
-  moveOpen(null, { id: null, bank: l, payee: l.cp || l.purpose || '', amount: l.out, currency: 'MYR', status: 'paid', category: 'material' });
+  const dups = (stmt?.unpaid || []).filter(x => Math.abs(Number(x.amount) - l.out) <= Math.max(1, l.out * 0.02) && x.spent_on <= l.d && dayDiff(l.d, x.spent_on) <= 60 && !stmt.pairs.some(p => p.x.id === x.id));
+  moveOpen(null, { id: null, bank: l, dups, payee: l.cp || l.purpose || '', amount: l.out, currency: 'MYR', status: 'paid', category: 'material' });
 }
 function moveOpen(id, pseudo) {
   const x = pseudo || MOVE_ITEMS[id]; if (!x) return;
   let box = document.getElementById('move-box');
   if (!box) { box = document.createElement('div'); box.id = 'move-box'; box.style.cssText = 'position:fixed;inset:0;z-index:60;background:#0006;padding:0 12px;overflow:auto'; document.body.appendChild(box); box.addEventListener('click', moveClick); box.addEventListener('input', moveInput); box.addEventListener('change', moveChange); }
-  mv = { item: x, bank: x.bank || null, payee: x.payee || '', kind: x.bank ? 'project' : x.project_id ? 'project' : x.order_id ? 'order' : 'store', sel: null, wo: '', store: x.project_id || x.order_id ? '' : x.store_id, cat: x.category === 'overhead' ? 'material' : x.category, q: '', hits: [], reason: '', err: '' };
+  mv = { item: x, bank: x.bank || null, dups: x.dups || [], payee: x.payee || '', kind: x.bank ? 'project' : x.project_id ? 'project' : x.order_id ? 'order' : 'store', sel: null, wo: '', store: x.project_id || x.order_id ? '' : x.store_id, cat: x.category === 'overhead' ? 'material' : x.category, q: '', hits: [], reason: '', err: '' };
   box.hidden = false; moveDraw();
 }
 function moveClose() { const b = document.getElementById('move-box'); if (b) { b.hidden = true; b.innerHTML = ''; } mv = null; }
@@ -603,6 +608,17 @@ async function moveClick(e) {
   const k = t.closest('[data-mv-kind]'); if (k) { mv.kind = k.dataset.mvKind; mv.sel = null; mv.hits = []; mv.q = ''; mv.err = ''; return moveDraw(); }
   const h = t.closest('[data-mv-hit]'); if (h) { mv.sel = mv.hits.filter(x => x.kind === mv.kind)[Number(h.dataset.mvHit)]; mv.wo = ''; mv.err = ''; return moveDraw(); }
   if (t.closest('[data-mv-clear]')) { mv.sel = null; return moveDraw(); }
+  const dp = t.closest('[data-mv-dup]');
+  if (dp) {
+    const x = mv.dups.find(y => y.id === dp.dataset.mvDup), l = mv.bank; dp.disabled = true;
+    try {
+      await rpc('renovation_expense_act', { p_id: x.id, p_action: 'pay', p_data: { paid_on: l.d, paid_ref: ('银行 ' + l.desc).slice(0, 120) } });
+      await rpc('renovation_expense_bank_mark', { p_id: x.id, p_status: 'ok', p_note: `银行流水 ${l.d} ${l.desc}`.slice(0, 300) });
+      stmt.unpaid = stmt.unpaid.filter(y => y.id !== x.id); l.assigned = `已有请款：付给 ${x.payee}（已标为已付）`;
+      moveClose(); OV = null; say(`已把这笔请款标为已付并对上银行：${money(x.amount)} 付给 ${x.payee}`); await refreshCounts(); await VIEWS.bankout();
+    } catch (err) { mv.err = errText(err); moveDraw(); }
+    return;
+  }
   const ok = t.closest('[data-mv-ok]'); if (!ok) return;
   const d = { reason: mv.reason.trim() };
   if (mv.kind === 'store') { if (!mv.store) { mv.err = '请选门店'; return moveDraw(); } d.store_id = mv.store; }
@@ -707,8 +723,9 @@ const refIn = (ref, desc) => { const r = String(ref || '').toUpperCase().replace
 function pairUp(lines, recs, side) {
   const cands = [];
   lines.forEach(l => { const amt = side === 'out' ? l.out : l.inn; if (!amt) return;
-    recs.forEach(x => { if (x.side !== side || Math.abs(Number(x.amount) - amt) > 0.004 || !x.d) return; const dd = dayDiff(l.d, x.d); if (dd > 5) return;
-      cands.push({ l, x, score: (refIn(x.ref, l.desc) ? 100 : 0) - dd }); }); });
+    recs.forEach(x => { if (x.side !== side || Math.abs(Number(x.amount) - amt) > 0.004 || !x.d) return; const dd = dayDiff(l.d, x.d);
+      if (x.kind === 'unpaid' ? (l.d < x.d && dd > 5) || (l.d >= x.d && dd > 60) : dd > 5) return;
+      cands.push({ l, x, score: (refIn(x.ref, l.desc) ? 100 : 0) - dd - (x.kind === 'unpaid' ? 20 : 0) }); }); });
   cands.sort((a, b) => b.score - a.score);
   const usedL = new Set(), usedX = new Set(), pairs = [];
   for (const c of cands) { if (usedL.has(c.l.i) || usedX.has(c.x.key)) continue; usedL.add(c.l.i); usedX.add(c.x.key); pairs.push({ ...c, refOk: c.score > 50 }); }
@@ -717,8 +734,12 @@ function pairUp(lines, recs, side) {
 async function runStatement(file) {
   const lines = await readStatement(file);
   const from = lines.period?.[0] || lines.reduce((a, l) => l.d < a ? l.d : a, '9999'), to = lines.period?.[1] || lines.reduce((a, l) => l.d > a ? l.d : a, '0000');
-  const [exps, pays] = await Promise.all([rpc('renovation_expense_bank_list', { p_scope: 'todo' }), rpc('renovation_payment_reconcile_list', { p_scope: 'todo' }).catch(() => [])]);
+  const [exps, pays, all] = await Promise.all([rpc('renovation_expense_bank_list', { p_scope: 'todo' }), rpc('renovation_payment_reconcile_list', { p_scope: 'todo' }).catch(() => []), rpc('renovation_expense_list', { p_scope: 'all' }).catch(() => [])]);
+  // 已提交但还没点「已付」的请款（外币的不算，它们不走这个户口）
+  const unpaid = all.filter(x => ['approved', 'pending'].includes(x.status) && (x.currency || 'MYR') === 'MYR' && !x.orig_currency);
+  const where = x => x.project_id ? `整装 ${x.contract_no} · ${x.work_order || '整单公共'}` : x.order_id ? `订单 ${x.order_no}` : `${x.store_name || ''} · 门店开销`;
   const recs = [
+    ...unpaid.map(x => ({ key: 'u' + x.id, kind: 'unpaid', status: x.status, id: x.id, side: 'out', amount: x.amount, d: x.spent_on, ref: x.doc_no, title: `付给 ${x.payee}`, sub: `${x.store_name || ''} · ${where(x)} · ${x.creator || ''} 请款`, row: x })),
     ...exps.filter(x => (x.currency || 'MYR') === 'MYR').map(x => ({ key: 'e' + x.id, kind: 'exp', id: x.id, side: 'out', amount: x.amount, d: x.paid_on, ref: x.paid_ref, title: `付给 ${x.payee}`, sub: `${x.store_name || ''} · ${x.where}` })),
     ...pays.map(x => ({ key: 'p' + x.id, kind: 'pay', id: x.id, side: x.kind === 'refund' ? 'out' : 'in', amount: x.amount, d: x.paid_on, ref: x.reference, title: `${x.kind === 'refund' ? '退款给' : '收到'} ${x.customer_name || ''}`, sub: `${x.contract_no || ''} · ${x.store || ''}${x.verified === false ? ' · 现金待店长核对' : ''}` }))];
   const done = await rpc('renovation_expense_bank_keys', { p_keys: lines.map(l => l.key) }).catch(() => []);
@@ -727,7 +748,7 @@ async function runStatement(file) {
   const open = lines.filter(l => !l.assigned);
   const pairs = [...pairUp(open, recs, 'out'), ...pairUp(open, recs, 'in')];
   const usedL = new Set(pairs.map(p => p.l.i)), usedX = new Set(pairs.map(p => p.x.key));
-  stmt = { name: file.name, from, to, lines, pairs, bankOnly: open.filter(l => !usedL.has(l.i)), sysOnly: recs.filter(x => !usedX.has(x.key) && x.d >= from && x.d <= to) };
+  stmt = { name: file.name, from, to, lines, pairs, unpaid, bankOnly: open.filter(l => !usedL.has(l.i)), sysOnly: recs.filter(x => x.kind !== 'unpaid' && !usedX.has(x.key) && x.d >= from && x.d <= to) };
 }
 function stmtHTML() {
   if (!stmt) return `<div class="card"><h2>上传银行流水，自动配对</h2><p class="hint">从网银导出对账单（Excel 或 CSV，大华 UOB 的 .xls 直接能读），选文件后系统按「金额相同 + 日期相差 5 天内（参考号对上的优先）」配对：支取对已付款的请款，存入对客户收款。文件只在这台电脑上读，不会上传。</p>
@@ -735,8 +756,8 @@ function stmtHTML() {
   const L = l => `${E(l.d)} · ${E(l.desc || '（没有描述）')}`, amt = l => l.out ? `− ${RM(l.out)}` : `+ ${RM(l.inn)}`;
   return `<div class="card"><h2>银行流水配对 · ${E(stmt.name)}</h2><p class="hint">${E(stmt.from)} 至 ${E(stmt.to)} · 流水 ${stmt.lines.length} 笔：配上 ${stmt.pairs.length} 笔，银行有系统没有 ${stmt.bankOnly.filter(l => !l.assigned).length} 笔，系统有银行没有 ${stmt.sysOnly.length} 笔。</p>
    <h3 style="font-size:14px;margin:12px 0 6px">✓ 配上了（${stmt.pairs.length}）<small style="color:var(--muted);font-weight:400">　看一眼没问题，点下面按钮一次标为「对上了」；不对的取消勾选</small></h3>
-   ${stmt.pairs.map((p, k) => `<label class="item" style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;color:inherit"><input type="checkbox" data-stmt-pick="${k}" checked style="margin-top:4px;width:18px;height:18px">
-     <span style="flex:1"><b>${amt(p.l)}</b> · 银行：${L(p.l)}<br><small>系统：${E(p.x.title)} · ${E(p.x.d)} · 参考号 ${E(p.x.ref || '（没填）')} · ${E(p.x.sub)}</small>${p.refOk ? ' <span class="fx-pill p-ok">参考号对上</span>' : ' <span class="fx-pill p-wait">只按金额和日期</span>'}</span></label>`).join('') || '<p class="hint">没有配上的。</p>'}
+   ${stmt.pairs.map((p, k) => `<label class="item" style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;color:inherit"><input type="checkbox" data-stmt-pick="${k}" ${p.x.kind === 'unpaid' && p.x.status === 'pending' ? 'disabled' : 'checked'} style="margin-top:4px;width:18px;height:18px">
+     <span style="flex:1"><b>${amt(p.l)}</b> · 银行：${L(p.l)}<br><small>系统：${E(p.x.title)} · ${E(p.x.d)} · 参考号 ${E(p.x.ref || '（没填）')} · ${E(p.x.sub)}</small>${p.refOk ? ' <span class="fx-pill p-ok">参考号对上</span>' : ' <span class="fx-pill p-wait">只按金额和日期</span>'}${p.x.kind === 'unpaid' ? (p.x.status === 'approved' ? '<br><small style="color:#85682e">⚠ 系统里这笔请款还没点「已付」：勾选后会按银行日期标为已付，并对上银行（不会重复记）</small>' : '<br><small style="color:var(--red)">⚠ 系统里这笔请款还在等店长批准：先让店长批准，再回来标已付。不要用「归到…」重复记</small>') : ''}</span></label>`).join('') || '<p class="hint">没有配上的。</p>'}
    ${stmt.pairs.length ? `<div class="acts"><button type="button" class="btn" data-stmt-apply>把勾选的标为「对上了」</button></div>` : ''}
    <h3 style="font-size:14px;margin:16px 0 6px;color:var(--red)">银行有、系统没有（${stmt.bankOnly.filter(l => !l.assigned).length}）<small style="color:var(--muted);font-weight:400">　钱进出了银行，但系统里没登记：手续费、现金存款、漏登的付款等，要补登或查清楚</small></h3>
    ${stmt.bankOnly.filter(l => !l.assigned).map(l => `<div class="item"><b>${amt(l)}</b> · ${L(l)}${l.out ? `<div class="acts" style="margin-top:6px"><button type="button" class="btn" data-stmt-assign="${l.i}" style="min-height:36px;padding:6px 14px">归到…</button><small style="color:var(--muted);align-self:center">选用在哪张单 / 门店，直接记成已付款</small></div>` : '<br><small style="color:var(--muted)">存入的钱：客户付款请让门店在整装单里登记收款</small>'}</div>`).join('') || '<p class="hint">没有。</p>'}
@@ -757,7 +778,8 @@ $('view').addEventListener('click', e => {
     b.disabled = true; let n = 0;
     for (const p of picks) {
       const note = `银行流水 ${p.l.d} ${p.l.desc}`.slice(0, 300);
-      if (p.x.kind === 'exp') await rpc('renovation_expense_bank_mark', { p_id: p.x.id, p_status: 'ok', p_note: note });
+      if (p.x.kind === 'unpaid') { await rpc('renovation_expense_act', { p_id: p.x.id, p_action: 'pay', p_data: { paid_on: p.l.d, paid_ref: ('银行 ' + p.l.desc).slice(0, 120) } }); await rpc('renovation_expense_bank_mark', { p_id: p.x.id, p_status: 'ok', p_note: note }); }
+      else if (p.x.kind === 'exp') await rpc('renovation_expense_bank_mark', { p_id: p.x.id, p_status: 'ok', p_note: note });
       else await rpc('renovation_payment_reconcile', { p_payment: p.x.id, p_status: 'ok', p_note: note });
       n++; b.textContent = `正在标记… ${n}/${picks.length}`;
     }
