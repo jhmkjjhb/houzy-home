@@ -28,6 +28,12 @@
     advance: ['<path d="M4 8.5h14M14.5 5l3.5 3.5-3.5 3.5"/>', '<path d="M20 15.5H6M9.5 12 6 15.5 9.5 19"/>'],
     people: ['<circle cx="12" cy="8" r="3"/><path d="M6.5 19.5c.7-3 2.8-4.8 5.5-4.8s4.8 1.8 5.5 4.8"/>', '<circle cx="5" cy="10.5" r="1.8"/><circle cx="19" cy="10.5" r="1.8"/>'],
     ledger: ['<path d="M5 18V6.5a2 2 0 0 1 2-2h11V16H7a2 2 0 0 0-2 2 2 2 0 0 0 2 2h11"/>', '<path d="M9 8.5h5.5"/>'],
+    issue: ['<path d="M12 4 21 19.5H3z"/>', '<path d="M12 10v4.2M12 16.9v.1"/>'],
+    delay: ['<circle cx="12" cy="12.5" r="8"/>', '<path d="M12 8v4.5l3 2"/>'],
+    camera: ['<rect x="3.5" y="7" width="17" height="12.5" rx="2.5"/><path d="M8.5 7l1.3-2.5h4.4L15.5 7"/>', '<circle cx="12" cy="13.2" r="3"/>'],
+    drawing: ['<path d="M6 3.5h8.5l3.5 3.5v13.5H6z"/><path d="M14.5 3.5V7H18"/>', '<path d="M8.8 17.5V12h6.4v5.5M8.8 14.5h6.4"/>'],
+    gantt: ['<path d="M4 4v16.5h16.5"/>', '<path d="M7.5 8h6M10 12h7.5M8.5 16h5"/>'],
+    todo: ['<rect x="4" y="4" width="16" height="16" rx="3.5"/>', '<path d="m8.3 12.2 2.6 2.6 4.8-5.2"/>'],
     more: ['<path d="M4 7h16M4 12h16"/>', '<path d="M4 17h10"/>']
   };
   window.HZLI = function (k) {

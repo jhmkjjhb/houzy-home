@@ -146,8 +146,8 @@
  function renderList(){
   const rows=list.map(p=>{const b=briefs[p.project_id],sm=b?summary(b):null;return {p,sm,score:(p.open_issues?4:0)+(sm?.late?3:0)+(p.logged_today?0:1)+(p.arriving?1:0)};}).sort((a,b)=>b.score-a.score);
   const n=k=>rows.filter(k).length;
-  const tiles=[[list.length,'在管工地',''],[n(r=>r.sm?.late),'进度落后','bad'],[list.reduce((t,p)=>t+(p.open_issues||0),0),'问题未处理','warn'],[n(r=>!r.p.logged_today),'今天未交日志','']];
-  el.innerHTML=`<section class="site-head"><p class="site-eyebrow">HOUZY 施工监理</p><h1>我的工地</h1><div class="sx-tiles">${tiles.map(([v,l,c])=>`<div><b class="${v?c:''}">${v}</b><span>${l}</span></div>`).join('')}</div></section>
+  const tiles=[[list.length,'在管工地','','site'],[n(r=>r.sm?.late),'进度落后','bad','delay'],[list.reduce((t,p)=>t+(p.open_issues||0),0),'问题未处理','warn','issue'],[n(r=>!r.p.logged_today),'今天未交日志','','mine']];
+  el.innerHTML=`<section class="site-head"><p class="site-eyebrow">HOUZY 施工监理</p><h1>我的工地</h1><div class="sx-tiles">${tiles.map(([v,l,c,k])=>`<div><i class="ti">${window.HZLI?HZLI(k):''}</i><b class="${v?c:''}">${v}</b><span>${l}</span></div>`).join('')}</div></section>
   ${!auth&&window.HouzyPush?'<section class="site-card" id="push-box"></section>':''}
   ${window.RenoSiteCal&&list.length?RenoSiteCal.html({sb,list,briefs,stagesOf,today,rerender:()=>{if(!site)renderList();}}):''}
   ${list.length?`<p class="sx-sub">按紧急程度排，红色的先处理</p>${rows.map(({p,sm})=>{
@@ -181,7 +181,7 @@
  function tabToday(){
   const t=today(),open=site.entries.filter(e=>e.kind==='issue'&&e.status==='open'),logged=site.entries.some(e=>e.kind==='log'&&e.on_date===t&&e.mine);
   const tasks=todo(),now=tasks.filter(x=>x.date>=t),late=tasks.filter(x=>x.date<t);
-  return `<section class="site-card"><h2>今天要做</h2>
+  return `<section class="site-card"><h2>${window.HZLI?HZLI('todo'):''}今天要做</h2>
    <button type="button" class="sx-task${logged?' ok':' warn'}" data-act="log"><b>${logged?'✓ 今天的工地日志已交':'交今天的工地日志'}</b><span>拍 1 张以上现场照片 + 一句话，只给公司看</span></button>
    ${open.map(e=>`<button type="button" class="sx-task bad" data-act="resolve" data-id="${e.id}"><b>⚠ 问题：${E(e.note)}</b>${e.data?.rejected?`<span style="display:block;color:#9a3412;font-weight:600">↩ 店长说没解决：${E(e.data.rejected.note)}</span>`:''}<span>${e.data?.responsible?E(e.data.responsible)+' · ':''}${e.data?.due_on?E(md(e.data.due_on))+' 前处理':'未定期限'} · 处理好拍照，点这里登记</span></button>`).join('')}
    ${site.entries.filter(e=>e.kind==='issue'&&e.status==='resolved').map(e=>`<div class="sx-task"><b>⏳ 已处理，等店长确认：${E(e.note)}</b><span>店长看过处理照片确认后才算解决</span></div>`).join('')}
@@ -204,17 +204,17 @@
  }
  function tabProgress(sm){
   const plan=window.RenoSitePlan?RenoSitePlan.section(site,!auth&&site.supervisor?.kind==='internal'):'';
-  if(!sm.st.length)return plan||'<section class="site-card"><h2>施工计划</h2><p>这个工地还没有排施工计划（还没有子单或工序），请店长在整装订单里先排好。</p></section>';
-  return `<section class="site-card sx-gantt"><h2>施工进度图（和整装订单同一张）</h2><p class="sx-sub" style="margin:0 0 6px">${(!auth&&site.supervisor?.kind==='internal'?'点横条或右边的「N天」改开始、完成日期和天数；拖动横条整条挪。改好点「保存计划」，整装订单同步更新，并记入调整记录（写你的名字）。改先后顺序、加工序用下面的「施工计划」。':'只能看。日期由门店和内部监理调整。')}</p><div id="schedule"></div></section>
+  if(!sm.st.length)return plan||'<section class="site-card"><h2>'+(window.HZLI?HZLI('month'):'')+'施工计划</h2><p>这个工地还没有排施工计划（还没有子单或工序），请店长在整装订单里先排好。</p></section>';
+  return `<section class="site-card sx-gantt"><h2>${window.HZLI?HZLI('gantt'):''}施工进度图（和整装订单同一张）</h2><p class="sx-sub" style="margin:0 0 6px">${(!auth&&site.supervisor?.kind==='internal'?'点横条或右边的「N天」改开始、完成日期和天数；拖动横条整条挪。改好点「保存计划」，整装订单同步更新，并记入调整记录（写你的名字）。改先后顺序、加工序用下面的「施工计划」。':'只能看。日期由门店和内部监理调整。')}</p><div id="schedule"></div></section>
    ${plan}`;
  }
  function tabList(){
-  return `<section class="site-card"><h2>这个客户要做的 · 按子单</h2><p class="sx-sub" style="margin:0 0 6px">每个子单下面是要做的项目、状态和员工写的做法备注。</p>${site.work_orders.map((w,k)=>{const done=w.items.every(i=>i.stage==='done'),acts=woActs(w);
+  return `<section class="site-card"><h2>${window.HZLI?HZLI('orders'):''}这个客户要做的 · 按子单</h2><p class="sx-sub" style="margin:0 0 6px">每个子单下面是要做的项目、状态和员工写的做法备注。</p>${site.work_orders.map((w,k)=>{const done=w.items.every(i=>i.stage==='done'),acts=woActs(w);
    return `<details class="site-wo"${k===0?' open':''}><summary><b>${E(w.group_name)}</b><span>${done?'✓ 已完成':`${w.items.filter(i=>i.stage==='done').length}/${w.items.length} · ${w.planned_start?E(md(w.planned_start))+'–'+E(md(w.planned_end||'')):'未排期'}`}${w.assignee?' · '+E(w.assignee):''}</span></summary>
     <ul>${w.items.map(itemLi).join('')}</ul>${acts.length?`<div class="site-row">${acts.map(([a,l])=>`<button type="button" data-act="${a}" data-wo="${w.id}">${l}</button>`).join('')}</div>`:''}</details>`;}).join('')||'<p>还没有子单。</p>'}</section>`;
  }
- const tabDocs=()=>`<section class="site-card"><h2>设计图纸（最新版）</h2>${(site.design||[]).length?`<div data-design>${designList()}</div>`:'<p class="sx-sub">还没有上传图纸。</p>'}</section>`;
- const tabLog=()=>`<section class="site-card"><h2>最近记录</h2><ul class="site-log">${site.entries.slice(0,40).map(e=>`<li><b>${E(KIND[e.kind])}</b> · ${E(md(e.on_date))}${e.photo_count?` · 📷${e.photo_count}`:''}${e.kind==='delay'?` · ${E(REASON[e.data?.reason]||'')} ${e.data?.days||''} 天`:''}${e.kind==='inspection'?` · ${E(e.data?.milestone)} ${e.data?.pass?'通过':'不合格'}`:''}${['delay','pause'].includes(e.kind)?` · ${e.status==='confirmed'?'店长已确认':e.status==='rejected'?'店长已驳回':'等店长确认'}`:''}${e.kind==='issue'?` · ${e.status==='open'?(e.data?.rejected?'店长说没解决':'未处理'):e.status==='resolved'?'等店长确认':'已解决'}`:''}${e.note?`<br><small>${E(e.note)}</small>`:''}</li>`).join('')||'<li>还没有记录。</li>'}</ul></section>`;
+ const tabDocs=()=>`<section class="site-card"><h2>${window.HZLI?HZLI('drawing'):''}设计图纸（最新版）</h2>${(site.design||[]).length?`<div data-design>${designList()}</div>`:'<p class="sx-sub">还没有上传图纸。</p>'}</section>`;
+ const tabLog=()=>`<section class="site-card"><h2>${window.HZLI?HZLI('mine'):''}最近记录</h2><ul class="site-log">${site.entries.slice(0,40).map(e=>`<li><b>${E(KIND[e.kind])}</b> · ${E(md(e.on_date))}${e.photo_count?` · 📷${e.photo_count}`:''}${e.kind==='delay'?` · ${E(REASON[e.data?.reason]||'')} ${e.data?.days||''} 天`:''}${e.kind==='inspection'?` · ${E(e.data?.milestone)} ${e.data?.pass?'通过':'不合格'}`:''}${['delay','pause'].includes(e.kind)?` · ${e.status==='confirmed'?'店长已确认':e.status==='rejected'?'店长已驳回':'等店长确认'}`:''}${e.kind==='issue'?` · ${e.status==='open'?(e.data?.rejected?'店长说没解决':'未处理'):e.status==='resolved'?'等店长确认':'已解决'}`:''}${e.note?`<br><small>${E(e.note)}</small>`:''}</li>`).join('')||'<li>还没有记录。</li>'}</ul></section>`;
  function render(){
   const P=site.project,t=today(),sm=summary(site),days=P.handover_on?dayDiff(t,P.handover_on):null,openN=site.entries.filter(e=>e.kind==='issue'&&e.status==='open').length;
   loadNotes();
@@ -234,7 +234,7 @@
 
  // ── 填写面板（拍照 + 表单）──
  let shots=[];
- const photoBox=label=>`<div class="site-photos"><div class="site-thumbs" data-thumbs></div><div class="site-row"><label class="site-shot">📷 拍照<input type="file" accept="image/*" capture="environment" data-shot="camera"></label><label class="site-shot ghost">🖼 相册（可多选）<input type="file" accept="image/*" multiple data-shot="album"></label></div><small>${E(label)}相册一次最多选 9 张，拍照可以连续拍；照片会自动印上日期时间、位置和工地名</small></div>`;
+ const photoBox=label=>`<div class="site-photos"><div class="site-thumbs" data-thumbs></div><div class="site-row"><label class="site-shot">${window.HZLI?HZLI('camera'):''}拍照<input type="file" accept="image/*" capture="environment" data-shot="camera"></label><label class="site-shot ghost">🖼 相册（可多选）<input type="file" accept="image/*" multiple data-shot="album"></label></div><small>${E(label)}相册一次最多选 9 张，拍照可以连续拍；照片会自动印上日期时间、位置和工地名</small></div>`;
  function openSheet(act,ds){
   shots=[];const s=document.getElementById('sheet'),w=site.work_orders.find(x=>x.id===ds.wo);
   const itemsFor=(test)=>w?w.items.filter(test).map(i=>`<label class="check"><input type="checkbox" data-line value="${E(i.line_id)}" checked> ${E(i.name)}</label>`).join(''):'';
