@@ -134,7 +134,7 @@
  }
 
  // 自动归类：①系统按规则能确定的直接归好并确认；②剩下的交给 AI 出建议，财务勾选后才确认；对不上的留给人工审核
- let aiSug=null,aiRate='';
+ let aiSug=null,aiRate='',aiNote={};
  async function autoClassify(){
   setMsg('正在按以前的归法自动归…');
   const {data:auto,error}=await sb.rpc('finance_ledger_auto_classify');if(error)throw error;
@@ -155,16 +155,21 @@
   const needRate=aiSug.some(s=>s.pick&&s.x?.currency==='CNY'&&['project','store','asset'].includes(s.dest)&&!/国内|合屋整装/.test(s.store||''));
   box.innerHTML=`<div class="panelhead"><h3>AI 建议归类（${aiSug.length} 笔）</h3><div class="row-actions"><button class="btn secondary" type="button" data-ai-bulk="all">全选</button><button class="btn secondary" type="button" data-ai-bulk="sure">只选有把握的</button><button class="btn secondary" type="button" data-ai-bulk="none">全不选</button><button class="btn secondary" type="button" data-ai-close>收起</button></div></div>
    <p class="sub" style="margin:0 0 8px">勾选的会按建议确认入账；不对的取消勾选，留在「还没归的」里人工审核。绿色把握大，黄色要人看。</p>
-   ${needRate?`<label style="display:block;max-width:340px;margin:0 0 10px;font-size:12px;color:var(--muted)">勾选里有人民币的要算进马来西亚的单：这批用的汇率 1 马币 = 几人民币？<input id="ai-rate" inputmode="decimal" value="${esc(aiRate)}" placeholder="例：1.62" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:8px"></label>`:''}
+
    <div class="scroll"><table><thead><tr><th></th><th>流水</th><th class="num">金额</th><th>AI 建议</th><th>理由</th></tr></thead><tbody>
    ${aiSug.map((s,i)=>{const x=s.x||{},ok=s.confidence>=0.8;return `<tr style="background:${ok?'#eef7f0':'#fff8e6'}"><td><input type="checkbox" data-ai-pick="${i}" ${s.pick?'checked':''} style="width:18px;height:18px"></td>
     <td>${esc(x.entry_date||'')}<div class="sub">${esc(x.description||'')}${x.counterparty?' · '+esc(x.counterparty):''}</div></td><td class="num">${x.direction==='in'?'+':'−'} ${MONEY(x.amount,x.currency)}</td>
     <td><b>${esc(LABEL[s.kind]||s.kind)}</b><div class="sub">${esc(DESTL(s))}${s.person?' · '+esc(s.person):''}</div></td><td><span class="pill ${ok?'ok':'review'}">把握 ${Math.round(s.confidence*100)}%</span><div class="sub">${esc(s.reason)}</div></td></tr>`;}).join('')}
-   </tbody></table></div><div class="actions" style="margin-top:10px"><button class="btn" type="button" data-ai-apply>按建议确认勾选的</button></div>`;
+   </tbody></table></div>
+   <div class="actions" style="margin-top:10px;align-items:flex-end">${needRate?`<label style="display:block;max-width:300px;font-size:12px;color:var(--muted)">勾选里有人民币要算进马来西亚的单，这批的汇率：1 马币 = 几人民币？<input id="ai-rate" inputmode="decimal" value="${esc(aiRate)}" placeholder="例：1.62" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:15px"></label>`:''}<button class="btn" type="button" data-ai-apply>按建议确认勾选的（${aiSug.filter(s=>s.pick).length} 笔）</button></div>
+   <p class="msg ${aiNote.err?'err':''}" id="ai-note" style="margin:8px 0 0">${esc(aiNote.text||'')}</p>`;
  }
  async function applyAi(btn){
-  const picks=aiSug.filter(s=>s.pick&&s.x);if(!picks.length){setMsg('没有勾选',true);return;}
-  const r162=Number(String(aiRate).replace(/,/g,''));btn.disabled=true;let ok=0,fail=[];
+  const picks=aiSug.filter(s=>s.pick&&s.x);const note=(text,err)=>{aiNote={text,err};const n=$('ai-note');if(n){n.textContent=text;n.className='msg'+(err?' err':'');}};
+  if(!picks.length){note('没有勾选。',true);return;}
+  const r162=Number(String(aiRate).replace(/,/g,''));
+  if(picks.some(s=>s.x.currency==='CNY'&&['project','store','asset'].includes(s.dest)&&!/国内|合屋整装/.test(s.store||''))&&!(r162>0)){note('请先在左边填汇率（1 马币 = 几人民币），再点确认。',true);$('ai-rate')?.focus();return;}
+  btn.disabled=true;let ok=0,fail=[];note('正在确认…');
   for(const s of picks){const x=s.x;
    try{
     const cnyToMy=x.currency==='CNY'&&['project','store','asset'].includes(s.dest)&&!/国内|合屋整装/.test(s.store||'');
@@ -180,12 +185,13 @@
    }catch(e){fail.push(`${x.entry_date} ${x.description}：${e.message||e}`);}
   }
   aiSug=aiSug.filter(s=>!s.pick||fail.some(f=>f.startsWith(`${s.x?.entry_date} ${s.x?.description}`)));
-  await load();drawAi();setMsg(`已按建议确认 ${ok} 笔。`+(fail.length?` ${fail.length} 笔没成功，留给人工：${fail.slice(0,3).join('；')}${fail.length>3?'…':''}`:''),fail.length>0);
+  const t=`已按建议确认 ${ok} 笔。`+(fail.length?` ${fail.length} 笔没成功，留给人工：${fail.slice(0,3).join('；')}${fail.length>3?'…':''}`:'');
+  aiNote={text:t,err:fail.length>0};await load();drawAi();setMsg(t,fail.length>0);
  }
  document.addEventListener('click',e=>{
   if(e.target.closest('#auto-classify'))return run(autoClassify);
   if(e.target.closest('[data-ai-close]')){aiSug=null;return drawAi();}
-  const p=e.target.closest('[data-ai-pick]');if(p){aiSug[Number(p.dataset.aiPick)].pick=p.checked;return drawAi();}
+  const p=e.target.closest('[data-ai-pick]');if(p){aiSug[Number(p.dataset.aiPick)].pick=p.checked;aiNote={};return drawAi();}
   const a=e.target.closest('[data-ai-apply]');if(a)return run(()=>applyAi(a));
  });
  document.addEventListener('input',e=>{if(e.target.id==='ai-rate')aiRate=e.target.value;});
