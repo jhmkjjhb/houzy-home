@@ -680,7 +680,7 @@ VIEWS.overview = async () => {
      ${rows.slice(0, 30).map(r => `<tr><td>${E(String(r.d || '').slice(5).replace('-', '月'))}${r.d ? '日' : ''}</td><td><span class="fx-pill ${r.pill}">${r.kind}</span></td><td><span class="ord">${E(r.ord)}</span><span class="sub">${E(r.sub)}</span></td><td>${E(r.store)}</td><td>${E(r.how)}<span class="sub">${E(r.howSub)}</span></td><td><span class="fx-pill ${r.stp}">${r.st}</span></td><td class="amt">${r.amt}</td><td><button type="button" class="fx-act" data-go="${r.go}">${r.act}</button></td></tr>`).join('') || '<tr><td colspan="8" style="color:var(--muted)">没有需要处理的记录。</td></tr>'}
     </tbody></table></div>
     <div class="fx-tfoot"><span>共 ${rows.length} 条${rows.length > 30 ? '，显示最新 30 条' : ''}</span><button type="button" class="fx-act" data-go="${isFin() ? 'recon' : 'approve'}">进入${isFin() ? '收款对账' : '审批'}队列 →</button></div></section>
-   <p class="hint" style="margin:10px 1px 0">多币种金额分币种统计，不跨币种相加；收支数字和「看板」同一份数据。</p>`;
+   <p class="hint" style="margin:10px 1px 0">多币种金额分币种统计，不跨币种相加；收支数字和「看板」同一份数据。公司总账（工厂货款等）单独记账，不算在这里${isFin() ? '，<a href="company-ledger.html">去看公司总账 →</a>' : ''}。</p>`;
 };
 $('view').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && tab === 'overview') { tab = b.dataset.go; say(''); show(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
 $('view').addEventListener('change', e => {
