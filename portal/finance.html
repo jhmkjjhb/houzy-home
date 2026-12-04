@@ -336,6 +336,8 @@ async function loadOV() {
   rows.sort((x, y) => String(y.month).localeCompare(String(x.month)));
   return ov;
 }
+// 选择框只列在营业的门店和国内公司（停用的门店不列，但历史记录照样算、名字照样显示）
+const liveStores = () => T.all_stores.filter(s => s.active !== false || s.is_entity);
 const ACCTS = ['UOB 马币', '国内银行', '支付宝', '微信', '个人垫付'], acctOpts = (v, blank) => (blank ? `<option value="">${blank}</option>` : '') + ACCTS.map(a => `<option${a === v ? ' selected' : ''}>${a}</option>`).join('');
 const FX_CUR = ['CNY', 'USD', 'SGD', 'EUR', 'HKD', 'MYR'], FX_NAME = { CNY: '人民币 CNY', USD: '美元 USD', SGD: '新币 SGD', EUR: '欧元 EUR', HKD: '港币 HKD', MYR: '马币 MYR' };
 function fxTotal() {
@@ -595,7 +597,7 @@ function moveDraw() {
    <p class="hint" style="margin:0 0 10px">付给 <b>${E(x.payee)}</b> · ${money(x.amount, C)} · ${({ pending: '待批准', approved: '待付款', paid: '已付款' })[x.status]}<br>金额、单据、付款信息都不变，只改这笔钱算在哪。</p>`}
    <div class="pick" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px">${[['project', '整装单'], ['order', '普通订单'], ['store', '门店 / 公司日常开销'], ...(mv.bank ? [['asset', '门店资产（分摊）']] : [])].map(([k, n]) => `<button type="button" data-mv-kind="${k}" class="${mv.kind === k ? 'on' : ''}">${n}</button>`).join('')}</div>
    ${mv.kind === 'asset' ? `<p class="hint" style="margin:0 0 8px">门店装修、展厅样品、空调、车、电脑这类用好几年的投入：记总额，按月分摊进门店开销。</p><div class="row"><label>资产名称<input data-mv-aname value="${E(mv.aname ?? (mv.bank?.purpose || ''))}" maxlength="200"></label><label>分几个月摊<input data-mv-months inputmode="numeric" value="${E(mv.months ?? '36')}"></label></div>` : ''}
-   ${mv.kind === 'store' || mv.kind === 'asset' ? `<label>哪家门店 / 公司<select data-mv-store><option value="">请选</option>${T.all_stores.map(s => `<option value="${s.id}"${mv.store === s.id ? ' selected' : ''}>${E(s.name)}</option>`).join('')}</select></label>`
+   ${mv.kind === 'store' || mv.kind === 'asset' ? `<label>哪家门店 / 公司<select data-mv-store><option value="">请选</option>${liveStores().map(s => `<option value="${s.id}"${mv.store === s.id ? ' selected' : ''}>${E(s.name)}</option>`).join('')}</select></label>`
     : sel ? `<div style="padding:9px 11px;border:2px solid var(--green);border-radius:10px;margin-bottom:10px;background:#e7f0ea"><b>${E(sel.no)}</b> · ${E(sel.customer_name || '')}${sel.currency && sel.currency !== C ? ` <span style="color:var(--red)">（${E(sel.currency)}，币种不同，改不了）</span>` : ''} <button type="button" class="fx-act" data-mv-clear style="float:right">换一张</button></div>
       ${sel.kind === 'project' ? `<label>哪个子订单<select data-mv-wo><option value="">整单公共（清运、运费等）</option>${wos.map(w => `<option value="${w.id}"${mv.wo === w.id ? ' selected' : ''}>${E(w.name)}</option>`).join('')}</select></label>` : ''}`
     : `<label>搜${mv.kind === 'project' ? '合同号 / 业主 / 地址' : '订单号 / 客户'}<input data-mv-q value="${E(mv.q)}" placeholder="至少 2 个字" autocomplete="off"></label>
@@ -699,7 +701,7 @@ VIEWS.bankout = async () => {
   const sum = Object.entries(byCur).map(([c, n]) => money(n, c)).join(' + ') || money(0), bad = r.filter(x => x.bank_status === 'problem').length;
   $('view').innerHTML = paySwitch() + (bankScope === 'todo' ? stmtHTML() : '') + `<div class="card"><h2>${bankScope === 'todo' ? '已付款待对银行流水' : '近 90 天已对上'} · ${r.length} 笔 · ${sum}</h2>
    <p class="hint">公司付出去的每一笔都在这里（店长批的请款、财务直接登记的已付款）。对照银行流水：金额、日期、参考号都对上，点「对上了」；对不上点「有问题」写原因。${bad ? `<b style="color:var(--red)">其中 ${bad} 笔标了有问题。</b>` : ''}</p>
-   <div class="row" style="align-items:flex-end"><label style="max-width:260px">门店<select data-bank-store><option value="">全部门店</option>${T.all_stores.map(x => `<option value="${x.id}"${boardStore === x.id ? ' selected' : ''}>${E(x.name)}</option>`).join('')}</select></label><label style="max-width:200px">付款户口<select data-bank-acct-filter><option value="">全部户口</option>${ACCTS.map(a => `<option${bankAcct === a ? ' selected' : ''}>${a}</option>`).join('')}<option${bankAcct === '未填' ? ' selected' : ''}>未填</option></select></label>
+   <div class="row" style="align-items:flex-end"><label style="max-width:260px">门店<select data-bank-store><option value="">全部门店</option>${liveStores().map(x => `<option value="${x.id}"${boardStore === x.id ? ' selected' : ''}>${E(x.name)}</option>`).join('')}</select></label><label style="max-width:200px">付款户口<select data-bank-acct-filter><option value="">全部户口</option>${ACCTS.map(a => `<option${bankAcct === a ? ' selected' : ''}>${a}</option>`).join('')}<option${bankAcct === '未填' ? ' selected' : ''}>未填</option></select></label>
     <div class="acts" style="flex:0 0 auto;margin-bottom:10px"><button type="button" class="btn sec" data-bank-scope="${bankScope === 'todo' ? 'done' : 'todo'}">${bankScope === 'todo' ? '看已对上的' : '回到待对账'}</button></div></div>
    ${r.length ? r.map(x => `<div class="item" style="border-left:4px solid ${x.bank_status === 'problem' ? '#b42318' : x.bank_status === 'ok' ? '#15803d' : '#c9a227'};padding-left:10px">
      <div class="item-head"><b>${E(x.payee)}</b><span class="money">− ${money(x.amount, x.currency)}</span></div>
@@ -978,7 +980,7 @@ VIEWS.board = async () => {
      <details style="margin-top:8px"><summary class="hint">看每月数字</summary><div class="scroll"><table class="resp"><thead><tr><th>月份</th><th>收入</th><th>支出</th><th>结余</th></tr></thead><tbody>${[...rows].reverse().map(r => `<tr><td>${E(r.month)}</td><td data-l="收入">${m$(r.income)}</td><td data-l="支出">${m$(r.cost)}</td><td data-l="结余" class="${r.net < 0 ? 'bad' : ''}">${m$(r.net)}</td></tr>`).join('')}</tbody></table></div></details></div>`;
   }).join('');
   const oweRow = x => `<tr><td>${x.href ? `<a class="link" href="${E(x.href)}">${E(x.no || '')}</a>` : E(x.no || '')} · ${E(x.who || '')}${x.done ? ' <span class="tag rejected">已完工仍欠款</span>' : ''}<br><small class="hint">${x.kind} · ${E(x.store || '')}</small></td><td data-l="合同 / 订单额">${money(x.contract, x.cur)}</td><td data-l="已收">${money(x.got, x.cur)}（${x.contract ? Math.round(x.got / x.contract * 100) : 0}%）</td><td data-l="还欠"><b class="${x.done ? 'bad' : ''}">${money(x.left, x.cur)}</b></td></tr>`;
-  $('view').innerHTML = `<div class="row" style="margin-bottom:8px"><label>门店<select data-bstore><option value="">全部门店</option>${T.all_stores.map(s => `<option value="${s.id}" ${boardStore === s.id ? 'selected' : ''}>${E(s.name)}</option>`).join('')}</select></label></div>
+  $('view').innerHTML = `<div class="row" style="margin-bottom:8px"><label>门店<select data-bstore><option value="">全部门店</option>${liveStores().map(s => `<option value="${s.id}" ${boardStore === s.id ? 'selected' : ''}>${E(s.name)}</option>`).join('')}</select></label></div>
    ${blocks}
    <div class="card"><h2>应收未收（${owe.length} 单）</h2><p class="hint">合同 / 订单额减去已确认收款（扣退款）。<b>已竣工验收或已完成但还欠款的排最前面</b>，其余按欠款多少排。整装是按工程节点收款、没有到期日，所以这里不算拖了多少天。普通订单只算最近 120 天内的和有支出的。</p>
     ${owe.length ? `<div class="scroll"><table class="resp"><thead><tr><th>单</th><th>合同 / 订单额</th><th>已收</th><th>还欠</th></tr></thead><tbody>${owe.slice(0, 30).map(oweRow).join('')}</tbody></table></div>${owe.length > 30 ? `<details><summary class="hint">还有 ${owe.length - 30} 单</summary><div class="scroll"><table class="resp"><tbody>${owe.slice(30).map(oweRow).join('')}</tbody></table></div></details>` : ''}` : '<p class="hint">没有欠款的单。</p>'}</div>
@@ -1075,7 +1077,7 @@ VIEWS.overview = async () => {
   const pct = before.income ? (now.income - before.income) / Math.abs(before.income) * 100 : null;
   const sum = (a, sign) => (a || []).reduce((t, x) => t + (sign && x.kind === 'refund' ? -1 : 1) * Number(x.amount || 0), 0);
   const sName = (T.all_stores.find(x => x.id === boardStore) || {}).name, recon = (lists.recon || []).filter(x => !boardStore || x.store_id === boardStore || (!x.store_id && x.store === sName)), appr = (lists.approve || []).filter(inStore), pay = (lists.pay || []).filter(inStore);
-  const stores = T.all_stores.filter(x => !x.is_entity);
+  const stores = liveStores().filter(x => !x.is_entity && !/国内|合屋整装/.test(x.name || ''));
   // 整装单收款进度：还没收齐的排前面，最多 6 张
   const projRows = (OV.projects || []).filter(p => inStore(p) && Number(p.contract) > 0).sort((a, b) => (b.contract - b.received) - (a.contract - a.received)).slice(0, 6);
   // 支出构成：整装项目成本 / 商品订单成本 / 门店开销
@@ -1131,7 +1133,7 @@ $('view').addEventListener('input', e => { if (tab === 'overview' && e.target.ma
 VIEWS.month = async () => {
   OV = await loadOV();
   const store = Object.fromEntries(T.all_stores.map(s => [s.id, s.name])), ms = OV.months.filter(m => !boardStore || m.store_id === boardStore);
-  $('view').innerHTML = `<div class="card"><h2>门店月账</h2><label style="max-width:260px">门店<select data-month-store><option value="">全部门店</option>${T.all_stores.map(x => `<option value="${x.id}"${boardStore === x.id ? ' selected' : ''}>${E(x.name)}</option>`).join('')}</select></label><p class="hint">收入 = 当月收到的整装款（扣退款）+ 普通订单收款；支出按单据日期算；门店开销是房租、水电、办公等。马币和新币分开列，不相加。这是管理账，报税还要会计按规定做。</p>
+  $('view').innerHTML = `<div class="card"><h2>门店月账</h2><label style="max-width:260px">门店<select data-month-store><option value="">全部门店</option>${liveStores().map(x => `<option value="${x.id}"${boardStore === x.id ? ' selected' : ''}>${E(x.name)}</option>`).join('')}</select></label><p class="hint">收入 = 当月收到的整装款（扣退款）+ 普通订单收款；支出按单据日期算；门店开销是房租、水电、办公等。马币和新币分开列，不相加。这是管理账，报税还要会计按规定做。</p>
    <div class="scroll"><table class="resp"><thead><tr><th>月份 · 门店</th><th>整装收款</th><th>订单收款</th><th>整装支出</th><th>订单支出</th><th>门店开销</th><th>结余</th></tr></thead><tbody>
    ${ms.map(m => { const c = m.currency, net = m.income - m.project_cost - m.order_cost - m.overhead; return `<tr><td>${E(m.month)} · ${E(store[m.store_id] || '')}${c !== 'MYR' ? ' · ' + E(c) : ''}</td><td data-l="整装收款">${money(m.reno_income, c)}</td><td data-l="订单收款">${money(m.goods_income, c)}</td><td data-l="整装支出">${money(m.project_cost, c)}</td><td data-l="订单支出">${money(m.order_cost, c)}</td><td data-l="门店开销">${money(m.overhead, c)}</td><td data-l="结余" class="${net < 0 ? 'bad' : 'good'}">${money(net, c)}</td></tr>`; }).join('') || '<tr><td colspan="7">还没有数据。</td></tr>'}
    </tbody></table></div><p class="hint">普通订单还没开始记支出时，「订单支出」会偏少、结余会偏高。门店开销里已经含门店资产的每月分摊。</p></div>
