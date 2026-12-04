@@ -34,7 +34,7 @@ main{max-width:880px;margin:0 auto;padding:12px 12px 40px}
 #push-box{max-width:880px;margin:10px auto 0;padding:10px 14px;background:#fff;border-radius:12px;border:1px solid var(--line)}#push-box:empty{display:none}
 @media (max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-</head><body>
+<style>/* 晚上柔雾玫瑰配色 */body[data-theme=rose]{--green:#754256;--gold:#d2a3b1;--ink:#342a30;--muted:#796f75;--line:#eadfe4;--bg:#faf7f8}</style></head><body><script>/* 配色跟员工后台、财务同一个设定：自动 = 马来西亚白天森林绿、晚上柔雾玫瑰 */(function(){try{var t=JSON.parse(localStorage.getItem('sb-csabbxiijzghooppayae-auth-token')||'null'),id=t&&t.user&&t.user.id||'guest',m=localStorage.getItem('houzy-finance-theme:'+id)||'auto',h=Number(new Intl.DateTimeFormat('en-MY',{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',hourCycle:'h23'}).format(new Date()));document.body.dataset.theme=m==='auto'?(h>=7&&h<19?'forest':'rose'):m;var c=document.querySelector('meta[name="theme-color"]');if(c)c.content=document.body.dataset.theme==='rose'?'#754256':'#153927';}catch(e){}})();</script>
 <header><a href="staff.html">← 返回员工后台</a><h1>工地动态</h1><p id="who">正在读取…</p><div class="tiles" id="tiles"></div></header>
 <div id="push-box"></div>
 <div id="lb" hidden role="dialog" aria-label="现场照片"><img alt="现场照片"><p></p><div class="bar"><button type="button" data-lb="-1" aria-label="上一张">‹</button><button type="button" data-lb="x">关闭</button><button type="button" data-lb="1" aria-label="下一张">›</button></div></div>

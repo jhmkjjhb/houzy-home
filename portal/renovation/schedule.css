@@ -91,7 +91,7 @@
 .sch-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}
 .sch-kpi{border:1px solid #e3e7e4;border-radius:12px;padding:10px 14px;background:#fff;display:flex;flex-direction:column;gap:2px;min-width:0}
 .sch-kpi small{color:#68766e;font-size:12.5px}
-.sch-kpi>b{font-size:24px;line-height:1.2;color:#153927}
+.sch-kpi>b{font-size:24px;line-height:1.2;color:var(--green,#153927)}
 .sch-kpi>span{font-size:13px;color:#5b6a62}
 .sch-kpi.bad{border-color:#f1c5c0;background:#fdf6f5}
 .sch-kpi.bad>b{color:#b42318}
@@ -110,7 +110,7 @@
 /* 施工计划：全局 / 近 4 周 */
 .sch-views{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 6px}
 .sch-views button{min-height:34px;padding:0 14px;border-radius:999px;border:1px solid #d6ddcf;background:#fff;color:#22362e;font-size:13px;cursor:pointer}
-.sch-views button[aria-pressed="true"]{background:#153927;border-color:#153927;color:#fff;font-weight:600}
+.sch-views button[aria-pressed="true"]{background:var(--green,#153927);border-color:var(--green,#153927);color:#fff;font-weight:600}
 .sch-views .muted{font-size:12.5px;margin-left:4px}
 .sch-fit{overflow-x:hidden}
 .sch-compact .sch-row:not(.sch-axis){min-height:32px}
@@ -168,10 +168,10 @@
 .sch-compact .sch-phase-row .sch-label small{display:block}
 /* 原计划对比实际 */
 .sch-base{position:absolute;top:2px;height:4px;border-radius:2px;background:#b9c2bd;pointer-events:auto;z-index:1}
-.sch-act{position:absolute;bottom:2px;height:4px;border-radius:2px;background:#153927;pointer-events:auto;z-index:1}
+.sch-act{position:absolute;bottom:2px;height:4px;border-radius:2px;background:var(--green,#153927);pointer-events:auto;z-index:1}
 .sch-act.done{background:#157a3c}
 .sch-key.base{background:#b9c2bd;height:4px}
-.sch-key.act{background:#153927;height:4px}
+.sch-key.act{background:var(--green,#153927);height:4px}
 .sch-vpos{position:absolute;top:50%;transform:translateY(-50%);white-space:nowrap;pointer-events:none}
 .sch-var{font-style:normal;font-size:11.5px;font-weight:700;color:#5b6a62}
 .sch-var.bad{color:#b42318}
@@ -187,7 +187,7 @@
 .sch-axis .sch-tick{top:22px}
 .sch-today span,.sch-hand span{line-height:14px}
 .sch-mclick{cursor:zoom-in;border-radius:3px}
-.sch-mclick:hover{background:#eef4f0;color:#153927}
+.sch-mclick:hover{background:#eef4f0;color:var(--green,#153927)}
 .sch-axis .sch-lane{cursor:ew-resize}
 .sch-views button:disabled{opacity:.4;cursor:default}
 /* 工序展开：这个工种一次进场要做的项目 */

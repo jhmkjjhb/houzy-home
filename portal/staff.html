@@ -247,6 +247,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
 .ws table tbody tr:hover{background:#fafaf6}
 .ws .orders-create-cta{background:var(--hz-green)!important;color:#fff!important;border-color:var(--hz-green)!important;border-radius:8px!important}
 @media(max-width:767px){.ws{padding:16px 14px!important}.ws .ws-title{font-size:22px!important}.ws .card{border-radius:14px!important}}
+.dz-tabs{display:flex;gap:6px;margin:6px 0 14px}.dz-tabs button{border:1px solid #dce2dc;background:#fff;border-radius:999px;padding:6px 16px;font-size:13px;font-weight:600;color:#5b6a62;cursor:pointer}.dz-tabs button.on{background:var(--hz-green);border-color:var(--hz-green);color:#fff}
 </style>
 <script src="order-pdf-company.js"></script>
 <script src="order-pdf.js?v=product-code-20261104"></script>
@@ -290,8 +291,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
       <div class="nav-link hidden" id="nav-site-m" data-hz-icon="pricing" onclick="location.href='renovation-site.html'"><span>我的工地（监理）</span></div>
       <div class="nav-sec hidden admin-nav" data-perm="pricing">经营</div>
       <div class="nav-link hidden admin-nav" data-hz-icon="pricing" data-perm="pricing" onclick="goto('pricing');toggleMobileMenu()"><span>商品价目</span></div>
-      <div class="nav-link hidden admin-nav" data-hz-icon="designers" data-perm="designers" onclick="goto('designers');toggleMobileMenu()"><span>合作设计师</span></div>
-      <div class="nav-link hidden admin-nav" data-hz-icon="settle" data-perm="settle" onclick="goto('settle');toggleMobileMenu()"><span>设计师对账</span></div>
+      <div class="nav-link hidden admin-nav" data-hz-icon="designers" data-perm="designers" onclick="goto('designers');toggleMobileMenu()"><span>设计师（档案 · 对账）</span></div>
       <div class="nav-link hidden admin-nav" data-hz-icon="dashboard" data-perm="reports" onclick="goto('reports');toggleMobileMenu()"><span>经营报表</span></div>
       <div class="nav-sec hidden admin-nav" data-perm="registrations">管理</div>
       <div class="nav-link hidden admin-nav" data-hz-icon="registrations" data-perm="registrations" onclick="goto('registrations');toggleMobileMenu()"><span>注册审核</span><span id="reg-badge-m" class="hidden ml-1 bg-red-500 text-white text-xs rounded-full px-1.5">0</span></div>
@@ -367,10 +367,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
         <span>商品价目</span>
       </div>
       <div class="nav-link hidden admin-nav" id="nav-designers" data-hz-icon="designers" data-perm="designers" onclick="goto('designers')">
-        <span>合作设计师</span>
-      </div>
-      <div class="nav-link hidden admin-nav" id="nav-settle" data-hz-icon="settle" data-perm="settle" onclick="goto('settle')">
-        <span>设计师对账</span>
+        <span>设计师</span>
       </div>
       <div class="nav-link hidden admin-nav" id="nav-reports" data-hz-icon="dashboard" data-perm="reports" onclick="goto('reports')">
         <span>经营报表</span>
@@ -734,8 +731,8 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
     </div>
 
     <!-- ── CUSTOMERS ── -->
-    <div id="v-customers" class="hidden p-6 max-w-5xl mx-auto">
-      <h1 class="text-xl font-bold text-gray-800 mb-5" data-i18n="customers_title">客户管理</h1>
+    <div id="v-customers" class="hidden p-6 max-w-5xl mx-auto ws">
+      <h1 class="text-xl font-bold text-gray-800 mb-5 ws-title" data-eyebrow="CUSTOMERS" data-i18n="customers_title">客户管理</h1>
       <div class="card p-4 mb-4">
         <input type="text" id="cust-search" placeholder="搜索姓名 / 手机号" oninput="filterCustomers()" data-i18n-ph="cust_search"
                class="input max-w-sm">
@@ -746,8 +743,8 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
     </div>
 
     <!-- ── 商品价目(店长 L2+) ── -->
-    <div id="v-pricing" class="hidden p-6 max-w-6xl mx-auto">
-      <h1 class="text-xl font-bold text-gray-800 mb-2">商品价目</h1>
+    <div id="v-pricing" class="hidden p-6 max-w-6xl mx-auto ws">
+      <h1 class="text-xl font-bold text-gray-800 mb-2 ws-title" data-eyebrow="PRICE LIST">商品价目</h1>
       <p class="text-sm text-gray-500 mb-5">这里维护开单时自动带的零售标价。每个 SKU 一个标价,留空则开单时手填。
         成本是最新一批入库的进货价,只读;改成本请去仓库后台。</p>
 
@@ -778,8 +775,9 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
     </div>
 
     <!-- ── 合作设计师档案(店长 L2+) ── -->
-    <div id="v-designers" class="hidden p-6 max-w-6xl mx-auto">
-      <h1 class="text-xl font-bold text-gray-800 mb-2">合作设计师</h1>
+    <div id="v-designers" class="hidden p-6 max-w-6xl mx-auto ws">
+      <h1 class="text-xl font-bold text-gray-800 mb-2 ws-title" data-eyebrow="DESIGNERS">合作设计师</h1>
+      <div class="dz-tabs" role="tablist" aria-label="设计师"><button type="button" role="tab" class="on" onclick="goto('designers')">设计师档案</button><button type="button" role="tab" class="" onclick="goto('settle')">返点对账</button></div>
       <p class="text-sm text-gray-500 mb-5">这里维护合作设计师档案。开单时选了某位设计师 → 系统自动按其设置应用折扣或返点。
         改设计师档案不影响历史订单的财务(订单已锁定当时的折扣/返点率)。</p>
 
@@ -876,8 +874,9 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
     </div>
 
     <!-- ── 设计师对账(店长 L2+) ── -->
-    <div id="v-settle" class="hidden p-6 max-w-6xl mx-auto">
-      <h1 class="text-xl font-bold text-gray-800 mb-2">设计师对账</h1>
+    <div id="v-settle" class="hidden p-6 max-w-6xl mx-auto ws">
+      <h1 class="text-xl font-bold text-gray-800 mb-2 ws-title" data-eyebrow="DESIGNERS">设计师对账</h1>
+      <div class="dz-tabs" role="tablist" aria-label="设计师"><button type="button" role="tab" class="" onclick="goto('designers')">设计师档案</button><button type="button" role="tab" class="on" onclick="goto('settle')">返点对账</button></div>
       <p class="text-sm text-gray-500 mb-5">按月统计每位设计师应返的返点(返点 = 客户实付 × 返点率,下单时锁定)。
         只含「返点型 / 混合型」且有返点金额的订单。范围跟随你的权限:店长看本店、区域看本区、公司看全部。</p>
 
@@ -914,19 +913,19 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
     </div>
 
     <!-- ── ORDER DETAIL ── -->
-    <div id="v-detail" class="hidden p-6 max-w-3xl mx-auto">
+    <div id="v-detail" class="hidden p-6 max-w-3xl mx-auto ws">
       <div class="flex items-center gap-3 mb-5">
         <button id="detail-back" onclick="goto('orders')" class="text-gray-400 hover:text-gray-600">←</button>
-        <h1 class="text-xl font-bold text-gray-800">订单详情</h1>
+        <h1 class="text-xl font-bold text-gray-800 ws-title" data-eyebrow="ORDER">订单详情</h1>
         <a id="detail-expense" href="finance.html" class="ml-auto text-sm font-semibold text-emerald-800 border border-emerald-800 rounded-lg px-3 py-1.5">💰 记支出 / 请款</a>
       </div>
       <div id="detail-content"></div>
     </div>
 
     <!-- ── REPORTS (L2+) ── -->
-    <div id="v-reports" class="hidden p-6 max-w-6xl mx-auto">
+    <div id="v-reports" class="hidden p-6 max-w-6xl mx-auto ws">
       <div class="flex items-center justify-between mb-5 flex-wrap gap-2">
-        <h1 class="text-xl font-bold text-gray-800">经营报表</h1>
+        <h1 class="text-xl font-bold text-gray-800 ws-title" data-eyebrow="REPORTS">经营报表</h1>
         <div class="flex items-center gap-2">
           <input type="month" id="report-month" onchange="reloadReports()" class="input text-sm" style="max-width:160px">
           <button onclick="reloadReports()" class="btn-gold text-sm py-1.5 px-3">刷新</button>
@@ -1007,8 +1006,8 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
 
 
     <!-- ── REGISTRATIONS (admin only) ── -->
-    <div id="v-registrations" class="hidden p-6 max-w-3xl mx-auto">
-      <h1 class="text-xl font-bold text-gray-800 mb-2">注册审核</h1>
+    <div id="v-registrations" class="hidden p-6 max-w-3xl mx-auto ws">
+      <h1 class="text-xl font-bold text-gray-800 mb-2 ws-title" data-eyebrow="REGISTRATIONS">注册审核</h1>
       <!-- status filter tabs -->
       <div id="reg-filter" class="flex gap-2 mb-4">
         <button onclick="setRegFilter('pending')" id="rf-pending" class="px-3 py-1 rounded-full text-xs font-medium bg-hg text-white">待审核</button>
@@ -1019,8 +1018,8 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
     </div>
 
     <!-- ── USER MANAGEMENT (L3+) ── -->
-    <div id="v-users" class="hidden p-4 md:p-6 max-w-3xl mx-auto">
-      <h1 class="text-xl font-bold text-gray-800 mb-4">用户管理</h1>
+    <div id="v-users" class="hidden p-4 md:p-6 max-w-3xl mx-auto ws">
+      <h1 class="text-xl font-bold text-gray-800 mb-4 ws-title" data-eyebrow="TEAM">用户管理</h1>
       <!-- Tabs -->
       <div class="flex gap-1 mb-5 border-b border-gray-200">
         <button id="utab-btn-staff" onclick="switchUserTab('staff')"
@@ -2938,7 +2937,7 @@ function goto(view) {
     const navId = v === 'detail' ? 'orders' : v;
   });
   // 当前页高亮：看订单详情时也算在「订单」（原来「订单详情」那一轮会把「订单」的高亮又关掉）
-  const curNav = view === 'detail' ? 'orders' : view;
+  const curNav = view === 'detail' ? 'orders' : view === 'settle' ? 'designers' : view;
   ['dashboard','orders','create','customers','registrations','users','pricing','designers','settle','reports'].forEach(n => {
     document.getElementById('nav-' + n)?.classList.toggle('active', n === curNav);
     document.querySelector(`.st-dock [data-dock="${n}"]`)?.classList.toggle('on', n === curNav);
