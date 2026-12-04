@@ -25,7 +25,7 @@ window.HouzyPush = (() => {
     };
     let last = [];
     const pane = h => { const c = box.querySelector('[data-ib-body]'); if (c) { c.innerHTML = h; c.scrollTop = 0; } };
-    const detailLib = () => window.HouzyPushDetail ? Promise.resolve() : new Promise(ok => { const s = document.createElement('script'); s.src = '/portal/push-detail.js?v=20261204c'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
+    const detailLib = () => window.HouzyPushDetail ? Promise.resolve() : new Promise(ok => { const s = document.createElement('script'); s.src = '/portal/push-detail.js?v=20261204d'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
     draw([], '正在读取…');
     const load = async () => { const { data, error } = await sb.rpc('notifications_mine', { p_limit: 100 }); last = data?.items || []; if (error) { draw([], /function|schema/i.test(error.message) ? '提醒记录还没开通（数据库脚本未运行）' : error.message); return; } draw(data.items || []); onChange?.(); };
     box.onclick = async e => {
