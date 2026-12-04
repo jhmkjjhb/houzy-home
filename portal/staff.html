@@ -209,6 +209,10 @@
     .ow-main .fold[data-fold-key="items"] tfoot td {display:block;padding:0!important;}
   }
   @media (max-width:420px) {.ow-meta {grid-template-columns:repeat(2,minmax(0,1fr));}.ow-meta-cell {padding:12px;}.ow-draft-actions {flex-direction:column;}}
+
+/* 首页统计卡：数字太长或出错文字不要超出卡片（手机上原来会被截掉） */
+#dash-store-revenue{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:640px){.hz-kpi .hz-kpi-val{font-size:20px;white-space:normal;overflow-wrap:anywhere}#dash-store-revenue{font-size:15px;line-height:1.3}}
 </style>
 <script src="order-pdf-company.js"></script>
 <script src="order-pdf.js?v=product-code-20261104"></script>
