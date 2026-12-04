@@ -1315,7 +1315,8 @@ document.addEventListener('click', e => {
       for (let i = 0; i < todo.length; i += 40) {
         const { data, error } = await sb.functions.invoke('ledger-classify-ai', { body: { mode: 'overhead', items: todo.slice(i, i + 40).map(x => ({ id: x.id, date: x.spent_on, payee: x.payee, note: x.note, amount: x.amount, currency: x.currency, store: x.store_name })), examples } });
         if (error || data?.error) { let m = data?.error || ''; try { m = m || (await error.context.json()).error; } catch (_) {} throw new Error(m || 'AI 没成功：可能还没重新部署 ledger-classify-ai'); }
-        (data.items || []).forEach(s => { const r = OTV.ai[s.id]; if (!r) return; r.type = s.type; r.staff = s.staff || r.staff; r.conf = s.confidence; r.reason = s.reason; n++; });
+        if ((data.items || []).length && !(data.items || []).some(s => OTYPE[s.type])) throw new Error('AI 还是旧版本：请先重新部署 ledger-classify-ai，再点一次');
+        (data.items || []).forEach(s => { const r = OTV.ai[s.id]; if (!r || !OTYPE[s.type]) return; r.type = s.type; r.staff = s.staff || r.staff; r.conf = s.confidence; r.reason = s.reason; n++; });
         otDraw();
       }
       say(`AI 给了 ${n} 笔建议。核对后勾选，点「保存」才算。`);
