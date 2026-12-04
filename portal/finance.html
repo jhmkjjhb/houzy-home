@@ -49,6 +49,7 @@ td b{white-space:nowrap}
  table.resp tr.subwrap table td:first-child{grid-column:1/-1;font-weight:600;color:var(--ink)}
 }
 details>summary{cursor:pointer}
+/* HOUZY 专属线条图标 */#tabs .ico{width:20px!important;height:20px;align-items:center;justify-content:center}#tabs .ico svg{width:19px;height:19px}#tabs{--li-acc:#c8a96e}body[data-theme=rose] #tabs{--li-acc:#e0b7c3}.mobile-dock{--li-acc:#b8935a}body[data-theme=rose] .mobile-dock{--li-acc:#b27c8e}.dock-icon svg{width:21px;height:21px}
 </style>
 <style>
 :root{--surface:#fff;--soft:#edf2ed;--shadow:0 8px 24px rgba(25,50,36,.055)}
@@ -147,7 +148,7 @@ header{position:relative}
  #tabs button,#tabs a{all:unset;box-sizing:border-box;min-height:40px;border-radius:7px;display:flex!important;align-items:center;gap:10px;padding:0 12px;color:#dce5de;font-size:13px;cursor:pointer;width:100%}
  #tabs button:hover,#tabs a:hover{background:#ffffff0d}
  #tabs button.on{background:#ffffff17;color:#fff;box-shadow:inset 3px 0 var(--gold);font-weight:650}
- #tabs .ico{display:inline-block;width:17px;text-align:center}
+ #tabs .ico{display:inline-flex;width:17px;text-align:center}
  #tabs b{margin-left:auto;background:#d3bd8b!important;color:#24382d!important;border-radius:20px;padding:1px 7px;font-size:10px}
  #tabs .fx-foot{display:block;margin-top:auto;border-top:1px solid #ffffff25;padding:14px 12px 0;color:#bdc9bf;font-size:10px;line-height:1.6}
  header{background:var(--surface,#fff)!important;color:var(--muted)!important;min-height:62px;padding:0 32px!important;display:flex;align-items:center;gap:18px;border-bottom:1px solid var(--line);border-radius:0!important;box-shadow:none!important;position:sticky;top:0;z-index:15}
@@ -194,7 +195,7 @@ header{position:relative}
 <nav class="mobile-dock" id="mobile-tabs" aria-label="财务快捷导航"></nav>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-<script src="push.js?v=theme-20261204"></script>
+<script src="houzy-line-icons.js?v=20261204"></script><script src="push.js?v=theme-20261204"></script>
 <script>
 'use strict';
 (() => {
@@ -266,7 +267,8 @@ const isMgr = () => MANAGER.includes(T.role), isFin = () => !!T.finance;
 // 自己提交的请款不能自己批（管理员除外），也不算进「待批准」
 const mineToApprove = x => x.created_by === me?.id && !['admin', 'superadmin'].includes(T.role);
 function tabs() {
-  const ICO = { advance: '⇋', bankout: '⇄', overview: '▦', recon: '↙', pay: '↗', approve: '✓', new: '＋', mine: '▤', board: '◴', profit: '▥', month: '▦', people: '♙' };
+  const LI = { advance: 'advance', bankout: 'bankout', overview: 'overview', recon: 'recon', pay: 'pay', approve: 'approve', new: 'create', mine: 'mine', board: 'board', profit: 'profit', month: 'month', people: 'people', ledger: 'ledger', home: 'overview' };
+  const ICO = new Proxy({}, { get: (_, k) => (window.HZLI && HZLI(LI[k])) || '·' });
   const daily = [...(isMgr() || isFin() ? [['overview', '财务总览']] : []), ...(isFin() ? [['recon', '收款对账'], ['pay', '待付款'], ['bankout', '付款对账']] : []), ...(isMgr() ? [['approve', '待批准']] : []), ['new', '请款'], ['mine', '我的请款']];
   const ana = isMgr() || isFin() ? [['board', '看板'], ['profit', '每单利润'], ['month', '门店月账'], ...(isFin() ? [['advance', '垫付'], ['people', '人员看板']] : [])] : [];
   const btn = ([k, n]) => `<button type="button" data-tab="${k}" class="${tab === k || (tab === 'project' && k === 'profit') ? 'on' : ''}"><span class="ico">${ICO[k] || '·'}</span><span>${n}</span>${counts[k] ? `<b>${counts[k]}</b>` : ''}</button>`;
@@ -278,7 +280,7 @@ function tabs() {
       : [['new', '发起请款', '＋'], ['mine', '我的请款', '▤'], ['home', T.role === 'supervisor' ? 'renovation-site.html' : 'staff.html', '员工后台', '⌂']];
     mobile.style.setProperty('--dock-count', quick.length);
     mobile.innerHTML = quick.map(item => {
-      const [k, a, b, c] = item, href = k === 'home' ? a : '', label = k === 'home' ? b : a, icon = k === 'home' ? c : b;
+      const [k, a, b, c] = item, href = k === 'home' ? a : '', label = k === 'home' ? b : a, icon = ICO[k] !== '·' ? ICO[k] : (k === 'home' ? c : b);
       return k === 'home' ? `<a href="${href}"><span class="dock-icon">${icon}</span><span>${label}</span></a>`
         : k === 'ledger' ? `<a class="${location.pathname.endsWith('company-ledger.html') ? 'active' : ''}" href="company-ledger.html"><span class="dock-icon">${icon}</span><span>${label}</span></a>`
         : `<button type="button" data-mobile-tab="${k}" class="${tab === k || (tab === 'bankout' && k === 'pay') ? 'active' : ''}"><span class="dock-icon">${icon}</span><span>${label}</span>${counts[k] ? `<span class="dock-count">${counts[k]}</span>` : ''}</button>`;
