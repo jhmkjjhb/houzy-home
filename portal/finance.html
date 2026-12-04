@@ -294,7 +294,23 @@ function reportSwitch() {
   if (!ana.some(([k]) => k === tab)) return;
   $('view').insertAdjacentHTML('afterbegin', `<div class="fx-rsw">${ana.map(([k, n]) => `<button type="button" data-rsw="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`);
 }
+// 待办数量：一次问数据库、只拿数字（finance_counts）；数据库还没开通时退回原来的拿法
+function applyCounts(c) { counts.approve = Number(c.approve || 0); counts.pay = Number(c.pay || 0); counts.bankout = Number(c.bankout || 0); counts.recon = Number(c.recon || 0); lists.stmt = c.stmt || {}; lists.unattr = c.unattr || {}; homeListsAt = 0; }
 async function refreshCounts() {
+  try { applyCounts(await rpc('finance_counts')); tabs(); return; } catch (e) { if (!/function|schema cache/i.test(e.message || '')) throw e; }
+  await refreshCountsOld();
+}
+// 总览页那张「需要处理的记录」表才要整张清单：只在总览页拿，2 分钟内不重拿
+let homeListsAt = 0;
+async function loadHomeLists() {
+  if (homeListsAt && Date.now() - homeListsAt < 120000) return;
+  const jobs = [];
+  if (isMgr()) jobs.push(rpc('renovation_expense_list', { p_scope: 'approve' }).then(r => { lists.approve = r.filter(x => !mineToApprove(x)); }));
+  if (isFin()) jobs.push(rpc('renovation_expense_list', { p_scope: 'pay' }).then(r => { lists.pay = r; }));
+  if (isFin()) jobs.push(rpc('renovation_payment_reconcile_list', { p_scope: 'todo' }).then(r => { lists.recon = r; }).catch(() => {}));
+  await Promise.all(jobs).catch(() => {}); homeListsAt = Date.now();
+}
+async function refreshCountsOld() {
   const jobs = [];
   if (isMgr()) jobs.push(rpc('renovation_expense_list', { p_scope: 'approve' }).then(r => { lists.approve = r.filter(x => !mineToApprove(x)); counts.approve = lists.approve.length; }));
   if (isFin()) jobs.push(rpc('renovation_expense_list', { p_scope: 'pay' }).then(r => { lists.pay = r; counts.pay = r.length; }));
@@ -1088,7 +1104,7 @@ function periodSel() {
 }
 const sumRange = (ms, cur, list) => list.reduce((r, m) => { const x = boardSums(ms, cur, m); r.income += x.income; r.cost += x.cost; return r; }, { income: 0, cost: 0 });
 VIEWS.overview = async () => {
-  OV = await getOV();
+  [OV] = await Promise.all([getOV(), loadHomeLists()]);
   const inStore = x => !boardStore || x.store_id === boardStore, ms = OV.months.filter(inStore), months = monthsBack(12);
   const P = periodSel(), now = sumRange(ms, 'MYR', P.sel), before = sumRange(ms, 'MYR', P.prev);
   const pct = before.income ? (now.income - before.income) / Math.abs(before.income) * 100 : null;
@@ -1110,7 +1126,7 @@ VIEWS.overview = async () => {
   ].filter(r => (homeKind === 'all' || r.type === homeKind) && (!homeQ || `${r.ord} ${r.sub} ${r.how} ${r.howSub}`.toLowerCase().includes(homeQ.toLowerCase())))
    .sort((a, b) => String(b.d || '').localeCompare(String(a.d || '')));
   const q = (icon, cls, n, title, sub, go) => n ? `<button type="button" class="fx-queue" data-go="${go}"><span class="fx-qi ${cls}">${icon}</span><span><b>${title}</b><small>${sub}</small></span><span class="go">→</span></button>` : '';
-  const queues = [isFin() ? q('↙', '', recon.length, `${recon.length} 笔整装收款待对账`, '核对金额、日期及银行参考号', 'recon') : '', isMgr() ? q('✓', 'r', appr.length, `${appr.length} 笔请款待批准`, '超过 RM 500，店长审批', 'approve') : '', isFin() ? q('↗', 'g', pay.length, `${pay.length} 笔请款待付款`, '登记日期、参考号和转账凭证', 'pay') : '', isFin() ? (() => { const u = lists.unattr || {}, n = ['expense_no_dest', 'income_no_source', 'unclassified', 'no_person', 'no_pair'].reduce((t, k) => t + Number(u[k] || 0), 0); return n ? `<a class="fx-queue" href="company-ledger.html" style="text-decoration:none;color:inherit"><span class="fx-qi r">📒</span><span><b>公司总账还有 ${n} 笔没归</b><small>${[['expense_no_dest', '支出没归处'], ['income_no_source', '进账没来由'], ['unclassified', '没分类'], ['no_person', '没写是谁'], ['no_pair', '换汇 / 转账没配对']].filter(([k]) => Number(u[k])).map(([k, t]) => u[k] + ' 笔' + t).join(' · ')}</small></span><span class="go">→</span></a>` : ''; })() : '', isFin() && ((lists.stmt || {}).missing || []).length ? q('🏦', 'r', lists.stmt.missing.length, `UOB 银行流水还没导：${lists.stmt.missing.join('、')}`, '每个月导一次：网银导出对账单 → 付款对账上传', 'bankout') : '', isFin() && Number((lists.unattr || {}).paid_no_account) ? q('💳', 'r', Number(lists.unattr.paid_no_account), `${lists.unattr.paid_no_account} 笔已付款没选户口`, '在付款对账里筛「未填」补上', 'bankout') : '', isFin() ? q('⇄', '', (lists.bankout || []).filter(inStore).length, `${(lists.bankout || []).filter(inStore).length} 笔已付款待对银行流水`, '核对付款金额、日期和参考号', 'bankout') : ''].join('');
+  const queues = [isFin() ? q('↙', '', recon.length, `${recon.length} 笔整装收款待对账`, '核对金额、日期及银行参考号', 'recon') : '', isMgr() ? q('✓', 'r', appr.length, `${appr.length} 笔请款待批准`, '超过 RM 500，店长审批', 'approve') : '', isFin() ? q('↗', 'g', pay.length, `${pay.length} 笔请款待付款`, '登记日期、参考号和转账凭证', 'pay') : '', isFin() ? (() => { const u = lists.unattr || {}, n = ['expense_no_dest', 'income_no_source', 'unclassified', 'no_person', 'no_pair'].reduce((t, k) => t + Number(u[k] || 0), 0); return n ? `<a class="fx-queue" href="company-ledger.html" style="text-decoration:none;color:inherit"><span class="fx-qi r">📒</span><span><b>公司总账还有 ${n} 笔没归</b><small>${[['expense_no_dest', '支出没归处'], ['income_no_source', '进账没来由'], ['unclassified', '没分类'], ['no_person', '没写是谁'], ['no_pair', '换汇 / 转账没配对']].filter(([k]) => Number(u[k])).map(([k, t]) => u[k] + ' 笔' + t).join(' · ')}</small></span><span class="go">→</span></a>` : ''; })() : '', isFin() && ((lists.stmt || {}).missing || []).length ? q('🏦', 'r', lists.stmt.missing.length, `UOB 银行流水还没导：${lists.stmt.missing.join('、')}`, '每个月导一次：网银导出对账单 → 付款对账上传', 'bankout') : '', isFin() && Number((lists.unattr || {}).paid_no_account) ? q('💳', 'r', Number(lists.unattr.paid_no_account), `${lists.unattr.paid_no_account} 笔已付款没选户口`, '在付款对账里筛「未填」补上', 'bankout') : '', isFin() ? q('⇄', '', Number(counts.bankout || 0), `${Number(counts.bankout || 0)} 笔已付款待对银行流水`, '核对付款金额、日期和参考号', 'bankout') : ''].join('');
   $('view').innerHTML = `<div class="fx-head"><div><div class="fx-eyebrow">HOUZY FINANCE</div><h2>财务总览</h2><p>先处理需要你确认的款项，再查看门店收支与订单利润。</p></div>
    <div class="fx-tools"><select data-home-store aria-label="门店"><option value="">全部门店</option>${stores.map(x => `<option value="${x.id}"${boardStore === x.id ? ' selected' : ''}>${E(x.name)}</option>`).join('')}</select>
     <select data-home-period aria-label="期间">${[['month', '本月'], ['last', '上月'], ['r3', '近 3 个月'], ['r6', '近 6 个月'], ['r12', '近 12 个月'], ['ytd', '今年']].map(([v, n]) => `<option value="${v}"${homePeriod === v ? ' selected' : ''}>${n}</option>`).join('')}
@@ -1220,7 +1236,9 @@ $('view').addEventListener('change', e => { if (tab === 'people' && e.target.mat
     loadFinanceTheme();
     window.setInterval(() => { if (financeThemeMode === 'auto') applyFinanceTheme(); }, 60000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && financeThemeMode === 'auto') applyFinanceTheme(); });
-    T = await rpc('renovation_expense_targets');
+    // 一次拿齐「我是谁」和待办数量；数据库还没开通 finance_boot 时退回原来的拿法
+    let boot = null; try { boot = await rpc('finance_boot'); } catch (e) {}
+    T = boot?.targets || await rpc('renovation_expense_targets');
     if (!T.role || ['customer', 'supplier', 'logistics', 'warehouse'].includes(T.role)) throw new Error('这个页面只给公司员工、监理和财务用');
     if (T.role === 'supervisor') { $('back').href = 'renovation-site.html'; $('back').textContent = '← 返回我的工地'; }
     if (T.role === 'finance') $('back').hidden = true;
@@ -1229,7 +1247,8 @@ $('view').addEventListener('change', e => { if (tab === 'people' && e.target.mat
     const deep = new URLSearchParams(location.search).has('project') || new URLSearchParams(location.search).has('order');
     tab = deep ? 'new' : want && (want !== 'overview' || isMgr() || isFin()) && (want !== 'pay' || isFin()) && (want !== 'approve' || isMgr()) && (want !== 'people' || isFin()) && (want !== 'recon' || isFin()) && (want !== 'bankout' || isFin()) && (want !== 'advance' || isFin()) && (want !== 'board' || isMgr() || isFin()) ? want : isMgr() || isFin() ? 'overview' : 'new';
     if (isMgr() || isFin()) getOV().catch(() => {});
-    await refreshCounts(); await show();
+    if (boot?.counts) applyCounts(boot.counts); else await refreshCounts();
+    await show();
     if (window.HouzyPush) HouzyPush.mount($('push-box'), sb);
   } catch (e) { say(errText(e), true); $('view').innerHTML = ''; }
 })();
