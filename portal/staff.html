@@ -374,7 +374,8 @@
 
     <!-- ── DASHBOARD ── -->
     <div id="v-dashboard" class="p-6 max-w-6xl mx-auto">
-      <div id="push-box" class="mb-4 bg-white rounded-xl border border-gray-100 shadow-sm px-4 py-3"></div>
+      <div id="push-box" class="mb-3"></div>
+      <div id="today-box" class="mb-6"></div>
       <div class="mb-6">
         <div class="hz-greet-label" data-i18n="dash_title">总览 Dashboard</div>
         <div class="hz-greet-title" id="dash-greet">总览</div>
@@ -2575,12 +2576,13 @@ async function getProfilePatiently() {
 // 记住上次停在哪一页（含正在看的订单），下次打开回到那里
 const LAST_VIEW = 'houzy-staff-last-view';
 function rememberView(view) {
-  try { localStorage.setItem(LAST_VIEW, JSON.stringify({ v: view, id: view === 'detail' ? _openDetailId : null })); } catch (e) {}
+  try { localStorage.setItem(LAST_VIEW, JSON.stringify({ v: view, id: view === 'detail' ? _openDetailId : null, at: Date.now() })); } catch (e) {}
 }
 function restoreLastView() {
   let last = null;
   try { last = JSON.parse(localStorage.getItem(LAST_VIEW) || 'null'); } catch (e) {}
-  if (!last || !last.v || last.v === 'dashboard') return;
+  // 只在 30 分钟内回到上次那一页（切出去回个微信再回来）；隔久了打开就是首页「今天要处理」
+  if (!last || !last.v || last.v === 'dashboard' || !last.at || Date.now() - last.at > 30 * 60000) return;
   if (last.v === 'detail') { if (last.id) openDetail(last.id, 'orders'); return; }
   const perm = { registrations: 'nav_registrations', users: 'nav_users', pricing: 'nav_pricing', designers: 'nav_designers', settle: 'nav_settle', reports: 'nav_reports' }[last.v];
   if (perm && !canDo(FIELD_MIN_LEVEL[perm])) return;
@@ -2617,10 +2619,44 @@ function cacheBanner(show) {
   if (!show) { b?.remove(); return; }
   if (!b) { b = document.createElement('div'); b.id = 'cache-banner'; b.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:60;background:#153927;color:#fff;font-size:12px;padding:6px 12px;border-radius:999px;opacity:.9;pointer-events:none'; b.textContent = '显示的是上次的数据，正在更新…'; document.body.appendChild(b); }
 }
+// 链接优先：链接 / 提醒指定了去哪（?order=订单号、?view=页面），就去那里，不被「上次停在哪」盖掉
 function startView() {
-  const requestedView = new URLSearchParams(window.location.search).get('view');
-  if (['orders','create'].includes(requestedView)) goto(requestedView);
-  else if (!new URLSearchParams(window.location.search).get('hitpay')) restoreLastView();
+  const q = new URLSearchParams(window.location.search), requestedView = q.get('view'), oid = q.get('order');
+  loadToday();
+  if (oid && /^[0-9a-f-]{36}$/i.test(oid)) { openDetail(oid, 'orders'); return; }
+  if (requestedView) {
+    const perm = { registrations: 'nav_registrations', users: 'nav_users', pricing: 'nav_pricing', designers: 'nav_designers', settle: 'nav_settle', reports: 'nav_reports' }[requestedView];
+    if (['dashboard', 'orders', 'create', 'customers', 'registrations', 'users', 'pricing', 'designers', 'settle', 'reports'].includes(requestedView) && (!perm || canDo(FIELD_MIN_LEVEL[perm]))) goto(requestedView);
+    return;
+  }
+  if (!q.get('hitpay')) restoreLastView();
+}
+// ---------- 首页「今天要处理」：一次问数据库拿齐笔数（staff_today），点了直达；为 0 的不显示。上次的数字先显示并标「更新中」 ----------
+const TODAY_CACHE = 'houzy-staff-today';
+let todayAt = 0;
+function drawToday(t, stale) {
+  const box = document.getElementById('today-box'); if (!box) return;
+  if (!t) { box.innerHTML = ''; return; }
+  const items = [
+    ['approve', '🧾', '笔请款待你批准', 'finance.html?tab=approve'],
+    ['cash', '💵', '笔现金收款待你核对', 'renovation.html'],
+    ['issue_confirm', '✅', '个工地问题已处理，等你确认', 'site-feed.html'],
+    ['delay_confirm', '⏳', '个延误 / 停工等你确认', 'site-feed.html'],
+    ['recon_problem', '❗', '笔收款财务对账有问题', 'renovation.html'],
+    ['overdue', '⏰', '张订单已过期限', 'staff.html?view=orders'],
+    ['my_rejected', '↩️', '笔你的请款被退回', 'finance.html?tab=mine'],
+  ].filter(([k]) => Number(t[k]) > 0);
+  box.innerHTML = `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 8px"><b style="font-size:15px;color:#1f2d26">今天要处理</b><span style="font-size:12px;color:#8a8170">${stale ? '更新中…' : ''}</span></div>` +
+    (items.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px">${items.map(([k, ic, txt, href]) => `<a href="${href}" style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid #e7e1d4;text-decoration:none;color:#1f2d26;box-shadow:0 2px 8px rgba(25,50,36,.04)"><span style="font-size:20px">${ic}</span><span style="flex:1;font-size:14px"><b style="font-size:20px;color:${k === 'overdue' || k === 'recon_problem' ? '#b42318' : '#153927'}">${Number(t[k])}</b> ${txt}</span><span style="color:#8a8170">→</span></a>`).join('')}</div>`
+      : `<div style="padding:12px 14px;border-radius:12px;background:#eef6f0;color:#15803d;font-size:14px">✓ 现在没有要你处理的事</div>`);
+}
+async function loadToday() {
+  try { const c = JSON.parse(localStorage.getItem(TODAY_CACHE) || 'null'); if (c && c.uid === profile?.id) drawToday(c.t, true); } catch (e) {}
+  if (todayAt && Date.now() - todayAt < 60000) return;
+  const { data, error } = await sb.rpc('staff_today');
+  if (error) { drawToday(null); return; }
+  todayAt = Date.now(); drawToday(data, false);
+  try { localStorage.setItem(TODAY_CACHE, JSON.stringify({ uid: profile?.id, t: data })); } catch (e) {}
 }
 
 async function init() {
@@ -2837,6 +2873,7 @@ function goto(view) {
     document.getElementById('nav-' + navId)?.classList.toggle('active', v === view || (v === 'detail' && view === 'detail'));
   });
   if (view === 'dashboard') renderDashboard();
+  if (view === 'dashboard') loadToday();
   if (view === 'orders') filterOrders();
   if (view === 'customers') renderCustomersTable(allCustomers);
   if (view === 'create') { resetCreateForm(); loadStaffProducts().catch(e => console.warn('[products]', e)); }
