@@ -11,7 +11,7 @@ body[data-theme=rose]{--green:#754256;--gold:#d2a3b1;--ink:#342a30;--muted:#796f
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script defer src="company-ledger.js?v=20261204g"></script>
+<script defer src="company-ledger.js?v=20261204h"></script>
 </head><body>
 <header><a href="finance.html">← 返回财务</a><h1>公司总账</h1><p>人民币与马币分开记；确认后才计入余额。</p></header>
 <main>
@@ -37,7 +37,7 @@ body[data-theme=rose]{--green:#754256;--gold:#d2a3b1;--ink:#342a30;--muted:#796f
  <section class="panel"><div class="panelhead"><h3>流水明细</h3><span><span class="pill review" id="review-count">待复核 0</span> <span class="pill" id="miss-count"></span></span></div>
   <div class="legend"><span>● 待复核：不计入余额</span><span>● 已确认：计入该币种收支</span><span>● 已作废：保留记录，不计入统计</span></div>
   <div class="filters"><input id="search" type="search" placeholder="搜索摘要、对方、凭证或原表来源"><select id="currency-filter"><option value="">全部币种</option><option value="CNY">CNY 人民币</option><option value="MYR">MYR 马币</option></select><select id="status-filter"><option value="review">待复核</option><option value="confirmed">已确认</option><option value="void">已作废</option><option value="">全部状态</option><option value="todo-attr">还没归的（没归处 / 没来由）</option></select></div>
-  <div class="scroll"><table><thead><tr><th>日期 / 币种</th><th>账务性质 / 状态</th><th>摘要 / 来源</th><th>对方 / 凭证</th><th class="num">流入</th><th class="num">流出</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="scroll"><table><thead><tr><th><input type="checkbox" id="pick-all" title="全选当前列表" style="width:18px;height:18px"></th><th>日期 / 币种</th><th>账务性质 / 状态</th><th>摘要 / 来源</th><th>对方 / 凭证</th><th class="num">流入</th><th class="num">流出</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table></div>
   <div class="empty hidden" id="empty">没有符合筛选条件的流水。</div><p class="msg" id="count-note"></p>
  </section>
 </main>

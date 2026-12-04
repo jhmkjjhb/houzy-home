@@ -11,7 +11,7 @@
  function setTheme(){let hour=12;try{hour=Number(new Intl.DateTimeFormat('en-MY',{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',hourCycle:'h23'}).format(new Date()))}catch{};let pref='auto';try{pref=localStorage.getItem(`houzy-finance-theme:${currentUserId}`)||'auto'}catch{};document.body.dataset.theme=pref==='rose'||(pref==='auto'&& (hour<7||hour>=19))?'rose':'forest';}
  function totals(data){const map=new Map(data.map(x=>[x.currency,x]));$('totals').innerHTML=['CNY','MYR'].map((c,i)=>{const x=map.get(c)||{income:0,expense:0,net:0};return `<article class="tile ${i===0?'feature':''}"><small>${c==='CNY'?'人民币收支概览':'马币收支概览'} · ${c}</small><strong>${MONEY(x.net,c)}</strong><em>已确认净流入 · 资金流入 ${MONEY(x.income,c)} · 流出 ${MONEY(x.expense,c)}</em></article>`}).join('')+`<article class="tile"><small>待财务复核</small><strong>${Number($('review-count').textContent.match(/\d+/)?.[0]||0).toLocaleString()}</strong><em>暂不参与收支汇总</em></article><article class="tile"><small>账目口径</small><strong style="font-size:16px">按币种独立核算</strong><em>这是现金流概览，不等于营业收入或利润</em></article>`;}
  function visible(){const q=$('search').value.trim().toLowerCase(),c=$('currency-filter').value,s=$('status-filter').value;return entries.filter(x=>(!c||x.currency===c)&&(!s||(s==='todo-attr'?missing(x):x.status===s))&&(!q||[x.description,x.counterparty,x.voucher_ref,x.source_file,x.source_sheet,x.review_note].join(' ').toLowerCase().includes(q)));}
- function draw(){const filtered=visible();$('rows').innerHTML=filtered.map(x=>{const source=x.source_file?`${x.source_file} · ${x.source_sheet||''} ${x.source_row?`第${x.source_row}行`:''}`:'手工新增';const state=x.status==='review'?'<span class="pill review">待复核</span>':x.status==='confirmed'?'<span class="pill ok">已确认</span>':'<span class="pill void">已作废</span>';return `<tr><td>${esc(x.entry_date||'日期待补')}<div class="sub">${esc(x.currency)} · ${esc(x.account_name||'账户待指定')}</div></td><td>${esc(LABEL[x.entry_kind]||x.entry_kind)}<div style="margin-top:4px">${state}</div></td><td>${esc(x.description||'（摘要待补）')}<div class="sub">${esc(source)}${x.pair_key?` · 关联 ${esc(x.pair_key)}`:''}${x.review_note?` · ${esc(x.review_note)}`:''}</div></td><td>${esc(x.counterparty||'—')}<div class="sub">${esc(x.voucher_ref||'无凭证号')}</div></td><td class="num">${x.direction==='in'?MONEY(x.amount,x.currency):'—'}</td><td class="num">${x.direction==='out'?MONEY(x.amount,x.currency):'—'}</td><td><div class="row-actions">${x.status==='review'?`<button class="btn" data-review="${x.id}">核对并确认</button><button class="btn secondary" data-void="${x.id}">作废</button>`:''}${x.direction==='out'&&x.status!=='void'?(x.expense_id||x.asset_id?`<span class="sub" style="color:var(--green)">→ 已归到 ${esc(x.expense_where)}</span>`:x.status==='confirmed'?`<button class="btn secondary" data-toexp="${x.id}">归到订单</button>`:''):''}${x.direction==='in'&&(x.income_project_id||x.income_order_id||x.income_note)?`<span class="sub" style="color:var(--green)">← 来自 ${esc(x.income_note||x.project_ref||'')}</span>`:''}${missing(x)&&x.status==='confirmed'?'<span class="pill void">还没归</span>':''}</div></td></tr>`}).join('');$('empty').classList.toggle('hidden',filtered.length>0);$('count-note').textContent=`显示 ${filtered.length} 条 / 已载入 ${entries.length} 条；仅“已确认”记录计入上方汇总。`}
+ function draw(){const filtered=visible();$('rows').innerHTML=filtered.map(x=>{const source=x.source_file?`${x.source_file} · ${x.source_sheet||''} ${x.source_row?`第${x.source_row}行`:''}`:'手工新增';const state=x.status==='review'?'<span class="pill review">待复核</span>':x.status==='confirmed'?'<span class="pill ok">已确认</span>':'<span class="pill void">已作废</span>';return `<tr><td>${x.status!=='void'?`<input type="checkbox" data-pick="${x.id}" ${picked.has(x.id)?'checked':''} style="width:18px;height:18px">`:''}</td><td>${esc(x.entry_date||'日期待补')}<div class="sub">${esc(x.currency)} · ${esc(x.account_name||'账户待指定')}</div></td><td>${esc(LABEL[x.entry_kind]||x.entry_kind)}<div style="margin-top:4px">${state}</div></td><td>${esc(x.description||'（摘要待补）')}<div class="sub">${esc(source)}${x.pair_key?` · 关联 ${esc(x.pair_key)}`:''}${x.review_note?` · ${esc(x.review_note)}`:''}</div></td><td>${esc(x.counterparty||'—')}<div class="sub">${esc(x.voucher_ref||'无凭证号')}</div></td><td class="num">${x.direction==='in'?MONEY(x.amount,x.currency):'—'}</td><td class="num">${x.direction==='out'?MONEY(x.amount,x.currency):'—'}</td><td><div class="row-actions">${x.status==='review'?`<button class="btn" data-review="${x.id}">核对并确认</button><button class="btn secondary" data-void="${x.id}">作废</button>`:''}${x.direction==='out'&&x.status!=='void'?(x.expense_id||x.asset_id?`<span class="sub" style="color:var(--green)">→ 已归到 ${esc(x.expense_where)}</span>`:x.status==='confirmed'?`<button class="btn secondary" data-toexp="${x.id}">归到订单</button>`:''):''}${x.direction==='in'&&(x.income_project_id||x.income_order_id||x.income_note)?`<span class="sub" style="color:var(--green)">← 来自 ${esc(x.income_note||x.project_ref||'')}</span>`:''}${missing(x)&&x.status==='confirmed'?'<span class="pill void">还没归</span>':''}</div></td></tr>`}).join('');$('empty').classList.toggle('hidden',filtered.length>0);$('count-note').textContent=`显示 ${filtered.length} 条 / 已载入 ${entries.length} 条；仅“已确认”记录计入上方汇总。`}
  async function load(){setMsg('正在读取公司总账…');const [sumRes,listRes]=await Promise.all([sb.rpc('company_ledger_summary'),sb.from('company_ledger_entries').select('*').order('entry_date',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false}).limit(1000)]);if(sumRes.error)throw sumRes.error;if(listRes.error)throw listRes.error;entries=listRes.data||[];const sum=sumRes.data||{};$('review-count').textContent=`待复核 ${sum.review_count||0}`;const miss=entries.filter(missing).length;$('miss-count').textContent=miss?`还没归 ${miss}`:'全部已归 ✓';$('miss-count').className='pill '+(miss?'void':'ok');totals(sum.currencies||[]);draw();setMsg(entries.length===1000?'已达到单次载入上限，请缩小时间范围或筛选后再看。':'');}
  function kindFrom(v,personal=false){const s=String(v||'').toLowerCase();if(personal)return'owner_advance';if(s.includes('兑换')||s.includes('兑币')||s.includes('换汇'))return'fx_exchange';if(s.includes('公司间')||s.includes('转账'))return'intercompany';if(s.includes('股东出资')||s.includes('资本'))return'capital';if(s.includes('借款')||s.includes('备用金'))return'shareholder_loan';if(s.includes('垫付'))return'owner_advance';if(s.includes('归还股东'))return'owner_repayment';if(s.includes('收入'))return'income';if(s.includes('支出'))return'operating_expense';return'unclassified';}
  function sourceKey(row,personal){return [row['来源文件'],row['来源工作表'],row['原始行号'],row['币种'],personal?'personal':'company'].join('|');}
@@ -145,7 +145,7 @@
   let box=$('ai-box');if(!box){box=document.createElement('section');box.id='ai-box';box.className='panel';document.querySelector('#totals').after(box);}
   if(!aiSug){box.remove();return;}
   const needRate=aiSug.some(s=>s.pick&&s.x?.currency==='CNY'&&['project','store','asset'].includes(s.dest)&&!/国内|合屋整装/.test(s.store||''));
-  box.innerHTML=`<div class="panelhead"><h3>AI 建议归类（${aiSug.length} 笔）</h3><button class="btn secondary" type="button" data-ai-close>收起</button></div>
+  box.innerHTML=`<div class="panelhead"><h3>AI 建议归类（${aiSug.length} 笔）</h3><div class="row-actions"><button class="btn secondary" type="button" data-ai-bulk="all">全选</button><button class="btn secondary" type="button" data-ai-bulk="sure">只选有把握的</button><button class="btn secondary" type="button" data-ai-bulk="none">全不选</button><button class="btn secondary" type="button" data-ai-close>收起</button></div></div>
    <p class="sub" style="margin:0 0 8px">勾选的会按建议确认入账；不对的取消勾选，留在「还没归的」里人工审核。绿色把握大，黄色要人看。</p>
    ${needRate?`<label style="display:block;max-width:340px;margin:0 0 10px;font-size:12px;color:var(--muted)">勾选里有人民币的要算进马来西亚的单：这批用的汇率 1 马币 = 几人民币？<input id="ai-rate" inputmode="decimal" value="${esc(aiRate)}" placeholder="例：1.62" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:8px"></label>`:''}
    <div class="scroll"><table><thead><tr><th></th><th>流水</th><th class="num">金额</th><th>AI 建议</th><th>理由</th></tr></thead><tbody>
@@ -181,6 +181,60 @@
   const a=e.target.closest('[data-ai-apply]');if(a)return run(()=>applyAi(a));
  });
  document.addEventListener('input',e=>{if(e.target.id==='ai-rate')aiRate=e.target.value;});
+
+ // 批量归类：列表里勾选多笔，一次选性质和归处，全部归好并确认
+ const picked=new Set();
+ function batchBar(){let bar=$('batch-bar');if(!bar){bar=document.createElement('div');bar.id='batch-bar';bar.style.cssText='position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--surface);border:2px solid var(--green);border-radius:12px;padding:8px 12px;margin:8px 0';document.querySelector('.filters').after(bar);}
+  if(!picked.size){bar.remove();return;}
+  const sel=entries.filter(x=>picked.has(x.id)),sum={};sel.forEach(x=>{const k=x.currency+(x.direction==='in'?' 进':' 出');sum[k]=(sum[k]||0)+Number(x.amount);});
+  bar.innerHTML=`<b>已勾选 ${picked.size} 笔</b><span class="sub">${Object.entries(sum).map(([k,v])=>`${k} ${MONEY(v,k.slice(0,3))}`).join(' · ')}</span><button class="btn" type="button" data-batch-go>批量归类</button><button class="btn secondary" type="button" data-batch-clear>取消勾选</button>`;}
+ async function openBatch(){
+  const sel=entries.filter(x=>picked.has(x.id)&&x.status!=='void');if(!sel.length)return;await loadTargets();
+  const outs=sel.filter(x=>x.direction==='out'),ins=sel.filter(x=>x.direction==='in');
+  const rep=outs.find(x=>x.currency==='CNY')||outs[0]||sel[0];
+  const dlg=document.createElement('dialog');
+  dlg.style.cssText='border:1px solid var(--line);border-radius:16px;padding:18px;width:min(620px,calc(100vw - 24px));color:var(--ink);background:var(--surface);box-shadow:0 24px 80px #0003';
+  dlg.innerHTML=`<h3 style="margin:0 0 4px">批量归类 ${sel.length} 笔</h3><p class="sub" style="margin:0 0 12px">支出 ${outs.length} 笔、进账 ${ins.length} 笔。选好后这几笔全部按同样的归法归好并确认入账；哪笔不行会列出来，留给人工。</p>
+   <label style="display:block;margin-bottom:10px;font-size:12px;color:var(--muted)">账务性质<select id="b-kind" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:8px">${kinds}</select></label>
+   <div id="b-host"></div><label id="b-person-l" style="display:none;margin:10px 0;font-size:12px;color:var(--muted)">对方（是谁 / 哪个户口 / 哪家公司）<input id="b-person" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:8px"></label>
+   <p class="msg err" id="b-err" style="margin:8px 0 0"></p>
+   <div class="row-actions" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn secondary" data-cancel>取消</button><button type="button" class="btn" data-ok>全部归好并确认</button></div>`;
+  document.body.append(dlg);
+  const kindSel=dlg.querySelector('#b-kind');kindSel.value=outs.length&&!ins.length?'operating_expense':ins.length&&!outs.length?'income':'unclassified';
+  let at=null,so=null;
+  const setup=()=>{const k=kindSel.value,host=dlg.querySelector('#b-host');host.innerHTML='';at=null;so=null;
+   if(k==='operating_expense'&&outs.length){at=makeAttach(rep,host,false);}
+   else if(k==='income'&&ins.length){so=makeSource(ins[0],host);}
+   dlg.querySelector('#b-person-l').style.display=PERSON.includes(k)||PAIR.includes(k)?'block':'none';};
+  kindSel.onchange=setup;setup();
+  dlg.addEventListener('click',async e=>{if(e.target.closest('[data-cancel]'))return dlg.close();const ok=e.target.closest('[data-ok]');if(!ok)return;
+   const err=m=>{dlg.querySelector('#b-err').textContent=m;},k=kindSel.value,person=dlg.querySelector('#b-person').value.trim();
+   if(k==='unclassified')return err('请选账务性质');
+   if((PERSON.includes(k)||PAIR.includes(k))&&!person)return err('请在「对方」写是谁 / 哪个户口 / 哪家公司');
+   if(k==='operating_expense'&&ins.length)return err('勾选里有进账，不能当经营费用；请只勾支出');
+   if(k==='income'&&outs.length)return err('勾选里有支出，不能当营业收入；请只勾进账');
+   const ap=at?at.payload():null;if(ap?.err)return at.fail(ap.err);
+   const sp=so?so.payload():null;if(sp?.err)return so.fail(sp.err);
+   ok.disabled=true;let n=0;const fail=[];
+   for(const x of sel){try{
+     if(k==='operating_expense'&&!x.expense_id&&!x.asset_id)await attachSave(x,{...ap.d,payee:ap.d.payee||x.counterparty||'',name:ap.d.asset?(x.description||ap.d.name):undefined});
+     if(k==='income'&&sp?.d){const {error}=await sb.rpc('company_ledger_set_source',{p_entry:x.id,p_data:sp.d});if(error)throw error;}
+     const {error}=await sb.rpc('company_ledger_set_status',{p_id:x.id,p_status:'confirmed',p_kind:k,p_counterparty:person||null});if(error)throw error;
+     n++;ok.textContent=`正在归… ${n}/${sel.length}`;picked.delete(x.id);
+    }catch(e2){fail.push(`${x.entry_date||''} ${x.description||''}：${e2.message||e2}`);}}
+   dlg.close();await load();batchBar();setMsg(`已批量归好并确认 ${n} 笔。`+(fail.length?` ${fail.length} 笔没成功，仍保持勾选，留给人工：${fail.slice(0,3).join('；')}${fail.length>3?'…':''}`:''),fail.length>0);
+  });
+  dlg.showModal();dlg.addEventListener('close',()=>dlg.remove());
+ }
+ document.addEventListener('change',e=>{
+  const c=e.target.closest('[data-pick]');if(c){c.checked?picked.add(c.dataset.pick):picked.delete(c.dataset.pick);batchBar();return;}
+  if(e.target.id==='pick-all'){visible().filter(x=>x.status!=='void').forEach(x=>e.target.checked?picked.add(x.id):picked.delete(x.id));draw();batchBar();}
+ });
+ document.addEventListener('click',e=>{
+  if(e.target.closest('[data-batch-go]'))return run(openBatch);
+  if(e.target.closest('[data-batch-clear]')){picked.clear();draw();batchBar();return;}
+  const ab=e.target.closest('[data-ai-bulk]');if(ab&&aiSug){aiSug.forEach(s=>{s.pick=ab.dataset.aiBulk==='all'?true:ab.dataset.aiBulk==='sure'?(s.confidence>=0.8&&s.kind!=='unclassified'):false;});drawAi();}
+ });
  async function run(fn){try{await fn()}catch(e){setMsg(e?.message||String(e),true)}}
  start().catch(e=>{setMsg(/company_ledger|schema cache|function/i.test(e?.message||'')?'公司总账数据结构尚未启用，请先应用 company_ledger_migration.sql。':e.message||String(e),true);});
 })();
