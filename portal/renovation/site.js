@@ -234,7 +234,7 @@
 
  // ── 填写面板（拍照 + 表单）──
  let shots=[];
- const photoBox=label=>`<div class="site-photos"><div class="site-thumbs" data-thumbs></div><div class="site-row"><label class="site-shot">📷 拍照<input type="file" accept="image/*" capture="environment" data-shot="camera"></label><label class="site-shot ghost">🖼 相册<input type="file" accept="image/*" data-shot="album"></label></div><small>${E(label)}照片会自动印上日期时间、位置和工地名</small></div>`;
+ const photoBox=label=>`<div class="site-photos"><div class="site-thumbs" data-thumbs></div><div class="site-row"><label class="site-shot">📷 拍照<input type="file" accept="image/*" capture="environment" data-shot="camera"></label><label class="site-shot ghost">🖼 相册（可多选）<input type="file" accept="image/*" multiple data-shot="album"></label></div><small>${E(label)}相册一次最多选 9 张，拍照可以连续拍；照片会自动印上日期时间、位置和工地名</small></div>`;
  function openSheet(act,ds){
   shots=[];const s=document.getElementById('sheet'),w=site.work_orders.find(x=>x.id===ds.wo);
   const itemsFor=(test)=>w?w.items.filter(test).map(i=>`<label class="check"><input type="checkbox" data-line value="${E(i.line_id)}" checked> ${E(i.name)}</label>`).join(''):'';
@@ -289,8 +289,11 @@
   el.addEventListener('change',async e=>{
    const inp=e.target.closest('[data-shot]');if(!inp||!inp.files?.length)return;
    const s=document.getElementById('sheet'),msg=s.querySelector('[data-sheet-msg]'),act=s.dataset.act;
+   // 一次最多选 9 张；一笔记录最多 12 张（数据库限制）
+   const files=[...inp.files].slice(0,9),room=12-shots.length,take=files.slice(0,Math.max(0,room)),extra=inp.files.length-take.length;
    msg.textContent='正在印水印…';
-   try{if(!fix)await locate();for(const f of inp.files){if(shots.length>=12)break;shots.push(await watermark(f,inp.dataset.shot,act==='resolve'?'问题处理':KIND[act]));}thumbs();msg.textContent=fix?'':'没有取得定位：请允许浏览器使用位置，照片上会写「未取得定位」。';}
+   try{if(!fix)await locate();let i=0;for(const f of take){msg.textContent=`正在印水印 ${++i}/${take.length}…`;shots.push(await watermark(f,inp.dataset.shot,act==='resolve'?'问题处理':KIND[act]));}thumbs();
+    msg.textContent=[extra>0?`这次选了 ${inp.files.length} 张，${room<files.length?`这一笔最多 12 张，`:''}只加了 ${take.length} 张（一次最多 9 张）。`:'',fix?'':'没有取得定位：请允许浏览器使用位置，照片上会写「未取得定位」。'].filter(Boolean).join(' ');}
    catch(err){msg.textContent='照片处理失败：'+(err.message||err);}
    inp.value='';
   });
