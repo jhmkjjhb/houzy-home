@@ -11,11 +11,11 @@ body[data-theme=rose]{--green:#754256;--gold:#d2a3b1;--ink:#342a30;--muted:#796f
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script defer src="company-ledger.js?v=20261204e"></script>
+<script defer src="company-ledger.js?v=20261204g"></script>
 </head><body>
 <header><a href="finance.html">← 返回财务</a><h1>公司总账</h1><p>人民币与马币分开记；确认后才计入余额。</p></header>
 <main>
- <div class="mast"><div><h2>合屋整装 · 资金流水</h2><p>总财务与管理员可查看。费用请款继续在原模块审批。</p></div><div class="actions"><label class="btn secondary" for="ledger-file">导入校对表</label><input class="file" id="ledger-file" type="file" accept=".xlsx,.xls"><button class="btn" id="toggle-new" type="button">＋ 新增流水</button></div></div>
+ <div class="mast"><div><h2>合屋整装 · 资金流水</h2><p>总财务与管理员可查看。费用请款继续在原模块审批。</p></div><div class="actions"><button class="btn" id="auto-classify" type="button">✨ 自动归类</button><label class="btn secondary" for="ledger-file">导入校对表</label><input class="file" id="ledger-file" type="file" accept=".xlsx,.xls"><button class="btn" id="toggle-new" type="button">＋ 新增流水</button></div></div>
  <p id="message" class="msg" role="status"></p>
  <section id="new-entry" class="panel hidden" aria-label="新增流水">
   <div class="panelhead"><h3>新增一笔待复核流水</h3><button id="close-new" class="btn secondary" type="button">收起</button></div>

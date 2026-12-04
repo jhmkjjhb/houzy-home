@@ -614,6 +614,8 @@ function moveOpen(id, pseudo) {
   let box = document.getElementById('move-box');
   if (!box) { box = document.createElement('div'); box.id = 'move-box'; box.style.cssText = 'position:fixed;inset:0;z-index:60;background:#0006;padding:0 12px;overflow:auto'; document.body.appendChild(box); box.addEventListener('click', moveClick); box.addEventListener('input', moveInput); box.addEventListener('change', moveChange); }
   mv = { item: x, bank: x.bank || null, dups: x.dups || [], payee: x.payee || '', kind: x.bank ? 'project' : x.project_id ? 'project' : x.order_id ? 'order' : 'store', sel: null, wo: '', store: x.project_id || x.order_id ? '' : x.store_id, cat: x.category === 'overhead' ? 'material' : x.category, q: '', hits: [], reason: '', err: '' };
+  // 目前只在用 001 Austin：门店开销 / 门店资产默认选它
+  if (!mv.store) mv.store = (T.all_stores.find(s => /austin/i.test(s.name || '')) || {}).id || '';
   box.hidden = false; moveDraw();
 }
 function moveClose() { const b = document.getElementById('move-box'); if (b) { b.hidden = true; b.innerHTML = ''; } mv = null; }

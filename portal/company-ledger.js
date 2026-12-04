@@ -42,7 +42,11 @@
  let targets=null;
  async function loadTargets(){if(!targets){const {data,error}=await sb.rpc('renovation_expense_targets');if(error)throw error;targets=data||{};}return targets;}
  function makeAttach(x,host,optional){
-  const st={kind:optional?'':'project',q:'',hits:[],sel:null,wo:'',store:'',cat:'material',payee:x.counterparty||'',rate:'',note:'',err:'',aname:x.description||'',months:'36'};
+  // 马币的租金、水电这类默认就归到门店开销
+  // 目前只在用 001 Austin（新山店），其他门店不用：默认选它
+  const one=((targets.all_stores||[]).find(s=>/austin/i.test(s.name||''))||{}).id||'';
+  const overhead=x.currency==='MYR'&&/租金|水电|电费|手续费|秘书|执照|垃圾|话费|维修/.test(x.category||'');
+  const st={kind:optional?(overhead&&one?'store':''):'project',q:'',hits:[],sel:null,wo:'',store:one,cat:'material',payee:x.counterparty||'',rate:'',note:'',err:'',aname:x.description||'',months:'36'};
   const tCur=()=>st.kind==='store'||st.kind==='asset'?(/国内|合屋整装/.test((targets.all_stores||[]).find(s=>s.id===st.store)?.name||'')?'CNY':'MYR'):st.kind==='order'?(st.sel?.currency||'MYR'):'MYR';
   const conv=()=>{const r=fxToRate(x.currency,st.rate);return st.kind&&x.currency!==tCur()&&r>0?`${MONEY(x.amount,x.currency)} 折合 ${MONEY(Math.round(x.amount*r*100)/100,tCur())}，算进那张单的成本`:'填当天换汇或扣款时的汇率，下面会算出折合多少马币'};
   const draw=()=>{const C=tCur(),need=st.kind&&x.currency!==C;
@@ -120,6 +124,63 @@
    try{const r=await attachSave(x,p.d);dlg.close();await load();setMsg(p.d.asset?`已记成 ${r.where}：总额 ${MONEY(r.amount,r.currency)}，每月摊 ${MONEY(r.monthly,r.currency)} 进门店开销。`:`已归到 ${r.where}：记了一笔已付款支出 ${MONEY(r.amount,r.currency)}，算进这一单的成本。`);}catch(err){ok.disabled=false;at.fail(err.message||String(err));}});
   dlg.showModal();dlg.addEventListener('close',()=>dlg.remove());
  }
+
+ // 自动归类：①系统按规则能确定的直接归好并确认；②剩下的交给 AI 出建议，财务勾选后才确认；对不上的留给人工审核
+ let aiSug=null,aiRate='';
+ async function autoClassify(){
+  setMsg('正在按以前的归法自动归…');
+  const {data:auto,error}=await sb.rpc('finance_ledger_auto_classify');if(error)throw error;
+  await load();
+  const todo=entries.filter(x=>x.status!=='void'&&missing(x)).slice(0,40);
+  const head=`系统自动归了 ${Number(auto?.interest||0)+Number(auto?.history||0)+Number(auto?.store||0)} 笔（银行利息 ${auto?.interest||0}、门店租金 / 水电等 ${auto?.store||0}、按以前归法 ${auto?.history||0}）。`;
+  if(!todo.length){aiSug=null;drawAi();setMsg(head+'没有要 AI 判断的了。');return;}
+  setMsg(head+`正在让 AI 判断剩下的 ${todo.length} 笔…（约 30–60 秒）`);
+  const {data,error:e2}=await sb.functions.invoke('ledger-classify-ai',{body:{items:todo.map(x=>({id:x.id,date:x.entry_date,direction:x.direction,amount:x.amount,currency:x.currency,description:x.description,counterparty:x.counterparty,category:x.category}))}});
+  if(e2||data?.error){let m=data?.error||'';try{m=m||(await e2.context.json()).error}catch{};throw new Error(m||'AI 归类没成功，可能还没部署 ledger-classify-ai');}
+  aiSug=(data.items||[]).map(s=>({...s,x:entries.find(r=>r.id===s.id),pick:s.confidence>=0.8&&s.kind!=='unclassified'&&(s.dest!=='none'||!['operating_expense','income'].includes(s.kind))}));
+  drawAi();setMsg(head+`AI 给了 ${aiSug.length} 笔建议（${data.engine||'AI'}）。绿色是有把握的，已默认勾选；黄色的请人工看。`);
+ }
+ const DESTL=s=>s.dest==='project'?`整装 ${s.contract_no} · ${s.work_order||'整单公共'} · ${({material:'材料',labour:'工人',subcontract:'外包 / 厂家',transport:'运输',misc:'杂费',commission:'佣金'})[s.category]||s.category}`:s.dest==='store'?`${s.store} · 门店 / 公司日常开销`:s.dest==='asset'?`${s.store} · 门店资产（分摊 36 个月）`:s.dest==='income_project'?`来自整装 ${s.contract_no} 的客户付款`:s.dest==='income_other'?`来由：${s.source_note}`:'—';
+ function drawAi(){
+  let box=$('ai-box');if(!box){box=document.createElement('section');box.id='ai-box';box.className='panel';document.querySelector('#totals').after(box);}
+  if(!aiSug){box.remove();return;}
+  const needRate=aiSug.some(s=>s.pick&&s.x?.currency==='CNY'&&['project','store','asset'].includes(s.dest)&&!/国内|合屋整装/.test(s.store||''));
+  box.innerHTML=`<div class="panelhead"><h3>AI 建议归类（${aiSug.length} 笔）</h3><button class="btn secondary" type="button" data-ai-close>收起</button></div>
+   <p class="sub" style="margin:0 0 8px">勾选的会按建议确认入账；不对的取消勾选，留在「还没归的」里人工审核。绿色把握大，黄色要人看。</p>
+   ${needRate?`<label style="display:block;max-width:340px;margin:0 0 10px;font-size:12px;color:var(--muted)">勾选里有人民币的要算进马来西亚的单：这批用的汇率 1 马币 = 几人民币？<input id="ai-rate" inputmode="decimal" value="${esc(aiRate)}" placeholder="例：1.62" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:8px"></label>`:''}
+   <div class="scroll"><table><thead><tr><th></th><th>流水</th><th class="num">金额</th><th>AI 建议</th><th>理由</th></tr></thead><tbody>
+   ${aiSug.map((s,i)=>{const x=s.x||{},ok=s.confidence>=0.8;return `<tr style="background:${ok?'#eef7f0':'#fff8e6'}"><td><input type="checkbox" data-ai-pick="${i}" ${s.pick?'checked':''} style="width:18px;height:18px"></td>
+    <td>${esc(x.entry_date||'')}<div class="sub">${esc(x.description||'')}${x.counterparty?' · '+esc(x.counterparty):''}</div></td><td class="num">${x.direction==='in'?'+':'−'} ${MONEY(x.amount,x.currency)}</td>
+    <td><b>${esc(LABEL[s.kind]||s.kind)}</b><div class="sub">${esc(DESTL(s))}${s.person?' · '+esc(s.person):''}</div></td><td><span class="pill ${ok?'ok':'review'}">把握 ${Math.round(s.confidence*100)}%</span><div class="sub">${esc(s.reason)}</div></td></tr>`;}).join('')}
+   </tbody></table></div><div class="actions" style="margin-top:10px"><button class="btn" type="button" data-ai-apply>按建议确认勾选的</button></div>`;
+ }
+ async function applyAi(btn){
+  const picks=aiSug.filter(s=>s.pick&&s.x);if(!picks.length){setMsg('没有勾选',true);return;}
+  const r162=Number(String(aiRate).replace(/,/g,''));btn.disabled=true;let ok=0,fail=[];
+  for(const s of picks){const x=s.x;
+   try{
+    const cnyToMy=x.currency==='CNY'&&['project','store','asset'].includes(s.dest)&&!/国内|合屋整装/.test(s.store||'');
+    if(cnyToMy&&!(r162>0))throw new Error('要填汇率');
+    const fx=cnyToMy?Math.round(1e6/r162)/1e6:undefined;
+    if(s.dest==='project')await attachSave(x,{project_id:s.project_id,work_order_id:s.work_order_id||undefined,category:s.category||'material',payee:x.counterparty||'',note:'AI 建议，财务勾选确认',fx_rate:fx});
+    else if(s.dest==='store')await attachSave(x,{store_id:s.store_id,payee:x.counterparty||'',note:'AI 建议，财务勾选确认',fx_rate:fx});
+    else if(s.dest==='asset')await attachSave(x,{asset:true,store_id:s.store_id,name:x.description||'门店资产',months:36,fx_rate:fx,note:'AI 建议'});
+    else if(s.dest==='income_project'){const {error}=await sb.rpc('company_ledger_set_source',{p_entry:x.id,p_data:{project_id:s.project_id}});if(error)throw error;}
+    else if(s.dest==='income_other'){const {error}=await sb.rpc('company_ledger_set_source',{p_entry:x.id,p_data:{note:s.source_note||'AI 判断'}});if(error)throw error;}
+    if(x.status==='review'||s.kind!==x.entry_kind||s.person){const {error}=await sb.rpc('company_ledger_set_status',{p_id:x.id,p_status:x.status==='void'?'void':'confirmed',p_kind:s.kind,p_counterparty:s.person||x.counterparty||null});if(error)throw error;}
+    ok++;btn.textContent=`正在确认… ${ok}/${picks.length}`;
+   }catch(e){fail.push(`${x.entry_date} ${x.description}：${e.message||e}`);}
+  }
+  aiSug=aiSug.filter(s=>!s.pick||fail.some(f=>f.startsWith(`${s.x?.entry_date} ${s.x?.description}`)));
+  await load();drawAi();setMsg(`已按建议确认 ${ok} 笔。`+(fail.length?` ${fail.length} 笔没成功，留给人工：${fail.slice(0,3).join('；')}${fail.length>3?'…':''}`:''),fail.length>0);
+ }
+ document.addEventListener('click',e=>{
+  if(e.target.closest('#auto-classify'))return run(autoClassify);
+  if(e.target.closest('[data-ai-close]')){aiSug=null;return drawAi();}
+  const p=e.target.closest('[data-ai-pick]');if(p){aiSug[Number(p.dataset.aiPick)].pick=p.checked;return drawAi();}
+  const a=e.target.closest('[data-ai-apply]');if(a)return run(()=>applyAi(a));
+ });
+ document.addEventListener('input',e=>{if(e.target.id==='ai-rate')aiRate=e.target.value;});
  async function run(fn){try{await fn()}catch(e){setMsg(e?.message||String(e),true)}}
  start().catch(e=>{setMsg(/company_ledger|schema cache|function/i.test(e?.message||'')?'公司总账数据结构尚未启用，请先应用 company_ledger_migration.sql。':e.message||String(e),true);});
 })();
