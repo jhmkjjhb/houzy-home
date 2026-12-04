@@ -603,7 +603,7 @@ VIEWS.bankout = async () => {
   catch (e) { if (/function|schema cache/i.test(e.message)) throw new Error('付款对账还没开通：需要先在数据库运行 expense_bank_reconcile_migration.sql'); throw e; }
   const byCur = {}; r.forEach(x => byCur[x.currency] = (byCur[x.currency] || 0) + Number(x.amount));
   const sum = Object.entries(byCur).map(([c, n]) => money(n, c)).join(' + ') || money(0), bad = r.filter(x => x.bank_status === 'problem').length;
-  $('view').innerHTML = paySwitch() + `<div class="card"><h2>${bankScope === 'todo' ? '已付款待对银行流水' : '近 90 天已对上'} · ${r.length} 笔 · ${sum}</h2>
+  $('view').innerHTML = paySwitch() + (bankScope === 'todo' ? stmtHTML() : '') + `<div class="card"><h2>${bankScope === 'todo' ? '已付款待对银行流水' : '近 90 天已对上'} · ${r.length} 笔 · ${sum}</h2>
    <p class="hint">公司付出去的每一笔都在这里（店长批的请款、财务直接登记的已付款）。对照银行流水：金额、日期、参考号都对上，点「对上了」；对不上点「有问题」写原因。${bad ? `<b style="color:var(--red)">其中 ${bad} 笔标了有问题。</b>` : ''}</p>
    <div class="row" style="align-items:flex-end"><label style="max-width:260px">门店<select data-bank-store><option value="">全部门店</option>${T.all_stores.map(x => `<option value="${x.id}"${boardStore === x.id ? ' selected' : ''}>${E(x.name)}</option>`).join('')}</select></label>
     <div class="acts" style="flex:0 0 auto;margin-bottom:10px"><button type="button" class="btn sec" data-bank-scope="${bankScope === 'todo' ? 'done' : 'todo'}">${bankScope === 'todo' ? '看已对上的' : '回到待对账'}</button></div></div>
@@ -629,6 +629,99 @@ $('view').addEventListener('click', e => {
     await rpc('renovation_expense_bank_mark', { p_id: row.dataset.bankRow, p_status: b.dataset.bank, p_note: b.dataset.bank === 'ok' ? '' : note });
     say(b.dataset.bank === 'ok' ? '已对上。' : '已标记有问题。');
     await refreshCounts(); tabs(); await VIEWS.bankout();
+  });
+});
+// ---------- 上传银行流水，自动配对：支取 ↔ 已付款的请款，存入 ↔ 客户收款（退款是支取） ----------
+// 文件只在这台电脑上读，不上传；只把配对上的那几笔标为「对上了」。认得大华 UOB 网银导出（中文 / 英文表头），其他银行的表头相近也能读。
+let stmt = null;
+const loadXLSX = () => window.XLSX ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = ok; s.onerror = () => no(new Error('Excel 读取组件加载失败，请检查网络后重试')); document.head.appendChild(s); });
+const numOf = v => { const n = Number(String(v ?? '').replace(/[^\d.-]/g, '')); return isFinite(n) ? Math.round(n * 100) / 100 : 0; };
+function dayOf(v) {
+  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  const t = String(v || '').trim(); let m = t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/); if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  m = t.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0];
+  const M = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 }; m = t.match(/^(\d{1,2})\s*([a-z]{3})[a-z]*\s*(\d{4})/i);
+  if (m && M[m[2].toLowerCase()]) return `${m[3]}-${String(M[m[2].toLowerCase()]).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  return '';
+}
+async function readStatement(file) {
+  await loadXLSX();
+  const book = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true }), lines = []; lines.period = null;
+  for (const name of book.SheetNames) {
+    const rows = XLSX.utils.sheet_to_json(book.Sheets[name], { header: 1, defval: '', raw: false });
+    // 对账单期间，例如「从： 01 May 2026 至: 31 May 2026」/「From 01 May 2026 To 31 May 2026」
+    for (const r of rows.slice(0, 15)) { const m = r.join(' ').match(/(?:从|from)[:：]?\s*(.+?)\s*(?:至|to)[:：]?\s*(.+)/i); if (m && dayOf(m[1]) && dayOf(m[2])) { lines.period = [dayOf(m[1]), dayOf(m[2])]; break; } }
+    const hi = rows.findIndex(r => r.some(c => /交易日期|transaction date|txn date|^date$/i.test(String(c).trim())) && r.some(c => /支取|存入|withdraw|deposit|debit|credit/i.test(String(c))));
+    if (hi < 0) continue;
+    const h = rows[hi].map(c => String(c).trim()), col = re => h.findIndex(c => re.test(c));
+    const cDate = col(/交易日期|transaction date|txn date/i) >= 0 ? col(/交易日期|transaction date|txn date/i) : col(/日期|date/i);
+    const cDesc = col(/描述|说明|description|particular|details/i), cIn = col(/存入|deposit|credit/i), cOut = col(/支取|withdraw|debit/i);
+    for (const r of rows.slice(hi + 1)) {
+      const d = dayOf(r[cDate]); if (!d) continue;
+      const inn = cIn >= 0 ? numOf(r[cIn]) : 0, out = cOut >= 0 ? numOf(r[cOut]) : 0; if (!inn && !out) continue;
+      lines.push({ i: lines.length, d, desc: String(r[cDesc] ?? '').replace(/\s+/g, ' ').trim(), inn, out });
+    }
+  }
+  if (!lines.length) throw new Error('这个文件里没找到流水（要有「交易日期 / 描述 / 存入 / 支取」这几列）');
+  return lines;
+}
+const dayDiff = (a, b) => Math.abs((new Date(a) - new Date(b)) / 864e5);
+const refIn = (ref, desc) => { const r = String(ref || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return r.length >= 4 && desc.toUpperCase().replace(/[^A-Z0-9]/g, '').includes(r); };
+// 一对一配对：金额完全相同、日期相差不超过 5 天；参考号出现在描述里的优先，其次日期最近
+function pairUp(lines, recs, side) {
+  const cands = [];
+  lines.forEach(l => { const amt = side === 'out' ? l.out : l.inn; if (!amt) return;
+    recs.forEach(x => { if (x.side !== side || Math.abs(Number(x.amount) - amt) > 0.004 || !x.d) return; const dd = dayDiff(l.d, x.d); if (dd > 5) return;
+      cands.push({ l, x, score: (refIn(x.ref, l.desc) ? 100 : 0) - dd }); }); });
+  cands.sort((a, b) => b.score - a.score);
+  const usedL = new Set(), usedX = new Set(), pairs = [];
+  for (const c of cands) { if (usedL.has(c.l.i) || usedX.has(c.x.key)) continue; usedL.add(c.l.i); usedX.add(c.x.key); pairs.push({ ...c, refOk: c.score > 50 }); }
+  return pairs;
+}
+async function runStatement(file) {
+  const lines = await readStatement(file);
+  const from = lines.period?.[0] || lines.reduce((a, l) => l.d < a ? l.d : a, '9999'), to = lines.period?.[1] || lines.reduce((a, l) => l.d > a ? l.d : a, '0000');
+  const [exps, pays] = await Promise.all([rpc('renovation_expense_bank_list', { p_scope: 'todo' }), rpc('renovation_payment_reconcile_list', { p_scope: 'todo' }).catch(() => [])]);
+  const recs = [
+    ...exps.filter(x => (x.currency || 'MYR') === 'MYR').map(x => ({ key: 'e' + x.id, kind: 'exp', id: x.id, side: 'out', amount: x.amount, d: x.paid_on, ref: x.paid_ref, title: `付给 ${x.payee}`, sub: `${x.store_name || ''} · ${x.where}` })),
+    ...pays.map(x => ({ key: 'p' + x.id, kind: 'pay', id: x.id, side: x.kind === 'refund' ? 'out' : 'in', amount: x.amount, d: x.paid_on, ref: x.reference, title: `${x.kind === 'refund' ? '退款给' : '收到'} ${x.customer_name || ''}`, sub: `${x.contract_no || ''} · ${x.store || ''}${x.verified === false ? ' · 现金待店长核对' : ''}` }))];
+  const pairs = [...pairUp(lines, recs, 'out'), ...pairUp(lines, recs, 'in')];
+  const usedL = new Set(pairs.map(p => p.l.i)), usedX = new Set(pairs.map(p => p.x.key));
+  stmt = { name: file.name, from, to, lines, pairs, bankOnly: lines.filter(l => !usedL.has(l.i)), sysOnly: recs.filter(x => !usedX.has(x.key) && x.d >= from && x.d <= to) };
+}
+function stmtHTML() {
+  if (!stmt) return `<div class="card"><h2>上传银行流水，自动配对</h2><p class="hint">从网银导出对账单（Excel 或 CSV，大华 UOB 的 .xls 直接能读），选文件后系统按「金额相同 + 日期相差 5 天内（参考号对上的优先）」配对：支取对已付款的请款，存入对客户收款。文件只在这台电脑上读，不会上传。</p>
+   <label class="btn sec" style="display:inline-flex;align-items:center;cursor:pointer">选银行流水文件<input type="file" data-stmt-file accept=".xls,.xlsx,.csv" hidden></label></div>`;
+  const L = l => `${E(l.d)} · ${E(l.desc || '（没有描述）')}`, amt = l => l.out ? `− ${RM(l.out)}` : `+ ${RM(l.inn)}`;
+  return `<div class="card"><h2>银行流水配对 · ${E(stmt.name)}</h2><p class="hint">${E(stmt.from)} 至 ${E(stmt.to)} · 流水 ${stmt.lines.length} 笔：配上 ${stmt.pairs.length} 笔，银行有系统没有 ${stmt.bankOnly.length} 笔，系统有银行没有 ${stmt.sysOnly.length} 笔。</p>
+   <h3 style="font-size:14px;margin:12px 0 6px">✓ 配上了（${stmt.pairs.length}）<small style="color:var(--muted);font-weight:400">　看一眼没问题，点下面按钮一次标为「对上了」；不对的取消勾选</small></h3>
+   ${stmt.pairs.map((p, k) => `<label class="item" style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;color:inherit"><input type="checkbox" data-stmt-pick="${k}" checked style="margin-top:4px;width:18px;height:18px">
+     <span style="flex:1"><b>${amt(p.l)}</b> · 银行：${L(p.l)}<br><small>系统：${E(p.x.title)} · ${E(p.x.d)} · 参考号 ${E(p.x.ref || '（没填）')} · ${E(p.x.sub)}</small>${p.refOk ? ' <span class="fx-pill p-ok">参考号对上</span>' : ' <span class="fx-pill p-wait">只按金额和日期</span>'}</span></label>`).join('') || '<p class="hint">没有配上的。</p>'}
+   ${stmt.pairs.length ? `<div class="acts"><button type="button" class="btn" data-stmt-apply>把勾选的标为「对上了」</button></div>` : ''}
+   <h3 style="font-size:14px;margin:16px 0 6px;color:var(--red)">银行有、系统没有（${stmt.bankOnly.length}）<small style="color:var(--muted);font-weight:400">　钱进出了银行，但系统里没登记：手续费、现金存款、漏登的付款等，要补登或查清楚</small></h3>
+   ${stmt.bankOnly.map(l => `<div class="item"><b>${amt(l)}</b> · ${L(l)}${l.out ? ` <button type="button" class="fx-act" data-go-new style="margin-left:8px">去补登请款 →</button>` : ''}</div>`).join('') || '<p class="hint">没有。</p>'}
+   <h3 style="font-size:14px;margin:16px 0 6px;color:#85682e">系统有、银行没有（${stmt.sysOnly.length}）<small style="color:var(--muted);font-weight:400">　在这段日期里登记了，但这份流水里找不到：可能走了别的账户、金额或日期记错了</small></h3>
+   ${stmt.sysOnly.map(x => `<div class="item"><b>${x.side === 'out' ? '− ' : '+ '}${RM(x.amount)}</b> · ${E(x.title)} · ${E(x.d)} · 参考号 ${E(x.ref || '（没填）')}<br><small>${E(x.sub)}</small></div>`).join('') || '<p class="hint">没有。</p>'}
+   <div class="acts"><button type="button" class="btn sec" data-stmt-clear>换一份流水</button></div></div>`;
+}
+$('view').addEventListener('change', e => { if (tab === 'bankout' && e.target.matches('[data-stmt-file]') && e.target.files[0]) guarded(async () => { say('正在读流水…'); await runStatement(e.target.files[0]); say(''); await VIEWS.bankout(); }); });
+$('view').addEventListener('click', e => {
+  if (tab !== 'bankout') return;
+  if (e.target.closest('[data-stmt-clear]')) { stmt = null; guarded(VIEWS.bankout); return; }
+  if (e.target.closest('[data-go-new]')) { tab = 'new'; show(); return; }
+  const b = e.target.closest('[data-stmt-apply]'); if (!b) return;
+  const picks = [...document.querySelectorAll('[data-stmt-pick]:checked')].map(c => stmt.pairs[Number(c.dataset.stmtPick)]);
+  if (!picks.length) return say('没有勾选', true);
+  guarded(async () => {
+    b.disabled = true; let n = 0;
+    for (const p of picks) {
+      const note = `银行流水 ${p.l.d} ${p.l.desc}`.slice(0, 300);
+      if (p.x.kind === 'exp') await rpc('renovation_expense_bank_mark', { p_id: p.x.id, p_status: 'ok', p_note: note });
+      else await rpc('renovation_payment_reconcile', { p_payment: p.x.id, p_status: 'ok', p_note: note });
+      n++; b.textContent = `正在标记… ${n}/${picks.length}`;
+    }
+    const done = new Set(picks.map(p => p.x.key)); stmt.pairs = stmt.pairs.filter(p => !done.has(p.x.key));
+    say(`已标为对上了：${n} 笔。`); await refreshCounts(); tabs(); await VIEWS.bankout();
   });
 });
 VIEWS.pay = async () => {
