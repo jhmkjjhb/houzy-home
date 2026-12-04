@@ -50,6 +50,13 @@ td b{white-space:nowrap}
 }
 details>summary{cursor:pointer}
 /* HOUZY 专属线条图标 */#tabs .ico{width:20px!important;height:20px;align-items:center;justify-content:center}#tabs .ico svg{width:19px;height:19px}#tabs{--li-acc:#c8a96e}body[data-theme=rose] #tabs{--li-acc:#e0b7c3}.mobile-dock{--li-acc:#b8935a}body[data-theme=rose] .mobile-dock{--li-acc:#b27c8e}.dock-icon svg{width:21px;height:21px}
+/* 公司余额 */.fx-bal{background:var(--surface,#fff);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 14px}
+.fx-bal:empty{display:none}.bal-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:8px}.bal-head h3{margin:2px 0 0;font-size:17px}
+.bal-tot{display:flex;gap:18px;flex-wrap:wrap}.bal-tot span{display:flex;flex-direction:column;align-items:flex-end}.bal-tot small{font-size:11px;color:var(--muted)}.bal-tot b{font-size:22px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bal-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.bal-ic{color:var(--green);--li-acc:var(--gold)}.bal-ic svg{width:20px;height:20px}
+.bal-name b{display:block;font-size:14px;font-weight:600}.bal-name small{font-size:12px;color:var(--muted)}.bal-name em{color:var(--red,#b42318);font-style:normal}
+.bal-row strong{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px}.bal-tot b.neg,.bal-row.neg strong{color:var(--red,#b42318)}
+.bal-sub{font-size:12px;color:var(--muted);margin:12px 0 0;font-weight:600}.bal-note,.bal-empty{font-size:12px;color:var(--muted);margin:8px 0 0}
 </style>
 <style>
 :root{--surface:#fff;--soft:#edf2ed;--shadow:0 8px 24px rgba(25,50,36,.055)}
@@ -1105,6 +1112,22 @@ function periodSel() {
   return { sel, prev: ymRange(ymAdd(a, -len), ymAdd(a, -1)), label, len, cmp: len === 1 ? '较上个月' : `较前 ${len} 个月` };
 }
 const sumRange = (ms, cur, list) => list.reduce((r, m) => { const x = boardSums(ms, cur, m); r.income += x.income; r.cost += x.cost; return r; }, { income: 0, cost: 0 });
+// 公司余额：总账每个账户 收入 − 支出（作废不算）；银行户口同时带出流水上的银行余额，对不上就提醒。只有财务看得到。
+let BAL = null, BALP = null;
+const loadBalances = (force) => { if (!isFin()) return Promise.resolve(null); if (BAL && !force) return Promise.resolve(BAL); return BALP || (BALP = sb.rpc('finance_balances').then(({ data, error }) => { BALP = null; if (error) throw error; BAL = data || []; return BAL; })); };
+function balanceHtml(list, full) {
+  const money = (v, c) => (c === 'CNY' ? '¥ ' : 'RM ') + Number(v || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const md = d => d ? String(d).slice(5).replace('-', '月') + '日' : '';
+  const own = list.filter(a => a.kind !== 'advance'), adv = list.filter(a => a.kind === 'advance');
+  const tot = {}; own.forEach(a => { tot[a.currency] = (tot[a.currency] || 0) + Number(a.balance); });
+  const row = a => { const diff = a.bank_balance != null && Math.abs(Number(a.bank_balance) - Number(a.balance)) > 0.005;
+    return `<div class="bal-row${Number(a.balance) < 0 ? ' neg' : ''}"><span class="bal-ic">${window.HZLI ? HZLI(a.kind === 'bank' ? 'bankout' : a.kind === 'advance' ? 'advance' : 'finance') : ''}</span><span class="bal-name"><b>${E(a.account)}</b><small>截至 ${md(a.last_date)} · ${a.count} 笔${a.review ? ` · ${a.review} 笔待归类` : ''}${diff ? ` · <em>流水银行余额 ${money(a.bank_balance, a.currency)}，对不上：可能漏导或重复导</em>` : a.bank_balance != null ? ' · 和银行流水对得上 ✓' : ''}</small></span><strong>${money(a.balance, a.currency)}</strong></div>`; };
+  return `<div class="bal-head"><div><div class="fx-eyebrow">COMPANY BALANCE</div><h3>公司余额</h3></div><div class="bal-tot">${Object.entries(tot).sort().reverse().map(([c, v]) => `<span><small>${c === 'MYR' ? '马币合计' : '人民币合计'}</small><b class="${v < 0 ? 'neg' : ''}">${money(v, c)}</b></span>`).join('')}</div></div>
+   <div class="bal-list">${own.map(row).join('') || '<p class="bal-empty">总账里还没有账户流水。导入银行流水后这里自动算出余额。</p>'}</div>
+   ${adv.length ? `<div class="bal-sub">个人垫付（公司欠垫付人，不算公司的钱）</div><div class="bal-list">${adv.map(row).join('')}</div>` : ''}
+   <p class="bal-note">余额 = 总账里这个账户所有收入 − 支出（作废的不算）。按导入的流水算，最新到「截至」那天；之后的进出要等下次导流水${full ? '' : ' · <a href="company-ledger.html">去公司总账</a>'}。</p>`;
+}
+const fillBalances = () => { const box = document.getElementById('fx-bal'); if (!box) return; loadBalances(true).then(list => { if (list && box.isConnected) box.innerHTML = balanceHtml(list); }).catch(e => { box.innerHTML = `<p class="bal-note">公司余额读不到：${/function|schema cache/i.test(e.message) ? '需要先在数据库运行 finance_balances_migration.sql' : E(e.message)}</p>`; }); };
 VIEWS.overview = async () => {
   [OV] = await Promise.all([getOV(), loadHomeLists()]);
   const inStore = x => !boardStore || x.store_id === boardStore, ms = OV.months.filter(inStore), months = monthsBack(12);
@@ -1136,6 +1159,7 @@ VIEWS.overview = async () => {
      <option value="custom"${homePeriod === 'custom' ? ' selected' : ''}>自选几个月…</option></select>
     ${homePeriod === 'custom' ? `<input type="month" data-home-from value="${E(homeFrom || monthsBack(1)[0])}" aria-label="从" style="height:36px;border:1px solid #dce2dc;border-radius:7px;padding:0 6px;font:inherit;font-size:12px"><span style="color:var(--muted)">到</span><input type="month" data-home-to value="${E(homeTo || monthsBack(1)[0])}" aria-label="到" style="height:36px;border:1px solid #dce2dc;border-radius:7px;padding:0 6px;font:inherit;font-size:12px">` : ''}
     <button type="button" class="cta" data-go="new">＋ 新建请款</button></div></div>
+   ${isFin() ? '<section class="fx-bal" id="fx-bal" aria-label="公司余额"></section>' : ''}
    <section class="fx-stats">
     <article class="fx-stat"><div class="lab">${E(P.label)}已收款 <span class="fx-glyph">↙</span></div><div class="fx-val">${RM(now.income)}</div><div class="fx-foot2">${pct === null ? '前一段没有数据' : `<b style="color:${pct >= 0 ? 'var(--ok)' : 'var(--red)'}">${pct >= 0 ? '↑' : '↓'} ${Math.abs(pct).toFixed(1)}%</b>　${P.cmp}`} · 商品 + 整装</div></article>
     <article class="fx-stat"><div class="lab">${E(P.label)}支出 <span class="fx-glyph">↗</span></div><div class="fx-val">${RM(now.cost)}</div><div class="fx-foot2">项目成本 + 订单成本 + 门店开销</div></article>
@@ -1158,6 +1182,7 @@ VIEWS.overview = async () => {
     </tbody></table></div>
     <div class="fx-tfoot"><span>共 ${rows.length} 条${rows.length > 30 ? '，显示最新 30 条' : ''}</span><button type="button" class="fx-act" data-go="${isFin() ? 'recon' : 'approve'}">进入${isFin() ? '收款对账' : '审批'}队列 →</button></div></section>
    <p class="hint" style="margin:10px 1px 0">多币种金额分币种统计，不跨币种相加；收支数字和「看板」同一份数据。公司总账（工厂货款等）单独记账，不算在这里${isFin() ? '，<a href="company-ledger.html">去看公司总账 →</a>' : ''}。</p>`;
+  fillBalances();
 };
 $('view').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && tab === 'overview') { tab = b.dataset.go; say(''); show(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
 $('view').addEventListener('change', e => {
