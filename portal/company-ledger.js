@@ -26,12 +26,15 @@
  // 总账一笔支出归到整装单 / 普通订单 / 门店：选单、子订单、类别，币种不同时填付款当天汇率。
  // 「核对并确认」窗口里也能直接选（可选），一步做完；列表里的「归到订单」用同一套。
  const CATS={material:'材料',labour:'工人',subcontract:'外包 / 厂家',transport:'运输',misc:'杂费',commission:'佣金'};
+ const FX_WEAK=['CNY','HKD'],FX_ZH={CNY:'人民币',HKD:'港币',USD:'美元',SGD:'新币',EUR:'欧元',MYR:'马币'};
+ const fxAsk=(c,t)=>FX_WEAK.includes(c)?`1 ${FX_ZH[t]||t} = 几${FX_ZH[c]||c}？`:`1 ${FX_ZH[c]||c} = 几${FX_ZH[t]||t}？`;
+ const fxToRate=(c,v)=>{const n=Number(String(v??'').replace(/,/g,''));return n>0?(FX_WEAK.includes(c)?Math.round(1e6/n)/1e6:n):0;};
  let targets=null;
  async function loadTargets(){if(!targets){const {data,error}=await sb.rpc('renovation_expense_targets');if(error)throw error;targets=data||{};}return targets;}
  function makeAttach(x,host,optional){
   const st={kind:optional?'':'project',q:'',hits:[],sel:null,wo:'',store:'',cat:'material',payee:x.counterparty||'',rate:'',note:'',err:''};
   const tCur=()=>st.kind==='store'?(/国内|合屋整装/.test((targets.all_stores||[]).find(s=>s.id===st.store)?.name||'')?'CNY':'MYR'):st.kind==='order'?(st.sel?.currency||'MYR'):'MYR';
-  const conv=()=>{const r=Number(st.rate);return st.kind&&x.currency!==tCur()&&r>0?`折合 ${MONEY(Math.round(x.amount*r*100)/100,tCur())}`:''};
+  const conv=()=>{const r=fxToRate(x.currency,st.rate);return st.kind&&x.currency!==tCur()&&r>0?`${MONEY(x.amount,x.currency)} 折合 ${MONEY(Math.round(x.amount*r*100)/100,tCur())}，算进那张单的成本`:'填当天换汇或扣款时的汇率，下面会算出折合多少马币'};
   const draw=()=>{const C=tCur(),need=st.kind&&x.currency!==C;
    host.innerHTML=`<div style="border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--soft)"><b style="font-size:14px">归到订单，算进成本${optional?'（可选）':''}</b>
     <div class="row-actions" style="margin:8px 0 10px">${[...(optional?[['','不归']]:[]),['project','整装单'],['order','普通订单'],['store','门店开销']].map(([k,n])=>`<button type="button" class="btn ${st.kind===k?'':'secondary'}" data-ak="${k}">${n}</button>`).join('')}</div>
@@ -43,7 +46,7 @@
       <div>${st.hits.filter(h=>h.kind===st.kind).map((h,i)=>`<button type="button" class="btn secondary" data-ahit="${i}" style="display:block;width:100%;text-align:left;margin:0 0 6px"><b>${esc(h.no)}</b> · ${esc(h.customer_name||'')} <span class="sub">${esc(h.address||h.description||'')}</span></button>`).join('')||(st.q.trim().length>=2?'<p class="sub">没找到。</p>':'')}</div>`}
     ${st.kind!=='store'?`<label style="display:block;margin-bottom:10px"><span>费用类别</span><select data-a="cat" style="width:100%">${Object.entries(CATS).map(([k,n])=>`<option value="${k}"${st.cat===k?' selected':''}>${n}</option>`).join('')}</select></label>`:''}
     <label style="display:block;margin-bottom:10px"><span>付给谁</span><input data-a="payee" value="${esc(st.payee)}" maxlength="120" style="width:100%"></label>
-    ${need?`<label style="display:block;margin-bottom:4px"><span>付款当天实际汇率：1 ${esc(x.currency)} = ? ${C==='MYR'?'RM':esc(C)}</span><input data-a="rate" inputmode="decimal" value="${esc(st.rate)}" placeholder="例：0.62" style="width:100%"></label><p class="sub" data-aconv style="margin:0 0 10px">${conv()}</p>`:''}
+    ${need?`<label style="display:block;margin-bottom:4px"><span>付款当天的汇率：${fxAsk(x.currency,C)}</span><input data-a="rate" inputmode="decimal" value="${esc(st.rate)}" placeholder="${FX_WEAK.includes(x.currency)?'例：1.62（1 马币换 1.62 人民币）':'例：3.45'}" style="width:100%"></label><p class="sub" data-aconv style="margin:0 0 10px">${conv()}</p>`:''}
     ${optional?'':`<label style="display:block;margin-bottom:10px"><span>备注（可不填）</span><input data-a="note" value="${esc(st.note)}" style="width:100%"></label>`}`}
     <p class="msg err" style="margin:4px 0 0">${esc(st.err)}</p></div>`;
   };
@@ -63,7 +66,7 @@
    payload(){if(!st.kind)return {skip:true};const d={category:st.cat,payee:st.payee.trim(),note:st.note.trim()};
     if(st.kind==='store'){if(!st.store)return {err:'归到订单：请选门店'};d.store_id=st.store;}
     else{if(!st.sel)return {err:'归到订单：请先搜出并点选单子'};d[st.kind==='project'?'project_id':'order_id']=st.sel.id;if(st.wo)d.work_order_id=st.wo;}
-    if(x.currency!==tCur()){if(!(Number(st.rate)>0))return {err:'归到订单：请填付款当天的实际汇率'};d.fx_rate=Number(st.rate);}
+    if(x.currency!==tCur()){const r=fxToRate(x.currency,st.rate);if(!(r>0))return {err:`归到订单：请填汇率（${fxAsk(x.currency,tCur())}）`};d.fx_rate=r;}
     return {d};},
    fail(msg){st.err=msg;draw();}
   };
