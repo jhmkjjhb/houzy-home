@@ -255,6 +255,8 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-doc]
 
 // ---------- 栏目 ----------
 const isMgr = () => MANAGER.includes(T.role), isFin = () => !!T.finance;
+// 自己提交的请款不能自己批（管理员除外），也不算进「待批准」
+const mineToApprove = x => x.created_by === me?.id && !['admin', 'superadmin'].includes(T.role);
 function tabs() {
   const ICO = { overview: '▦', recon: '↙', pay: '↗', approve: '✓', new: '＋', mine: '▤', board: '◴', profit: '▥', month: '▦', people: '♙' };
   const daily = [...(isMgr() || isFin() ? [['overview', '财务总览']] : []), ...(isFin() ? [['recon', '收款对账'], ['pay', '待付款']] : []), ...(isMgr() ? [['approve', '待批准']] : []), ['new', '请款'], ['mine', '我的请款']];
@@ -280,7 +282,7 @@ $('mobile-tabs').addEventListener('click', e => { const b = e.target.closest('[d
 async function show() { tabs(); $('view').innerHTML = '<p class="msg">正在读取…</p>'; await guarded(VIEWS[tab]); }
 async function refreshCounts() {
   const jobs = [];
-  if (isMgr()) jobs.push(rpc('renovation_expense_list', { p_scope: 'approve' }).then(r => { lists.approve = r; counts.approve = r.length; }));
+  if (isMgr()) jobs.push(rpc('renovation_expense_list', { p_scope: 'approve' }).then(r => { lists.approve = r.filter(x => !mineToApprove(x)); counts.approve = lists.approve.length; }));
   if (isFin()) jobs.push(rpc('renovation_expense_list', { p_scope: 'pay' }).then(r => { lists.pay = r; counts.pay = r.length; }));
   if (isFin()) jobs.push(rpc('renovation_payment_reconcile_list', { p_scope: 'todo' }).then(r => { lists.recon = r; counts.recon = r.length; }).catch(() => {}));
   await Promise.all(jobs).catch(() => {}); tabs();
@@ -476,7 +478,7 @@ VIEWS.mine = async () => {
 };
 VIEWS.approve = async () => {
   const r = await rpc('renovation_expense_list', { p_scope: 'approve' });
-  $('view').innerHTML = `<div class="card"><h2>等你批准（超过 RM 500）</h2>${r.length ? r.map(x => itemHTML(x, `<div class="acts"><button type="button" class="btn" data-act="approve" data-id="${x.id}">批准</button><button type="button" class="btn red" data-act="reject" data-id="${x.id}">退回</button></div>`)).join('') : '<p class="hint">没有要批准的请款。</p>'}</div>`;
+  $('view').innerHTML = `<div class="card"><h2>等你批准（超过 RM 500）</h2>${r.length ? r.map(x => itemHTML(x, mineToApprove(x) ? '<p class="hint" style="margin:6px 0 0">这是你自己提交的，要由区域经理或总经理批准。</p>' : `<div class="acts"><button type="button" class="btn" data-act="approve" data-id="${x.id}">批准</button><button type="button" class="btn red" data-act="reject" data-id="${x.id}">退回</button></div>`)).join('') : '<p class="hint">没有要批准的请款。</p>'}</div>`;
 };
 // ---------- 收款对账（整装客户付款）----------
 // 门店登记的每笔收款都在这里等财务核对银行流水。
