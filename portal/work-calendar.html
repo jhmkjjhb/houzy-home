@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="theme-color" content="#153927">
+<title>HOUZY HOME · 工作日历</title><script>try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)document.title=document.title.replace(/^HOUZY HOME\s*[—·-]\s*/,'')}catch(e){}</script>
+<link rel="icon" href="/favicon.svg">
+<style>
+:root{--green:#153927;--gold:#c8a96e;--ink:#1f2d26;--muted:#5b6a62;--line:#e3ddd0;--bg:#f4f1ea;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif}
+header{background:var(--green);color:#fff;padding:calc(12px + env(safe-area-inset-top)) max(16px,calc(50% - 560px)) 14px}header a{color:var(--gold);text-decoration:none;font-size:15px;font-weight:600;display:inline-flex;align-items:center;min-height:44px}header h1{margin:4px 0 2px;font-size:22px}header p{margin:0;color:#d6e2da;font-size:13px}
+main{max-width:1120px;margin:0 auto;padding:12px 12px 60px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}.card h2{margin:0 0 8px;font-size:16px}
+.hint{font-size:13px;color:var(--muted);margin:0 0 8px}#msg.err{color:var(--red)}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.bar h2{margin:0;flex:1;font-size:18px}
+.bar button,.btn{min-height:40px;border:1px solid #d0c8b8;background:#fff;border-radius:10px;font:inherit;font-size:15px;cursor:pointer;padding:0 12px;color:var(--ink)}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}.btn.red{color:var(--red);border-color:#f0c6c0}.seg button.on{background:var(--green);color:#fff;border-color:var(--green)}
+.cgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.cw{text-align:center;font-size:12px;color:var(--muted)}
+.cd{min-height:96px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px;display:flex;flex-direction:column;gap:2px;cursor:pointer;min-width:0;overflow:hidden}.cd.off{background:#faf8f3;color:#b4ab9a}.cd.sel{outline:2px solid #b89660;outline-offset:-1px}.cd.drop{background:#eef6f0;outline:2px dashed var(--green)}
+.cd .n{font-size:12px;font-weight:700}.cd.today .n{background:var(--green);color:#fff;border-radius:999px;padding:0 6px;align-self:flex-start}
+.chip{display:block;font-size:11.5px;line-height:1.35;border-radius:5px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#e7efe9;color:#1f4b37;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.chip.done{text-decoration:line-through;opacity:.55}.chip.v{color:#fff}.chip.ro{background:#f4efe4;color:#7a5a1c}.chip.due{background:#fde8e1;color:#9a3412}.chip.drag{opacity:.35}.more{font-size:11px;color:var(--muted)}
+#ghost{position:fixed;z-index:200;pointer-events:none;font-size:13px;background:var(--green);color:#fff;border-radius:8px;padding:4px 8px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid #f1ede4}.row:first-child{border-top:0}.row .t{flex:0 0 74px;font-size:13px;color:var(--muted)}.row .b{flex:1;min-width:0}.row .b small{display:block;color:var(--muted);font-size:12px}.row .k{flex:0 0 auto;font-size:12px;border-radius:6px;padding:1px 7px;background:#eef2f5;color:var(--muted)}
+.dayh{font-weight:700;margin:12px 0 2px;font-size:14px}.dayh.today{color:var(--green)}
+label{display:block;font-size:13px;color:var(--muted);margin:0 0 10px}input,select,textarea{display:block;width:100%;margin-top:4px;min-height:42px;border:1px solid #d0c8b8;border-radius:8px;padding:8px 10px;font:inherit;color:var(--ink);background:#fff}
+.two{display:flex;gap:10px}.two>label{flex:1;min-width:0}
+#sheet{position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}#sheet[hidden]{display:none}#sheet .card{width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;margin:0;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+@media (min-width:700px){#sheet{align-items:center}#sheet .card{border-radius:16px}}
+@media (max-width:640px){.cd{min-height:64px}.chip{font-size:10px;padding:0 3px}.cd .chip:nth-of-type(n+4){display:none}}
+body[data-theme=rose]{--green:#754256;--gold:#d2a3b1;--ink:#342a30;--muted:#796f75;--line:#eadfe4;--bg:#faf7f8}
+</style></head><body><script>(function(){try{var t=JSON.parse(localStorage.getItem('sb-csabbxiijzghooppayae-auth-token')||'null'),id=t&&t.user&&t.user.id||'guest',m=localStorage.getItem('houzy-finance-theme:'+id)||'auto',h=Number(new Intl.DateTimeFormat('en-MY',{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',hourCycle:'h23'}).format(new Date()));document.body.dataset.theme=m==='auto'?(h>=7&&h<19?'forest':'rose'):m;var c=document.querySelector('meta[name="theme-color"]');if(c)c.content=document.body.dataset.theme==='rose'?'#754256':'#153927';}catch(e){}})();</script>
+<header><a id="back" href="staff.html">← 返回员工后台</a><h1>工作日历</h1><p id="who">正在读取…</p></header>
+<main><p id="msg">正在读取…</p><div id="view"></div></main>
+<div id="sheet" hidden role="dialog" aria-label="工作事项"><div class="card" id="form"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
+<script>
+// 工作日历：我的工作事项（可新建、改、拖动改期、到点提醒）+ 我的监理巡场（可拖动改期）
+// + 只读：工地交房日、问题处理期限。月历 / 31 天列表两种看法。电脑按住拖，手机长按再拖。
+const sb = supabase.createClient('https://csabbxiijzghooppayae.supabase.co', 'sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH');
+const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = id => document.getElementById(id);
+const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' });
+const addDays = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const SLOT = { am: '上午', pm: '下午', day: '全天' }, CC = ['#2f6b52', '#c2410c', '#2c5fa8', '#8a5a00', '#7b3fa0', '#0f766e', '#b4235a', '#4d5d1c'];
+const REMIND = [['', '不提醒'], ['0', '到时间提醒'], ['10', '提前 10 分钟'], ['30', '提前 30 分钟'], ['60', '提前 1 小时'], ['1440', '提前 1 天']];
+let me = null, S = { month: today.slice(0, 7), sel: today, mode: matchMedia('(max-width:640px)').matches ? 'list' : 'month', items: [], visits: [], logs: [], projects: [], dues: [], people: [], noVisits: false };
+const proj = id => S.projects.find(p => p.id === id), pname = id => { const p = proj(id); return p ? (p.address || p.contract_no || '') : ''; };
+const pcolor = id => CC[Math.max(0, S.projects.findIndex(p => p.id === id)) % CC.length];
+const hm = t => t ? String(t).slice(0, 5) : '';
+const range = () => S.mode === 'month' ? [addDays(S.month + '-01', -7), addDays(S.month + '-01', 45)] : [S.sel, addDays(S.sel, 30)];
+
+async function load() {
+  const [from, to] = range();
+  const [it, pl] = await Promise.all([
+    sb.from('work_items').select('*').gte('on_date', from).lte('on_date', to).order('on_date').order('start_time', { nullsFirst: true }),
+    S.noVisits ? { data: null } : sb.rpc('renovation_site_my_plan', { p_from: from, p_to: to })
+  ]);
+  if (it.error) throw new Error(/relation|does not exist|schema cache/i.test(it.error.message) ? '工作日历还没开通（要先运行 work_calendar_migration.sql）' : it.error.message);
+  S.items = it.data || [];
+  if (pl.error) S.noVisits = true; else if (pl.data) { S.visits = pl.data.visits || []; S.logs = pl.data.logs || []; }
+  render();
+}
+function evts(day) {
+  const out = [];
+  S.items.filter(x => x.on_date === day).forEach(x => out.push({ type: 'item', id: x.id, time: hm(x.start_time), title: x.title, sub: [hm(x.start_time) && hm(x.start_time) + (x.end_time ? '–' + hm(x.end_time) : ''), pname(x.project_id), x.owner_id !== me.id ? '派给 ' + (S.people.find(p => p.id === x.owner_id)?.name || '同事') : x.created_by !== me.id ? (S.people.find(p => p.id === x.created_by)?.name || '同事') + ' 派给我' : '', x.remind_at && !x.done_at ? '⏰' : ''].filter(Boolean).join(' · '), done: !!x.done_at, drag: true }));
+  S.visits.filter(v => v.on_date === day).forEach(v => { const went = S.logs.some(l => l.project_id === v.project_id && l.on_date === v.on_date); out.push({ type: 'visit', id: v.id, time: v.slot === 'pm' ? '13:00' : v.slot === 'am' ? '08:00' : '', title: '巡场 ' + pname(v.project_id), sub: [SLOT[v.slot], v.note, went ? '✓ 去过' : day < today ? '排了没去' : ''].filter(Boolean).join(' · '), color: pcolor(v.project_id), done: went, drag: day >= today, project: v.project_id }); });
+  S.projects.filter(p => p.handover_on === day).forEach(p => out.push({ type: 'ro', title: '交房 ' + (p.address || p.contract_no), sub: '关键日期（在整装订单里改）', project: p.id }));
+  S.dues.filter(e => String(e.data?.due_on || '').slice(0, 10) === day).forEach(e => out.push({ type: 'due', title: '问题期限 ' + pname(e.project_id), sub: e.note || '', project: e.project_id }));
+  return out.sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+}
+function chip(e) {
+  const cls = e.type === 'visit' ? 'chip v' : e.type === 'ro' ? 'chip ro' : e.type === 'due' ? 'chip due' : 'chip';
+  return `<span class="${cls}${e.done ? ' done' : ''}" ${e.color ? `style="background:${e.color}"` : ''} ${e.drag ? `data-drag="${e.type}:${e.id}"` : ''} ${e.type === 'item' ? `data-item="${e.id}"` : ''} title="${E(e.title)}">${e.time && e.type === 'item' ? E(e.time) + ' ' : ''}${E(e.title)}</span>`;
+}
+function render() {
+  const head = `<div class="bar"><button type="button" data-nav="-1" aria-label="上一段">‹</button><h2>${S.mode === 'month' ? `${S.month.slice(0, 4)} 年 ${Number(S.month.slice(5))} 月` : `${S.sel.slice(5).replace('-', '/')} 起 31 天`}</h2><button type="button" data-nav="1" aria-label="下一段">›</button><button type="button" data-today>今天</button>
+    <span class="seg"><button type="button" data-mode="month" class="${S.mode === 'month' ? 'on' : ''}">月</button> <button type="button" data-mode="list" class="${S.mode === 'list' ? 'on' : ''}">列表</button></span><button type="button" class="btn pri" data-new="${S.sel}">＋ 新建</button></div>`;
+  let body;
+  if (S.mode === 'month') {
+    const first = S.month + '-01', dow = (new Date(first + 'T00:00:00Z').getUTCDay() + 6) % 7, start = addDays(first, -dow), cells = [];
+    for (let i = 0; i < 42; i++) { const d = addDays(start, i); if (i >= 35 && d.slice(0, 7) !== S.month) break; const ev = evts(d);
+      cells.push(`<div class="cd${d.slice(0, 7) !== S.month ? ' off' : ''}${d === today ? ' today' : ''}${d === S.sel ? ' sel' : ''}" data-day="${d}"><span class="n">${Number(d.slice(8))}</span>${ev.slice(0, 5).map(chip).join('')}${ev.length > 5 ? `<span class="more">还有 ${ev.length - 5} 项</span>` : ''}</div>`); }
+    body = `<div class="cgrid">${['一', '二', '三', '四', '五', '六', '日'].map(x => `<span class="cw">${x}</span>`).join('')}${cells.join('')}</div>
+      <p class="hint" style="margin-top:8px">点一天看详情、新建；按住事项拖到别的日子改期（手机长按再拖）。绿色 = 我的事项，彩色 = 巡场，米色 = 交房日，红色 = 问题期限（后两种只读）。</p>
+      <h2 style="margin-top:14px">${Number(S.sel.slice(5, 7))}/${Number(S.sel.slice(8))}</h2>${dayList(S.sel)}`;
+  } else {
+    body = Array.from({ length: 31 }, (_, i) => addDays(S.sel, i)).map(d => { const ev = evts(d); return ev.length || d === S.sel ? `<div class="dayh${d === today ? ' today' : ''}" data-day="${d}">${Number(d.slice(5, 7))}/${Number(d.slice(8))} 周${'日一二三四五六'[new Date(d + 'T00:00:00Z').getUTCDay()]}${d === today ? ' · 今天' : ''}</div>${dayList(d)}` : ''; }).join('');
+  }
+  $('view').innerHTML = `<section class="card">${head}${body}</section>`;
+}
+function dayList(d) {
+  const ev = evts(d);
+  return ev.length ? ev.map(e => `<div class="row"><span class="t">${E(e.type === 'visit' ? (e.sub.split(' · ')[0]) : e.time || (e.type === 'item' ? '全天' : ''))}</span><span class="b">${chip(e)}${e.sub ? `<small>${E(e.sub)}</small>` : ''}</span>${e.type === 'item' ? `<button type="button" class="btn" data-item="${e.id}">改</button>` : e.project && e.type !== 'visit' && me.role !== 'supervisor' ? `<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="renovation.html#${E(e.project)}">订单</a>` : ''}</div>`).join('') : `<p class="hint">这天没有安排。<a href="#" data-new="${d}" style="color:var(--green)">＋ 新建</a></p>`;
+}
+
+// ---------- 新建 / 修改 ----------
+let F = null;
+function openForm(x, day) {
+  const st = x ? hm(x.start_time) : '', rem = x?.remind_at ? String(Math.round(((new Date(x.on_date + 'T' + (st || '09:00') + ':00+08:00')) - new Date(x.remind_at)) / 60000)) : '';
+  F = x ? { id: x.id, title: x.title, on_date: x.on_date, start_time: st, end_time: hm(x.end_time), project_id: x.project_id || '', owner_id: x.owner_id, note: x.note || '', remind_min: REMIND.some(r => r[0] === rem) ? rem : (x.remind_at ? rem : ''), done: !!x.done_at }
+    : { title: '', on_date: day || S.sel, start_time: '', end_time: '', project_id: '', owner_id: me.id, note: '', remind_min: '', done: false };
+  const remOpts = REMIND.some(r => r[0] === F.remind_min) ? REMIND : [...REMIND, [F.remind_min, `提前 ${F.remind_min} 分钟`]];
+  $('form').innerHTML = `<h2>${x ? '改工作事项' : '新建工作事项'}</h2>
+   <label>要做什么<input data-k="title" maxlength="120" value="${E(F.title)}" placeholder="例：去 35AM 看水电验收"></label>
+   <div class="two"><label>日期<input type="date" data-k="on_date" value="${E(F.on_date)}"></label><label>提醒<select data-k="remind_min">${remOpts.map(([v, n]) => `<option value="${v}"${v === F.remind_min ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
+   <div class="two"><label>开始（可空 = 全天）<input type="time" data-k="start_time" value="${E(F.start_time)}"></label><label>结束<input type="time" data-k="end_time" value="${E(F.end_time)}"></label></div>
+   ${S.projects.length ? `<label>工地（可不选）<select data-k="project_id"><option value="">不关联工地</option>${S.projects.map(p => `<option value="${p.id}"${p.id === F.project_id ? ' selected' : ''}>${E(p.address || p.contract_no)}${p.address ? ' · ' + E(p.contract_no) : ''}</option>`).join('')}</select></label>` : ''}
+   ${S.people.length > 1 ? `<label>谁去做<select data-k="owner_id">${S.people.map(p => `<option value="${p.id}"${p.id === F.owner_id ? ' selected' : ''}>${p.id === me.id ? '我自己' : E(p.name)}</option>`).join('')}</select></label>` : ''}
+   <label>备注<textarea data-k="note" rows="2" maxlength="500">${E(F.note)}</textarea></label>
+   ${x ? `<label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px"><input type="checkbox" data-k="done" ${F.done ? 'checked' : ''} style="width:20px;height:20px;min-height:0;margin:0"> 已完成</label>` : ''}
+   <p class="hint" id="ferr" style="color:var(--red)"></p>
+   <div class="two"><button type="button" class="btn pri" data-save style="flex:2">保存</button>${x ? '<button type="button" class="btn red" data-del>删除</button>' : ''}<button type="button" class="btn" data-close>取消</button></div>
+   <p class="hint" style="margin-top:8px">提醒会推送到手机（要在员工后台开启通知）。没填开始时间的，按早上 9 点算提醒。</p>`;
+  $('sheet').hidden = false; setTimeout(() => $('form').querySelector('[data-k=title]').focus(), 50);
+}
+$('form').addEventListener('input', e => { const k = e.target.dataset.k; if (k) F[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; });
+$('form').addEventListener('change', e => { const k = e.target.dataset.k; if (k) F[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; });
+$('form').addEventListener('click', async e => {
+  if (e.target.closest('[data-close]')) { $('sheet').hidden = true; return; }
+  const sv = e.target.closest('[data-save]'), dl = e.target.closest('[data-del]'); if (!sv && !dl) return;
+  if (sv && !F.title.trim()) { $('ferr').textContent = '请写要做什么'; return; }
+  if (dl && !confirm('删除这条事项？')) return;
+  e.target.disabled = true; $('ferr').textContent = '';
+  const { error } = dl ? await sb.rpc('work_item_delete', { p_id: F.id }) : await sb.rpc('work_item_save', { p: { ...F, done: !!F.done } });
+  e.target.disabled = false;
+  if (error) { $('ferr').textContent = error.message; return; }
+  $('sheet').hidden = true; if (sv) { S.sel = F.on_date; if (S.mode === 'month') S.month = F.on_date.slice(0, 7); } await load();
+});
+$('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('sheet').hidden = true; });
+
+// ---------- 拖动改期：鼠标按住移动就拖；手机长按 0.4 秒再拖 ----------
+let drag = null, press = null, justDragged = false;
+document.addEventListener('pointerdown', e => {
+  const c = e.target.closest('[data-drag]'); if (!c || e.button > 0) return;
+  press = { el: c, x: e.clientX, y: e.clientY, id: e.pointerId, touch: e.pointerType !== 'mouse' };
+  if (press.touch) press.timer = setTimeout(() => startDrag(e.clientX, e.clientY), 400);
+});
+function startDrag(x, y) {
+  if (!press) return; const [type, id] = press.el.dataset.drag.split(':');
+  drag = { type, id, from: press.el.closest('[data-day]')?.dataset.day, el: press.el };
+  press.el.classList.add('drag'); navigator.vibrate?.(20);
+  const g = document.createElement('div'); g.id = 'ghost'; g.textContent = press.el.textContent; document.body.appendChild(g); moveGhost(x, y);
+}
+function moveGhost(x, y) { const g = $('ghost'); if (g) { g.style.left = x + 12 + 'px'; g.style.top = y + 12 + 'px'; }
+  document.querySelectorAll('.cd.drop,.dayh.drop').forEach(n => n.classList.remove('drop'));
+  const t = document.elementFromPoint(x, y)?.closest('[data-day]'); if (t) t.classList.add('drop'); return t; }
+document.addEventListener('pointermove', e => {
+  if (!press) return;
+  if (!drag) { const far = Math.abs(e.clientX - press.x) + Math.abs(e.clientY - press.y) > 8; if (far) { if (press.touch) { clearTimeout(press.timer); press = null; } else startDrag(e.clientX, e.clientY); } return; }
+  e.preventDefault(); moveGhost(e.clientX, e.clientY);
+}, { passive: false });
+document.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });
+document.addEventListener('contextmenu', e => { if (e.target.closest('[data-drag]')) e.preventDefault(); });
+async function endDrag(e) {
+  if (press) clearTimeout(press.timer); press = null; if (!drag) return;
+  const d = drag; drag = null; justDragged = true; setTimeout(() => justDragged = false, 50);
+  const t = moveGhost(e.clientX, e.clientY)?.dataset.day; $('ghost')?.remove(); document.querySelectorAll('.drop').forEach(n => n.classList.remove('drop')); d.el.classList.remove('drag');
+  if (!t || t === d.from) return;
+  const { error } = d.type === 'visit' ? await sb.rpc('renovation_site_visit_move', { p_id: d.id, p_on: t }) : await sb.rpc('work_item_move', { p_id: d.id, p_on: t });
+  if (error) { alertMsg(/function|schema cache/i.test(error.message) ? '数据库还没更新，请先运行 work_calendar_migration.sql' : error.message); return; }
+  S.sel = t; await load();
+}
+document.addEventListener('pointerup', endDrag); document.addEventListener('pointercancel', e => { if (drag) endDrag(e); else { if (press) clearTimeout(press.timer); press = null; } });
+function alertMsg(t) { $('msg').hidden = false; $('msg').className = 'err'; $('msg').textContent = t; setTimeout(() => { $('msg').hidden = true; }, 5000); }
+
+document.addEventListener('click', async e => {
+  if (justDragged) return;
+  const it = e.target.closest('[data-item]'); if (it) { const x = S.items.find(i => i.id === it.dataset.item); if (x) openForm(x); return; }
+  const nw = e.target.closest('[data-new]'); if (nw) { e.preventDefault(); openForm(null, nw.dataset.new); return; }
+  const nv = e.target.closest('[data-nav]'); if (nv) { const n = +nv.dataset.nav; if (S.mode === 'month') { const d = new Date(S.month + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + n); S.month = d.toISOString().slice(0, 7); S.sel = S.month === today.slice(0, 7) ? today : S.month + '-01'; } else S.sel = addDays(S.sel, 31 * n); await load(); return; }
+  if (e.target.closest('[data-today]')) { S.sel = today; S.month = today.slice(0, 7); await load(); return; }
+  const md = e.target.closest('[data-mode]'); if (md) { S.mode = md.dataset.mode; if (S.mode === 'month') S.month = S.sel.slice(0, 7); await load(); return; }
+  const dy = e.target.closest('.cd[data-day]'); if (dy) { S.sel = dy.dataset.day; render(); }
+});
+
+(async () => {
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { location.replace('login.html?next=work-calendar.html'); return; }
+    const { data: p } = await sb.rpc('get_my_profile'); me = { ...(p || {}), id: session.user.id };
+    if (['customer', 'supplier', 'logistics', 'warehouse'].includes(me.role)) throw new Error('这个页面只给公司员工和监理用');
+    if (me.role === 'supervisor') { $('back').href = 'renovation-site.html'; $('back').textContent = '← 返回我的工地'; }
+    $('who').textContent = `${me.name || ''} · 我的工作安排${me.role === 'supervisor' ? '、巡场计划' : ''}，到点推送提醒`;
+    if (me.role === 'supervisor') {
+      const { data } = await sb.rpc('renovation_site_my'); S.projects = (data || []).map(x => ({ id: x.project_id, contract_no: x.contract_no, address: x.address, handover_on: x.handover_on }));
+    } else {
+      const { data } = await sb.from('renovation_projects').select('id,contract_no,address,handover_on').in('state', ['confirmed', 'executing']).order('contract_no'); S.projects = data || [];
+    }
+    const ids = S.projects.map(x => x.id);
+    const [du, pp] = await Promise.all([ids.length ? sb.from('renovation_site_entries').select('id,project_id,note,data,status').eq('kind', 'issue').in('status', ['open', 'resolved']).in('project_id', ids) : { data: [] }, sb.rpc('work_assignees')]);
+    S.dues = (du.data || []).filter(e => e.data?.due_on); S.people = pp.data || [];
+    await load(); $('msg').hidden = true;
+  } catch (e) { $('msg').textContent = '读取失败：' + (e.message || e); $('msg').className = 'err'; }
+})();
+</script>
+</body></html>
