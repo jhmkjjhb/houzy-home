@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="theme-color" content="#153927">
-<title>HOUZY HOME · 公司总账</title><link rel="icon" href="/favicon.svg">
+<title>HOUZY HOME · 公司总账</title><script>/* 装在桌面的 App 窗口标题已经有「HOUZY HOME 工作台」，页面标题只留页名，免得重复 */try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)document.title=document.title.replace(/^HOUZY HOME\s*[—·-]\s*/,'')}catch(e){}</script><link rel="icon" href="/favicon.svg">
 <style>
 :root{--green:#153927;--gold:#c8a96e;--ink:#1f2d26;--muted:#637168;--line:#e3ddd0;--bg:#f4f1ea;--surface:#fff;--soft:#edf2ed;--red:#b42318;--amber:#91600a;--shadow:0 8px 24px rgba(25,50,36,.055)}
 body[data-theme=rose]{--green:#754256;--gold:#d2a3b1;--ink:#342a30;--muted:#796f75;--line:#eadfe4;--bg:#faf7f8;--surface:#fff;--soft:#f4eaee;--shadow:0 8px 24px rgba(83,44,61,.06)}
@@ -11,7 +11,7 @@ body[data-theme=rose]{--green:#754256;--gold:#d2a3b1;--ink:#342a30;--muted:#796f
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script defer src="company-ledger.js?v=20261204m"></script>
+<script defer src="company-ledger.js?v=20261204n"></script>
 </head><body><script>/* 一打开就套上配色，不要先闪一下默认绿色再变（配色按登录的人记在这台设备） */(function(){try{var t=JSON.parse(localStorage.getItem('sb-csabbxiijzghooppayae-auth-token')||'null'),id=t&&t.user&&t.user.id||'guest',m=localStorage.getItem('houzy-finance-theme:'+id)||'auto',h=Number(new Intl.DateTimeFormat('en-MY',{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',hourCycle:'h23'}).format(new Date())),th=m==='auto'?(h>=7&&h<19?'forest':'rose'):m;document.body.dataset.theme=th;var c=document.querySelector('meta[name="theme-color"]');if(c)c.content=th==='rose'?'#754256':'#153927';}catch(e){}})();</script>
 <header><a href="finance.html">← 返回财务</a><h1>公司总账</h1><p>人民币与马币分开记；确认后才计入余额。</p></header>
 <main>

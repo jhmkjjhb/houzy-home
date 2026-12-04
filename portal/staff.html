@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HOUZY HOME — 店员后台</title>
+<title>HOUZY HOME — 店员后台</title><script>/* 装在桌面的 App 窗口标题已经有「HOUZY HOME 工作台」，页面标题只留页名，免得重复 */try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)document.title=document.title.replace(/^HOUZY HOME\s*[—·-]\s*/,'')}catch(e){}</script>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
@@ -237,7 +237,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
 <!-- 样式提前生成好（scripts/tailwind/staff.config.cjs），不再在手机上现场生成；放在 head 最后，和原来现场生成的样式顺序一样 -->
 <link rel="stylesheet" href="staff-tw.css?v=20261120">
 </head>
-<body class="bg-gc min-h-screen" style="font-family:Inter,'Noto Sans SC',sans-serif"><script>(function(){try{var t=JSON.parse(localStorage.getItem('sb-csabbxiijzghooppayae-auth-token')||'null'),id=t&&t.user&&t.user.id||'guest',m=localStorage.getItem('houzy-finance-theme:'+id)||'auto',h=Number(new Intl.DateTimeFormat('en-MY',{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',hourCycle:'h23'}).format(new Date()));document.body.dataset.theme=m==='auto'?(h>=7&&h<19?'forest':'rose'):m;}catch(e){}})();</script>
+<body class="bg-gc min-h-screen" style="font-family:Inter,'Noto Sans SC',sans-serif"><script>(function(){try{var t=JSON.parse(localStorage.getItem('sb-csabbxiijzghooppayae-auth-token')||'null'),id=t&&t.user&&t.user.id||'guest',m=localStorage.getItem('houzy-finance-theme:'+id)||'auto',h=Number(new Intl.DateTimeFormat('en-MY',{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',hourCycle:'h23'}).format(new Date()));document.body.dataset.theme=m==='auto'?(h>=7&&h<19?'forest':'rose'):m;var c=document.querySelector('meta[name="theme-color"]');if(c)c.content=document.body.dataset.theme==='rose'?'#754256':'#153927';}catch(e){}})();</script>
 
 <!-- Mobile Top Bar -->
 <div class="md:hidden bg-hg flex items-center justify-between px-4 h-14 fixed top-0 left-0 right-0 z-30">
@@ -2692,6 +2692,7 @@ function staffTheme(mode) {
   let h = 12; try { h = Number(new Intl.DateTimeFormat('en-MY', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', hourCycle: 'h23' }).format(new Date())); } catch (e) {}
   document.body.dataset.theme = mode === 'auto' ? (h >= 7 && h < 19 ? 'forest' : 'rose') : mode;
   document.querySelectorAll('[data-theme-pref]').forEach(x => { x.value = mode; });
+  const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = document.body.dataset.theme === 'rose' ? '#754256' : '#153927';
 }
 document.addEventListener('change', e => { const s = e.target.closest('[data-theme-pref]'); if (!s) return; try { localStorage.setItem('houzy-finance-theme:' + (profile?.id || 'guest'), s.value); } catch (er) {} staffTheme(s.value); });
 setTimeout(() => { let m = 'auto'; try { const tk = JSON.parse(localStorage.getItem('sb-csabbxiijzghooppayae-auth-token') || 'null'); m = localStorage.getItem('houzy-finance-theme:' + (tk?.user?.id || 'guest')) || 'auto'; } catch (e) {} staffTheme(m); }, 0);
