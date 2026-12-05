@@ -11,7 +11,7 @@ const enter=async()=>{await p.goto(url);await p.fill('#code','7628');await p.cli
 await enter();const t=await p.textContent('#app');
 chk('温馨提示 shown',t.includes('温馨提示')&&t.includes('报价现已失效')&&t.includes('重新联系我们'));
 chk('WhatsApp button',(await p.getAttribute('#app a','href')).startsWith('https://wa.me/60105898786?text='));
-await p.screenshot({path:process.argv[3]||'/dev/null'});
+if(process.argv[3])await p.screenshot({path:process.argv[3]});
 await enter();chk('device code sent',/^[A-Za-z0-9_-]{16,64}$/.test(devs[0]||''));chk('same device code on reopen',devs[0]===devs[1]);
 reply={status:'revoked'};await enter();chk('manual revoke keeps old text',(await p.textContent('#app')).includes('旧链接已停用'));
 console.log(ok+' pass, '+fail+' fail');await b.close();process.exit(fail?1:0);})();
