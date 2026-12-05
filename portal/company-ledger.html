@@ -14,32 +14,33 @@ body[data-theme=rose]{--green:#754256;--gold:#d2a3b1;--ink:#342a30;--muted:#796f
 .bal-name b{display:block;font-size:14px;font-weight:600}.bal-name small{font-size:12px;color:var(--muted)}.bal-name em{color:#b42318;font-style:normal}
 .bal-row strong{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px}.bal .neg,.bal-row.neg strong{color:#b42318}.bal-sub{font-size:12px;color:var(--muted);margin:12px 0 0;font-weight:600}
 .sides{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}.side{appearance:none;border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 16px;text-align:left;cursor:pointer;font:inherit;color:var(--ink);box-shadow:var(--shadow)}.side b{display:block;font-size:17px}.side small{color:var(--muted);font-size:12px}.side[aria-pressed=true]{border-color:var(--green);background:var(--green);color:#fff}.side[aria-pressed=true] small{color:rgba(255,255,255,.8)}
-.fxpair{color:var(--amber)}
+.fxpair{color:var(--amber)}.docs-l a{margin-right:8px;color:var(--green)}.rep{border-collapse:collapse;width:100%;font-size:13px}.rep th,.rep td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}.rep th:first-child,.rep td:first-child{text-align:left}.rep .neg{color:var(--red)}.rep tfoot td{font-weight:700}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script defer src="houzy-line-icons.js?v=20261204c"></script><script defer src="company-ledger.js?v=20261205a"></script>
+<script defer src="houzy-line-icons.js?v=20261204c"></script><script defer src="company-ledger.js?v=20261205b"></script>
 </head><body><script>/* 一打开就套上配色，不要先闪一下默认绿色再变（配色按登录的人记在这台设备） */(function(){try{var t=JSON.parse(localStorage.getItem('sb-csabbxiijzghooppayae-auth-token')||'null'),id=t&&t.user&&t.user.id||'guest',m=localStorage.getItem('houzy-finance-theme:'+id)||'auto',h=Number(new Intl.DateTimeFormat('en-MY',{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',hourCycle:'h23'}).format(new Date())),th=m==='auto'?(h>=7&&h<19?'forest':'rose'):m;document.body.dataset.theme=th;var c=document.querySelector('meta[name="theme-color"]');if(c)c.content=th==='rose'?'#754256':'#153927';}catch(e){}})();</script>
 <header><a href="finance.html">← 返回财务</a><h1>公司总账</h1><p>人民币与马币分开记；确认后才计入余额。</p></header>
 <main>
- <div class="mast"><div><h2>合屋整装 · 资金流水</h2><p>总财务与管理员可查看。费用请款继续在原模块审批。</p></div><div class="actions"><button class="btn" id="auto-classify" type="button">✨ 自动归类</button><label class="btn secondary" for="ledger-file">导入校对表</label><input class="file" id="ledger-file" type="file" accept=".xlsx,.xls"><button class="btn" id="toggle-new" type="button">＋ 新增流水</button></div></div>
+ <div class="mast"><div><h2>合屋整装 · 资金流水</h2><p>总财务与管理员可查看。费用请款继续在原模块审批。</p></div><div class="actions"><button class="btn" id="auto-classify" type="button">✨ 自动归类</button><label class="btn secondary" for="ledger-file">导入校对表</label><input class="file" id="ledger-file" type="file" accept=".xlsx,.xls"><button class="btn secondary" id="open-report" type="button">📊 月度报表</button><button class="btn secondary" id="open-transfer" type="button">⇄ 换汇 / 转账</button><button class="btn" id="toggle-new" type="button">＋ 记一笔</button></div></div>
  <nav class="sides" aria-label="分账户查看"><button type="button" class="side" data-side="MYR" aria-pressed="true"><b>马来西亚账户 · 马币</b><small id="side-MYR">UOB 等马币户口</small></button><button type="button" class="side" data-side="CNY" aria-pressed="false"><b>国内账户 · 人民币</b><small id="side-CNY">国内银行、支付宝、微信</small></button></nav>
  <p id="message" class="msg" role="status"></p>
  <section id="new-entry" class="panel hidden" aria-label="新增流水">
-  <div class="panelhead"><h3>新增一笔待复核流水</h3><button id="close-new" class="btn secondary" type="button">收起</button></div>
+  <div class="panelhead"><h3>记一笔</h3><button id="close-new" class="btn secondary" type="button">收起</button></div>
   <div class="formgrid">
    <label><span>日期</span><input id="f-date" type="date"></label>
    <label><span>币种</span><select id="f-currency"><option value="CNY">CNY 人民币</option><option value="MYR">MYR 马币</option></select></label>
    <label><span>收 / 支</span><select id="f-direction"><option value="out">支出</option><option value="in">收入</option></select></label>
    <label><span>金额</span><input id="f-amount" inputmode="decimal" placeholder="0.00"></label>
    <label><span>账务性质</span><select id="f-kind"></select></label>
-   <label><span>账户名称（可选）</span><input id="f-account" placeholder="人民币银行 / 马币现金"></label>
+   <label><span>账户名称（可选）</span><input id="f-account" list="acct-list" placeholder="点一下选户口，或直接写"><datalist id="acct-list"></datalist></label>
    <label><span>对方（可选）</span><input id="f-counterparty"></label>
    <label><span>凭证编号（可选）</span><input id="f-voucher"></label>
    <label><span>换汇 / 转账关联编号</span><input id="f-pair" placeholder="同一笔两边填相同编号"></label>
    <label class="wide"><span>摘要</span><input id="f-description" maxlength="800" placeholder="说明这笔钱为什么收付"></label>
    <label class="wide"><span>备注</span><input id="f-note" maxlength="1000" placeholder="凭证缺失、垫付款待核销等"></label>
-  </div><div class="actions" style="margin-top:10px"><button id="save-new" class="btn" type="button">保存为待复核</button></div>
+   <label class="wide"><span>凭证照片（可选，最多 6 张：收据、发票、转账截图）</span><input id="f-docs" type="file" accept="image/*,application/pdf" multiple></label>
+  </div><div class="actions" style="margin-top:10px"><button id="save-new" class="btn" type="button">保存并核对确认</button><button id="save-new-later" class="btn secondary" type="button">先存着，稍后再核对</button></div>
  </section>
  <section class="panel bal" id="balances" aria-label="公司余额"></section>
  <section class="totals" id="totals" aria-label="人民币与马币账户收支概览"></section>
