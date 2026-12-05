@@ -29,6 +29,10 @@ try{
  ok(secs.includes('橱柜·冰箱柜')&&secs.indexOf('橱柜·冰箱柜')===secs.indexOf('橱柜·吊柜')+1,'cabinet bundle now includes 冰箱柜 right after 吊柜: '+secs.join(','));
  const fid=await page.evaluate(()=>[...document.querySelectorAll('select[id^="item-section-"]')].find(s=>s.value==='橱柜·冰箱柜').id.split('-').pop());
  ok(await page.inputValue(`#item-unit-${fid}`)==='套','fridge cabinet defaults to 套');
+ ok(await page.locator(`#item-more-${fid}`).isHidden()&&await page.locator(`#item-qty-${fid}`).isVisible()&&await page.locator(`#item-price-${fid}`).isVisible()&&await page.locator(`#item-type-${fid}`).isHidden()&&await page.locator(`#item-name-${fid}`).isHidden(),'set rows show only qty/unit/price; module, type, name tucked under 更多');
+ ok(await page.inputValue(`#item-qty-${fid}`)===''&&(await page.evaluate(()=>getItemRows())).length===0,'set rows start with empty qty and empty ones are not put on the order');
+ await page.click(`.item-row[data-row-id="${fid}"] button:has-text("更多")`);ok(await page.locator(`#item-type-${fid}`).isVisible(),'更多 opens the extra fields');
+ await page.fill(`#item-qty-${fid}`,'1');
  ok(/还没点/.test(await page.textContent('#item-save-count')),'header shows how many items are not saved yet');
  // 没填单价不能保存
  await page.fill(`#item-price-${fid}`,'');await page.click(`.item-row[data-row-id="${fid}"] button:has-text("保存这一项")`);
@@ -38,7 +42,7 @@ try{
  const sum=await page.textContent(`#item-summary-${fid}`);ok(sum.includes('橱柜·冰箱柜')&&sum.includes('RM 2,800.00'),'summary shows module and amount: '+sum.replace(/\s+/g,' '));
  ok(await page.locator(`.item-row[data-row-id="${fid}"]`).evaluate(r=>r.classList.contains('item-done')&&getComputedStyle(r).backgroundColor==='rgb(238, 246, 240)'),'saved row turns light green');
  ok(/已保存 1/.test(await page.textContent('#item-save-count')),'header counts saved items');
- const rows=await page.evaluate(()=>getItemRows());const fr=rows.find(r=>r.section==='橱柜·冰箱柜')||rows.find(r=>Number(r.unit_price)===2800);
+ const rows=await page.evaluate(()=>getItemRows());ok(rows.length===1,'only the filled set row goes on the order');const fr=rows.find(r=>r.section==='橱柜·冰箱柜')||rows.find(r=>Number(r.unit_price)===2800);
  ok(fr&&Number(fr.unit_price)===2800&&Number(fr.quantity)===1,'a folded row is still read when the order is created');
  await page.click(`#item-summary-${fid} button`);ok(await page.locator(`#item-body-${fid}`).isVisible()&&!(await page.locator(`.item-row[data-row-id="${fid}"]`).evaluate(r=>r.classList.contains('item-done'))),'修改 opens it again');
  // 单位换算：2 延米 × RM1,800 → 尺，小计不变
@@ -48,7 +52,15 @@ try{
  ok(await page.inputValue(`#item-qty-${bid}`)==='6.56'&&await page.inputValue(`#item-price-${bid}`)==='548.64','延米 → 呎 converts qty and price (2 m = 6.56 ft, RM1800/m = RM548.64/ft)');
  ok(Math.abs(parseFloat(await page.inputValue(`#item-sub-${bid}`).then(v=>v.replace(/,/g,'')))-3600)<1,'subtotal stays about the same after conversion');
  ok(/6\.56/.test(await page.textContent(`#item-unit-hint-${bid}`)),'shows the conversion under the unit');
- await page.selectOption(`#item-unit-${bid}`,'套');ok(await page.inputValue(`#item-qty-${bid}`)==='6.56','switching to an unrelated unit (套) does not convert');
+ await page.selectOption(`#item-unit-${bid}`,'套');
+ok(await page.inputValue(`#item-qty-${bid}`)==='6.56','switching to an unrelated unit (套) does not convert');
+ // 记住单价：冰箱柜填过 2800，再带一次整套自动填上
+ await page.evaluate(()=>{document.getElementById('items-list').innerHTML='';itemRowCount=0;addBundle('橱柜');});
+ const fid2=await page.evaluate(()=>[...document.querySelectorAll('select[id^="item-section-"]')].find(s=>s.value==='橱柜·冰箱柜').id.split('-').pop());
+ ok(await page.inputValue(`#item-price-${fid2}`)==='2800','next time the set remembers last price for 冰箱柜');
+ // 单个商品：默认数量 1，名称可见
+ await page.evaluate(()=>addItemRow());const sid=await page.evaluate(()=>itemRowCount);
+ ok(await page.locator(`#item-name-${sid}`).isVisible()&&await page.inputValue(`#item-qty-${sid}`)==='1'&&await page.locator(`#item-section-${sid}`).isHidden(),'single item shows name, qty 1, price; extras hidden');
  await page.screenshot({path:'/private/tmp/claude-501/s/989106501952/scratchpad/item-rows.png',fullPage:false});
  ok(!errors.length,'no page errors: '+errors.join(' | '));
  console.log('order item save: '+checks+' checks passed');
