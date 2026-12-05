@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="theme-color" content="#153927">
+<title>HOUZY HOME · 门店预算与盈利预测</title><link rel="icon" href="/favicon.svg">
+<style>
+:root{--green:#153927;--gold:#c8a96e;--ink:#1f2d26;--muted:#5b6a62;--line:#e3ddd0;--bg:#f4f1ea;--red:#b42318;--ok:#15803d}
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif}
+header{background:var(--green);color:#fff;padding:16px}header a{color:var(--gold);font-size:13px;text-decoration:none}header h1{margin:4px 0 0;font-size:21px}header p{margin:2px 0 0;color:#d6e2da;font-size:13px}
+main{max-width:1000px;margin:0 auto;padding:12px 12px 48px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 12px}.bar label{font-size:13px;color:var(--muted)}.bar select,.bar input{font:inherit;padding:6px 8px;border:1px solid #d0c8b8;border-radius:8px;background:#fff}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}.card h2{margin:0 0 2px;font-size:17px}
+.hint{color:var(--muted);font-size:13px;margin:2px 0 10px}.btn{appearance:none;border:0;background:var(--green);color:#fff;font:inherit;font-weight:600;padding:8px 14px;border-radius:10px;cursor:pointer}.btn.sec{background:#fff;color:var(--green);border:1.5px solid var(--green)}
+.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:right;white-space:nowrap}th{background:#f7f3ea;font-weight:600}th:first-child,td:first-child{text-align:left}
+td input{width:110px;font:inherit;text-align:right;border:1px solid #d6cfc1;border-radius:6px;padding:4px 6px}
+.over{color:var(--red);font-weight:700}.under{color:var(--ok)}.neg{color:var(--red)}tfoot td{font-weight:700;background:#f7f3ea}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:8px 0 12px}.kpi div{background:#f7f3ea;border-radius:10px;padding:10px}.kpi small{display:block;color:var(--muted);font-size:12px}.kpi b{font-size:18px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.msg{min-height:20px;font-size:13px;color:var(--ok)}.msg.err{color:var(--red)}
+.assume{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:10px}.assume label{font-size:13px;color:var(--muted)}.assume input{display:block;width:100%;margin-top:3px;font:inherit;padding:6px 8px;border:1px solid #d0c8b8;border-radius:8px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
+</head><body>
+<header><a href="finance.html">← 返回财务</a><h1>门店预算与盈利预测</h1><p>每家门店每月开销定预算，和实际对比；按最近几个月的数推算接下来几个月能不能赚钱。只有财务和管理层能看。</p></header>
+<main>
+ <div class="bar"><label>门店 <select id="store"></select></label><label>月份 <input type="month" id="month"></label><label>币种 <select id="cur"><option>MYR</option><option>SGD</option><option>CNY</option></select></label></div>
+ <p class="msg" id="msg" role="status"></p>
+ <section class="card">
+  <h2>本月开销：预算 vs 实际</h2>
+  <p class="hint">实际 = 财务里这家门店这个月已批准、已付的门店开销（按小类）。超预算标红。没分小类的开销算在「其他」里，可以去财务「门店开销分类」补。</p>
+  <div class="tbl"><table id="budget"></table></div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="save" type="button">保存预算</button><button class="btn sec" id="copy" type="button">复制上个月预算</button><button class="btn sec" id="from-pay" type="button">从工资表带出工资 / 社保</button></div>
+ </section>
+ <section class="card">
+  <h2>最近 6 个月实际</h2>
+  <p class="hint">收款 = 整装收款 + 订单收款；成本 = 项目、订单的已批准 / 已付支出；门店开销 = 房租、工资等日常开销。</p>
+  <div class="tbl"><table id="history"></table></div>
+ </section>
+ <section class="card">
+  <h2>盈利预测</h2>
+  <p class="hint">下面三个假设按最近几个月自动算好，可以自己改，预测马上跟着变。这是估算，不代表一定发生。</p>
+  <div class="assume">
+   <label>每月预计收款<input type="number" id="a-income" min="0" step="100"></label>
+   <label>成本率（成本 ÷ 收款，%）<input type="number" id="a-ratio" min="0" max="100" step="0.1"></label>
+   <label>每月门店开销<input type="number" id="a-overhead" min="0" step="100"></label>
+   <label>预测几个月<select id="a-months" style="display:block;width:100%;margin-top:3px;font:inherit;padding:6px 8px;border:1px solid #d0c8b8;border-radius:8px"><option value="3">3 个月</option><option value="6">6 个月</option></select></label>
+  </div>
+  <div class="kpi" id="kpi"></div>
+  <div class="tbl"><table id="forecast"></table></div>
+ </section>
+</main>
+<script src="budget.js?v=20261205a"></script>
+</body></html>
