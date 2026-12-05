@@ -152,6 +152,7 @@
   .ow-panel-desc {font-size:12px;line-height:1.55;color:var(--ow-muted);margin-bottom:15px;}
   .ow-draft-card {padding:21px;border-top:3px solid var(--ow-forest)!important;background:#fffefa;box-shadow:0 8px 25px rgba(21,57,39,.055)!important;}
   .ow-price-grid {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:13px;}
+  .ow-price-total {grid-column:1/-1;}
   .ow-price-result {display:flex;align-items:center;height:42px;padding:0 12px;border-radius:9px;background:#f1f5f0;
     font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:15px;font-weight:700;color:var(--ow-forest);white-space:nowrap;}
   .ow-draft-actions {display:flex;gap:9px;margin-top:14px;}
@@ -5026,8 +5027,9 @@ async function openDetail(id, backView) {
         <button type="button" onclick="moveOrderToDraft('${o.id}')" class="ow-secondary-action w-full">${o.draft_pending ? '继续转草稿' : '转为草稿并暂停付款'}</button>
       ` : `
         <div class="ow-price-grid">
-          <div><label class="label">优惠金额（RM）</label><input id="draft-discount-amount" type="number" min="0" step="0.01" class="input" value="${Number(o.order_discount_amount||0).toFixed(2)}" oninput="updateDraftPricePreview(${Number(o.amount||0)+Number(o.order_discount_amount||0)})"></div>
-          <div><label class="label">优惠后金额</label><output id="draft-price-preview" class="ow-price-result">RM ${Number(o.amount||0).toFixed(2)}</output></div>
+          <div><label class="label" for="draft-discount-rate">折扣（折，10 = 原价）</label><input id="draft-discount-rate" type="number" min="0" max="10" step="any" class="input" value="${Number((10*Number(o.amount||0)/(Number(o.amount||0)+Number(o.order_discount_amount||0)||1)).toFixed(10))}" oninput="updateDraftPricePreview(${Number(o.amount||0)+Number(o.order_discount_amount||0)}, 'rate')"></div>
+          <div><label class="label" for="draft-discount-amount">优惠金额（RM）</label><input id="draft-discount-amount" type="number" min="0" step="0.01" class="input" data-base="${Number(o.amount||0)+Number(o.order_discount_amount||0)}" value="${Number(o.order_discount_amount||0).toFixed(2)}" oninput="updateDraftPricePreview(${Number(o.amount||0)+Number(o.order_discount_amount||0)}, 'amount')"></div>
+          <div class="ow-price-total"><label class="label">优惠后金额</label><output id="draft-price-preview" class="ow-price-result">RM ${Number(o.amount||0).toFixed(2)}</output></div>
         </div>
         <label class="label">优惠原因</label>
         <input id="draft-discount-reason" type="text" maxlength="300" class="input" value="${escHtml(o.order_discount_reason||'')}" placeholder="例如：经理批准的促销优惠">
@@ -7138,25 +7140,48 @@ async function moveOrderToDraft(orderId) {
 }
 
 function draftDiscountInput() {
-  const rawAmount = document.getElementById('draft-discount-amount')?.value?.trim();
+  const amountInput = document.getElementById('draft-discount-amount');
+  const rawAmount = amountInput?.value?.trim();
   const amount = Number(rawAmount);
+  const baseAmount = Number(amountInput?.dataset.base);
+  const rawRate = document.getElementById('draft-discount-rate')?.value?.trim();
+  const rate = Number(rawRate);
   const reason = document.getElementById('draft-discount-reason')?.value.trim() || '';
+  if (!rawRate || !Number.isFinite(rate) || rate <= 0 || rate > 10) {
+    alert('折扣须大于 0 且不超过 10 折。'); return null;
+  }
   if (!rawAmount || !Number.isFinite(amount) || amount < 0 || Math.abs(Math.round(amount * 100) - amount * 100) > 0.000001) {
     alert('请输入非负的优惠金额，最多两位小数。'); return null;
+  }
+  if (!Number.isFinite(baseAmount) || amount >= baseAmount) {
+    alert('优惠后金额必须大于零。'); return null;
   }
   if (amount > 0 && !reason) { alert('请填写优惠原因。'); return null; }
   return { amount, reason };
 }
 
-function updateDraftPricePreview(baseAmount) {
+function updateDraftPricePreview(baseAmount, source = 'amount') {
   const out = document.getElementById('draft-price-preview');
-  const raw = document.getElementById('draft-discount-amount')?.value?.trim();
-  if (!out) return;
+  const amountInput = document.getElementById('draft-discount-amount');
+  const rateInput = document.getElementById('draft-discount-rate');
+  if (!out || !amountInput || !rateInput) return;
+  const baseCents = Math.round(Number(baseAmount) * 100);
+  if (source === 'rate') {
+    const rawRate = rateInput.value.trim(), rate = Number(rawRate);
+    if (rawRate && Number.isFinite(rate) && rate > 0 && rate <= 10 && baseCents > 0) {
+      const finalCents = Math.round(baseCents * rate / 10);
+      amountInput.value = ((baseCents - finalCents) / 100).toFixed(2);
+    } else {
+      out.textContent = '折扣无效'; out.style.color = '#b45342'; return;
+    }
+  }
+  const raw = amountInput.value.trim();
   const amount = Number(raw);
-  const finalAmount = Number(baseAmount) - amount;
-  out.textContent = raw && Number.isFinite(finalAmount) && finalAmount > 0
-    ? 'RM ' + finalAmount.toFixed(2) : '金额无效';
-  out.style.color = raw && Number.isFinite(finalAmount) && finalAmount > 0 ? '' : '#b45342';
+  const amountCents = Math.round(amount * 100), finalCents = baseCents - amountCents;
+  const valid = raw && Number.isFinite(amount) && amount >= 0 && Math.abs(amountCents - amount * 100) < 0.000001 && finalCents > 0;
+  if (valid && source === 'amount') rateInput.value = Number((finalCents * 10 / baseCents).toFixed(10)).toString();
+  out.textContent = valid ? 'RM ' + (finalCents / 100).toFixed(2) : '金额无效';
+  out.style.color = valid ? '' : '#b45342';
 }
 
 async function saveDraftDiscount(orderId) {
