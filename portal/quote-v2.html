@@ -927,8 +927,32 @@
     });
     d.addEventListener('close', () => d.remove());
   }
+  // 英文 PDF：员工自己写的中英混合项目名（如「厨房扩建 Kitchen Extension」）只取英文；字典翻不了的段落让员工补英文，存本机，和电子合同共用
+  const EN_MEMO = 'houzy-contract-en-names', hasCJK = v => /[\u3400-\u9fff]/.test(String(v || ''));
+  const enMemo = () => { try { return JSON.parse(localStorage.getItem(EN_MEMO) || '{}'); } catch (e) { return {}; } };
+  function enSegment(seg, memo) {
+    seg = String(seg || '').trim(); if (!hasCJK(seg)) return seg; if (memo[seg]) return memo[seg];
+    const bi = seg.match(/^[^A-Za-z]*[\u3400-\u9fff][^A-Za-z]*?\s+([A-Za-z][^\u3400-\u9fff]*)$/); if (bi) return bi[1].trim();
+    const loose = window.HOUZY_QUOTE_I18N?.translateLoose?.(seg); if (loose && !hasCJK(loose)) return loose;
+    return window.HOUZY_QUOTE_I18N?.translate?.(seg) || seg;
+  }
+  const enText = (v, memo = enMemo()) => { v = String(v ?? ''); if (!hasCJK(v)) return v; if (memo[v]) return memo[v]; return v.split(/\s*[｜|]\s*/).map(seg => enSegment(seg, memo)).join(' | '); };
+  function askEnglish(texts) {
+    const memo = enMemo(), todo = [...new Set(texts.flatMap(v => String(v || '').split(/\s*[｜|]\s*/)).map(v => v.trim()).filter(v => hasCJK(v) && !memo[v] && hasCJK(enSegment(v, memo))))];
+    if (!todo.length) return Promise.resolve(true);
+    return new Promise(done => {
+      const d = document.createElement('dialog'); d.style.cssText = 'max-width:640px;width:92vw;border:1px solid #c8a96e;border-radius:10px;padding:18px';
+      d.innerHTML = `<h3 style="margin:0 0 6px">These lines still have Chinese — please give the English</h3><p class="hint" style="margin:0 0 12px">Saved on this computer and reused next time (also in e-contracts). Leave blank to keep as is.</p>${todo.map((zh, i) => `<label style="display:block;margin:0 0 10px"><small style="color:#68747c">${esc(zh)}</small><input data-en="${i}" style="width:100%;margin-top:3px" value="${esc(enSegment(zh, memo).replace(/[\u3400-\u9fff]+/g, ' ').replace(/\s+/g, ' ').trim())}"></label>`).join('')}<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px"><button type="button" data-no>Cancel</button><button type="button" data-ok class="primary">Generate PDF</button></div>`;
+      document.body.append(d); d.showModal();
+      d.querySelector('[data-no]').onclick = () => { d.close(); d.remove(); done(false); };
+      d.querySelector('[data-ok]').onclick = () => { const m = enMemo(); d.querySelectorAll('[data-en]').forEach(el => { const v = el.value.trim(); if (v && !hasCJK(v)) m[todo[+el.dataset.en]] = v; }); try { localStorage.setItem(EN_MEMO, JSON.stringify(m)); } catch (e) {} d.close(); d.remove(); done(true); };
+    });
+  }
   async function exportQuotePdf(summary) {
     if (!requireClientInfo()) return;
+    const EN = uiLang === 'en';
+    if (EN) { const L0 = compute(); if (!(await askEnglish((summary ? L0.lines : quoteDisplayLines(L0.lines)).flatMap(l => [l.name, l.room, l.spec])))) return; }
+    const memo = enMemo(), X = v => EN ? enText(v, memo) : String(v ?? '');
     const C = compute(), title = (summary ? (C.K?.red?.length ? '预估项目方案' : '项目方案报价') : '详细工程报价') + (Q.plans(P).length > 1 ? ` · ${Q.activePlan(P).name || '方案 ' + Q.activePlan(P).id}` : ''), groups = new Map();
     for (const line of summary ? C.lines : quoteDisplayLines(C.lines)) {
       const group = line.room || '全屋工程';
@@ -944,13 +968,13 @@
       cumulative += lines.reduce((sum, line) => sum + line.total, 0);
       const target = index === grouped.length - 1 ? C.T.total : direct > 0 ? Math.round(C.T.total * cumulative / direct) : Math.round(C.T.total * (index + 1) / grouped.length);
       const spacePrice = target - allocated; allocated = target;
-      rows += summary ? `<tr class="group"><td>${esc(group)}</td><td class="money">${rm(spacePrice)}</td></tr>` : `<tr class="group"><td colspan="6">${esc(group)}</td></tr>`;
+      rows += summary ? `<tr class="group"><td>${esc(X(group))}</td><td class="money">${rm(spacePrice)}</td></tr>` : `<tr class="group"><td colspan="6">${esc(X(group))}</td></tr>`;
       const shown = summary ? [...lines.reduce((map, line) => { const key = line.pack || line.code, name = PACKS[line.pack]?.label || HOUSE_ITEMS.find(item => item.k === line.pack)?.label || (line.custom ? '现场增项' : PRICE[line.code]?.name || '工程项目'); const old = map.get(key); map.set(key, { name, total: (old?.total || 0) + line.total }); return map; }, new Map()).values()] : lines;
-      rows += shown.map(line => summary ? `<tr><td class="scope" colspan="2">${esc(line.name)}</td></tr>` : `<tr><td>${esc(line.name)}</td><td>${esc(group)}</td><td class="money">${nf(line.qty)} ${esc(line.unitName)}</td><td class="money">${rm(line.unit)}</td><td class="money">${rm(line.total)}</td><td class="note">${esc([line.spec, line.formula].filter(Boolean).join(' · '))}</td></tr>`).join('');
+      rows += shown.map(line => summary ? `<tr><td class="scope" colspan="2">${esc(X(line.name))}</td></tr>` : `<tr><td>${esc(X(line.name))}</td><td>${esc(X(group))}</td><td class="money">${nf(line.qty)} ${esc(EN && line.unitName === '项' ? (+line.qty === 1 ? 'item' : 'items') : line.unitName)}</td><td class="money">${rm(line.unit)}</td><td class="money">${rm(line.total)}</td><td class="note">${esc([X(line.spec), line.formula === '人工增加' ? '' : EN ? (t => hasCJK(t) ? '' : t)(enText(line.formula, memo)) : line.formula].filter(Boolean).join(' · '))}</td></tr>`).join('');
     }
     const fees = C.T.total - C.T.direct;
     // 综合服务逐项列出：设计费、设计费赠送、管理费、优惠、SST，客户看得清楚送了什么
-    if (fees && !summary) { const T = C.T, fr = (name, amt, note = '') => amt ? `<tr><td>${esc(name)}</td><td></td><td></td><td></td><td class="money">${amt < 0 ? '− ' + rm(-amt) : rm(amt)}</td><td class="note">${esc(note)}</td></tr>` : '';
+    if (fees && !summary) { const T = C.T, FEE_EN = { '设计费': 'Design fee', '项目管理费': 'Project management fee', '不可预见费': 'Contingency' }, fr = (name, amt, note = '') => amt ? `<tr><td>${esc(EN && FEE_EN[name] || name)}</td><td></td><td></td><td></td><td class="money">${amt < 0 ? '− ' + rm(-amt) : rm(amt)}</td><td class="note">${esc(note)}</td></tr>` : '';
       rows += `<tr class="group"><td colspan="6">综合服务</td></tr>${T.designGift ? `<tr><td>设计费（赠送）</td><td></td><td></td><td></td><td class="money"><s>${rm(T.design)}</s> RM 0</td><td class="note">设计费全额赠送</td></tr>` : fr('设计费', T.design)}${fr('项目管理费', T.mgmt)}${fr('不可预见费', T.cont)}${discRows(T).map(([n, a]) => fr(n, -a)).join('')}${fr('SST', T.sst)}`; }
     const head = summary ? '<th>空间与包含项目</th><th>空间包价</th>' : '<th>项目</th><th>空间</th><th>数量</th><th>单价</th><th>金额</th><th>做法与尺寸</th>';
     const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>HOUZY HOME · ${title}</title><style>@page{size:A4;margin:15mm}*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#17324f;margin:0;background:#fff}.mast{background:#17324f;color:#fff;padding:25px 28px;border-bottom:5px solid #c4501c}.brand{font-size:25px;font-weight:800;letter-spacing:.08em}.tag{font-size:10px;letter-spacing:.24em;color:#d4e1e8;margin-top:5px}.intro{padding:24px 28px 13px;display:flex;justify-content:space-between;gap:20px}.intro h1{font-size:20px;margin:0 0 10px}.meta{font-size:11px;color:#68747c;line-height:1.8}.totalbox{text-align:right;background:#e7edf3;padding:10px 16px;min-width:160px;border-radius:8px}.totalbox span{font-size:10px;color:#68747c;display:block}.totalbox strong{font-size:20px;white-space:nowrap}.body{padding:0 28px}table{border-collapse:collapse;width:100%;font-size:10px}th{background:#17324f;color:#fff;text-align:left;padding:9px 7px}th:last-child{text-align:right}td{padding:8px 7px;border-bottom:1px solid #e3e8eb;vertical-align:top}.group td{background:#e7edf3;font-weight:700;color:#17324f;padding:8px 7px;border-bottom:0}.money{text-align:right;white-space:nowrap}.note{color:#68747c;font-size:9px}.grand td{background:#17324f;color:#fff;font-size:14px;font-weight:700;border:0}.footer{margin:25px 28px 0;border-top:2px solid #c4501c;padding-top:10px;color:#68747c;font-size:9px;display:flex;justify-content:space-between;gap:18px}tr{break-inside:avoid}@media print{.mast,th,.group td,.grand td,.totalbox{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><div class="mast"><div class="brand">HOUZY HOME</div><div class="tag">HOUZY HOME SDN. BHD. · 202601013740 (1675838-A)</div></div><div class="intro"><div><h1>${title}</h1><div class="meta">客户：${esc(P.info?.name || '未填写')}<br>方案：${esc(Q.activePlan(P).name)} · ${esc(HOUSES[P.houseType]?.label || '')}<br>日期：${new Date().toLocaleDateString('zh-CN')}</div></div><div class="totalbox"><span>报价总额</span><strong>${rm(C.T.total)}</strong></div></div><div class="body"><table><thead><tr>${head}</tr></thead><tbody>${rows}<tr class="grand"><td colspan="${summary ? 1 : 4}">报价合计</td><td class="money">${rm(C.T.total)}</td>${summary ? '' : '<td></td>'}</tr></tbody></table></div><div class="footer"><span>HOUZY HOME SDN. BHD. · 为每一个家精心规划</span><span>${summary ? '本版仅展示项目内容与总价；具体规格以双方确认文件为准。' : '具体施工范围与材料以最终确认方案为准。'}</span></div></body></html>`;
@@ -961,7 +985,7 @@
       ? `Client: ${esc(P.info.name)}<br>Phone: ${esc(P.info.phone)}<br>Home address: ${esc(P.info.address)}<br>Plan: ${window.HOUZY_QUOTE_I18N.translate(Q.activePlan(P).name)} · ${window.HOUZY_QUOTE_I18N.translate(HOUSES[P.houseType]?.en || HOUSES[P.houseType]?.label || '')}<br>Date: ${new Date().toLocaleDateString('en-MY')}`
       : `客户：${esc(P.info.name)}<br>电话：${esc(P.info.phone)}<br>住宅地址：${esc(P.info.address)}<br>方案：${esc(Q.activePlan(P).name)} · ${esc(HOUSES[P.houseType]?.label || '')}<br>日期：${new Date().toLocaleDateString('zh-CN')}`;
     let branded = html.replace(pdfClientMetaSource, pdfClientMeta).replace('</style>', brandCss + '</style>').replace('<div class="mast"><div class="brand">', `<div class="mast">${mark}<div><div class="brand">`).replace(/(<div class="tag">[^<]*<\/div><\/div>)/, '$1</div>')
-      .replace(summary ? '本版仅展示项目内容与总价；具体规格以双方确认文件为准。' : 'never-match', summary ? '各空间包价含设计、管理、税费与优惠的分摊；具体规格以双方确认的技术附件为准。' : 'never-match');
+      .replace('为每一个家精心规划', EN ? 'Crafted with care for every home' : '为每一个家精心规划').replace(summary ? '本版仅展示项目内容与总价；具体规格以双方确认文件为准。' : 'never-match', summary ? '各空间包价含设计、管理、税费与优惠的分摊；具体规格以双方确认的技术附件为准。' : 'never-match');
     if (summary && C.K?.red?.length) branded = branded.replace('<div class="body"><table>', '<div class="body"><p style="padding:9px 12px;background:#f4efe5;color:#7c5e2a;border-left:3px solid #c8a96e;font-size:11px">此版为预估方案：部分尺寸、材料或价格尚待确认，最终施工范围及金额以双方确认的正式文件为准。</p><table>');
     if (!window.html2pdf) { alert('PDF 生成组件未加载，请刷新页面后重试。'); return; }
     const parsed = new DOMParser().parseFromString(branded, 'text/html');
