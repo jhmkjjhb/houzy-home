@@ -137,6 +137,15 @@
   if (navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.png', { type: 'image/png' })] })) $('share').hidden = false;
  }
 
+ // 我的工资单：只列已发的月份（数据库只给本人）；工资功能没开通就不显示
+ let slips = [];
+ async function loadSlips() {
+  const { data, error } = await sb.rpc('my_payslips'); if (error || !Array.isArray(data) || !data.length) return;
+  slips = data; $('pay-panel').hidden = false;
+  const rm = v => (Number(v) || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  $('slips').innerHTML = slips.map((d, i) => `<div class="dir-row"><div><b>${esc(d.month)}</b><small>实发 RM ${rm(window.PayrollCalc.totals(d).net)} · ${esc(d.paid_on || '')} 发放</small></div><button type="button" class="btn sec" data-slip="${i}">看工资单</button></div>`).join('');
+ }
+ document.addEventListener('click', e => { const b = e.target.closest('[data-slip]'); if (!b) return; const w = window.open('', '_blank'); if (!w) return say('浏览器拦住了新窗口，请允许弹出窗口', true); w.document.write(window.PayrollCalc.slipHtml(slips[+b.dataset.slip])); w.document.close(); });
  FIELDS.forEach(k => $(k).addEventListener('input', redraw));
  $('photo').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; try { newPhoto = await squarePhoto(f); const u = URL.createObjectURL(newPhoto); photoImg = await loadImg(u); $('av').style.backgroundImage = `url("${u}")`; redraw(); say('照片已选好，点「保存资料」才会存上。'); } catch (err) { say('这张照片读不了，换一张试试', true); } e.target.value = ''; });
  $('save').onclick = save;
@@ -146,4 +155,5 @@
  $('share').onclick = async () => { try { redraw(); await navigator.share({ files: [await pngFile(), await vcard(cardData())], title: 'HOUZY HOME 名片' }); } catch (e) { if (e.name !== 'AbortError') { try { await navigator.share({ files: [await pngFile()] }); } catch (x) { if (x.name !== 'AbortError') say('这台手机不能直接分享，请先下载名片图片', true); } } } };
  document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) { open(people.find(p => p.profile_id === b.dataset.open)); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
  start().catch(e => say(e.message || String(e), true));
+ loadSlips().catch(() => {});
 })();
