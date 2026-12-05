@@ -420,7 +420,7 @@ function renderOrders() {
       <div class="flex items-start justify-between mb-2">
         <div>
           <div class="font-mono font-bold text-hg text-sm">${esc(o.order_no)}</div><span style="display:inline-block;background:#eaf2fd;color:#245ea6;border-radius:4px;padding:2px 6px;font-size:12px;margin-top:4px">${window.HZLI?HZLI('orders'):'📦'} 商品订单 / Product</span>
-          <div class="text-gray-400 text-xs mt-0.5">${esc(o.store_name)} · ${fmtDate(o.created_at)}</div>
+          <div class="text-gray-400 text-xs mt-0.5">HOUZY HOME SDN. BHD. · ${fmtDate(o.created_at)}</div>
         </div>
         ${badge(o.status)}
       </div>
@@ -512,7 +512,7 @@ function renderCustomerWarranty(o, logs) {
 
   _wcStash = {
     orderNo: o.order_no || '',
-    store:   o.store_name || '',
+    store:   'HOUZY HOME SDN. BHD.',
     startDate: new Date(wStartIso).toLocaleDateString(),
     maxYears: _maxYears,
     totEnd:  _totEnd.toISOString().slice(0,10),
@@ -764,7 +764,7 @@ async function openDetail(id) {
       <div class="flex items-start justify-between mb-4">
         <div>
           <div class="font-mono font-bold text-hg text-lg">${esc(o.order_no)}</div>
-          <div class="text-gray-400 text-sm">${esc(o.store_name)}</div>
+          <div class="text-gray-400 text-sm">HOUZY HOME SDN. BHD.</div>
         </div>
         ${badge(o.status)}
       </div>
