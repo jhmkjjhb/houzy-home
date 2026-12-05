@@ -37,7 +37,15 @@ function updateTotals(recalculate=false){const result=C.validate(snapshot);
    if(weight>0){const allocations=draftPaymentWeights.map(w=>Math.floor(next*w/weight));const order=draftPaymentWeights.map((w,i)=>({i,fraction:next*w/weight-allocations[i]})).sort((a,b)=>b.fraction-a.fraction);let remaining=next-allocations.reduce((a,b)=>a+b,0);for(let i=0;i<remaining;i++)allocations[order[i].i]++;snapshot.payments.forEach((p,i)=>p.amount=allocations[i]/100);renderPayments();}
   }
  }
-$('gross').textContent=fmt(result.total);return result;}
+$('gross').textContent=fmt(result.total);
+ // 合同确认后：清单合计、合同总价只算客户已签的增减项（待签、已作废的不算）；草稿照旧只看原合同
+ let note=$('gross-note');const add=Number(additionData?.additions_total)||0,ded=Number(deductionData?.deductions_total)||0;
+ if(project&&project.state!=='draft'&&additionData&&(add||ded)){
+  $('gross').textContent=fmt(result.total+add-ded);$('net').value=Math.round((Number(snapshot.net)+add-ded)*100)/100;
+  if(!note){note=document.createElement('p');note.id='gross-note';note.className='muted';$('net').closest('label')?.after(note);}
+  note.hidden=false;note.textContent=`已含客户签署确认的增减项：原合同清单 RM ${fmt(result.total)}（合同价 RM ${fmt(snapshot.net)}）${add?` ＋ 已签增项 RM ${fmt(add)}`:''}${ded?` － 已签减项 RM ${fmt(ded)}`:''}；待签、已作废的不算。`;
+ }else if(note)note.hidden=true;
+ return result;}
 // 合同已锁定（不是草稿）时，每一行的明细点开才画，打开订单不用一次画几千个输入框
 const lineBody=(l,i,locked)=>`<div class="line-head"><h3>原文与执行安排</h3><button class="secondary" data-delete="${i}" ${locked?'disabled':''}>移除</button></div><div class="grid">
  <label>原清单编号${input(l.id,'data-key="id"')}</label><label>执行方式<select data-key="kind">${options(kinds,l.kind)}</select></label><label class="wide">子订单执行分组${input(l.group,'data-key="group" list="groups"')}</label>
@@ -70,7 +78,7 @@ function render(){
  $('title').textContent=project?project.contract_no:'新建整装订单';
  $('discount').value=snapshot.discount;$('net').value=snapshot.net;$('signed-on').value=snapshot.signed_on||'';
  $('raw').textContent=snapshot.source_text||'暂无提取原文';
- $('warnings').innerHTML=(snapshot.warnings||[]).length?'<div class="warning"><b>导入核对提醒</b><ul>'+snapshot.warnings.map(w=>`<li>${esc(w)}</li>`).join('')+'</ul></div>':'';
+ {const wasOpen=$('warnings').querySelector('details')?.open;$('warnings').innerHTML=(snapshot.warnings||[]).length?`<details class="warning" ${wasOpen?'open':''}><summary style="cursor:pointer"><b>导入核对提醒（${snapshot.warnings.length} 条）</b> <span style="font-weight:normal;opacity:.75">点开查看 / 收起</span></summary><ul>`+snapshot.warnings.map(w=>`<li>${esc(w)}</li>`).join('')+'</ul></details>':'';}
  for(const id of ['discount','net','signed-on','add-line','add-material','add-payment','save'])$(id).disabled=!project||locked;
  $('contract-file').disabled=!!locked;$('gen-contract').disabled=!!locked;$('contract-lang').disabled=!!locked;
  $('view-contract').textContent=upload?'预览所选合同PDF':'查看归档合同';
