@@ -4228,6 +4228,15 @@ function billingBlock(o) {
     </details>
   </div>`;
 }
+// 订单详情里改客户名、配送地址（改的是客户档案，这位客户的其他订单一起变）
+async function saveOrderCustomer(orderId, customerId) {
+  const name = document.getElementById('ce-name-' + orderId).value.trim(), address = document.getElementById('ce-addr-' + orderId).value.trim();
+  if (!name) { alert('客户名不能空'); return; }
+  const { data, error } = await sb.from('customers').update({ name, address: address || null }).eq('id', customerId).select('id');
+  if (error) { alert(error.message); return; }
+  if (!data?.length) { alert('没有权限修改这位客户'); return; }
+  await openDetail(orderId);
+}
 async function saveOrderBilling(orderId, company) {
   const data = {};
   if (company) Object.values(BILLING_FIELDS).forEach(key => { data[key] = document.getElementById('db-' + key).value.trim(); });
@@ -4830,7 +4839,8 @@ async function openDetail(id, backView) {
     </section>
 
     <section class="ow-meta" aria-label="客户与交付信息">
-      <div class="ow-meta-cell"><span class="ow-meta-label">客户</span><span class="ow-meta-value">${escHtml(o.customers?.name || '—')}<small>${escHtml(o.customers?.phone || '未留电话')}</small></span></div>
+      <div class="ow-meta-cell"><span class="ow-meta-label">客户${o.customer_id ? ` <button type="button" onclick="document.getElementById('cust-edit-${o.id}').classList.toggle('hidden')" class="text-xs text-hg underline ml-1">修改</button>` : ''}</span><span class="ow-meta-value">${escHtml(o.customers?.name || '—')}<small>${escHtml(o.customers?.phone || '未留电话')}</small></span>
+        ${o.customer_id ? `<div id="cust-edit-${o.id}" class="hidden mt-2 space-y-2"><input id="ce-name-${o.id}" class="input" maxlength="100" placeholder="客户名" value="${escHtml(o.customers?.name || '')}"><input id="ce-addr-${o.id}" class="input" maxlength="500" placeholder="配送地址" value="${escHtml(o.customers?.address || '')}"><p class="text-xs text-gray-400">这位客户的其他订单也会一起改。</p><button type="button" class="btn-gold px-3 py-1 text-sm" onclick="saveOrderCustomer('${o.id}','${o.customer_id}')">保存</button></div>` : ''}</div>
       <div class="ow-meta-cell"><span class="ow-meta-label">配送地址</span><span class="ow-meta-value">${escHtml(o.customers?.address || '未填写')}</span></div>
       <div class="ow-meta-cell"><span class="ow-meta-label">负责店员</span><span class="ow-meta-value">${escHtml(o.profiles?.name || '—')}<small>${o.payment_method ? escHtml(pmLabels[o.payment_method]||o.payment_method) : '付款方式待确认'}</small></span></div>
       <div class="ow-meta-cell"><span class="ow-meta-label">交付方式</span><span class="ow-meta-value">${o.needs_install===false?'无需安装':(o.fulfillment_mode==='phased'?'分批安装':'等齐安装')}

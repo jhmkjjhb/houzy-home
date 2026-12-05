@@ -49,6 +49,7 @@ await db.exec(`
 `);
 const sql = await readFile(new URL('../supabase/renovation_expenses_migration.sql', import.meta.url), 'utf8');
 await db.exec(sql); await db.exec(sql); // 可重复执行
+const receiptSql = await readFile(new URL('../supabase/expense_paid_receipt_migration.sql', import.meta.url), 'utf8');
 await db.exec(`UPDATE profiles SET role='finance' WHERE id='${U.fin}'`); // 新角色能用
 
 const as = async who => db.exec(`RESET ROLE; SET ROLE authenticated; SET request.jwt.claim.sub = '${who}';`);
@@ -97,10 +98,19 @@ assert.equal(rent.category, 'overhead');
 await as(U.mgr); await assert.rejects(act(rent.id, 'pay', { paid_ref: 'x' }), /只有财务/, '店长不能标付款');
 await act(rent.id, 'approve');
 
-// 财务付款：要凭证
+// 财务付款：要回单（线上已叠加「不能自己批自己」等后续改动，所以到这里才装回单这份）
+await root(); await db.exec(receiptSql); await db.exec(receiptSql);
 await as(U.fin); assert.equal(await count(), 6, '财务看到所有请款（含 2 笔已撤回）');
-await assert.rejects(act(big.id, 'pay', {}), /转账截图|参考号/);
-assert.equal((await act(big.id, 'pay', { paid_ref: 'MBB123', paid_on: '2026-11-20' })).status, 'paid');
+await assert.rejects(act(big.id, 'pay', {}), /回单/);
+await assert.rejects(act(big.id, 'pay', { paid_ref: 'MBB123' }), /回单/, '只填参考号不能标已付：请款人要拿回单告诉收款方');
+const receipt = await doc(U.fin, 'receipt-big.jpg');
+const stranger = await doc(U.fin, 'not-a-receipt.jpg');
+await as(U.fin); assert.equal((await act(big.id, 'pay', { paid_ref: 'MBB123', paid_on: '2026-11-20', paid_proof: receipt })).paid_proof, receipt);
+const canSee = async (who, name) => { await as(who); return (await db.query('SELECT count(*)::int n FROM storage.objects WHERE name=$1', [name])).rows[0].n === 1; };
+assert.ok(await canSee(big.created_by, receipt), '请款人能打开财务上传的回单，转给收款方');
+assert.ok(!(await canSee(big.created_by, stranger)), '请款人看不到财务其他文件');
+assert.ok(!(await canSee(U.other, receipt)), '外人看不到回单');
+await as(U.fin);
 await assert.rejects(act(big.id, 'void'), /不能撤回/, '已付的不能撤回');
 
 // 财务直接登记已付的材料款：不用批，直接已付；店员不能这样登记
