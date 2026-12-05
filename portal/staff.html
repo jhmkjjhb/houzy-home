@@ -5078,7 +5078,7 @@ async function shareDraftOrderQuote(orderId) {
     const {data:r,error}=await sb.rpc('quote_share_create',{p_data:{customer_name:o.customers.name,phone:o.customers.phone,days,payload}});
     if(error) throw error;
     const _qk=(a,b)=>{const h=(a+b).replace(/-/g,'');let s='';for(let i=0;i<64;i+=2)s+=String.fromCharCode(parseInt(h.slice(i,i+2),16));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};const link=new URL('/quote/',location.href);link.searchParams.set('k',_qk(r.id,r.token));
-    const text=`${o.customers.name} 您好，这是 HOUZY HOME 为您准备的报价，请打开链接查看商品明细。链接有效期 ${days} 天；打开后输入您手机号后 4 位：${link.href}`;
+    const _qmsg=(name,link,exp,kind)=>{const d=new Date(exp),zd=d.toLocaleDateString('zh-CN'),ed=d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),k=kind==='sale';return `${name} 您好！\n这是 HOUZY HOME SDN. BHD.（合屋整装）为您准备的专属${k?'产品报价':'装修方案报价'}。\n🔒 打开后请输入您手机号的后 4 位查看，链接有效期至 ${zd}。\n\nDear ${name},\nHere is your personal ${k?'product quotation':'renovation quotation'} from HOUZY HOME SDN. BHD.\n🔒 Please enter the last 4 digits of your mobile number to open it. Valid until ${ed}.\n\n${link}`;};const text=_qmsg(o.customers.name,link.href,r.expires_at||Date.now()+days*864e5,'sale');
     try { await navigator.clipboard.writeText(text); alert('客户报价链接已生成，链接和手机号后四位提示已复制，可直接粘贴发送给客户。\n\n'+link.href); }
     catch (_) { prompt('复制以下报价信息发送给客户：',text); }
   } catch(e) { alert('生成客户报价链接失败：'+(e.message||e)); }

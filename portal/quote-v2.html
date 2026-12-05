@@ -872,6 +872,8 @@
     stages.forEach(g => { g.price = g.items.reduce((t, x) => t + x.price, 0); });
     return { id, name: pl.name || '方案 ' + id, total: T.total, designGift: !!T.designGift, spaces, stages, pay: T.pay.map(x => ({ name: x.name, pct: x.pct, amt: x.amt })) };
   }
+  const _qmsg=(name,link,exp,kind)=>{const d=new Date(exp),zd=d.toLocaleDateString('zh-CN'),ed=d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),k=kind==='sale';return `${name} 您好！\n这是 HOUZY HOME SDN. BHD.（合屋整装）为您准备的专属${k?'产品报价':'装修方案报价'}。\n🔒 打开后请输入您手机号的后 4 位查看，链接有效期至 ${zd}。\n\nDear ${name},\nHere is your personal ${k?'product quotation':'renovation quotation'} from HOUZY HOME SDN. BHD.\n🔒 Please enter the last 4 digits of your mobile number to open it. Valid until ${ed}.\n\n${link}`;};
+  const shareMsg = r => _qmsg(P.info?.name || r.customer_name || '', shareLink(r), r.expires_at, 'reno');
   const shareLink = r => { const _qk=(a,b)=>{const h=(a+b).replace(/-/g,'');let s='';for(let i=0;i<64;i+=2)s+=String.fromCharCode(parseInt(h.slice(i,i+2),16));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}; const u = new URL('/quote/', location.href); u.searchParams.set('k', _qk(r.id, r.token)); if ((r.payload?.lang || r.lang) === 'en') u.searchParams.set('l', 'en'); return u.href; };
   async function openShareDialog() {
     if (!requireClientInfo()) return;
@@ -895,7 +897,7 @@
         if (error) throw error;
         const mine = (data || []).filter(x => x.phone_mask.slice(-4) === digits.slice(-4) && x.customer_name === P.info.name);
         list.innerHTML = mine.length ? `<b>发给这位客户的链接</b>${mine.map(x => { const live = !x.revoked_at && new Date(x.expires_at) > new Date();
-          return `<div class="row" style="justify-content:space-between;align-items:center;gap:6px;border-top:1px solid var(--line);padding:6px 0"><span>${esc((x.payload?.plans || []).map(p => p.name).join('、'))}${x.payload?.lang === 'en' ? ' · English' : ' · 中文'} · ${new Date(x.created_at).toLocaleDateString('zh-CN')} 发<br><small class="hint" style="margin:0">${x.revoked_at ? '已停用' : live ? `有效期到 ${new Date(x.expires_at).toLocaleDateString('zh-CN')}` : '已过期'} · ${x.view_count ? `客户已打开 ${x.view_count} 次（最近 ${new Date(x.last_opened_at).toLocaleString('zh-CN', { hour12: false })}）` : '客户还没打开'}</small></span>${live ? `<span><button type="button" class="chip" data-share-copy="${esc(shareLink(x))}">复制</button><button type="button" class="chip" data-share-revoke="${esc(x.id)}">停用</button></span>` : ''}</div>`; }).join('')}` : '<span class="hint">还没有发过链接给这位客户。</span>';
+          return `<div class="row" style="justify-content:space-between;align-items:center;gap:6px;border-top:1px solid var(--line);padding:6px 0"><span>${esc((x.payload?.plans || []).map(p => p.name).join('、'))}${x.payload?.lang === 'en' ? ' · English' : ' · 中文'} · ${new Date(x.created_at).toLocaleDateString('zh-CN')} 发<br><small class="hint" style="margin:0">${x.revoked_at ? '已停用' : live ? `有效期到 ${new Date(x.expires_at).toLocaleDateString('zh-CN')}` : '已过期'} · ${x.view_count ? `客户已打开 ${x.view_count} 次（最近 ${new Date(x.last_opened_at).toLocaleString('zh-CN', { hour12: false })}）` : '客户还没打开'}</small></span>${live ? `<span><button type="button" class="chip" data-share-copy="${esc(shareMsg(x))}">复制</button><button type="button" class="chip" data-share-revoke="${esc(x.id)}">停用</button></span>` : ''}</div>`; }).join('')}` : '<span class="hint">还没有发过链接给这位客户。</span>';
       } catch (err) { list.innerHTML = `<span class="hint">${esc(/quote_shares|relation|schema cache/i.test(err.message || '') ? '「发客户看」需要先在 Supabase 运行 quote_share_migration.sql。' : (err.message || String(err)))}</span>`; }
     };
     refresh();
@@ -920,7 +922,7 @@
           const { data, error } = await sb.rpc('quote_share_create', { p_data: { customer_name: P.info.name, phone: P.info.phone, days: +d.querySelector('[data-share-days]').value, payload } });
           if (error) throw error;
           const link = shareLink({ ...data, lang });
-          out.innerHTML = `<div class="card" style="margin-top:10px"><b>链接已生成</b>（有效期到 ${new Date(data.expires_at).toLocaleDateString('zh-CN')}）<input class="cust" style="width:100%;margin-top:6px" readonly value="${esc(link)}"><div class="adds" style="margin-top:6px"><button type="button" class="btn pri" data-share-copy="${esc(link)}">复制链接</button></div><p class="hint" style="margin:6px 0 0">发给客户时告诉对方：打开后输入自己手机号后 4 位。之后改了报价，要重新生成链接，旧链接内容不会自动更新。</p></div>`;
+          out.innerHTML = `<div class="card" style="margin-top:10px"><b>链接已生成</b>（有效期到 ${new Date(data.expires_at).toLocaleDateString('zh-CN')}）<textarea class="cust" style="width:100%;margin-top:6px;min-height:150px;font-size:12px" readonly>${esc(shareMsg({ ...data, lang }))}</textarea><div class="adds" style="margin-top:6px"><button type="button" class="btn pri" data-share-copy="${esc(shareMsg({ ...data, lang }))}">复制发给客户的消息</button></div><p class="hint" style="margin:6px 0 0">已包含客户姓名、公司名、输入手机后 4 位的提醒和链接（中英双语），直接粘贴到 WhatsApp 发送。之后改了报价，要重新生成链接，旧链接内容不会自动更新。</p></div>`;
           refresh();
         } catch (err) { alert('生成失败：' + (/quote_share_create|function|schema cache/i.test(err.message || '') ? '需要先在 Supabase 运行 quote_share_migration.sql。' : (err.message || err))); }
         finally { b.disabled = false; b.textContent = '生成链接'; }
