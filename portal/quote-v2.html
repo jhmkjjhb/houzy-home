@@ -960,7 +960,7 @@
     const pdfClientMeta = uiLang === 'en'
       ? `Client: ${esc(P.info.name)}<br>Phone: ${esc(P.info.phone)}<br>Home address: ${esc(P.info.address)}<br>Plan: ${window.HOUZY_QUOTE_I18N.translate(Q.activePlan(P).name)} · ${window.HOUZY_QUOTE_I18N.translate(HOUSES[P.houseType]?.en || HOUSES[P.houseType]?.label || '')}<br>Date: ${new Date().toLocaleDateString('en-MY')}`
       : `客户：${esc(P.info.name)}<br>电话：${esc(P.info.phone)}<br>住宅地址：${esc(P.info.address)}<br>方案：${esc(Q.activePlan(P).name)} · ${esc(HOUSES[P.houseType]?.label || '')}<br>日期：${new Date().toLocaleDateString('zh-CN')}`;
-    let branded = html.replace(pdfClientMetaSource, pdfClientMeta).replace('</style>', brandCss + '</style>').replace('<div class="mast"><div class="brand">', `<div class="mast">${mark}<div><div class="brand">`).replace('<div class="tag">SPACE · CRAFT · LIVING</div></div>', '<div class="tag">SPACE · CRAFT · LIVING</div></div></div>')
+    let branded = html.replace(pdfClientMetaSource, pdfClientMeta).replace('</style>', brandCss + '</style>').replace('<div class="mast"><div class="brand">', `<div class="mast">${mark}<div><div class="brand">`).replace(/(<div class="tag">[^<]*<\/div><\/div>)/, '$1</div>')
       .replace(summary ? '本版仅展示项目内容与总价；具体规格以双方确认文件为准。' : 'never-match', summary ? '各空间包价含设计、管理、税费与优惠的分摊；具体规格以双方确认的技术附件为准。' : 'never-match');
     if (summary && C.K?.red?.length) branded = branded.replace('<div class="body"><table>', '<div class="body"><p style="padding:9px 12px;background:#f4efe5;color:#7c5e2a;border-left:3px solid #c8a96e;font-size:11px">此版为预估方案：部分尺寸、材料或价格尚待确认，最终施工范围及金额以双方确认的正式文件为准。</p><table>');
     if (!window.html2pdf) { alert('PDF 生成组件未加载，请刷新页面后重试。'); return; }
