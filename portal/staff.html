@@ -2757,7 +2757,8 @@ async function init() {
   const showUser = storeName => {
     if (storeName) profile._storeName = storeName;
     const userHtml = `<div class="font-medium text-white text-sm">${profile?.name || 'User'}</div>
-     <div class="text-gray-500 text-xs">${roleLabel}${storeName ? ' · ' + storeName : ''}</div>`;
+     <div class="text-gray-500 text-xs">${roleLabel}${storeName ? ' · ' + storeName : ''}</div>
+     <a href="me.html" class="inline-block mt-1 text-xs" style="color:var(--hz-gold,#c8a96e)">👤 我的资料 · 电子名片 ›</a>`;
     document.getElementById('user-info').innerHTML = userHtml;
     const mobileInfo = document.getElementById('mobile-user-info');
     if (mobileInfo) mobileInfo.innerHTML = userHtml;

@@ -1,0 +1,41 @@
+// 名片权限：本人能填自己的；普通员工改不了别人的；总经理能帮人填；客户 / 厂家看不到；停用的人不在名片目录里。
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const { PGlite } = await import(process.env.PGLITE_MODULE || '@electric-sql/pglite');
+const db = new PGlite();
+const U = { a: '11111111-1111-4111-8111-111111111111', b: '22222222-2222-4222-8222-222222222222', gm: '33333333-3333-4333-8333-333333333333', cust: '44444444-4444-4444-8444-444444444444', gone: '55555555-5555-4555-8555-555555555555' };
+await db.exec(`
+ CREATE ROLE authenticated; CREATE ROLE anon;
+ CREATE SCHEMA auth; GRANT USAGE ON SCHEMA auth TO authenticated, anon;
+ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+ CREATE SCHEMA storage; GRANT USAGE ON SCHEMA storage TO authenticated;
+ CREATE TABLE storage.buckets(id text PRIMARY KEY, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+ CREATE TABLE storage.objects(id uuid DEFAULT gen_random_uuid(), bucket_id text, name text);
+ ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY; GRANT SELECT, INSERT ON storage.objects TO authenticated;
+ GRANT USAGE ON SCHEMA public TO authenticated;
+ CREATE TABLE public.stores(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text, address text);
+ CREATE TABLE public.profiles(id uuid PRIMARY KEY, name text, phone text, role text, store_id uuid, active boolean DEFAULT true);
+ INSERT INTO profiles(id,name,role,active) VALUES ('${U.a}','阿明','staff',true),('${U.b}','美玲','supervisor',true),('${U.gm}','老板','general_manager',true),('${U.cust}','客户','customer',true),('${U.gone}','离职','staff',false);
+`);
+const sql = await readFile(new URL('../supabase/staff_cards_migration.sql', import.meta.url), 'utf8');
+await db.exec(sql); await db.exec(sql);
+const as = who => db.exec(`RESET ROLE; SET ROLE authenticated; SET request.jwt.claim.sub = '${who}';`);
+const up = (pid, t) => db.query(`INSERT INTO staff_cards(profile_id,title_zh) VALUES ($1,$2) ON CONFLICT (profile_id) DO UPDATE SET title_zh=excluded.title_zh RETURNING title_zh`, [pid, t]);
+let checks = 0; const ok = (v, m) => { assert.ok(v, m); checks++; };
+await as(U.a); ok((await up(U.a, '设计顾问')).rows[0].title_zh === '设计顾问', 'staff fills in their own card');
+await assert.rejects(up(U.b, '乱改'), /row-level security/, 'staff cannot write a colleague\'s card'); checks++;
+await as(U.gm); ok((await up(U.b, '监理')).rows[0].title_zh === '监理', 'general manager fills in a colleague\'s card');
+await as(U.b); ok((await db.query('SELECT count(*)::int n FROM staff_cards')).rows[0].n === 2, 'internal staff can read cards');
+const dir = (await db.query('SELECT public.staff_card_directory() d')).rows[0].d;
+ok(dir.length === 3 && dir[0].me && dir[0].profile_id === U.b, 'directory lists active internal staff, me first');
+ok(!dir.some(p => p.profile_id === U.gone || p.profile_id === U.cust), 'customers and disabled staff are not in the directory');
+await as(U.cust); ok((await db.query('SELECT count(*)::int n FROM staff_cards')).rows[0].n === 0, 'customers see no cards');
+await assert.rejects(db.query('SELECT public.staff_card_directory()'), /只有公司员工/); checks++;
+await assert.rejects(up(U.cust, 'x'), /row-level security/, 'customers cannot create a card'); checks++;
+// 照片：本人只能传到自己的文件夹，总经理可以帮人传
+await as(U.a);
+await db.query(`INSERT INTO storage.objects(bucket_id,name) VALUES ('staff-photos',$1)`, [`${U.a}/p.jpg`]); checks++;
+await assert.rejects(db.query(`INSERT INTO storage.objects(bucket_id,name) VALUES ('staff-photos',$1)`, [`${U.b}/p.jpg`]), /row-level security/); checks++;
+await as(U.gm); await db.query(`INSERT INTO storage.objects(bucket_id,name) VALUES ('staff-photos',$1)`, [`${U.b}/p.jpg`]); checks++;
+await as(U.cust); ok((await db.query(`SELECT count(*)::int n FROM storage.objects WHERE bucket_id='staff-photos'`)).rows[0].n === 0, 'customers cannot see staff photos');
+console.log('staff cards db: ' + checks + ' checks passed');
