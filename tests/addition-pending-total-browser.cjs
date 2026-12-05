@@ -20,6 +20,13 @@ try{
  ok((await box()).includes('RM 1,250.50')&&(await box()).includes('1 张未签'),'after the customer signs one, the pending total drops: '+await box());
  await draw(all.map(e=>e.id==='w1'?{...e,signature_status:'signed'}:e.id==='m1'?{...e,voided_at:'2026-12-05T02:00:00Z',void_reason:'客户不要'}:e));
  ok((await box()).includes('RM 0.00')&&(await box()).includes('0 张未签'),'after voiding the last one it is zero: '+await box());
+ // 已签的收成一行，点开看明细
+ await draw(all);
+ const sg=page.locator('details.reno-signed-entry');ok(await sg.count()===1&&/已签 · 点开看明细/.test(await sg.locator('summary').innerText())&&/RM 2,000\.00/.test(await sg.locator('summary').innerText()),'signed sheet folds into one line with name and amount');
+ ok(!(await sg.evaluate(e=>e.open))&&!(await page.locator('details.reno-signed-entry article').isVisible()),'folded by default');
+ await sg.locator('summary').click();ok(await page.locator('details.reno-signed-entry article').isVisible(),'click opens it');
+ await sg.locator('summary').click();ok(!(await page.locator('details.reno-signed-entry article').isVisible()),'click again folds it');
+ ok(await page.locator('article.customer-line:has-text("加隔墙")').isVisible(),'pending sheets stay open');
  ok(!errors.length,'no page errors: '+errors.join(' | '));
  console.log('addition pending total: '+checks+' checks passed');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1);});
