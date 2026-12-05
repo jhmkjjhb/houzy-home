@@ -260,9 +260,11 @@ const CAT = { material: '材料', labour: '工人', subcontract: '外包 / 厂�
 // 门店开销小类：员工工资单独记（哪个员工、哪个月）；工地工人的工钱仍用「工人」归到整装单
 const OTYPE = { salary: '员工工资', statutory: '社保（EPF / SOCSO / EIS）', rent: '房租', utility: '水电网络', ads: '广告推广', other: '其他日常开销' };
 const thisMonth = () => new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 7);
-const otypeHTML = (o, prefix) => `<label>开销小类<div class="pick">${Object.entries(OTYPE).map(([k, n]) => `<button type="button" data-${prefix}otype="${k}" class="${o.otype === k ? 'on' : ''}">${n}</button>`).join('')}</div></label>${o.otype === 'salary' || o.otype === 'statutory' ? `<div class="row"><label>${o.otype === 'salary' ? '哪个员工' : '哪个员工（全员一起交就写「全员」）'}<input data-${prefix}ostaff value="${E(o.ostaff || '')}" maxlength="80" placeholder="员工名字"></label><label>哪个月的${o.otype === 'salary' ? '工资' : '社保'}<input type="month" data-${prefix}omonth value="${E(o.omonth || thisMonth())}"></label></div>` : ''}`;
-const otypeMiss = o => !o.otype ? '开销小类' : (o.otype === 'salary' && !String(o.ostaff || '').trim()) ? '哪个员工' : '';
-const otypeSave = (id, o) => o.otype ? rpc('expense_set_overhead_type', { p_id: id, p_type: o.otype, p_staff: String(o.ostaff || '').trim(), p_month: o.otype === 'salary' || o.otype === 'statutory' ? (o.omonth || thisMonth()) : '' }) : null;
+// 「兑换人民币」不是开销小类：选了就撤掉这笔开销，在公司总账记成换汇（马币转出 ↔ 人民币转入），只有财务能选
+const otypeFxHTML = (o, prefix) => o.otype === 'fx_cny' ? `<p class="hint" style="margin:-4px 0 8px">马币换人民币不是经营成本：这笔会从门店开销里撤掉，在公司总账记成「换汇」，马币转出和人民币转入配成一对，写上汇率。</p><div class="row"><label>收到多少人民币<input data-${prefix}ocny inputmode="decimal" value="${E(o.ocny || '')}" placeholder="例：14500"></label><label>人民币转入哪个户口<select data-${prefix}ocnyacct>${['国内银行', '支付宝', '微信'].map(a => `<option${(o.ocnyacct || '国内银行') === a ? ' selected' : ''}>${a}</option>`).join('')}</select></label></div>` : '';
+const otypeHTML = (o, prefix) => `<label>开销小类<div class="pick">${Object.entries(OTYPE).map(([k, n]) => `<button type="button" data-${prefix}otype="${k}" class="${o.otype === k ? 'on' : ''}">${n}</button>`).join('')}${isFin() ? `<button type="button" data-${prefix}otype="fx_cny" class="${o.otype === 'fx_cny' ? 'on' : ''}">兑换人民币</button>` : ''}</div></label>${otypeFxHTML(o, prefix)}${o.otype === 'salary' || o.otype === 'statutory' ? `<div class="row"><label>${o.otype === 'salary' ? '哪个员工' : '哪个员工（全员一起交就写「全员」）'}<input data-${prefix}ostaff value="${E(o.ostaff || '')}" maxlength="80" placeholder="员工名字"></label><label>哪个月的${o.otype === 'salary' ? '工资' : '社保'}<input type="month" data-${prefix}omonth value="${E(o.omonth || thisMonth())}"></label></div>` : ''}`;
+const otypeMiss = o => !o.otype ? '开销小类' : (o.otype === 'fx_cny' && !(Number(String(o.ocny || '').replace(/,/g, '')) > 0)) ? '收到多少人民币' : (o.otype === 'salary' && !String(o.ostaff || '').trim()) ? '哪个员工' : '';
+const otypeSave = (id, o) => o.otype === 'fx_cny' ? rpc('expense_to_fx_exchange', { p_id: id, p_data: { cny_amount: Number(String(o.ocny).replace(/,/g, '')), cny_account: o.ocnyacct || '国内银行', myr_account: o.acct || '' } }) : o.otype ? rpc('expense_set_overhead_type', { p_id: id, p_type: o.otype, p_staff: String(o.ostaff || '').trim(), p_month: o.otype === 'salary' || o.otype === 'statutory' ? (o.omonth || thisMonth()) : '' }) : null;
 const DOC = { invoice: '正式发票', receipt: '收据', voucher: '付款签收单', claim: '工人请款单' };
 const ST = { pending: '待店长批准', approved: '待财务付款', paid: '已付', rejected: '已退回', void: '已撤回' };
 const MANAGER = ['store_manager', 'regional_manager', 'general_manager', 'admin', 'superadmin'];
@@ -301,11 +303,11 @@ const isMgr = () => MANAGER.includes(T.role), isFin = () => !!T.finance, isSup =
 // 自己提交的请款不能自己批（管理员除外），也不算进「待批准」
 const mineToApprove = x => x.created_by === me?.id && !['admin', 'superadmin'].includes(T.role);
 function tabs() {
-  const LI = { otype: 'swatch', advance: 'advance', bankout: 'bankout', overview: 'overview', recon: 'recon', pay: 'pay', approve: 'approve', new: 'create', mine: 'mine', board: 'board', profit: 'profit', month: 'month', people: 'people', ledger: 'ledger', home: 'overview' };
+  const LI = { otype: 'swatch', advance: 'advance', bankout: 'bankout', overview: 'overview', recon: 'recon', pay: 'pay', record: 'create', approve: 'approve', new: 'create', mine: 'mine', board: 'board', profit: 'profit', month: 'month', people: 'people', ledger: 'ledger', home: 'overview' };
   const ICO = new Proxy({}, { get: (_, k) => (window.HZLI && HZLI(LI[k])) || '·' });
-  const daily = [...(isMgr() || isFin() ? [['overview', '财务总览']] : []), ...(isFin() ? [['recon', '收款对账'], ['pay', '待付款'], ['bankout', '付款对账']] : []), ...(isMgr() ? [['approve', '待批准']] : []), ['new', '请款'], ['mine', '我的请款']];
+  const daily = [...(isMgr() || isFin() ? [['overview', '财务总览']] : []), ...(isFin() ? [['recon', '收款对账'], ['pay', '待付款'], ['record', '记支付'], ['bankout', '付款对账']] : []), ...(isMgr() ? [['approve', '待批准']] : []), ['new', '请款'], ['mine', '我的请款']];
   const ana = isMgr() || isFin() ? [['board', '看板'], ['profit', '每单利润'], ['month', '门店月账'], ...(isFin() ? [['otype', '门店开销分类'], ['advance', '垫付'], ['people', '人员看板']] : [])] : [];
-  const btn = ([k, n]) => `<button type="button" data-tab="${k}" class="${tab === k || (tab === 'project' && k === 'profit') ? 'on' : ''}"><span class="ico">${ICO[k] || '·'}</span><span>${n}</span>${counts[k] ? `<b>${counts[k]}</b>` : ''}</button>`;
+  const btn = ([k, n]) => `<button type="button" data-tab="${k}" class="${(tab === k && !(k === 'new' && form?.record)) || (tab === 'project' && k === 'profit') || (k === 'record' && tab === 'new' && form?.record) ? 'on' : ''}"><span class="ico">${ICO[k] || '·'}</span><span>${n}</span>${counts[k] ? `<b>${counts[k]}</b>` : ''}</button>`;
   $('tabs').innerHTML = '<div class="fx-brand">HOUZY HOME<small>FINANCE WORKSPACE</small></div><div class="fx-group">日常处理</div>' + daily.map(btn).join('') + (ana.length ? '<div class="fx-group">经营分析</div>' + ana.map(btn).join('') : '') + (isFin() ? `<a href="company-ledger.html" style="display:inline-flex;align-items:center;flex:0 0 auto;border:1px solid var(--green);background:var(--green);color:#fff;border-radius:999px;padding:7px 14px;text-decoration:none;font-size:14px;font-weight:600">公司总账 ↗</a><a href="payroll.html" style="display:inline-flex;align-items:center;flex:0 0 auto;border:1px solid var(--green);background:#fff;color:var(--green);border-radius:999px;padding:7px 14px;text-decoration:none;font-size:14px;font-weight:600">工资 ↗</a><a href="budget.html" style="display:inline-flex;align-items:center;flex:0 0 auto;border:1px solid var(--green);background:#fff;color:var(--green);border-radius:999px;padding:7px 14px;text-decoration:none;font-size:14px;font-weight:600">预算预测 ↗</a>` : '');
   const mobile = $('mobile-tabs');
   if (mobile) {
@@ -321,7 +323,10 @@ function tabs() {
     }).join('');
   }
 }
-$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; say(''); show(); } });
+$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab;
+  // 「记支付」= 请款表单直接设成「公司已经付了」，下面列最近已付记录
+  if (tab === 'record') { tab = 'new'; form = blankForm(); form.paid = true; form.record = true; recentPaid = null; } else if (tab === 'new' && form?.record) form = null;
+  say(''); show(); });
 $('mobile-tabs').addEventListener('click', e => { const b = e.target.closest('[data-mobile-tab]'); if (b) { tab = b.dataset.mobileTab; say(''); show(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
 async function show() { tabs(); $('view').innerHTML = '<p class="msg">正在读取…</p>'; await guarded(VIEWS[tab]); reportSwitch(); }
 // 手机上没有左侧菜单：报表类页面顶部加一排切换（看板 / 每单利润 / 门店月账 / 人员看板）
@@ -469,7 +474,7 @@ async function readByAI() {
 function drawNew() {
   const f = form, s = f.sel, proj = s?.kind === 'project' ? s : null, wos = proj ? proj.work_orders : [], total = f.parts.reduce((t, p) => t + (Number(p.amount) || 0), 0), C = cur();
   const cats = s?.kind === 'store' ? [] : Object.keys(CAT).filter(k => k !== 'overhead');
-  $('view').innerHTML = `<div class="card"><h2>新的请款</h2>
+  $('view').innerHTML = `<div class="card"><h2>${f.record ? '记支付（已经付了的款）' : '新的请款'}</h2>${f.record ? '<p class="hint" style="margin:-2px 0 10px">登记公司已经付出去的钱：付款日期、金额、币种、付款户口、收款方、用途和凭证。直接记成「已付」，不用批准。</p>' : ''}
    <label>这笔钱属于</label>
    ${s ? `<div class="card" style="background:#f3f8f4;border-color:#cfe6d7;margin:0 0 10px;padding:10px"><div class="item-head"><b><span class="tag">${KIND[s.kind]}</span> ${selLabel(s)}</b><button type="button" class="btn sec" data-unpick style="min-height:32px;padding:4px 10px;font-size:13px">换一张</button></div><small style="color:var(--muted)">${selSub(s)}</small>
       ${s.kind === 'store' && f.cur === 'CNY' ? `<p class="hint" style="margin:8px 0 0">国内公司开销：币种人民币（CNY），由总经理批准、财务付款，不计入马来西亚门店利润。</p>` : s.kind === 'store' ? `<label style="margin:8px 0 0">币种<select data-f="cur"><option value="MYR" ${f.cur === 'MYR' ? 'selected' : ''}>RM 马币</option><option value="SGD" ${f.cur === 'SGD' ? 'selected' : ''}>SGD 新币</option></select></label>` : ''}</div>`
@@ -502,7 +507,14 @@ function drawNew() {
      ${f.paid ? `<div class="row" style="margin-top:10px"><label>付款日期<input type="date" data-f="paid_on" value="${E(f.paid_on)}"></label><label>转账参考号<input data-f="paid_ref" value="${E(f.paid_ref)}" maxlength="120"></label><label>从哪个户口付<select data-f="acct">${acctOpts(f.acct || (f.fx ? '国内银行' : 'UOB 马币'))}</select></label>${f.acct === '个人垫付' ? `<label>谁垫的<input data-f="who" value="${E(f.who || '')}" maxlength="40" placeholder="例：谢庭"></label>` : ''}</div><label class="btn sec" style="text-align:center;color:var(--green);margin:0">${f.proof ? '✓ 已选回单' : '上传付款回单（必传）'}<input type="file" accept="image/*,application/pdf" data-proof hidden></label>` : ''}</div>` : ''}
    <p class="hint">${f.paid ? '会直接记成「已付」，算进这一单的支出。' : '500 以下直接交给公司财务付款；超过 500 先由店长批准。同一张单据不能报两次。'}</p>
    <button type="button" class="btn" data-submit style="width:100%">提交请款</button>` : ''}</div>`;
+  if (f.record) { $('view').insertAdjacentHTML('beforeend', '<div class="card" id="paid-recent"><h2>最近 60 天已付记录</h2><p class="hint">正在读取…</p></div>'); loadRecentPaid(); }
   if (!s) { drawHits(); if (f.q) { const i = $('view').querySelector('[data-search]'); i.focus(); i.setSelectionRange(f.q.length, f.q.length); } }
+}
+let recentPaid = null;
+async function loadRecentPaid() {
+  if (recentPaid === null) { const since = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10); recentPaid = (await rpc('renovation_expense_list', { p_scope: 'all' }).catch(() => [])).filter(x => x.status === 'paid' && String(x.paid_on || '') >= since).slice(0, 40); }
+  const el = document.getElementById('paid-recent'); if (!el) return;
+  el.innerHTML = `<h2>最近 60 天已付记录 · ${recentPaid.length} 笔</h2>${recentPaid.map(x => itemHTML(x)).join('') || '<p class="hint">没有。</p>'}`;
 }
 const VIEWS = {};
 VIEWS.new = async () => {
@@ -516,7 +528,7 @@ VIEWS.new = async () => {
 $('view').addEventListener('input', e => {
   if (tab !== 'new') return; const t = e.target;
   if (t.matches('[data-search]')) { form.q = t.value; runSearch(); return; }
-  if (t.matches('[data-ostaff]')) form.ostaff = t.value; if (t.matches('[data-omonth]')) form.omonth = t.value;
+  if (t.matches('[data-ostaff]')) form.ostaff = t.value; if (t.matches('[data-omonth]')) form.omonth = t.value; if (t.matches('[data-ocny]')) form.ocny = t.value; if (t.matches('[data-ocnyacct]')) form.ocnyacct = t.value;
   if (t.dataset.f) { form[t.dataset.f] = t.value; if (t.dataset.f === 'cur' || t.dataset.f === 'fx' || t.dataset.f === 'acct') drawNew(); }
   else if (t.dataset.part !== undefined) form.parts[+t.dataset.part][t.dataset.k] = t.value;
   const ft = document.querySelector('[data-fx-total]'); if (ft && form.fx) ft.innerHTML = fxTotal();
@@ -555,6 +567,7 @@ async function submitForm(btn) {
   if (miss.length) return say('还没填：' + miss.join('、'), true);
   const fxRate = f.fx ? fxToRate(f.fx, f.fx_rate) : 0;
   if (f.fx && !(fxRate > 0)) return say(`请填汇率：${fxAsk(f.fx, cur())}`, true);
+  if (s?.kind === 'store' && f.otype === 'fx_cny' && (!f.paid || f.fx || cur() !== 'MYR')) return say('兑换人民币：请勾选「这笔公司已经付了」，币种用马币', true);
   if (f.paid && !f.proof) return say('已付款请上传付款回单（银行转账截图或 PDF）', true);
   if (f.paid && !(f.acct || (f.fx ? '国内银行' : 'UOB 马币'))) return say('请选从哪个户口付的', true);
   if (f.paid && f.acct === '个人垫付' && !String(f.who || '').trim()) return say('个人垫付请写是谁垫的', true);
@@ -571,11 +584,11 @@ async function submitForm(btn) {
       const r = await rpc('renovation_expense_submit', { p_data: { project_id: s.kind === 'project' ? s.id : null, order_id: s.kind === 'order' ? s.id : null, store_id: s.kind === 'store' ? s.id : null, currency: cur(), work_order_id: p.wo || null, category: s.kind === 'store' ? 'overhead' : f.category, payee: f.payee, payee_bank: f.bank, amount: p.amount, sst: f.doc_type === 'invoice' ? Math.round(sst * p.amount / sum * 100) / 100 : 0, doc_type: f.doc_type, doc_no: f.doc_no, docs, doc_hashes: hashes, spent_on: f.spent_on, ...(f.paid ? { paid: true, paid_on: f.paid_on, paid_ref: f.paid_ref.trim(), paid_proof: proof } : {}), note: f.note + (parts.length > 1 ? `（同一单据分 ${parts.length} 笔，第 ${i + 1} 笔）` : '') } });
       if (s.kind === 'store') await otypeSave(r.id, f);
       if (f.fx) await rpc('renovation_expense_fx', { p_id: r.id, p_currency: f.fx, p_orig: p.orig, p_rate: fxRate, p_final: false });
-      if (f.paid && isFin()) await rpc('renovation_expense_set_account', { p_id: r.id, p_account: f.acct || (f.fx ? '国内银行' : 'UOB 马币'), p_who: f.acct === '个人垫付' ? String(f.who || '').trim() : null });
+      if (f.paid && isFin() && f.otype !== 'fx_cny') await rpc('renovation_expense_set_account', { p_id: r.id, p_account: f.acct || (f.fx ? '国内银行' : 'UOB 马币'), p_who: f.acct === '个人垫付' ? String(f.who || '').trim() : null });
       if (r.status === 'pending') pending++;
     }
-    form = blankForm(); drawNew(); refreshCounts();
-    say(f.paid ? '已登记为已付，算进这一单的支出。' : pending ? '已提交。超过 500，等店长批准后交给财务付款。' : '已提交给公司财务，付款后会在「我的请款」显示已付。');
+    const wasRecord = f.record; form = blankForm(); if (wasRecord) { form.paid = true; form.record = true; recentPaid = null; } drawNew(); refreshCounts();
+    say(s.kind === 'store' && f.otype === 'fx_cny' ? '已记为兑换人民币（换汇）：不算门店开销，公司总账里马币转出和人民币转入已配成一对。' : f.paid ? '已登记为已付，算进这一单的支出。' : pending ? '已提交。超过 500，等店长批准后交给财务付款。' : '已提交给公司财务，付款后会在「我的请款」显示已付。');
     window.scrollTo(0, 0);
   });
   btn.disabled = false;
@@ -610,9 +623,9 @@ document.addEventListener('click', e => {
   const ob = e.target.closest('[data-dotype]'); if (ob) { otd.otype = ob.dataset.dotype; otypeDialog(); return; }
   if (e.target.closest('[data-otype-cancel]')) { document.getElementById('otype-dlg').close(); otd = null; return; }
   if (e.target.closest('[data-otype-ok]')) { const m = otypeMiss(otd); if (m) { document.getElementById('otype-err').textContent = '请填：' + m; return; }
-    guarded(async () => { await otypeSave(otd.item.id, otd); document.getElementById('otype-dlg').close(); otd = null; say('已分好小类。'); await VIEWS[tab](); }); }
+    guarded(async () => { const fx = otd.otype === 'fx_cny', r = await otypeSave(otd.item.id, otd); document.getElementById('otype-dlg').close(); otd = null; say(fx ? `已改记为兑换人民币：这笔不再算门店开销，公司总账记成换汇（${r?.rate || ''}）。` : '已分好小类。'); await VIEWS[tab](); }); }
 });
-document.addEventListener('input', e => { if (!otd) return; if (e.target.matches('[data-dostaff]')) otd.ostaff = e.target.value; if (e.target.matches('[data-domonth]')) otd.omonth = e.target.value; });
+document.addEventListener('input', e => { if (!otd) return; if (e.target.matches('[data-docny]')) otd.ocny = e.target.value; if (e.target.matches('[data-docnyacct]')) otd.ocnyacct = e.target.value; if (e.target.matches('[data-dostaff]')) otd.ostaff = e.target.value; if (e.target.matches('[data-domonth]')) otd.omonth = e.target.value; });
 VIEWS.mine = async () => {
   const r = await rpc('renovation_expense_list', { p_scope: 'mine' });
   r.forEach(x => { MINE[x.id] = x; });
