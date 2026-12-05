@@ -871,7 +871,7 @@
     stages.forEach(g => { g.price = g.items.reduce((t, x) => t + x.price, 0); });
     return { id, name: pl.name || '方案 ' + id, total: T.total, designGift: !!T.designGift, spaces, stages, pay: T.pay.map(x => ({ name: x.name, pct: x.pct, amt: x.amt })) };
   }
-  const shareLink = r => { const u = new URL('quote-share.html', location.href); u.search = ''; u.hash = ''; u.searchParams.set('s', r.id); u.searchParams.set('t', r.token); if ((r.payload?.lang || r.lang) === 'en') u.searchParams.set('l', 'en'); return u.href; };
+  const shareLink = r => { const _qk=(a,b)=>{const h=(a+b).replace(/-/g,'');let s='';for(let i=0;i<64;i+=2)s+=String.fromCharCode(parseInt(h.slice(i,i+2),16));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}; const u = new URL('/quote/', location.href); u.searchParams.set('k', _qk(r.id, r.token)); if ((r.payload?.lang || r.lang) === 'en') u.searchParams.set('l', 'en'); return u.href; };
   async function openShareDialog() {
     if (!requireClientInfo()) return;
     const digits = String(P.info?.phone || '').replace(/\D/g, '');

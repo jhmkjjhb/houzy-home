@@ -5077,7 +5077,7 @@ async function shareDraftOrderQuote(orderId) {
   try {
     const {data:r,error}=await sb.rpc('quote_share_create',{p_data:{customer_name:o.customers.name,phone:o.customers.phone,days,payload}});
     if(error) throw error;
-    const link=new URL('quote-share.html',location.href);link.search='';link.searchParams.set('s',r.id);link.searchParams.set('t',r.token);
+    const _qk=(a,b)=>{const h=(a+b).replace(/-/g,'');let s='';for(let i=0;i<64;i+=2)s+=String.fromCharCode(parseInt(h.slice(i,i+2),16));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};const link=new URL('/quote/',location.href);link.searchParams.set('k',_qk(r.id,r.token));
     const text=`${o.customers.name} 您好，这是 HOUZY HOME 为您准备的报价，请打开链接查看商品明细。链接有效期 ${days} 天；打开后输入您手机号后 4 位：${link.href}`;
     try { await navigator.clipboard.writeText(text); alert('客户报价链接已生成，链接和手机号后四位提示已复制，可直接粘贴发送给客户。\n\n'+link.href); }
     catch (_) { prompt('复制以下报价信息发送给客户：',text); }

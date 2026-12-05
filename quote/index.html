@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#153927">
+<title>HOUZY HOME · 您的专属报价</title>
+<meta name="description" content="合屋整装为您用心准备 · 仅限本人查看 · Your personal quotation from HOUZY HOME">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="HOUZY HOME 合屋整装">
+<meta property="og:title" content="HOUZY HOME · 您的专属报价">
+<meta property="og:description" content="合屋整装为您用心准备 · 仅限本人查看 · Your personal quotation">
+<meta property="og:image" content="https://houzyhome.com/images/og-quote.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg">
+<style>body{margin:0;background:#153927;color:#f3ead8;font:15px/1.7 -apple-system,"PingFang SC",sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center}b{display:block;font:600 26px Georgia,serif;letter-spacing:.32em}a{color:#d9c39a}</style>
+</head>
+<body>
+<div><b>HOUZY HOME</b><p id="m">正在为您打开专属报价… / Opening your quotation…</p></div>
+<script>
+// 短链接：/quote/?k=<43 位>，k = base64url(报价 id 16 字节 + token 16 字节)；&l=en 为英文
+(function () {
+  var q = new URLSearchParams(location.search), k = q.get('k') || '', s = q.get('s'), t = q.get('t');
+  if (/^[A-Za-z0-9_-]{43}$/.test(k)) {
+    try {
+      var bin = atob(k.replace(/-/g, '+').replace(/_/g, '/') + '='), hex = '';
+      for (var i = 0; i < bin.length; i++) hex += ('0' + bin.charCodeAt(i).toString(16)).slice(-2);
+      var u = function (h) { return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20); };
+      if (hex.length === 64) { s = u(hex.slice(0, 32)); t = u(hex.slice(32)); }
+    } catch (e) {}
+  }
+  var to = new URL('/portal/quote-share.html', location.href);
+  if (s) to.searchParams.set('s', s);
+  if (t) to.searchParams.set('t', t);
+  if (q.get('l') === 'en') to.searchParams.set('l', 'en');
+  location.replace(to.href);
+})();
+</script>
+</body>
+</html>
