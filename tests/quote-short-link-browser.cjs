@@ -12,8 +12,8 @@ chk('short link -> s',u.searchParams.get('s')===id);chk('short link -> t',u.sear
 await p.goto('https://houzyhome.com/quote/?k='+k+'&l=en');await p.waitForURL(/quote-share/);u=new URL(p.url());chk('en kept',u.searchParams.get('l')==='en');
 await p.goto('https://houzyhome.com/quote/?s='+id+'&t='+tk);await p.waitForURL(/quote-share/);u=new URL(p.url());chk('s/t passthrough',u.searchParams.get('t')===tk);
 await p.goto('https://houzyhome.com/portal/quote-share.html?s='+id+'&t='+tk);await p.waitForTimeout(1500);chk('old link still shows gate',(await p.textContent('body')).includes('手机号'));
-chk('og:image present',fs.readFileSync(root+'/quote/index.html','utf8').includes('og:image" content="https://houzyhome.com/images/og-quote.png'));
-chk('og png exists',fs.statSync(root+'/images/og-quote.png').size<600000);
+chk('og:image present',fs.readFileSync(root+'/quote/index.html','utf8').includes('og:image" content="https://houzyhome.com/images/og-quote-sq.png'));
+chk('og png exists',fs.statSync(root+'/images/og-quote-sq.png').size<300000);
 // 员工页生成的链接格式（同一函数文本）
 const src=fs.readFileSync(root+'/portal/staff.html','utf8');const a=src.indexOf('const _qk=')+10,e=src.indexOf('const link=new URL',a);const qk2=eval('('+src.slice(a,e).replace(/;$/,'')+')');const v=fs.readFileSync(root+'/portal/quote-v2.html','utf8');const a2=v.indexOf('const _qk=')+10,e2=v.indexOf(' const u = new URL',a2);chk('quote-v2 _qk == test',eval('('+v.slice(a2,e2).replace(/;$/,'')+')')(id,tk)===k);chk('staff _qk == test',qk2(id,tk)===k);
 console.log(ok+' pass, '+fail+' fail');await b.close();process.exit(fail?1:0);})();
