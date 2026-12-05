@@ -326,3 +326,11 @@ $('print-checklist').onclick=()=>guarded(async()=>{if(!snapshot.lines.length)thr
  else{await listJob;message('每个项目只显示一张整装主单；点开后查看合同、清单与履约子单。');}
  }catch(e){message(e.message,true);$('new-project').disabled=true;}
 })();
+// 客户在自己手机上签了新增单：切回这个页面时自动重新读项目（待签合计、应收总额跟着更新）。
+// 有没保存的改动、正在保存或 1 分钟内刚刷新过就不动，免得打断正在填的内容。
+let lastAutoRefresh=Date.now();
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState!=='visible'||!project||project.state==='draft'||busy||dirty||upload)return;
+ if(RenoAdditions.isDirty()||RenoDeductions.isDirty()||Date.now()-lastAutoRefresh<60000)return;
+ lastAutoRefresh=Date.now();openProject(project.id).catch(()=>{});
+});
