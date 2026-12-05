@@ -43,6 +43,7 @@
   .items { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; } .items span { color: var(--muted); font-size: 13px; position: relative; padding-left: 12px; } .items span::before { content: ""; position: absolute; left: 0; top: .78em; width: 5px; height: 1px; background: var(--gold); }
   .pay b { font-family: var(--zh-serif); font-size: 17px; letter-spacing: .06em; }
   .pay div { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); } .pay div:last-child { border-bottom: 0; }
+  .bank, .bank * { -webkit-user-select: text; user-select: text; } .bank div span:last-child { text-align: right; } .bank .money { font-size: 1em; }
   .warn { color: #a3361c; }
   .quote-lang { float: right; border-color: var(--gold); background: transparent; color: var(--gold); font-weight: 600; padding: 6px 14px; font-size: 12px; min-height: 34px; letter-spacing: .12em; }
   .quote-table-wrap { overflow-x: auto }
@@ -67,6 +68,7 @@
 <main id="app"><div class="card"><p class="muted" id="msg">正在读取…</p></div></main>
 <footer style="text-align:center;color:#8a8f88;font-size:12px;padding:8px 16px 28px">HOUZY HOME SDN. BHD. · 202601013740 (1675838-A)<br>141, Jalan Mutiara Emas 10/19, Taman Mount Austin, 81100 Johor Bahru, Johor</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
+<script src="order-pdf-company.js?v=20261206"></script>
 <script src="quote-v2-i18n.js?v=20261204"></script>
 <script>
 'use strict';
@@ -128,6 +130,7 @@
       ${view === 'stage' && (p.stages || []).length ? `<div class="card">${p.stages.map((g, gi) => `<div class="space"><div class="space-head"><span>${gi + 1}. ${E(g.name)}</span><span class="money">${rm(g.price)}</span></div>${g.items.map(x => `<div class="line"><span>${E(x.name)}<small>${E(x.space)}</small></span><span class="money">${rm(x.price)}</span></div>`).join('')}</div>`).join('')}</div>`
         : `<div class="card">${(p.spaces || []).map(s => `<div class="space"><div class="space-head"><span>${E(s.name)}</span><span class="money">${rm(s.price)}</span></div>${(s.items || []).length ? `<div class="items">${s.items.map(x => `<span>${E(x)}</span>`).join('')}</div>` : ''}</div>`).join('')}</div>`}
       ${(p.pay || []).length ? `<div class="card pay"><b>${L('付款安排', 'Payment schedule')}</b>${p.pay.map((x, i) => `<div><span>${L(`第 ${i + 1} 期`, `Stage ${i + 1}`)} · ${E(x.name)}${L(`（${E(x.pct)}%）`, ` (${E(x.pct)}%)`)}</span><span class="money">${rm(x.amt)}</span></div>`).join('')}</div>` : ''}
+      ${(() => { const CO = window.HOUZY_PDF_COMPANY; return CO?.accountNumber && (p.pay || []).length ? `<div class="card pay bank"><b>${L('收款账户', 'Payment account')}</b><div><span>${L('户名', 'Account name')}</span><span class="money">${E(CO.accountName)}</span></div><div><span>${L('银行', 'Bank')}</span><span>${E(CO.bankName)}</span></div><div><span>${L('账号', 'Account no.')}</span><span class="money">${E(CO.accountNumber)}</span></div><div><span>${L('币种', 'Currency')}</span><span>${E(CO.accountCurrency || 'MYR')}</span></div><p class="muted" style="margin:10px 0 0">${L('转账请备注您的姓名，付款后把回单发给您的顾问。为了您的资金安全，只转入以上公司账户。', 'Please use your name as the transfer reference and send the receipt to your consultant. For your safety, pay only to the company account above.')}</p></div>` : ''; })()}
       <p class="muted" style="text-align:center">${L(`这份方案是为 ${E(data.customer_name)} 和家人专门准备的，里面的设计和报价属于您的私人资料，请您妥善保存。<br>链接有效期至 ${day(data.expires_at)}。有任何想调整的地方，随时告诉您的顾问，我们一起把家做到满意。`, `This proposal was prepared especially for ${E(data.customer_name)} and family. The design and pricing are your private details — please keep them safe.<br>This link is valid until ${day(data.expires_at)}. If you would like anything adjusted, just let your consultant know — we will get it right together.`)}</p><p class="seal">HOUZY HOME · ${L('合屋整装', 'CONFIDENTIAL PROPOSAL')}</p>`;
     app.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => { planIdx = +b.dataset.i; render(); window.scrollTo(0, 0); }));
     app.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { view = b.dataset.v; render(); }));
