@@ -98,10 +98,12 @@
   async function load(code) {
     if (!/^\d{4}$/.test(code)) return gate(L('请输入 4 位数字哦', 'Please enter 4 digits'));
     say(L('正在为您打开…', 'Opening…'));
-    const { data: r, error } = await sb.rpc('quote_share_open', { p_id: id, p_token: token, p_code: code });
+    let dev = ''; try { dev = localStorage.getItem('houzy_qs_device') || ''; if (!/^[A-Za-z0-9_-]{16,64}$/.test(dev)) { dev = (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('')).replace(/[^A-Za-z0-9]/g, ''); localStorage.setItem('houzy_qs_device', dev); } } catch (e) {}
+    const { data: r, error } = await sb.rpc('quote_share_open', { p_id: id, p_token: token, p_code: code, p_device: dev || null });
     if (error) return say(L('网络好像有点慢，请稍后再试一次。', 'The connection seems slow — please try again in a moment.'), true);
     if (!r) return say(L('这个链接暂时打不开，麻烦您联系顾问再发一次。', 'This link can\'t be opened. Please ask your consultant to resend it.'), true);
-    if (r.status === 'revoked' && r.reason === 'too_many_ips') return say(L('为保护您的报价，这个链接已在太多设备上打开，已自动停用。请联系您的顾问重新发送。', 'To protect your quotation, this link has been opened on too many devices and is now inactive. Please ask your consultant to send a new one.'), true);
+    if (r.status === 'revoked' && r.reason === 'too_many_devices') { const wa = 'https://wa.me/60105898786?text=' + encodeURIComponent(L('您好，我的报价链接已失效，麻烦帮我重新发一份，谢谢。', 'Hello, my quotation link has expired. Could you please send me a new one? Thank you.'));
+      app.innerHTML = `<div class="card gate"><h1>${L('温馨提示', 'A gentle note')}</h1><p class="muted">${L('您好！为保护您的专属报价，这个链接已在较多台设备上打开过，<b>报价现已失效</b>。<br>请重新联系我们，顾问会马上为您发送最新的报价。感谢您的理解与支持。', 'Hello! To protect your personal quotation, this link has been opened on several devices, so <b>the quotation is no longer active</b>.<br>Please contact us again and your consultant will send you the latest quotation right away. Thank you for your understanding.')}</p><a href="${wa}" target="_blank" rel="noopener"><button type="button">${L('WhatsApp 联系我们', 'Contact us on WhatsApp')}</button></a></div>`; return; }
     if (r.status === 'revoked') return say(L('内容已经更新啦，这个旧链接已停用。请联系您的顾问获取最新版本。', 'This has been updated and this link is no longer active. Your consultant will share the latest version.'), true);
     if (r.status === 'expired') return say(L('为保护您的资料，链接已到期。联系您的顾问，就能收到最新的版本。', 'To protect your details, this link has expired. Your consultant will be happy to send you the latest version.'), true);
     if (r.status === 'locked') return say(L('为了安全，暂时不能再输入，请 15 分钟后再试。', 'For your security, please wait 15 minutes before trying again.'), true);
