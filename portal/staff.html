@@ -5069,15 +5069,15 @@ async function shareDraftOrderQuote(orderId) {
   }
   if (o.status !== 'draft') { alert('只有销售草稿可以发送报价链接。'); return; }
   if (!o.customers?.name || String(o.customers?.phone||'').replace(/\D/g,'').length < 6) { alert('请先补全客户姓名和手机号（至少 6 位）。'); return; }
-  const langChoice=prompt('选择客户查看语言：输入 1 中文，输入 2 English', '1'); if(langChoice===null)return;
-  const lang = langChoice.trim() === '2' ? 'en' : 'zh';
+  // 不再让员工选语言：客户打开后页面右上角自己切换中文 / English（用户 2026-12-05）
+  const lang = 'zh';
   const daysRaw = prompt('链接有效天数（1–60）', '7'); if (daysRaw === null) return;
   const days = Number(daysRaw); if (!Number.isInteger(days) || days < 1 || days > 60) { alert('有效天数须为 1–60 天。'); return; }
   const payload = { kind:'sales_order_quote', lang, order_no:o.order_no, store_name:o.stores?.name||'', currency:o.currency||'MYR', amount:Number(o.amount)||0, discount:Number(o.order_discount_amount)||0, discount_reason:o.order_discount_reason||'', install_fee:Number(o.install_fee)||0, designer_discount_pct:Number(o.designer_discount_pct)||0, description:o.description||'', created_at:o.created_at, items:items.map(i=>({product_name:i.product_name||'',model_spec:i.model_spec||'',quantity:Number(i.quantity)||0,unit:i.unit||'项',unit_price:Number(i.unit_price)||0,total_price:Number(i.total_price ?? Number(i.quantity)*Number(i.unit_price))||0})) , plans:[{name:o.order_no,total:Number(o.amount)||0,spaces:[],stages:[],pay:[]}] };
   try {
     const {data:r,error}=await sb.rpc('quote_share_create',{p_data:{customer_name:o.customers.name,phone:o.customers.phone,days,payload}});
     if(error) throw error;
-    const link=new URL('quote-share.html',location.href);link.search='';link.searchParams.set('s',r.id);link.searchParams.set('t',r.token);link.searchParams.set('l',lang);
+    const link=new URL('quote-share.html',location.href);link.search='';link.searchParams.set('s',r.id);link.searchParams.set('t',r.token);
     const text=`${o.customers.name} 您好，这是 HOUZY HOME 为您准备的报价，请打开链接查看商品明细。链接有效期 ${days} 天；打开后输入您手机号后 4 位：${link.href}`;
     try { await navigator.clipboard.writeText(text); alert('客户报价链接已生成，链接和手机号后四位提示已复制，可直接粘贴发送给客户。\n\n'+link.href); }
     catch (_) { prompt('复制以下报价信息发送给客户：',text); }
