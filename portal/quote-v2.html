@@ -938,9 +938,24 @@
     return window.HOUZY_QUOTE_I18N?.translate?.(seg) || seg;
   }
   const enText = (v, memo = enMemo()) => { v = String(v ?? ''); if (!hasCJK(v)) return v; if (memo[v]) return memo[v]; return v.split(/\s*[｜|]\s*/).map(seg => enSegment(seg, memo)).join(' | '); };
-  function askEnglish(texts) {
-    const memo = enMemo(), todo = [...new Set(texts.flatMap(v => String(v || '').split(/\s*[｜|]\s*/)).map(v => v.trim()).filter(v => hasCJK(v) && !memo[v] && hasCJK(enSegment(v, memo))))];
-    if (!todo.length) return Promise.resolve(true);
+  async function askEnglish(texts) {
+    const memo = enMemo(); let todo = [...new Set(texts.flatMap(v => String(v || '').split(/\s*[｜|]\s*/)).map(v => v.trim()).filter(v => hasCJK(v) && !memo[v] && hasCJK(enSegment(v, memo))))];
+    if (!todo.length) return true;
+    // 先自动翻译（公司翻译服务，凭员工登录），翻好的存本机；翻不了的才让员工手填
+    try {
+      const sb = await cloudSession(), jwt = (await sb.auth.getSession()).data.session.access_token, got = {};
+      const pieces = todo.filter(t => t.length >= 2 && t.length <= 180);
+      for (let i = 0; i < pieces.length; i += 20) {
+        const r = await fetch('https://csabbxiijzghooppayae.supabase.co/functions/v1/client-translate', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` }, body: JSON.stringify({ scope: 'staff', texts: pieces.slice(i, i + 20) }) });
+        if (!r.ok) break;
+        Object.assign(got, (await r.json()).translations || {});
+      }
+      const m = enMemo(); let n = 0;
+      for (const [zh, en] of Object.entries(got)) if (en && !hasCJK(en)) { m[zh] = en.trim(); n++; }
+      if (n) { try { localStorage.setItem(EN_MEMO, JSON.stringify(m)); } catch (e) {} }
+      todo = todo.filter(t => !m[t]);
+      if (!todo.length) return true;
+    } catch (e) { /* 没登录或服务不通：退回手填 */ }
     return new Promise(done => {
       const d = document.createElement('dialog'); d.style.cssText = 'max-width:640px;width:92vw;border:1px solid #c8a96e;border-radius:10px;padding:18px';
       d.innerHTML = `<h3 style="margin:0 0 6px">These lines still have Chinese — please give the English</h3><p class="hint" style="margin:0 0 12px">Saved on this computer and reused next time (also in e-contracts). Leave blank to keep as is.</p>${todo.map((zh, i) => `<label style="display:block;margin:0 0 10px"><small style="color:#68747c">${esc(zh)}</small><input data-en="${i}" style="width:100%;margin-top:3px" value="${esc(enSegment(zh, memo).replace(/[\u3400-\u9fff]+/g, ' ').replace(/\s+/g, ' ').trim())}"></label>`).join('')}<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px"><button type="button" data-no>Cancel</button><button type="button" data-ok class="primary">Generate PDF</button></div>`;

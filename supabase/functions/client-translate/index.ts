@@ -1,6 +1,7 @@
 // Translate previously unseen customer-facing Chinese text. Public links are
 // checked against their own scoped token; API keys remain server-side.
 // Deploy: supabase functions deploy client-translate --no-verify-jwt
+// scope 'staff'（2026-12-06）：员工报价器导出英文 PDF 时自动翻译新词，凭员工登录核对在职
 const origins = new Set(['https://houzyhome.com', 'https://www.houzyhome.com', 'http://localhost:8799', 'http://127.0.0.1:8799']);
 const env = (name: string) => Deno.env.get(name) || '';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -77,13 +78,23 @@ Deno.serve(async (req: Request) => {
   let body: any;
   try { body = JSON.parse(raw); } catch { return reply(400, { error: 'Invalid JSON' }); }
   const scope = String(body?.scope || ''), id = String(body?.id || ''), token = String(body?.token || '');
-  if (!scopes[scope] || (scope === 'order' ? (!uuid.test(id) || !/^\+?[0-9]{8,20}$/.test(token))
+  // 员工报价器导出英文 PDF：用员工自己的登录凭证，必须是在职员工；额度按员工账号算
+  let staffId = '';
+  if (scope === 'staff') {
+    const jwt = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''), anon = env('SUPABASE_ANON_KEY');
+    if (!jwt || !anon) return reply(403, { error: 'Staff login required' });
+    const auth = { apikey: anon, Authorization: `Bearer ${jwt}`, 'Content-Type': 'application/json' };
+    staffId = await fetch(new URL('/auth/v1/user', base), { headers: auth, signal: AbortSignal.timeout(10000) }).then(async r => r.ok ? String((await r.json())?.id || '') : '').catch(() => '');
+    const active = staffId && await fetch(new URL('/rest/v1/rpc/_is_active_staff', base), { method: 'POST', headers: auth, body: JSON.stringify({ p_min_level: 1 }), signal: AbortSignal.timeout(10000) })
+      .then(async r => r.ok && (await r.json()) === true).catch(() => false);
+    if (!active) return reply(403, { error: 'Staff login required' });
+  } else if (!scopes[scope] || (scope === 'order' ? (!uuid.test(id) || !/^\+?[0-9]{8,20}$/.test(token))
     : (!uuid.test(token) || (scope !== 'project' && !uuid.test(id))))) return reply(403, { error: 'Invalid customer link' });
   const texts = Array.isArray(body?.texts) ? [...new Set(body.texts.map((v: unknown) => String(v).trim()))] : [];
   if (!texts.length || texts.length > 20 || texts.some(t => t.length < 2 || t.length > 180 || !/[\u3400-\u9fff]/.test(t))
       || texts.reduce((n, t) => n + t.length, 0) > 1800) return reply(400, { error: 'Invalid text batch' });
-  let valid = false;
-  if (scope === 'order') {
+  let valid = scope === 'staff';
+  if (scope === 'staff') { /* 上面已核对员工身份 */ } else if (scope === 'order') {
     const query = new URLSearchParams({ select: 'id,customers!inner(id)', id: `eq.${id}`,
       'customers.phone': `eq.${token}`, status: 'neq.draft', draft_pending: 'is.false', limit: '1' });
     valid = await db(base, service, `orders?${query}`).then(async r => r.ok && (await r.json()).length === 1).catch(() => false);
@@ -105,7 +116,7 @@ Deno.serve(async (req: Request) => {
   const missing = texts.map((text, i) => ({ text, hash: hashes[i] })).filter(row => !cached.has(row.hash));
   if (missing.length) {
     // 额度按链接本身算：整装客户档案链接不带编号，忽略客户端传来的 id，免得换个 id 就重新计数
-    const tokenHash = await sha(`${scope}:${scope === 'project' ? '' : id}:${token}`);
+    const tokenHash = await sha(scope === 'staff' ? `staff:${staffId}` : `${scope}:${scope === 'project' ? '' : id}:${token}`);
     const reserved = await db(base, service, 'rpc/client_translation_reserve', {
       method: 'POST', body: JSON.stringify({ p_token_hash: tokenHash, p_characters: missing.reduce((n, x) => n + x.text.length, 0) }),
     }).then(r => r.ok ? r.json() : false).catch(() => false);
