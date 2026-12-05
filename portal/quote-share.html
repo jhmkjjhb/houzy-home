@@ -101,6 +101,7 @@
     const { data: r, error } = await sb.rpc('quote_share_open', { p_id: id, p_token: token, p_code: code });
     if (error) return say(L('网络好像有点慢，请稍后再试一次。', 'The connection seems slow — please try again in a moment.'), true);
     if (!r) return say(L('这个链接暂时打不开，麻烦您联系顾问再发一次。', 'This link can\'t be opened. Please ask your consultant to resend it.'), true);
+    if (r.status === 'revoked' && r.reason === 'too_many_ips') return say(L('为保护您的报价，这个链接已在太多设备上打开，已自动停用。请联系您的顾问重新发送。', 'To protect your quotation, this link has been opened on too many devices and is now inactive. Please ask your consultant to send a new one.'), true);
     if (r.status === 'revoked') return say(L('内容已经更新啦，这个旧链接已停用。请联系您的顾问获取最新版本。', 'This has been updated and this link is no longer active. Your consultant will share the latest version.'), true);
     if (r.status === 'expired') return say(L('为保护您的资料，链接已到期。联系您的顾问，就能收到最新的版本。', 'To protect your details, this link has expired. Your consultant will be happy to send you the latest version.'), true);
     if (r.status === 'locked') return say(L('为了安全，暂时不能再输入，请 15 分钟后再试。', 'For your security, please wait 15 minutes before trying again.'), true);
@@ -132,7 +133,7 @@
   function renderSalesOrderQuote() {
     const p=data.payload, money=n=>`${E(p.currency==='MYR'?'RM':p.currency||'RM')} ${Number(n||0).toLocaleString(en?'en-MY':'zh-MY',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
     const tx=v=>en?(window.HOUZY_QUOTE_I18N?.translateLoose(String(v||''))||String(v||'')):String(v||'');
-    const rows=(p.items||[]).map(i=>`<tr><td>${E(tx(i.product_name))}${i.model_spec?`<small style="display:block;color:var(--muted);margin-top:3px">${E(tx(i.model_spec))}</small>`:''}</td><td class="money">${Number(i.quantity).toLocaleString(en?'en-MY':'zh-MY')} ${E(tx(i.unit))}</td><td class="num">${money(i.unit_price)}</td><td class="num">${money(i.total_price)}</td></tr>`).join('');
+    const rows=(p.items||[]).map(i=>`<tr><td>${E(tx(i.product_name))}</td><td class="money">${Number(i.quantity).toLocaleString(en?'en-MY':'zh-MY')} ${E(tx(i.unit))}</td><td class="num">${money(i.unit_price)}</td><td class="num">${money(i.total_price)}</td></tr>`).join('');
     const discount=Number(p.discount)||0;
     const itemBase=(p.items||[]).reduce((s,i)=>s+Number(i.total_price||0),0), designerDiscount=itemBase*(Number(p.designer_discount_pct)||0)/100;
     app.innerHTML=`<div class="card"><p class="muted">${en?'Prepared for':'报价客户'}：<b>${E(data.customer_name)}</b></p><h1>${en?'Sales quotation':'销售报价'}</h1><p class="muted">${en?'Quotation no.':'报价单号'} ${E(p.order_no)} · HOUZY HOME SDN. BHD. · ${day(p.created_at)}</p></div>
