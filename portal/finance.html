@@ -683,7 +683,7 @@ VIEWS.recon = async (cached) => {
      <div class="rc-who"><b>${E(x.customer_name || '—')}</b><small>${E(x.contract_no || '')} · ${E(x.store || '')}</small></div>
      <div class="rc-ref"><span class="rc-ic">${window.HZLI ? HZLI(x.method === 'cash' ? 'finance' : 'bankout') : ''}</span><span><b>${E(PMETHOD[x.method] || x.method || '')}</b><small>参考号 <span class="mono">${E(x.reference || '—')}</span></small></span></div>
      <div class="rc-amt"><b>${x.kind === 'refund' ? '退款 −' : ''}${money(x.amount)}</b><small>登记人 ${E(x.created_by || '')}${x.verified ? '' : ' · 现金待核对'}</small></div>
-     ${reconScope === 'todo' ? `<div class="rc-act"><button type="button" class="btn" data-recon="ok" data-id="${x.id}">对账无误</button><button type="button" class="btn sec" data-recon="problem" data-id="${x.id}">有问题</button><button type="button" class="fx-act" data-recon-date="${x.id}" data-date="${E(x.paid_on || '')}" style="font-size:12px">改日期</button></div>` : `<div class="rc-act"><span class="rc-tag ${x.reconcile_status === 'problem' ? 'bad' : 'ok'}">${x.reconcile_status === 'problem' ? '有问题' : '已对账 ✓'}</span></div>`}
+     ${reconScope === 'todo' ? `<div class="rc-act"><button type="button" class="btn" data-recon="ok" data-id="${x.id}">对账无误</button><button type="button" class="btn sec" data-recon="problem" data-id="${x.id}">有问题</button><button type="button" class="fx-act" data-recon-date="${x.id}" data-date="${E(x.paid_on || '')}" style="font-size:12px">改日期</button>${x.kind === 'receipt' ? `<button type="button" class="fx-act" data-recon-void="${x.id}" style="font-size:12px;color:var(--red)">作废</button>` : ''}</div>` : `<div class="rc-act"><span class="rc-tag ${x.reconcile_status === 'problem' ? 'bad' : 'ok'}">${x.reconcile_status === 'problem' ? '有问题' : '已对账 ✓'}</span></div>`}
      ${x.note || x.reconcile_status === 'problem' ? `<div class="rc-note">${x.note ? `<span>门店备注：${E(x.note)}</span>` : ''}${x.reconcile_status === 'problem' ? `<span class="bad">已标记有问题：${E(x.reconcile_note)}</span>` : ''}</div>` : ''}
    </article>`).join('')}</section>` : `<p class="hint" style="padding:18px 2px">${q ? '没有搜到符合的收款。' : reconScope === 'todo' ? '没有要对账的收款 ✓' : '近 60 天没有已对账的收款。'}</p>`}`;
 };
@@ -697,6 +697,11 @@ $('view').addEventListener('click', e => {
     const why = (prompt('为什么改？（会记进操作记录）', '照银行流水更正') || '').trim(); if (!why) return say('没写原因，日期没改。', true);
     await rpc('renovation_payment_set_date', { p_payment: dt.dataset.reconDate, p_date: d, p_reason: why });
     say(`收款日期已改成 ${d}。`); await VIEWS.recon(); }); return; }
+  // 门店重复登记的收款：财务对账时直接作废，要写原因，留操作记录（退款仍由店长作废）
+  const vb = e.target.closest('[data-recon-void]'); if (vb) { guarded(async () => {
+    const why = (prompt('作废这笔收款？作废后不再算进这一单的已收款。\n请写原因（会记进操作记录）：', '重复登记') || '').trim(); if (!why) return;
+    await rpc('renovation_payment_finance_void', { p_payment: vb.dataset.reconVoid, p_reason: why });
+    say('已作废这笔收款。'); await refreshCounts(); await VIEWS.recon(); }); return; }
   const b = e.target.closest('[data-recon]'); if (!b) return;
   guarded(async () => {
     let note = '';
