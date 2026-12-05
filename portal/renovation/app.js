@@ -83,7 +83,7 @@ function render(){
  const canManage=['store_manager','regional_manager','general_manager','admin','superadmin'].includes(actor?.role);
  $('customer-action-help').textContent=!project||project.state==='draft'?'合同确认后，才能发给业主。':project.state==='accepted'?'已竣工验收。点「复制发给业主」，业主可以随时查看清单和质保。':canManage?'竣工验收：全部子单完成后，填验收日期、上传双方签字的验收单，再点「确认竣工验收」。':'竣工验收由店长或上级确认。';
  if(!project||project.state==='draft')RenoFinance.load({sb,project,actor});
- RenoAdditions.render({data:additionData,deductionsTotal:deductionData?.deductions_total,project,actor,sb,onChange:async()=>{await openProject(project.id);loadList().catch(()=>{});},canSave:()=>!dirty&&!busy&&!RenoDeductions.isDirty()});
+ RenoAdditions.render({data:additionData,deductionsTotal:deductionData?.deductions_total,contractDiscount:{discount:Number(snapshot.discount)||0,net:Number(snapshot.net)||0},project,actor,sb,onChange:async()=>{await openProject(project.id);loadList().catch(()=>{});},canSave:()=>!dirty&&!busy&&!RenoDeductions.isDirty()});
  RenoDeductions.render({data:deductionData,project,sb,onChange:async()=>{await openProject(project.id);loadList().catch(()=>{});},canSave:()=>!dirty&&!busy&&!RenoAdditions.isDirty()});
  RenoContractEsign.render({project,sb,isDirty:()=>dirty||!!upload,onChange:async()=>{await openProject(project.id);loadList().catch(()=>{});}}).catch(e=>message(e.message,true));
  renderLines();renderPayments();updateTotals();renderWarranty();
