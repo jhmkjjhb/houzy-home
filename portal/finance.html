@@ -683,13 +683,20 @@ VIEWS.recon = async (cached) => {
      <div class="rc-who"><b>${E(x.customer_name || '—')}</b><small>${E(x.contract_no || '')} · ${E(x.store || '')}</small></div>
      <div class="rc-ref"><span class="rc-ic">${window.HZLI ? HZLI(x.method === 'cash' ? 'finance' : 'bankout') : ''}</span><span><b>${E(PMETHOD[x.method] || x.method || '')}</b><small>参考号 <span class="mono">${E(x.reference || '—')}</span></small></span></div>
      <div class="rc-amt"><b>${x.kind === 'refund' ? '退款 −' : ''}${money(x.amount)}</b><small>登记人 ${E(x.created_by || '')}${x.verified ? '' : ' · 现金待核对'}</small></div>
-     ${reconScope === 'todo' ? `<div class="rc-act"><button type="button" class="btn" data-recon="ok" data-id="${x.id}">对账无误</button><button type="button" class="btn sec" data-recon="problem" data-id="${x.id}">有问题</button></div>` : `<div class="rc-act"><span class="rc-tag ${x.reconcile_status === 'problem' ? 'bad' : 'ok'}">${x.reconcile_status === 'problem' ? '有问题' : '已对账 ✓'}</span></div>`}
+     ${reconScope === 'todo' ? `<div class="rc-act"><button type="button" class="btn" data-recon="ok" data-id="${x.id}">对账无误</button><button type="button" class="btn sec" data-recon="problem" data-id="${x.id}">有问题</button><button type="button" class="fx-act" data-recon-date="${x.id}" data-date="${E(x.paid_on || '')}" style="font-size:12px">改日期</button></div>` : `<div class="rc-act"><span class="rc-tag ${x.reconcile_status === 'problem' ? 'bad' : 'ok'}">${x.reconcile_status === 'problem' ? '有问题' : '已对账 ✓'}</span></div>`}
      ${x.note || x.reconcile_status === 'problem' ? `<div class="rc-note">${x.note ? `<span>门店备注：${E(x.note)}</span>` : ''}${x.reconcile_status === 'problem' ? `<span class="bad">已标记有问题：${E(x.reconcile_note)}</span>` : ''}</div>` : ''}
    </article>`).join('')}</section>` : `<p class="hint" style="padding:18px 2px">${q ? '没有搜到符合的收款。' : reconScope === 'todo' ? '没有要对账的收款 ✓' : '近 60 天没有已对账的收款。'}</p>`}`;
 };
 document.addEventListener('input', e => { if (e.target.matches('[data-recon-q]')) { reconQ = e.target.value; const pos = e.target.selectionStart; guarded(() => VIEWS.recon(true)).then(() => { const i = document.querySelector('[data-recon-q]'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (_) {} } }); } });
 $('view').addEventListener('click', e => {
   const sc = e.target.closest('[data-recon-scope]'); if (sc) { reconScope = sc.dataset.reconScope; guarded(VIEWS.recon); return; }
+  // 门店把收款日期记错了：财务对照银行流水自己改，要写原因，留操作记录
+  const dt = e.target.closest('[data-recon-date]'); if (dt) { guarded(async () => {
+    const d = (prompt('改成哪一天？（照银行流水，格式 2026-08-30）', dt.dataset.date) || '').trim(); if (!d || d === dt.dataset.date) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || isNaN(Date.parse(d))) return say('日期格式不对，请写成 2026-08-30', true);
+    const why = (prompt('为什么改？（会记进操作记录）', '照银行流水更正') || '').trim(); if (!why) return say('没写原因，日期没改。', true);
+    await rpc('renovation_payment_set_date', { p_payment: dt.dataset.reconDate, p_date: d, p_reason: why });
+    say(`收款日期已改成 ${d}。`); await VIEWS.recon(); }); return; }
   const b = e.target.closest('[data-recon]'); if (!b) return;
   guarded(async () => {
     let note = '';
