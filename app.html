@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>下载 HOUZY HOME 工作台</title>
+<meta name="theme-color" content="#1A3A2A">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  :root{--g:#1A3A2A;--bg:#F5F2ED;--gold:#B89B5E;--ink:#22302a;--mute:#6b746f}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif;min-height:100vh;display:flex;justify-content:center;padding:32px 18px calc(32px + env(safe-area-inset-bottom))}
+  main{width:100%;max-width:440px}
+  .head{text-align:center;margin-bottom:22px}
+  .head img{width:84px;height:84px;border-radius:20px;box-shadow:0 10px 30px -12px rgba(26,58,42,.5)}
+  h1{font-size:22px;margin:14px 0 4px;color:var(--g)}
+  .head p{margin:0;color:var(--mute);font-size:14px}
+  .card{background:#fff;border-radius:18px;padding:20px;box-shadow:0 8px 30px -20px rgba(0,0,0,.35);margin-bottom:14px}
+  .card h2{font-size:16px;margin:0 0 10px;color:var(--g)}
+  .btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:700;text-align:center;text-decoration:none;cursor:pointer;background:var(--g);color:#fff}
+  .btn.ghost{background:#fff;color:var(--g);border:1.5px solid var(--g);margin-top:10px}
+  ol{margin:0;padding-left:22px}
+  ol li{margin:8px 0}
+  .ic{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:7px;background:#eef1ef;vertical-align:-7px;margin:0 2px}
+  .note{font-size:13px;color:var(--mute);margin:10px 0 0}
+  .ok{color:#2e7d4f;font-weight:700}
+  [hidden]{display:none!important}
+  .lang{position:fixed;top:12px;right:12px;background:#fff;border:1px solid #ddd;border-radius:20px;padding:4px 12px;font-size:13px;cursor:pointer}
+</style>
+</head>
+<body>
+<button class="lang" id="lang" type="button">English</button>
+<main>
+  <div class="head">
+    <img src="/icon-512.png" alt="">
+    <h1 data-z="HOUZY HOME 工作台" data-e="HOUZY HOME Workspace">HOUZY HOME 工作台</h1>
+    <p data-z="订单、施工、财务，手机随时处理" data-e="Orders, site work and finance on your phone">订单、施工、财务，手机随时处理</p>
+  </div>
+
+  <!-- 已经装好（从桌面图标打开） -->
+  <section class="card" id="installed" hidden>
+    <h2 class="ok" data-z="✓ 已安装" data-e="✓ Installed">✓ 已安装</h2>
+    <a class="btn" href="/portal/login.html" data-z="打开工作台" data-e="Open the workspace">打开工作台</a>
+  </section>
+
+  <!-- 安卓 -->
+  <section class="card" id="android" hidden>
+    <h2 data-z="安卓手机" data-e="Android">安卓手机</h2>
+    <a class="btn" id="apk" href="/downloads/houzy-home.apk" download hidden data-z="下载安卓 App" data-e="Download the Android app">下载安卓 App</a>
+    <p class="note" id="apkNote" hidden data-z="第一次安装时手机会问「允许安装未知来源应用」，点允许即可。" data-e="On first install your phone asks to allow apps from this source. Tap Allow.">第一次安装时手机会问「允许安装未知来源应用」，点允许即可。</p>
+    <button class="btn" id="pwa" type="button" hidden data-z="安装到手机桌面" data-e="Install on this phone">安装到手机桌面</button>
+    <div id="pwaManual">
+      <ol>
+        <li data-z="用 Chrome 打开本页" data-e="Open this page in Chrome">用 Chrome 打开本页</li>
+        <li data-z="点右上角 ⋮ 菜单" data-e="Tap the ⋮ menu at the top right">点右上角 ⋮ 菜单</li>
+        <li data-z="选「安装应用」或「添加到主屏幕」" data-e="Choose “Install app” or “Add to Home screen”">选「安装应用」或「添加到主屏幕」</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- iPhone / iPad -->
+  <section class="card" id="ios" hidden>
+    <h2 data-z="iPhone / iPad" data-e="iPhone / iPad">iPhone / iPad</h2>
+    <p class="note" id="notSafari" hidden style="margin:0 0 10px;color:#b45309" data-z="请用 Safari 打开本页（微信、WhatsApp 里打开的页面不能安装）。可以点右上角「…」选「在 Safari 中打开」。" data-e="Please open this page in Safari (pages opened inside WeChat or WhatsApp can’t be installed). Use the “…” menu and choose Open in Safari.">请用 Safari 打开本页（微信、WhatsApp 里打开的页面不能安装）。可以点右上角「…」选「在 Safari 中打开」。</p>
+    <ol>
+      <li><span data-z="点底部的分享按钮" data-e="Tap the Share button">点底部的分享按钮</span> <span class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1A3A2A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7"/></svg></span></li>
+      <li><span data-z="往下滑，选「添加到主屏幕」" data-e="Scroll down and choose “Add to Home Screen”">往下滑，选「添加到主屏幕」</span> <span class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1A3A2A" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg></span></li>
+      <li data-z="点右上角「添加」，桌面上就有 HOUZY HOME 图标了" data-e="Tap “Add”. The HOUZY HOME icon appears on your home screen">点右上角「添加」，桌面上就有 HOUZY HOME 图标了</li>
+    </ol>
+    <p class="note" data-z="以后从桌面图标打开，推送通知和扫脸登录都能用。" data-e="Open it from the home-screen icon to get notifications and Face ID sign-in.">以后从桌面图标打开，推送通知和扫脸登录都能用。</p>
+  </section>
+
+  <!-- 电脑 -->
+  <section class="card" id="desktop" hidden>
+    <h2 data-z="请用手机打开" data-e="Open this on your phone">请用手机打开</h2>
+    <p style="margin:0" data-z="用手机浏览器打开下面的网址，按提示安装：" data-e="Open this address in your phone’s browser and follow the steps:">用手机浏览器打开下面的网址，按提示安装：</p>
+    <p style="font-weight:700;font-size:18px;color:var(--g);margin:8px 0 0">houzyhome.com/app</p>
+    <a class="btn ghost" href="/portal/login.html" data-z="在电脑上直接使用" data-e="Use it on this computer">在电脑上直接使用</a>
+  </section>
+</main>
+<script>
+(() => {
+  const ua = navigator.userAgent, $ = id => document.getElementById(id);
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/i.test(ua);
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (standalone) $('installed').hidden = false;
+  else if (ios) { $('ios').hidden = false; $('notSafari').hidden = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|MicroMessenger|WhatsApp|FBAN|FBAV|Instagram|Line\//.test(ua); }
+  else if (android) $('android').hidden = false;
+  else $('desktop').hidden = false;
+
+  // 安卓：有安装包就显示下载按钮（安装包还没放上来时不显示）
+  if (android && !standalone) fetch('/downloads/houzy-home.apk', { method: 'HEAD' }).then(r => { if (r.ok) { $('apk').hidden = false; $('apkNote').hidden = false; } }).catch(() => {});
+  // 安卓 Chrome：浏览器允许时显示一键安装，代替手动步骤
+  let prompt = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; $('pwa').hidden = false; $('pwaManual').hidden = true; });
+  $('pwa').addEventListener('click', async () => { if (!prompt) return; prompt.prompt(); await prompt.userChoice; prompt = null; $('pwa').hidden = true; });
+  addEventListener('appinstalled', () => { $('android').hidden = true; $('installed').hidden = false; });
+
+  let en = false; try { en = localStorage.getItem('houzy-app-lang') === 'en'; } catch (e) {}
+  const setLang = v => { en = v; document.documentElement.lang = en ? 'en' : 'zh-CN'; document.title = en ? 'Get the HOUZY HOME app' : '下载 HOUZY HOME 工作台';
+    document.querySelectorAll('[data-z]').forEach(el => { el.textContent = en ? el.dataset.e : el.dataset.z; });
+    $('lang').textContent = en ? '中文' : 'English'; try { localStorage.setItem('houzy-app-lang', en ? 'en' : 'zh'); } catch (e) {} };
+  $('lang').addEventListener('click', () => setLang(!en));
+  if (en) setLang(true);
+})();
+</script>
+</body>
+</html>
