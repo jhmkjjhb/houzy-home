@@ -118,6 +118,9 @@ if(m[c.role])location.replace(m[c.role]+'?app=1');}catch(e){}})();</script>
       <a onclick="showForgot()" class="text-gray-400 cursor-pointer hover:text-gd transition" data-i18n="forgot_pw">忘记密码？</a>
       <a onclick="showRegister()" class="text-gd cursor-pointer hover:brightness-125 transition" data-i18n="no_account">没有账号？立即注册 →</a>
     </div>
+    <!-- 安装手机 App（已从桌面图标打开时不显示）用户 2026-12-06 -->
+    <a href="/app" id="install-app-link" class="block mt-4 text-center text-sm py-2 rounded-lg border border-white/20 text-gray-300 hover:text-gd transition" data-i18n="install_app">📱 安装手机 App</a>
+    <script>if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) document.getElementById('install-app-link').hidden = true;</script>
   </div>
 
   <!-- Forgot password panel -->
@@ -295,6 +298,7 @@ const LOGIN_I18N = {
     ph_password: '密码 Password',
     login_btn: '登录 Login',
     forgot_pw: '忘记密码？',
+    install_app: '📱 安装手机 App',
     no_account: '没有账号？立即注册 →',
     back_to_login: '← 返回登录',
     reset_pw_title: '重置密码',
@@ -377,6 +381,7 @@ const LOGIN_I18N = {
     ph_password: '密碼 Password',
     login_btn: '登入 Login',
     forgot_pw: '忘記密碼？',
+    install_app: '📱 安裝手機 App',
     no_account: '沒有帳號？立即註冊 →',
     back_to_login: '← 返回登入',
     reset_pw_title: '重設密碼',
@@ -459,6 +464,7 @@ const LOGIN_I18N = {
     ph_password: 'Password',
     login_btn: 'Log In',
     forgot_pw: 'Forgot password?',
+    install_app: '📱 Install the phone app',
     no_account: 'No account? Register now →',
     back_to_login: '← Back to login',
     reset_pw_title: 'Reset Password',
@@ -542,6 +548,7 @@ const LOGIN_I18N = {
     ph_password: 'Kata Laluan',
     login_btn: 'Log Masuk',
     forgot_pw: 'Lupa kata laluan?',
+    install_app: '📱 Pasang aplikasi telefon',
     no_account: 'Tiada akaun? Daftar sekarang →',
     back_to_login: '← Kembali ke log masuk',
     reset_pw_title: 'Set Semula Kata Laluan',
@@ -625,6 +632,7 @@ const LOGIN_I18N = {
     ph_password: 'รหัสผ่าน',
     login_btn: 'เข้าสู่ระบบ',
     forgot_pw: 'ลืมรหัสผ่าน?',
+    install_app: '📱 ติดตั้งแอปบนมือถือ',
     no_account: 'ยังไม่มีบัญชี? ลงทะเบียน →',
     back_to_login: '← กลับสู่หน้าเข้าระบบ',
     reset_pw_title: 'รีเซ็ตรหัสผ่าน',
