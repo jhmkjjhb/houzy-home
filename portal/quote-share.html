@@ -136,15 +136,18 @@
     app.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { view = b.dataset.v; render(); }));
     window.HouzyClientLang?.setLang(en?'en':'zh');
   }
-  function renderSalesOrderQuote() {
+  // 销售报价不给客户看尺寸：已发出的旧链接品名里带的尺寸，显示时也去掉（用户 2026-12-06）
+  const _qsU='(?:mm|cm|m|毫米|厘米|米)',_qsN='(?:[长宽高深厚LWHDlwhd]\\s*[:：]?\\s*)?\\d+(?:\\.\\d+)?\\s*'+_qsU+'?',_qsRE=new RegExp('[(（\\[【]?\\s*'+_qsN+'(?:\\s*[×xX*✕＊]\\s*'+_qsN+')+\\s*[)）\\]】]?','g');
+  const stripSize=s=>{const o=String(s||''),r=o.replace(_qsRE,' ').replace(/[(（]?\d+(?:\.\d+)?\s*(?:mm|cm|毫米|厘米)(?![A-Za-z])[)）]?/gi,' ').replace(/[(（\[【]\s*[)）\]】]/g,'').replace(/\s{2,}/g,' ').replace(/^[\s·\-—,，/|]+|[\s·\-—,，/|]+$/g,'').trim();return r||o.replace(/\d.*$/,'').trim()||'—';};
+    function renderSalesOrderQuote() {
     const p=data.payload, money=n=>`${E(p.currency==='MYR'?'RM':p.currency||'RM')} ${Number(n||0).toLocaleString(en?'en-MY':'zh-MY',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
     const tx=v=>en?(window.HOUZY_QUOTE_I18N?.translateLoose(String(v||''))||String(v||'')):String(v||'');
-    const rows=(p.items||[]).map(i=>`<tr><td>${E(tx(i.product_name))}</td><td class="money">${Number(i.quantity).toLocaleString(en?'en-MY':'zh-MY')} ${E(tx(i.unit))}</td><td class="num">${money(i.unit_price)}</td><td class="num">${money(i.total_price)}</td></tr>`).join('');
+    const rows=(p.items||[]).map(i=>`<tr><td>${E(tx(stripSize(i.product_name)))}</td><td class="money">${Number(i.quantity).toLocaleString(en?'en-MY':'zh-MY')} ${E(tx(i.unit))}</td><td class="num">${money(i.unit_price)}</td><td class="num">${money(i.total_price)}</td></tr>`).join('');
     const discount=Number(p.discount)||0;
     const itemBase=(p.items||[]).reduce((s,i)=>s+Number(i.total_price||0),0), designerDiscount=itemBase*(Number(p.designer_discount_pct)||0)/100;
     app.innerHTML=`<div class="card"><p class="muted">${en?'Prepared for':'报价客户'}：<b>${E(data.customer_name)}</b></p><h1>${en?'Sales quotation':'销售报价'}</h1><p class="muted">${en?'Quotation no.':'报价单号'} ${E(p.order_no)} · HOUZY HOME SDN. BHD. · ${day(p.created_at)}</p></div>
       ${p.description?`<div class="card"><b>${en?'Project notes':'项目说明'}</b><p>${E(p.description)}</p></div>`:''}
-      <div class="card"><h2>${en?'Itemised quotation':'报价明细'}</h2><div class="quote-table-wrap"><table class="quote-table"><thead><tr><th>${en?'Item / specification':'货品 / 规格'}</th><th>${en?'Qty':'数量'}</th><th class="num">${en?'Unit price':'单价'}</th><th class="num">${en?'Amount':'金额'}</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="card"><h2>${en?'Itemised quotation':'报价明细'}</h2><div class="quote-table-wrap"><table class="quote-table"><thead><tr><th>${en?'Item':'货品'}</th><th>${en?'Qty':'数量'}</th><th class="num">${en?'Unit price':'单价'}</th><th class="num">${en?'Amount':'金额'}</th></tr></thead><tbody>${rows}</tbody></table></div>
         ${Number(p.install_fee)>0?`<div class="quote-total"><span>${en?'Installation':'安装费'}</span><b>${money(p.install_fee)}</b></div>`:''}
         ${designerDiscount>0?`<div class="quote-total"><span>${en?'Designer discount':'设计师优惠'} (${Number(p.designer_discount_pct)}%)</span><b>− ${money(designerDiscount)}</b></div>`:''}
         ${discount>0?`<div class="quote-total"><span>${en?'Discount':'优惠'}${p.discount_reason?` · ${E(p.discount_reason)}`:''}</span><b>− ${money(discount)}</b></div>`:''}

@@ -5057,6 +5057,9 @@ async function openDetail(id, backView) {
     </aside></div>`;
 }
 
+// 销售报价给客户时去掉品名里的尺寸（如 600×1200mm），避免客户拿去比价（用户 2026-12-06）
+const _qsU='(?:mm|cm|m|毫米|厘米|米)',_qsN='(?:[长宽高深厚LWHDlwhd]\\s*[:：]?\\s*)?\\d+(?:\\.\\d+)?\\s*'+_qsU+'?',_qsRE=new RegExp('[(（\\[【]?\\s*'+_qsN+'(?:\\s*[×xX*✕＊]\\s*'+_qsN+')+\\s*[)）\\]】]?','g');
+const stripSize=s=>{const o=String(s||''),r=o.replace(_qsRE,' ').replace(/[(（]?\d+(?:\.\d+)?\s*(?:mm|cm|毫米|厘米)(?![A-Za-z])[)）]?/gi,' ').replace(/[(（\[【]\s*[)）\]】]/g,'').replace(/\s{2,}/g,' ').replace(/^[\s·\-—,，/|]+|[\s·\-—,，/|]+$/g,'').trim();return r||o.replace(/\d.*$/,'').trim()||'—';};
 async function shareDraftOrderQuote(orderId) {
   if (!canDo(1)) { alert(t('err_no_permission')); return; }
   // 报价链接是生成那一刻的内容：页面上填了优惠却没点「保存优惠」，先保存，否则客户看不到优惠（用户 2026-12-06）
@@ -5083,7 +5086,7 @@ async function shareDraftOrderQuote(orderId) {
   const lang = 'zh';
   const daysRaw = prompt('链接有效天数（1–60）', '7'); if (daysRaw === null) return;
   const days = Number(daysRaw); if (!Number.isInteger(days) || days < 1 || days > 60) { alert('有效天数须为 1–60 天。'); return; }
-  const payload = { kind:'sales_order_quote', lang, order_no:o.order_no, store_name:o.stores?.name||'', currency:o.currency||'MYR', amount:Number(o.amount)||0, discount:Number(o.order_discount_amount)||0, discount_reason:o.order_discount_reason||'', install_fee:Number(o.install_fee)||0, designer_discount_pct:Number(o.designer_discount_pct)||0, description:o.description||'', created_at:o.created_at, items:items.map(i=>({product_name:i.product_name||'',quantity:Number(i.quantity)||0,unit:i.unit||'项',unit_price:Number(i.unit_price)||0,total_price:Number(i.total_price ?? Number(i.quantity)*Number(i.unit_price))||0})) , plans:[{name:o.order_no,total:Number(o.amount)||0,spaces:[],stages:[],pay:[]}] };
+  const payload = { kind:'sales_order_quote', lang, order_no:o.order_no, store_name:o.stores?.name||'', currency:o.currency||'MYR', amount:Number(o.amount)||0, discount:Number(o.order_discount_amount)||0, discount_reason:o.order_discount_reason||'', install_fee:Number(o.install_fee)||0, designer_discount_pct:Number(o.designer_discount_pct)||0, description:o.description||'', created_at:o.created_at, items:items.map(i=>({product_name:stripSize(i.product_name),quantity:Number(i.quantity)||0,unit:i.unit||'项',unit_price:Number(i.unit_price)||0,total_price:Number(i.total_price ?? Number(i.quantity)*Number(i.unit_price))||0})) , plans:[{name:o.order_no,total:Number(o.amount)||0,spaces:[],stages:[],pay:[]}] };
   try {
     const {data:r,error}=await sb.rpc('quote_share_create',{p_data:{customer_name:o.customers.name,phone:o.customers.phone,days,payload}});
     if(error) throw error;
