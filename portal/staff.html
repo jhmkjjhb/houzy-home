@@ -286,7 +286,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
     <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
       <div class="nav-sec">日常处理</div>
       <div class="nav-link" onclick="goto('dashboard');toggleMobileMenu()"><span class="nav-ico" data-li="overview" aria-hidden="true"></span><span data-i18n="nav_dashboard">总览</span></div>
-      <div class="nav-link" onclick="goto('orders');toggleMobileMenu()"><span class="nav-ico" data-li="orders" aria-hidden="true"></span><span data-i18n="nav_orders">订单管理</span></div>
+      <div class="nav-link" onclick="openAllOrders();toggleMobileMenu()"><span class="nav-ico" data-li="orders" aria-hidden="true"></span><span data-i18n="nav_orders">订单管理</span></div>
       <div class="nav-link" onclick="goto('create');toggleMobileMenu()"><span class="nav-ico" data-li="create" aria-hidden="true"></span><span data-i18n="nav_new">新建订单</span></div>
       <div class="nav-link" onclick="goto('customers');toggleMobileMenu()"><span class="nav-ico" data-li="customers" aria-hidden="true"></span><span data-i18n="nav_customers">客户管理</span></div>
       <div class="nav-link" onclick="location.href='quote-v2.html'"><span class="nav-ico" data-li="quote" aria-hidden="true"></span><span>整装报价器</span></div>
@@ -346,7 +346,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
       <div class="nav-link active" id="nav-dashboard" onclick="goto('dashboard')"><span class="nav-ico" data-li="overview" aria-hidden="true"></span>
         <span data-i18n="nav_dashboard">总览</span>
       </div>
-      <div class="nav-link" id="nav-orders" onclick="goto('orders')"><span class="nav-ico" data-li="orders" aria-hidden="true"></span>
+      <div class="nav-link" id="nav-orders" onclick="openAllOrders()"><span class="nav-ico" data-li="orders" aria-hidden="true"></span>
         <span data-i18n="nav_orders">订单管理</span>
       </div>
       <div class="nav-link" id="nav-create" onclick="goto('create')"><span class="nav-ico" data-li="create" aria-hidden="true"></span>
@@ -488,6 +488,10 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
       </div>
       <!-- Monthly Stats Panel -->
       <div id="monthly-stats" class="hidden card p-4 mb-4"></div>
+      <div id="order-alert-filter" class="hidden mb-3 rounded-lg px-4 py-3 text-sm font-semibold" style="background:#fef2f2;color:#b91c1c;border:1px solid #fecaca">
+        ⏰ 只看已过期限的订单
+        <button type="button" onclick="clearOverdueOrderFilter()" class="ml-3 underline" style="color:#7f1d1d">查看全部订单</button>
+      </div>
       <div class="card overflow-hidden overflow-x-auto">
         <div id="order-kind-tabs" class="mx-4 my-3 flex flex-wrap gap-2 text-sm" role="group" aria-label="订单类型"></div>
         <p id="renovation-list-error" class="px-4 text-sm text-red-600" role="status" hidden></p>
@@ -1100,7 +1104,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
   </main>
   <nav class="st-dock" aria-label="快捷导航">
     <button type="button" data-dock="dashboard" class="on" onclick="goto('dashboard')"><span class="ic" data-li="overview"></span><span>总览</span></button>
-    <button type="button" data-dock="orders" onclick="goto('orders')"><span class="ic" data-li="orders"></span><span>订单</span><span class="cnt" data-dock-cnt="overdue" hidden></span></button>
+    <button type="button" data-dock="orders" onclick="openAllOrders()"><span class="ic" data-li="orders"></span><span>订单</span><span class="cnt" data-dock-cnt="overdue" hidden></span></button>
     <button type="button" data-dock="create" onclick="goto('create')"><span class="ic" data-li="create"></span><span>开单</span></button>
     <button type="button" onclick="location.href='finance.html'"><span class="ic" data-li="finance"></span><span>请款</span><span class="cnt" data-dock-cnt="finance" hidden></span></button>
     <button type="button" onclick="toggleMobileMenu()"><span class="ic" data-li="more"></span><span>更多</span><span class="cnt" data-dock-cnt="more" hidden></span></button>
@@ -1725,7 +1729,7 @@ function filterGetCurrent() {
     const txt = (o.order_no + (o.customers?.name||'') + (o.customers?.phone||'')).toLowerCase();
     const kl  = o.created_at ? klDateStr(o.created_at) : '';
     // 默认（未选状态）不显示「质保服务」单；选了某状态才按该状态显示
-    return (!q || txt.includes(q)) && (s ? o.status === s : o.status !== 'after_sales') && (!store || o.store_id === store)
+    return (!overdueOrderFilter || isOverdueOrder(o)) && (!q || txt.includes(q)) && (s ? o.status === s : o.status !== 'after_sales') && (!store || o.store_id === store)
         && (!date || kl.slice(0,10) === date) && (!month || kl.slice(0,7) === month);
   });
 }
@@ -2678,7 +2682,10 @@ function startView() {
   if (oid && /^[0-9a-f-]{36}$/i.test(oid)) { openDetail(oid, 'orders'); return; }
   if (requestedView) {
     const perm = { registrations: 'nav_registrations', users: 'nav_users', pricing: 'nav_pricing', designers: 'nav_designers', settle: 'nav_settle', reports: 'nav_reports' }[requestedView];
-    if (['dashboard', 'orders', 'create', 'customers', 'registrations', 'users', 'pricing', 'designers', 'settle', 'reports'].includes(requestedView) && (!perm || canDo(FIELD_MIN_LEVEL[perm]))) goto(requestedView);
+    if (['dashboard', 'orders', 'create', 'customers', 'registrations', 'users', 'pricing', 'designers', 'settle', 'reports'].includes(requestedView) && (!perm || canDo(FIELD_MIN_LEVEL[perm]))) {
+      if (requestedView === 'orders' && q.get('filter') === 'overdue') openOverdueOrders();
+      else goto(requestedView);
+    }
     return;
   }
   if (!q.get('hitpay')) restoreLastView();
@@ -2687,10 +2694,10 @@ function startView() {
 const TODAY_CACHE = 'houzy-staff-today';
 let todayAt = 0;
 function navBadges(t) {
-  const set = (id, n, red) => { const el = document.getElementById(id); if (!el) return; let b = el.querySelector('.nav-badge'); if (!n) { b?.remove(); return; } if (!b) { b = document.createElement('span'); b.className = 'nav-badge'; el.appendChild(b); } b.textContent = n; b.classList.toggle('red', !!red); };
+  const set = (id, n, red) => { const el = document.getElementById(id); if (!el) return; let b = el.querySelector('.nav-badge'); if (!n) { b?.remove(); return; } if (!b) { b = document.createElement('span'); b.className = 'nav-badge'; el.appendChild(b); } b.textContent = n; b.classList.toggle('red', !!red); if (id === 'nav-orders') { b.title = '查看逾期订单'; b.style.cursor = 'pointer'; b.onclick = e => { e.stopPropagation(); openOverdueOrders(); }; } };
   const fin = Number(t?.approve || 0) + Number(t?.my_rejected || 0) + Number(t?.cash || 0) + Number(t?.recon_problem || 0), site = Number(t?.issue_confirm || 0) + Number(t?.delay_confirm || 0), od = Number(t?.overdue || 0);
   set('nav-orders', od, true); set('nav-finance', Number(t?.approve || 0) + Number(t?.my_rejected || 0)); set('nav-site-feed', site);
-  const dk = (k, n) => { const el = document.querySelector(`[data-dock-cnt="${k}"]`); if (el) { el.hidden = !n; el.textContent = n; } };
+  const dk = (k, n) => { const el = document.querySelector(`[data-dock-cnt="${k}"]`); if (el) { el.hidden = !n; el.textContent = n; if (k === 'overdue') { el.title = '查看逾期订单'; el.onclick = e => { e.stopPropagation(); openOverdueOrders(); }; } } };
   dk('overdue', od); dk('finance', Number(t?.approve || 0) + Number(t?.my_rejected || 0)); dk('more', site);
 }
 function drawToday(t, stale) {
@@ -2703,7 +2710,7 @@ function drawToday(t, stale) {
     ['issue_confirm', '✅', '个工地问题已处理，等你确认', 'site-feed.html'],
     ['delay_confirm', '⏳', '个延误 / 停工等你确认', 'site-feed.html'],
     ['recon_problem', '❗', '笔收款财务对账有问题', 'renovation.html'],
-    ['overdue', '⏰', '张订单已过期限', 'staff.html?view=orders'],
+    ['overdue', '⏰', '张订单已过期限', 'staff.html?view=orders&filter=overdue'],
     ['my_rejected', '↩️', '笔你的请款被退回', 'finance.html?tab=mine'],
   ].filter(([k]) => Number(t[k]) > 0);
   box.innerHTML = `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 8px"><b style="font-size:15px;color:#1f2d26">今天要处理</b><span style="font-size:12px;color:#8a8170">${stale ? '更新中…' : ''}</span></div>` +
@@ -3282,7 +3289,8 @@ function filterOrders() {
     const kl    = o.created_at ? klDateStr(o.created_at) : '';
     const oDate = kl.slice(0, 10);
     const oMon  = kl.slice(0, 7);
-    return (!q     || txt.includes(q))
+    return (!overdueOrderFilter || isOverdueOrder(o))
+        && (!q     || txt.includes(q))
         && (s ? o.status === s : o.status !== 'after_sales')
         && (!store || o.store_id === store)
         && (!date  || oDate === date)
@@ -3347,6 +3355,27 @@ function renderMonthlyStats(orders, period, specificDate) {
 // 订单列表先显示 50 张，滑到底再显示下一批（筛选条件不变时，刷新不会跳回前 50 张）
 const ORDERS_PAGE = 50;
 let _ordersShown = ORDERS_PAGE, _ordersFilterKey = '', _ordersMoreObserver = null;
+let overdueOrderFilter = false;
+function isOverdueOrder(o) {
+  return !!o.deadline_at && new Date(o.deadline_at).getTime() < Date.now()
+    && !['completed', 'closed', 'cancelled', 'after_sales', 'draft'].includes(o.status);
+}
+function openOverdueOrders() {
+  overdueOrderFilter = true;
+  for (const id of ['f-search', 'f-status', 'f-store', 'f-date', 'f-month']) {
+    const el = document.getElementById(id); if (el) el.value = '';
+  }
+  orderKind = 'sales';
+  goto('orders');
+}
+function openAllOrders() {
+  overdueOrderFilter = false;
+  orderKind = 'all';
+  goto('orders');
+}
+function clearOverdueOrderFilter() {
+  openAllOrders();
+}
 function showMoreOrders() { _ordersShown += ORDERS_PAGE; renderOrdersTable(filterGetCurrent()); }
 // 订单列表按类型看：全部 / 普通销售订单 / 整装订单（记住上次选的，不用一直往下拉找）
 let orderKind = (() => { try { return localStorage.getItem('houzy-order-kind') || 'all'; } catch (e) { return 'all'; } })();
@@ -3358,9 +3387,10 @@ function renderOrderKindTabs(all) {
   el.innerHTML = tab('all', '全部', 'var(--st-g)', '#eef2ef') + tab('sales', '📦 普通销售订单', '#245ea6', '#eaf2fd') + tab('reno', '🏠 整装订单', '#633899', '#f2ebfa');
 }
 function renderOrdersTable(orders) {
+  document.getElementById('order-alert-filter')?.classList.toggle('hidden', !overdueOrderFilter);
   const errorEl=document.getElementById('renovation-list-error');
   errorEl.textContent=RenoOrderList.error;errorEl.hidden=!RenoOrderList.error;
-  const renovation=RenoOrderList.filtered({query:document.getElementById('f-search').value.toLowerCase(),status:document.getElementById('f-status').value,store:document.getElementById('f-store')?.value||'',date:document.getElementById('f-date').value,month:document.getElementById('f-month').value,dateOf:klDateStr});
+  const renovation=overdueOrderFilter ? [] : RenoOrderList.filtered({query:document.getElementById('f-search').value.toLowerCase(),status:document.getElementById('f-status').value,store:document.getElementById('f-store')?.value||'',date:document.getElementById('f-date').value,month:document.getElementById('f-month').value,dateOf:klDateStr});
   orders=[...orders,...renovation].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
   renderOrderKindTabs(orders);
   if (orderKind === 'sales') orders = orders.filter(o => !o.__renovation); else if (orderKind === 'reno') orders = orders.filter(o => o.__renovation);
@@ -3399,7 +3429,7 @@ function renderOrdersTable(orders) {
       : '';
     return { o, cd, cdHtml, alarmBadge, alarming };
   });
-  const fkey = ['f-search','f-status','f-store','f-date','f-month'].map(id => document.getElementById(id)?.value || '').join('|');
+  const fkey = ['f-search','f-status','f-store','f-date','f-month'].map(id => document.getElementById(id)?.value || '').join('|') + '|' + overdueOrderFilter;
   if (fkey !== _ordersFilterKey) { _ordersFilterKey = fkey; _ordersShown = ORDERS_PAGE; }
   const shownRows = rowsData.slice(0, _ordersShown), moreLeft = rowsData.length - shownRows.length;
 
