@@ -3704,7 +3704,7 @@ function editItemRow(id) {
 }
 // 商品明细标题旁边显示：已保存几项、还有几项没保存
 function updateItemSaveCount() {
-  const rows = [...document.querySelectorAll('#items-list .item-row')].filter(r => !_skippedBundleRow(r)), done = rows.filter(r => r.classList.contains('item-done')).length, left = rows.length - done;
+  const rows = [...document.querySelectorAll('#items-list .item-row')].filter(r => !_skippedBundleRow(r) && r.dataset.cabDisc !== '1'), done = rows.filter(r => r.classList.contains('item-done')).length, left = rows.length - done;
   let el = document.getElementById('item-save-count');
   if (!el) { const h = document.querySelector('[data-i18n="oi_title"]'); if (!h) return; el = document.createElement('span'); el.id = 'item-save-count'; el.className = 'ml-2 text-xs font-normal'; h.after(el); }
   el.innerHTML = rows.length ? `<span style="color:var(--st-g)">${t('oi_row_saved_n')} ${done}</span>${left ? ` · <span style="color:#b45309">${left} ${t('oi_row_unsaved')}</span>` : ''}` : '';
@@ -3727,9 +3727,15 @@ function addBundle(kind) {
   const ptype = { '橱柜':'CG', '衣柜':'DZ' }[kind] || '';   // 橱柜→橱柜，衣柜→定制柜
   if (kind === '橱柜') {
     // 有标准单价的按报价单填；冰箱柜这类没定价的，沿用这台设备上次填的单价/单位
-    CABINET_STD_ITEMS.forEach(it => addItemRow({ ...it, product_type: ptype, bundle: true,
-      unit: it.unit_price !== '' ? it.unit : (_lastPrice(it.section)?.u || it.unit),
-      unit_price: it.unit_price !== '' ? it.unit_price : (_lastPrice(it.section)?.p || '') }));
+    CABINET_STD_ITEMS.forEach(({ body, ...it }) => {
+      addItemRow({ ...it, product_type: ptype, bundle: true,
+        unit: it.unit_price !== '' ? it.unit : (_lastPrice(it.section)?.u || it.unit),
+        unit_price: it.unit_price !== '' ? it.unit_price : (_lastPrice(it.section)?.p || '') });
+      if (body) document.querySelector(`.item-row[data-row-id="${itemRowCount}"]`).dataset.cabBody = '1';
+    });
+    // 柜体优惠：地柜+吊柜金额的 30%，自动算成一行负数（用户 2026-12-06）；数量改了自动重算，不要就点 × 删掉
+    addItemRow({ section:'其他', product_name:`柜体优惠 ${CABINET_BODY_DISCOUNT_PCT}%（地柜+吊柜）`, unit:'项', unit_price:'', bundle:true, fulfillment_type:'custom' });
+    document.querySelector(`.item-row[data-row-id="${itemRowCount}"]`).dataset.cabDisc = '1';
     calcItemsTotal(); return;
   }
   mods.forEach(section => {
@@ -4083,7 +4089,19 @@ function _flagCostState(id, price) {
   }
 }
 
+// 柜体优惠行跟着地柜、吊柜的数量和单价走：金额 = −(地柜+吊柜) × 30%；没有柜体就清空（这一行不进订单）
+function _syncCabinetDiscount() {
+  const disc = document.querySelector('#items-list .item-row[data-cab-disc="1"]');
+  if (!disc) return;
+  const num = (k, id) => parseFloat(document.getElementById(`item-${k}-${id}`)?.value) || 0;
+  const body = [...document.querySelectorAll('#items-list .item-row[data-cab-body="1"]')].reduce((a, r) => a + num('qty', r.dataset.rowId) * num('price', r.dataset.rowId), 0);
+  const id = disc.dataset.rowId, off = Math.round(body * CABINET_BODY_DISCOUNT_PCT) / 100;
+  document.getElementById(`item-qty-${id}`).value = off > 0 ? '1' : '';
+  document.getElementById(`item-price-${id}`).value = off > 0 ? (-off).toFixed(2) : '';
+  const sub = document.getElementById(`item-sub-${id}`); if (sub) sub.value = off > 0 ? (-off).toFixed(2) : '';
+}
 function calcItemsTotal() {
+  _syncCabinetDiscount();
   let total = 0;
   document.querySelectorAll('.item-row').forEach(row => {
     const id    = row.dataset.rowId;
@@ -5272,9 +5290,10 @@ const QUOTE_BUNDLES = {
 };
 // 橱柜整套按标准报价单逐项带出品名、规格、单位、单价，员工只填数量、用不到的删（用户 2026-12-06 给的铝合金橱柜报价）
 // 单位 '尺' 显示为「呎（英尺）」= 延长呎；'平方尺' = 平方英尺
+const CABINET_BODY_DISCOUNT_PCT = 30;
 const CABINET_STD_ITEMS = [
-  { section:'橱柜·地柜',     product_name:'铝合金地柜，不含台面',                     model_spec:'高 725 mm',                 unit:'尺',     unit_price:850 },
-  { section:'橱柜·吊柜',     product_name:'铝合金吊柜',                               model_spec:'深 350 mm、高 1051–1400 mm', unit:'尺',     unit_price:1390 },
+  { section:'橱柜·地柜',     product_name:'铝合金地柜，不含台面',                     model_spec:'高 725 mm',                 unit:'尺',     unit_price:850,  body:true },
+  { section:'橱柜·吊柜',     product_name:'铝合金吊柜',                               model_spec:'深 350 mm、高 1051–1400 mm', unit:'尺',     unit_price:1390, body:true },
   { section:'橱柜·冰箱柜',   product_name:'橱柜 冰箱柜',                              model_spec:'',                          unit:'套',     unit_price:'' },   // 报价单没有，保留给需要的单子，不用就删
   { section:'橱柜·地柜',     product_name:'侧封板（Normal End Panel）',               model_spec:'',                          unit:'平方尺', unit_price:40 },
   { section:'橱柜·台面',     product_name:'ST-023 Calacatta Oro 亮面瓷质板台面',      model_spec:'',                          unit:'尺',     unit_price:190 },
