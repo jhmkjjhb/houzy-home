@@ -45,9 +45,9 @@ try{
  const rows=await page.evaluate(()=>getItemRows());ok(rows.length===1,'only the filled set row goes on the order');const fr=rows.find(r=>r.section==='橱柜·冰箱柜')||rows.find(r=>Number(r.unit_price)===2800);
  ok(fr&&Number(fr.unit_price)===2800&&Number(fr.quantity)===1,'a folded row is still read when the order is created');
  await page.click(`#item-summary-${fid} button`);ok(await page.locator(`#item-body-${fid}`).isVisible()&&!(await page.locator(`.item-row[data-row-id="${fid}"]`).evaluate(r=>r.classList.contains('item-done'))),'修改 opens it again');
- // 单位换算：2 延米 × RM1,800 → 尺，小计不变
+ // 单位换算：2 延米 × RM1,800 → 尺，小计不变（橱柜整套 12-06 起默认呎，这里先切回延米）
  const bid=await page.evaluate(()=>[...document.querySelectorAll('select[id^="item-section-"]')].find(s=>s.value==='橱柜·地柜').id.split('-').pop());
- await page.fill(`#item-qty-${bid}`,'2');await page.fill(`#item-price-${bid}`,'1800');await page.evaluate(i=>calcItemRow(i),bid);
+ await page.selectOption(`#item-unit-${bid}`,'延米');await page.fill(`#item-qty-${bid}`,'2');await page.fill(`#item-price-${bid}`,'1800');await page.evaluate(i=>calcItemRow(i),bid);
  await page.selectOption(`#item-unit-${bid}`,'尺');
  ok(await page.inputValue(`#item-qty-${bid}`)==='6.56'&&await page.inputValue(`#item-price-${bid}`)==='548.64','延米 → 呎 converts qty and price (2 m = 6.56 ft, RM1800/m = RM548.64/ft)');
  ok(Math.abs(parseFloat(await page.inputValue(`#item-sub-${bid}`).then(v=>v.replace(/,/g,'')))-3600)<1,'subtotal stays about the same after conversion');

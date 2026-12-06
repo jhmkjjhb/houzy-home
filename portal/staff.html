@@ -3725,6 +3725,13 @@ function addBundle(kind) {
   const mods = QUOTE_BUNDLES[kind];
   if (!mods) return;
   const ptype = { '橱柜':'CG', '衣柜':'DZ' }[kind] || '';   // 橱柜→橱柜，衣柜→定制柜
+  if (kind === '橱柜') {
+    // 有标准单价的按报价单填；冰箱柜这类没定价的，沿用这台设备上次填的单价/单位
+    CABINET_STD_ITEMS.forEach(it => addItemRow({ ...it, product_type: ptype, bundle: true,
+      unit: it.unit_price !== '' ? it.unit : (_lastPrice(it.section)?.u || it.unit),
+      unit_price: it.unit_price !== '' ? it.unit_price : (_lastPrice(it.section)?.p || '') }));
+    calcItemsTotal(); return;
+  }
   mods.forEach(section => {
     const sub = section.split('·')[1] || section;
     addItemRow({
@@ -5263,6 +5270,21 @@ const QUOTE_BUNDLES = {
   '橱柜': ['橱柜·地柜','橱柜·吊柜','橱柜·冰箱柜','橱柜·台面','橱柜·五金升级','橱柜·电器开孔','橱柜·安装人工'],
   '衣柜': ['衣柜·柜体','衣柜·柜门','衣柜·内部配件','衣柜·五金升级','衣柜·安装人工'],
 };
+// 橱柜整套按标准报价单逐项带出品名、规格、单位、单价，员工只填数量、用不到的删（用户 2026-12-06 给的铝合金橱柜报价）
+// 单位 '尺' 显示为「呎（英尺）」= 延长呎；'平方尺' = 平方英尺
+const CABINET_STD_ITEMS = [
+  { section:'橱柜·地柜',     product_name:'铝合金地柜，不含台面',                     model_spec:'高 725 mm',                 unit:'尺',     unit_price:850 },
+  { section:'橱柜·吊柜',     product_name:'铝合金吊柜',                               model_spec:'深 350 mm、高 1051–1400 mm', unit:'尺',     unit_price:1390 },
+  { section:'橱柜·冰箱柜',   product_name:'橱柜 冰箱柜',                              model_spec:'',                          unit:'套',     unit_price:'' },   // 报价单没有，保留给需要的单子，不用就删
+  { section:'橱柜·地柜',     product_name:'侧封板（Normal End Panel）',               model_spec:'',                          unit:'平方尺', unit_price:40 },
+  { section:'橱柜·台面',     product_name:'ST-023 Calacatta Oro 亮面瓷质板台面',      model_spec:'',                          unit:'尺',     unit_price:190 },
+  { section:'橱柜·安装人工', product_name:'台面安装',                                 model_spec:'',                          unit:'尺',     unit_price:75 },
+  { section:'橱柜·五金升级', product_name:'金色黄铜柜门拉手',                         model_spec:'',                          unit:'个',     unit_price:25 },
+  { section:'橱柜·吊柜',     product_name:'封边条（Pelmet）',                         model_spec:'',                          unit:'尺',     unit_price:25 },
+  { section:'橱柜·地柜',     product_name:'铝合金踢脚板',                             model_spec:'',                          unit:'尺',     unit_price:35 },
+  { section:'橱柜·安装人工', product_name:'台下安装升级',                             model_spec:'',                          unit:'项',     unit_price:250 },
+  { section:'橱柜·电器开孔', product_name:'水槽／炉灶开孔',                           model_spec:'',                          unit:'个',     unit_price:200 },
+];
 // 各模块默认单位（员工可改）
 const QUOTE_SECTION_UNIT = {
   '橱柜·地柜':'延米','橱柜·吊柜':'延米','橱柜·冰箱柜':'套','橱柜·台面':'延米','橱柜·五金升级':'套','橱柜·电器开孔':'个','橱柜·安装人工':'项',
