@@ -438,7 +438,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;letter
   <div><span class="s" data-i18n="h7_f_contact">Contact</span><p><a href="https://wa.me/60105898786" target="_blank" rel="noopener">WhatsApp +60 10-589 8786</a></p></div>
   <div class="staff">
     <section id="staff-manual" aria-labelledby="staff-manual-title"><p class="s" id="staff-manual-title" data-i18n="manual_title">Staff System Manual</p><p class="soft" data-i18n="manual_desc"></p><p class="soft" data-i18n="manual_meta"></p><a href="/docs/houzy-home-staff-manual-v1.pdf" download="HOUZY_HOME_门店员工系统使用手册.pdf" data-i18n="manual_download">Download manual PDF</a></section>
-    <section id="staff-academy" aria-labelledby="staff-academy-title"><p class="s" id="staff-academy-title" data-i18n="academy_title">Staff Academy</p><p class="soft" data-i18n="academy_desc"></p><p class="soft" data-i18n="academy_meta"></p><a href="/portal/academy.html" rel="nofollow" data-i18n="academy_open">Staff login</a></section>
+    <section id="staff-academy" aria-labelledby="staff-academy-title"><p class="s" id="staff-academy-title" data-i18n="academy_title">Staff Academy</p><p class="soft" data-i18n="academy_desc"></p><p class="soft" data-i18n="academy_meta"></p><a href="/portal/academy.html" rel="nofollow" data-i18n="academy_open">Staff login</a><a href="/app" data-i18n="academy_app" style="margin-left:28px">Install the phone app</a></section>
   </div>
   <p class="copy soft"><span data-i18n="footer_copy">© 2026 HOUZY HOME SDN. BHD. · 中国合屋整装控股广州有限公司 All rights reserved.</span></p>
 </footer>
@@ -787,11 +787,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;letter
     Object.keys(manualTranslations).forEach(lang => Object.assign(i18n[lang], manualTranslations[lang]));
 
     const academyTranslations = {
-      "en": {"academy_title": "Staff Academy", "academy_desc": "Product knowledge, sales scripts and onboarding quizzes", "academy_meta": "Store staff only · Staff login required", "academy_open": "Staff login"},
-      "zh-CN": {"academy_title": "导购学堂", "academy_desc": "全品类产品知识、销售话术与上岗考核", "academy_meta": "仅限门店员工 · 需登录员工账号", "academy_open": "员工登录进入"},
-      "zh-TW": {"academy_title": "導購學堂", "academy_desc": "全品類產品知識、銷售話術與上崗考核", "academy_meta": "僅限門店員工 · 需登入員工帳號", "academy_open": "員工登入進入"},
-      "ms": {"academy_title": "Akademi Kakitangan", "academy_desc": "Pengetahuan produk, skrip jualan dan kuiz latihan", "academy_meta": "Untuk kakitangan kedai sahaja · Perlu log masuk", "academy_open": "Log masuk kakitangan"},
-      "th": {"academy_title": "สถาบันพนักงาน", "academy_desc": "ความรู้สินค้า บทพูดขาย และแบบทดสอบก่อนเริ่มงาน", "academy_meta": "เฉพาะพนักงานร้าน · ต้องเข้าสู่ระบบ", "academy_open": "เข้าสู่ระบบพนักงาน"}
+      "en": {"academy_title": "Staff Academy", "academy_desc": "Product knowledge, sales scripts and onboarding quizzes", "academy_meta": "Store staff only · Staff login required", "academy_open": "Staff login", "academy_app": "Install the phone app"},
+      "zh-CN": {"academy_title": "导购学堂", "academy_desc": "全品类产品知识、销售话术与上岗考核", "academy_meta": "仅限门店员工 · 需登录员工账号", "academy_open": "员工登录进入", "academy_app": "安装手机 App"},
+      "zh-TW": {"academy_title": "導購學堂", "academy_desc": "全品類產品知識、銷售話術與上崗考核", "academy_meta": "僅限門店員工 · 需登入員工帳號", "academy_open": "員工登入進入", "academy_app": "安裝手機 App"},
+      "ms": {"academy_title": "Akademi Kakitangan", "academy_desc": "Pengetahuan produk, skrip jualan dan kuiz latihan", "academy_meta": "Untuk kakitangan kedai sahaja · Perlu log masuk", "academy_open": "Log masuk kakitangan", "academy_app": "Pasang aplikasi telefon"},
+      "th": {"academy_title": "สถาบันพนักงาน", "academy_desc": "ความรู้สินค้า บทพูดขาย และแบบทดสอบก่อนเริ่มงาน", "academy_meta": "เฉพาะพนักงานร้าน · ต้องเข้าสู่ระบบ", "academy_open": "เข้าสู่ระบบพนักงาน", "academy_app": "ติดตั้งแอปบนมือถือ"}
     };
     Object.keys(academyTranslations).forEach(lang => Object.assign(i18n[lang], academyTranslations[lang]));
 
