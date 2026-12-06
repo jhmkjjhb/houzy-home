@@ -5059,6 +5059,16 @@ async function openDetail(id, backView) {
 
 async function shareDraftOrderQuote(orderId) {
   if (!canDo(1)) { alert(t('err_no_permission')); return; }
+  // 报价链接是生成那一刻的内容：页面上填了优惠却没点「保存优惠」，先保存，否则客户看不到优惠（用户 2026-12-06）
+  const dRaw = document.getElementById('draft-discount-amount')?.value?.trim();
+  if (dRaw !== undefined) {
+    const { data: cur } = await sb.from('orders').select('order_discount_amount,order_discount_reason').eq('id',orderId).single();
+    const dReason = document.getElementById('draft-discount-reason')?.value.trim() || '';
+    if (cur && (Number(dRaw || 0) !== Number(cur.order_discount_amount || 0) || (Number(dRaw) > 0 && dReason !== String(cur.order_discount_reason || '')))) {
+      if (!confirm('页面上的优惠还没保存。先保存优惠，再生成报价链接？\n（不保存的话，客户在链接里看不到这次优惠）')) return;
+      if (!(await saveDraftDiscount(orderId, true))) return;
+    }
+  }
   const [{data:o,error:oe},{data:items,error:ie}] = await Promise.all([
     sb.from('orders').select('*,customers(name,phone),stores(name)').eq('id',orderId).single(),
     sb.from('order_items').select('*').eq('order_id',orderId).order('sort_order')
@@ -7159,7 +7169,7 @@ function updateDraftPricePreview(baseAmount) {
   out.style.color = raw && Number.isFinite(finalAmount) && finalAmount > 0 ? '' : '#b45342';
 }
 
-async function saveDraftDiscount(orderId) {
+async function saveDraftDiscount(orderId, quiet) {
   if (!canDo(2)) { alert('此操作需要店长或以上权限'); return false; }
   const input = draftDiscountInput();
   if (!input) return false;
@@ -7168,6 +7178,7 @@ async function saveDraftDiscount(orderId) {
   });
   if (error) { alert('保存优惠失败：' + error.message); return false; }
   await loadOrders(); await openDetail(orderId);
+  if (!quiet) alert('优惠已保存。\n注意：之前发给客户的报价链接不会自动更新，请点「发送客户报价链接」重新生成，把新链接发给客户。');
   return true;
 }
 
