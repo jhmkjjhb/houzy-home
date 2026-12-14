@@ -21,6 +21,12 @@ label{display:block;margin:0 0 10px;font-size:13px;color:var(--muted)}label>inpu
 .item{border-top:1px solid var(--line);padding:10px 0}.item:first-child{border-top:0}
 .item-head{display:flex;justify-content:space-between;gap:10px}.item-head b{font-size:15px}.money{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
 .item small{display:block;color:var(--muted);font-size:13px}.item .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.item .acts .btn{min-height:36px;padding:6px 12px;font-size:14px}
+/* 请款按状态分颜色：待处理（待批 / 待付）暖色醒目；已付淡绿灰；退回 / 撤回灰 */
+#view .item[class*=" st-"]{padding:12px 10px;margin:8px 0;border:1px solid var(--line);border-left-width:5px;border-radius:10px}
+#view .item.st-pending,#view .item.st-approved{background:#fff8ec;border-left-color:#d97706}
+#view .item.st-paid{background:#f3f6f4;border-left-color:#8fb09b}
+#view .item.st-paid .item-head b,#view .item.st-paid .money{color:#5b6b62}
+#view .item.st-rejected,#view .item.st-void{background:#f5f5f4;border-left-color:#b5b5b0;opacity:.8}
 .tag{display:inline-block;font-size:12px;border-radius:6px;padding:0 6px;margin-left:4px;background:#eef2f5;color:var(--muted)}.tag.pending{background:#fff4e0;color:#9a6700}.tag.approved{background:#e9f0ff;color:#2c4fa3}.tag.paid{background:#e7f5ec;color:var(--ok)}.tag.rejected,.tag.void{background:#fdeaea;color:var(--red)}.tag.invoice{background:#e7f5ec;color:var(--ok)}.tag.claim{background:#f3ecfb;color:#633899}
 .docs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.docs a{font-size:13px;color:#2c4fa3}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left;white-space:normal}th{font-size:12px;color:var(--muted);font-weight:600}
@@ -623,7 +629,7 @@ async function fillPids() {
 }
 function itemHTML(x, acts = '') {
   const where = x.project_id ? `整装 ${E(x.contract_no)} · ${E(x.customer_name)}${x.work_order ? ' · ' + E(x.work_order) : ' · 整单公共'}` : x.order_id ? `订单 ${E(x.order_no)} · ${E(x.order_customer || '')}` : `${E(x.store_name)} · 门店开销`;
-  return `<div class="item"><div class="item-head"><b>${E(x.payee)}<span class="tag ${x.status}">${ST[x.status]}</span><span class="tag ${x.doc_type}">${DOC[x.doc_type]}</span></b><span class="money">${money(x.amount, x.currency)}</span></div>
+  return `<div class="item st-${E(x.status)}"><div class="item-head"><b>${E(x.payee)}<span class="tag ${x.status}">${ST[x.status]}</span><span class="tag ${x.doc_type}">${DOC[x.doc_type]}</span></b><span class="money">${money(x.amount, x.currency)}</span></div>
    <small>${where} · ${x.category === 'overhead' ? otypeLine(x) : CAT[x.category]}${Number(x.sst) ? ` · 含 SST ${money(x.sst, x.currency)}` : ''}</small>
    <small>${E(x.spent_on)} · ${E(x.creator)} 提交${x.doc_no ? ' · 单据号 ' + E(x.doc_no) : ''}${x.payee_bank ? ' · ' + E(x.payee_bank) : ''}</small>
    ${docCheckHTML(x)}
