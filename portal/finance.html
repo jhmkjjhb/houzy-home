@@ -406,7 +406,7 @@ function fxTotal() {
 }
 function blankForm() {
   const one = T.projects.length === 1 && T.role === 'supervisor' ? { ...T.projects[0] } : null;
-  return { sel: one, q: '', all: false, hits: null, cur: 'MYR', fx: '', fx_rate: '', parts: [{ wo: '', amount: '' }], category: '', payee: '', bank: '', sst: '', doc_type: isSup() ? 'claim' : '', doc_no: '', spent_on: today(), note: '', files: [], paid: false, paid_on: today(), paid_ref: '', proof: null, ai: null, aiBusy: false, aiHits: null };
+  return { sel: one, q: '', all: false, hits: null, cur: 'MYR', fx: '', fx_rate: '', parts: [{ wo: '', amount: '' }], category: '', payee: '', bank: '', bank_type: '', sst: '', doc_type: isSup() ? 'claim' : '', doc_no: '', spent_on: today(), note: '', files: [], paid: false, paid_on: today(), paid_ref: '', proof: null, ai: null, aiBusy: false, aiHits: null };
 }
 function pickHTML(list, attr) { return list.map((s, i) => `<button type="button" class="btn sec" ${attr}="${i}" style="display:block;width:100%;text-align:left;margin:0 0 6px;min-height:0;padding:8px 10px"><span class="tag">${KIND[s.kind]}</span> <b>${selLabel(s)}</b><small style="display:block;color:var(--muted);font-size:12px">${selSub(s)}</small></button>`).join(''); }
 function drawHits() {
@@ -493,7 +493,7 @@ function drawNew() {
    ${f.parts.map((p, i) => `<div class="row">${proj ? `<label>子订单<select data-part="${i}" data-k="wo"><option value="">整单公共（清运、运费等）</option>${wos.map(w => `<option value="${w.id}" ${p.wo === w.id ? 'selected' : ''}>${E(w.name)}${w.assignee ? ' · ' + E(w.assignee) : ''}</option>`).join('')}</select></label>` : ''}
      <label>金额 ${f.fx || (C === 'MYR' ? 'RM' : C)}<input data-part="${i}" data-k="amount" inputmode="decimal" value="${E(p.amount)}" placeholder="0.00"></label>${f.parts.length > 1 ? `<div style="flex:0 0 auto;align-self:end;margin-bottom:10px"><button type="button" class="btn red" data-unsplit="${i}">删</button></div>` : ''}</div>`).join('')}
    ${proj && wos.length ? `<p class="hint"><a href="#" class="link" data-split>＋ 这笔钱要分到几个子订单（同一张单据）</a>${f.parts.length > 1 ? ` · 合计 <b>${money(total, f.fx || C)}</b>` : ''}</p>` : ''}
-   <div class="row"><label>收款人（店名 / 厂家 / 工人名字）<input data-f="payee" value="${E(f.payee)}" maxlength="120"></label><label>收款银行和账号<input data-f="bank" value="${E(f.bank)}" maxlength="200" placeholder="例：Maybank 1234 5678 9012"></label></div>
+   <div class="row"><label>收款人（店名 / 厂家 / 工人名字）<input data-f="payee" value="${E(f.payee)}" maxlength="120"></label><label>收款银行和账号<input data-f="bank" value="${E(f.bank)}" maxlength="180" placeholder="例：Maybank 1234 5678 9012"></label><label>账户类型<select data-f="bank_type"><option value="">请选择</option>${['个人', '公司'].map(k => `<option value="${k}"${f.bank_type === k ? ' selected' : ''}>${k}户</option>`).join('')}</select></label></div>
    <label>单据类型<div class="pick">${isSup() ? '<button type="button" class="on" disabled>工人请款单</button>' : Object.entries(DOC).map(([k, n]) => `<button type="button" data-doctype="${k}" class="${f.doc_type === k ? 'on' : ''}">${n}</button>`).join('')}</div></label>
    ${f.doc_type === 'claim' ? '<p class="hint">监理请款要拍工人 / 师傅写的请款单：做了哪些活、数量、金额、日期、工人签名。财务看到请款单才付款。有收据、照片也可以一起拍上来。</p>' : ''}
    ${f.doc_type === 'voucher' ? '<p class="hint">工人没有发票时用：请让收款人在纸上写「收到 HOUZY 金额 · 日期 · IC 号码 · 签名」，拍下来上传。</p>' : ''}
@@ -563,7 +563,7 @@ async function fingerprint(file) { try { return [...new Uint8Array(await crypto.
 async function submitForm(btn) {
   const f = form, s = f.sel;
   const parts = f.parts.map(p => ({ ...p, amount: Math.round((Number(String(p.amount).replace(/,/g, '')) || 0) * 100) / 100 }));
-  const miss = [!s && '这笔钱属于哪一单', s?.kind !== 'store' && !f.category && '类别', s?.kind === 'store' && otypeMiss(f), parts.some(p => !(p.amount > 0)) && '金额', !f.payee.trim() && '收款人', !f.doc_type && '单据类型', !f.files.length && '单据照片'].filter(Boolean);
+  const miss = [!s && '这笔钱属于哪一单', s?.kind !== 'store' && !f.category && '类别', s?.kind === 'store' && otypeMiss(f), parts.some(p => !(p.amount > 0)) && '金额', !f.payee.trim() && '收款人', f.bank.trim() && !f.bank_type && '收款账户是个人户还是公司户', !f.doc_type && '单据类型', !f.files.length && '单据照片'].filter(Boolean);
   if (miss.length) return say('还没填：' + miss.join('、'), true);
   const fxRate = f.fx ? fxToRate(f.fx, f.fx_rate) : 0;
   if (f.fx && !(fxRate > 0)) return say(`请填汇率：${fxAsk(f.fx, cur())}`, true);
@@ -581,7 +581,7 @@ async function submitForm(btn) {
     if (f.fx) parts.forEach(p => { p.orig = p.amount; p.amount = Math.round(p.amount * fxRate * 100) / 100; });
     for (const [i, p] of parts.entries()) {
       // SST 按金额比例分到各子订单
-      const r = await rpc('renovation_expense_submit', { p_data: { project_id: s.kind === 'project' ? s.id : null, order_id: s.kind === 'order' ? s.id : null, store_id: s.kind === 'store' ? s.id : null, currency: cur(), work_order_id: p.wo || null, category: s.kind === 'store' ? 'overhead' : f.category, payee: f.payee, payee_bank: f.bank, amount: p.amount, sst: f.doc_type === 'invoice' ? Math.round(sst * p.amount / sum * 100) / 100 : 0, doc_type: f.doc_type, doc_no: f.doc_no, docs, doc_hashes: hashes, spent_on: f.spent_on, ...(f.paid ? { paid: true, paid_on: f.paid_on, paid_ref: f.paid_ref.trim(), paid_proof: proof } : {}), note: f.note + (parts.length > 1 ? `（同一单据分 ${parts.length} 笔，第 ${i + 1} 笔）` : '') } });
+      const r = await rpc('renovation_expense_submit', { p_data: { project_id: s.kind === 'project' ? s.id : null, order_id: s.kind === 'order' ? s.id : null, store_id: s.kind === 'store' ? s.id : null, currency: cur(), work_order_id: p.wo || null, category: s.kind === 'store' ? 'overhead' : f.category, payee: f.payee, payee_bank: f.bank.trim() ? `${f.bank_type}户 · ${f.bank.trim().replace(/^(个人|公司)户 · /, '')}` : '', amount: p.amount, sst: f.doc_type === 'invoice' ? Math.round(sst * p.amount / sum * 100) / 100 : 0, doc_type: f.doc_type, doc_no: f.doc_no, docs, doc_hashes: hashes, spent_on: f.spent_on, ...(f.paid ? { paid: true, paid_on: f.paid_on, paid_ref: f.paid_ref.trim(), paid_proof: proof } : {}), note: f.note + (parts.length > 1 ? `（同一单据分 ${parts.length} 笔，第 ${i + 1} 笔）` : '') } });
       if (s.kind === 'store') await otypeSave(r.id, f);
       if (f.fx) await rpc('renovation_expense_fx', { p_id: r.id, p_currency: f.fx, p_orig: p.orig, p_rate: fxRate, p_final: false });
       if (f.paid && isFin() && f.otype !== 'fx_cny') await rpc('renovation_expense_set_account', { p_id: r.id, p_account: f.acct || (f.fx ? '国内银行' : 'UOB 马币'), p_who: f.acct === '个人垫付' ? String(f.who || '').trim() : null });
