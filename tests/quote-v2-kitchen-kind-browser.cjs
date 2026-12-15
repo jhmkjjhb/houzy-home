@@ -41,6 +41,14 @@ await p.click('[data-cabpack="cabinets"][data-cabkind="wet"]');await p.waitForTi
 const two=await p.evaluate(()=>{const Q=window.QV2,P=Q.migrate(JSON.parse(localStorage.getItem('houzy-quote-v2')));return Q.buildLines(P,'A').filter(l=>l.code==='cab_low').map(l=>[l.name,l.qty]);});
 chk('both sets are priced; second defaults to the other kind (干厨房)',two.length===2&&two[0][1]===12&&two[1][1]===8&&two[0][0].endsWith('（湿厨房）')&&two[1][0].endsWith('（干厨房）'),JSON.stringify(two));
 await p.click('[data-cabpack="cabinets2"][data-cabkind="wet"]');await p.waitForTimeout(150);
-chk('second set can be switched on its own',await p.evaluate(()=>JSON.parse(localStorage.getItem('houzy-quote-v2')).rooms[0].cabKind2==='wet'));
+chk('second set can be switched on its own',await p.evaluate(()=>JSON.parse(localStorage.getItem('houzy-quote-v2')).rooms[0].cabKinds.cabinets2==='wet'));
+// 橱柜也能复制增加（用户 2026-12-15）：第三套起由「复制」生成，长度带过去，干/湿另选
+await p.click('[data-cabsetdup="cabinets2"]');await p.waitForSelector('[data-cabpack="cabinets3"]');
+const three=await p.evaluate(()=>{const Q=window.QV2,P=Q.migrate(JSON.parse(localStorage.getItem('houzy-quote-v2')));return Q.buildLines(P,'A').filter(l=>l.code==='cab_low').map(l=>[l.name,l.qty]);});
+chk('copy adds a third set with the same length, named 第三套 until 干/湿 is chosen',three.length===3&&three[2][1]===8&&three[2][0].endsWith('（第三套）'),JSON.stringify(three));
+await p.click('[data-cabpack="cabinets3"][data-cabkind="dry"]');await p.waitForTimeout(150);
+const three2=await p.evaluate(()=>{const Q=window.QV2,P=Q.migrate(JSON.parse(localStorage.getItem('houzy-quote-v2')));return Q.buildLines(P,'A').filter(l=>l.code==='cab_low').map(l=>l.name);});
+chk('third set takes its own 干/湿 choice',three2[2].endsWith('（干厨房）')&&three2[1].endsWith('（湿厨房）'),JSON.stringify(three2));
+chk('third set card is titled 橱柜第三套',(await p.locator('text=橱柜第三套').count())>0);
 chk('no page errors',errors.length===0,errors.join(' | '));
 console.log(ok+' pass, '+fail+' fail');await b.close();process.exit(fail?1:0);})();

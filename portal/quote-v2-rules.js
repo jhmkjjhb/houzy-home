@@ -522,6 +522,10 @@
   for (let i = 2; i <= 30; i++) PACKS['custom_cab' + i] = customCab('custom_cab' + i);
   // 一个房间两套橱柜（用户 2026-12-15：干湿厨房连在一起只能选一套）：第二套和第一套一样算，各自填长度、各自选干/湿
   PACKS.cabinets2 = { ...PACKS.cabinets, label: '橱柜第二套（地柜+吊柜+台面）', hint: '同一个空间有两套橱柜时用，例如干厨房和湿厨房连在一起。' };
+  // 更多套（用户 2026-12-15：橱柜也要能复制增加）：卡片上「复制」生成 cabinets3…cabinets10，不放进「还可以加」列表
+  const CN = ['', '', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+  for (let i = 3; i <= 10; i++) PACKS['cabinets' + i] = { ...PACKS.cabinets, label: `橱柜第${CN[i]}套（地柜+吊柜+台面）`, hint: '' };
+  const isCabSet = c => /^cabinets\d*$/.test(c);
   Object.values(ROOMS).forEach(t => { const i = (t.packs || []).indexOf('cabinets'); if (i >= 0 && !t.packs.includes('cabinets2')) t.packs.splice(i + 1, 0, 'cabinets2'); });
 
   // ---------- 全屋项目：不属于某个房间 ----------
@@ -872,9 +876,9 @@
           if (ov !== undefined && ov !== '' && !it) push(room, c, num(ov), `手动改（自动算 ${r2(num(q))}）`, pk.label, code, it); else push(room, c, q, f, pk.label, code, it);
           if (lines.length > n) { lines[n].lq = key; lines[n].lqAuto = r2(num(q));
             // 橱柜标干/湿厨房（用户 2026-12-15）：房间名里没写的（如「客厅 + 餐厅」），在项目名后面注明
-            const kk = (code === 'cabinets' || code === 'cabinets2') && cabKind(room, code), both = (room.packs || []).includes('cabinets') && (room.packs || []).includes('cabinets2');
+            const kk = isCabSet(code) && cabKind(room, code), both = (room.packs || []).filter(isCabSet).length > 1;
             if (kk && (both || (!String(room.name || '').includes(KITCHEN_KIND[kk].zh) && kitchenKind(room) !== kk))) { lines[n].kk = kk; lines[n].name += `（${KITCHEN_KIND[kk].zh}）`; }
-            else if (code === 'cabinets2' && !kk) lines[n].name += '（第二套）'; }
+            else if (isCabSet(code) && code !== 'cabinets' && !kk) lines[n].name += `（第${CN[+code.slice(8)] || code.slice(8)}套）`; }
         });
       });
     });
@@ -1167,7 +1171,7 @@
   // 橱柜属于干厨房还是湿厨房：厨房房间看名称；其他房间（客厅+餐厅+干厨房等合并空间）看橱柜卡片上选的 r.cabKind，没选再看名称
   // 第二套（cabinets2）存 r.cabKind2；没选时默认和第一套相反（两套通常一干一湿）
   const cabKind = (r, code = 'cabinets') => { if (!r) return '';
-    if (code === 'cabinets2') { if (KITCHEN_KIND[r.cabKind2]) return r.cabKind2; const k1 = cabKind(r); return k1 === 'wet' ? 'dry' : k1 === 'dry' ? 'wet' : ''; }
+    if (code !== 'cabinets') { const own = (r.cabKinds || {})[code] || (code === 'cabinets2' ? r.cabKind2 : ''); if (KITCHEN_KIND[own]) return own; if (code !== 'cabinets2') return ''; const k1 = cabKind(r); return k1 === 'wet' ? 'dry' : k1 === 'dry' ? 'wet' : ''; }
     return r.type !== 'kitchen' && KITCHEN_KIND[r.cabKind] ? r.cabKind : kitchenKind(r); };
   function setKitchenKind(r, kind, h) {
     const K = KITCHEN_KIND[kind]; if (!r || !K) return r;
@@ -1237,7 +1241,7 @@
       from_quote: { plan: pl.name || planId, at: new Date().toISOString() }
     };
   }
-  const api = { isCustomCab, kitchenKind, cabKind, setKitchenKind, KITCHEN_KIND, toReno, stageTitle, stagePart, groupOffs, lineParts, offsOf, importPlan, switchPlan, roomSnapshot, houseSnapshot, specApplies, CLS, clsOf, HOUSES, ROOMS, PACKS, GROUPS, HOUSE_ITEMS, HOUSE_GROUPS, EXTRA_UNITS, EXTRA_MARKUP, extraSale, extraMargin, SPEC_CATS, SETTINGS, PRICE: P, STAGES, OPTION_PRICES, OPTION_REF, TILE_PIECE_PRICES, TILE_PIECE_REF, geo, inputsOf, packValues, houseValues, unitPrice, buildLines, totals, checks, specOf, stdOf, specKeysFor, specStatus, placesOf, plans, activePlan, LAYOUTS, layoutsFor, layoutRooms, DEFAULT_LAYOUT, roomsFor, kinOf, kinLabel, AUTO_FEES, wallUnconfirmed, SPACE_GROUPS, sortRooms, roomGroup, setPackFor, copyPack, copyRoom, newRoom, presetRooms, migrate, roomLabel, num, r2 };
+  const api = { isCabSet, isCustomCab, kitchenKind, cabKind, setKitchenKind, KITCHEN_KIND, toReno, stageTitle, stagePart, groupOffs, lineParts, offsOf, importPlan, switchPlan, roomSnapshot, houseSnapshot, specApplies, CLS, clsOf, HOUSES, ROOMS, PACKS, GROUPS, HOUSE_ITEMS, HOUSE_GROUPS, EXTRA_UNITS, EXTRA_MARKUP, extraSale, extraMargin, SPEC_CATS, SETTINGS, PRICE: P, STAGES, OPTION_PRICES, OPTION_REF, TILE_PIECE_PRICES, TILE_PIECE_REF, geo, inputsOf, packValues, houseValues, unitPrice, buildLines, totals, checks, specOf, stdOf, specKeysFor, specStatus, placesOf, plans, activePlan, LAYOUTS, layoutsFor, layoutRooms, DEFAULT_LAYOUT, roomsFor, kinOf, kinLabel, AUTO_FEES, wallUnconfirmed, SPACE_GROUPS, sortRooms, roomGroup, setPackFor, copyPack, copyRoom, newRoom, presetRooms, migrate, roomLabel, num, r2 };
   root.QV2 = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
