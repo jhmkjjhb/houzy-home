@@ -24,5 +24,13 @@ chk('the 湿厨房 chip shows as chosen',(await p.locator('[data-kkind="wet"].on
 const y1=await p.evaluate(()=>scrollY);chk('page stays where it was (no jump to the top)',y0>100&&Math.abs(y1-y0)<5,y0+'->'+y1);
 chk('saved: room name and size are kept after reload',await p.evaluate(()=>{const x=JSON.parse(localStorage.getItem('houzy-quote-v2')).rooms[0];return x.name==='湿厨房'&&x.L===12&&x.W===8;}));
 await p.click('[data-kkind="dry"]');chk('can switch back to 干厨房',(await p.inputValue('[data-rname]'))==='干厨房');
+// 橱柜在合并空间（客厅 + 餐厅 + 干厨房）里：卡片上也能选干/湿，报价项目名注明（用户 2026-12-15 截图找不到）
+await p.evaluate(()=>{const Q=window.QV2,r=Q.newRoom('living',1,1);r.name='客厅 + 餐厅';r.packs=['cabinets'];r.vals={cabinets:{low:10,up:8}};localStorage.setItem('houzy-quote-v2',JSON.stringify({houseType:'terrace',rooms:[r],plans:[{id:'A',name:'方案 A',specs:{},roomSpecs:{}}],planId:'A',info:{name:'T',phone:'',address:''}}));});
+await p.reload();await p.waitForFunction(()=>window.QV2);await p.click('[data-tab="room"]');
+chk('cabinet card in a living room offers 干厨房 / 湿厨房',(await p.locator('[data-cabkind]').count())===2);
+await p.click('[data-cabkind="wet"]');await p.waitForTimeout(150);
+const names=await p.evaluate(()=>{const Q=window.QV2,P=Q.migrate(JSON.parse(localStorage.getItem('houzy-quote-v2')));return Q.buildLines(P,'A').filter(l=>l.pack==='cabinets').map(l=>l.name);});
+chk('cabinet lines say 湿厨房; the room name is not changed',names.length>0&&names.every(x=>x.endsWith('（湿厨房）'))&&(await p.inputValue('[data-rname]'))==='客厅 + 餐厅',JSON.stringify(names));
+chk('a combined room already named 干厨房 is read as dry, without repeating it',Q.cabKind({type:'living',name:'客厅 + 餐厅 + 干厨房'})==='dry');
 chk('no page errors',errors.length===0,errors.join(' | '));
 console.log(ok+' pass, '+fail+' fail');await b.close();process.exit(fail?1:0);})();

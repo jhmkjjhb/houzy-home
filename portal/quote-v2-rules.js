@@ -862,7 +862,9 @@
         pk.lines(room, g2, v, picked, sp).forEach(([c, q, f, it]) => {
           const key = `${code}:${c}:${seen[c] = (seen[c] || 0) + 1}`, ov = room.lineQty && room.lineQty[key], n = lines.length;
           if (ov !== undefined && ov !== '' && !it) push(room, c, num(ov), `手动改（自动算 ${r2(num(q))}）`, pk.label, code, it); else push(room, c, q, f, pk.label, code, it);
-          if (lines.length > n) { lines[n].lq = key; lines[n].lqAuto = r2(num(q)); }
+          if (lines.length > n) { lines[n].lq = key; lines[n].lqAuto = r2(num(q));
+            // 橱柜标干/湿厨房（用户 2026-12-15）：房间名里没写的（如「客厅 + 餐厅」），在项目名后面注明
+            const kk = code === 'cabinets' && cabKind(room); if (kk && !String(room.name || '').includes(KITCHEN_KIND[kk].zh) && kitchenKind(room) !== kk) { lines[n].kk = kk; lines[n].name += `（${KITCHEN_KIND[kk].zh}）`; } }
         });
       });
     });
@@ -1152,6 +1154,8 @@
   // 厨房分干/湿（用户 2026-12-15）：类型看房间名称，不另存字段；切换时改名称，没量过的房间顺便换成干/湿厨房的默认尺寸
   const KITCHEN_KIND = { dry: { zh: '干厨房', en: 'Dry kitchen' }, wet: { zh: '湿厨房', en: 'Wet kitchen' } };
   const kitchenKind = r => /湿厨房|wet\s*kitchen/i.test((r && r.name) || '') ? 'wet' : /干厨房|dry\s*kitchen/i.test((r && r.name) || '') ? 'dry' : '';
+  // 橱柜属于干厨房还是湿厨房：厨房房间看名称；其他房间（客厅+餐厅+干厨房等合并空间）看橱柜卡片上选的 r.cabKind，没选再看名称
+  const cabKind = r => (r && r.type !== 'kitchen' && KITCHEN_KIND[r.cabKind] ? r.cabKind : kitchenKind(r));
   function setKitchenKind(r, kind, h) {
     const K = KITCHEN_KIND[kind]; if (!r || !K) return r;
     const n = String(r.name || '').trim();
@@ -1220,7 +1224,7 @@
       from_quote: { plan: pl.name || planId, at: new Date().toISOString() }
     };
   }
-  const api = { kitchenKind, setKitchenKind, KITCHEN_KIND, toReno, stageTitle, stagePart, groupOffs, lineParts, offsOf, importPlan, switchPlan, roomSnapshot, houseSnapshot, specApplies, CLS, clsOf, HOUSES, ROOMS, PACKS, GROUPS, HOUSE_ITEMS, HOUSE_GROUPS, EXTRA_UNITS, EXTRA_MARKUP, extraSale, extraMargin, SPEC_CATS, SETTINGS, PRICE: P, STAGES, OPTION_PRICES, OPTION_REF, TILE_PIECE_PRICES, TILE_PIECE_REF, geo, inputsOf, packValues, houseValues, unitPrice, buildLines, totals, checks, specOf, stdOf, specKeysFor, specStatus, placesOf, plans, activePlan, LAYOUTS, layoutsFor, layoutRooms, DEFAULT_LAYOUT, roomsFor, kinOf, kinLabel, AUTO_FEES, wallUnconfirmed, SPACE_GROUPS, sortRooms, roomGroup, setPackFor, copyPack, copyRoom, newRoom, presetRooms, migrate, roomLabel, num, r2 };
+  const api = { kitchenKind, cabKind, setKitchenKind, KITCHEN_KIND, toReno, stageTitle, stagePart, groupOffs, lineParts, offsOf, importPlan, switchPlan, roomSnapshot, houseSnapshot, specApplies, CLS, clsOf, HOUSES, ROOMS, PACKS, GROUPS, HOUSE_ITEMS, HOUSE_GROUPS, EXTRA_UNITS, EXTRA_MARKUP, extraSale, extraMargin, SPEC_CATS, SETTINGS, PRICE: P, STAGES, OPTION_PRICES, OPTION_REF, TILE_PIECE_PRICES, TILE_PIECE_REF, geo, inputsOf, packValues, houseValues, unitPrice, buildLines, totals, checks, specOf, stdOf, specKeysFor, specStatus, placesOf, plans, activePlan, LAYOUTS, layoutsFor, layoutRooms, DEFAULT_LAYOUT, roomsFor, kinOf, kinLabel, AUTO_FEES, wallUnconfirmed, SPACE_GROUPS, sortRooms, roomGroup, setPackFor, copyPack, copyRoom, newRoom, presetRooms, migrate, roomLabel, num, r2 };
   root.QV2 = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
