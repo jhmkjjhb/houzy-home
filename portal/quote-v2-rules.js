@@ -507,7 +507,7 @@
     sun_canopy:     { g: 'out', label: '阳光棚（只做顶）', icon: '⛱️', hint: '封顶挡雨遮阳，四周不封；可能要物业/市政同意',
                       inputs: [{ k: 'area', label: '顶棚面积', unit: '平方尺', def: (r, g) => g.floor }], lines: (r, g, v) => [['awning', v.area, '顶棚面积']] },
     sunroom:        { g: 'out', label: '阳光房（顶 + 四周玻璃）', icon: '🏡', hint: '顶棚 + 玻璃围合成半室内空间；一般要物业/市政同意',
-                      inputs: [{ k: 'area', label: '顶面面积', unit: '平方尺', def: (r, g) => g.floor }, { k: 'len', label: '玻璃围合长度', unit: '尺', def: (r, g) => r2(g.L + 2 * g.W) }, { k: 'h', label: '围合高度', unit: '尺', def: (r, g) => g.H || 9 }],
+                      inputs: [{ k: 'area', label: '顶面面积（上面已有顶填 0）', unit: '平方尺', def: (r, g) => g.floor }, { k: 'len', label: '玻璃围合长度', unit: '尺', def: (r, g) => r2(g.L + 2 * g.W) }, { k: 'h', label: '围合高度', unit: '尺', def: (r, g) => g.H || 9 }],
                       lines: (r, g, v) => [['awning', v.area, '顶面面积'], ['sunroom_wall', r2(v.len * v.h), `玻璃围合 ${v.len} 尺 × 高 ${v.h} 尺`]] },
     // 车廊上的棚叫「车棚」：做法、材料和雨棚一样（同一个价目编号），只是名称不同
     carport:        { g: 'out', label: '车棚', icon: '⛱️', inputs: [{ k: 'area', label: '车棚面积', unit: '平方尺', def: (r, g) => g.floor }], lines: (r, g, v) => [['awning', v.area, '车棚面积']] },
