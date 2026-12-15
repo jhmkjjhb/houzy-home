@@ -55,7 +55,7 @@
  const WEEK='日一二三四五六';
  // ── 水印相机：照片缩到最长 1600px，左下角印水印，压成 JPEG ──
  async function watermark(file,source,kindLabel){
-  const buf=await file.arrayBuffer(),hash=await sha256(buf),shot=source==='album'?exifTime(buf):null;
+  const buf=await file.arrayBuffer(),hash=await sha256(buf),shot=exifTime(buf);
   const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});
   const scale=Math.min(1,1600/Math.max(bmp.width,bmp.height)),w=Math.round(bmp.width*scale),h=Math.round(bmp.height*scale);
   const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(bmp,0,0,w,h);bmp.close?.();
@@ -76,7 +76,7 @@
   lines.forEach((l,i)=>{let s=l;while(g.measureText(s).width>maxW-pad*2&&s.length>4)s=s.slice(0,-2);if(s!==l)s=s.slice(0,-1)+'…';g.fillText(s,x+pad,y+pad+big+u*.6+i*u*1.45);});
   g.font=`700 ${Math.round(u*.8)}px system-ui,sans-serif`;g.globalAlpha=.7;g.fillText('HOUZY HOME 工地记录',w-pad-g.measureText('HOUZY HOME 工地记录').width,pad);g.globalAlpha=1;
   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
-  return {blob,preview:URL.createObjectURL(blob),meta:{sha256:hash,taken_at:now.toISOString(),lat:fix?.lat??null,lng:fix?.lng??null,source}};
+  return {blob,preview:URL.createObjectURL(blob),meta:{sha256:hash,taken_at:now.toISOString(),lat:fix?.lat??null,lng:fix?.lng??null,source,shot_at:shot}};
  }
  async function upload(p){
   const path=`${site.project.id}/site/${site.supervisor.id}/${crypto.randomUUID()}.jpg`;
@@ -234,7 +234,7 @@
 
  // ── 填写面板（拍照 + 表单）──
  let shots=[];
- const photoBox=label=>`<div class="site-photos"><div class="site-thumbs" data-thumbs></div><div class="site-row"><label class="site-shot">${window.HZLI?HZLI('camera'):''}拍照<input type="file" accept="image/*" capture="environment" data-shot="camera"></label><label class="site-shot ghost">🖼 相册（可多选）<input type="file" accept="image/*" multiple data-shot="album"></label></div><small>${E(label)}相册一次最多选 9 张，拍照可以连续拍；照片会自动印上日期时间、位置和工地名</small></div>`;
+ const photoBox=label=>`<div class="site-photos"><div class="site-thumbs" data-thumbs></div><div class="site-row"><label class="site-shot">${window.HZLI?HZLI('camera'):''}拍照<input type="file" accept="image/*" capture="environment" data-shot="camera"></label><label class="site-shot ghost">🖼 相册（可多选）<input type="file" accept="image/*" multiple data-shot="album"></label></div><small>${E(label)}相册一次最多选 9 张，拍照可以连续拍；必须打开手机定位才能加照片；照片会自动印上日期时间、位置和工地名，并读出拍摄时间</small></div>`;
  function openSheet(act,ds){
   shots=[];const s=document.getElementById('sheet'),w=site.work_orders.find(x=>x.id===ds.wo);
   const itemsFor=(test)=>w?w.items.filter(test).map(i=>`<label class="check"><input type="checkbox" data-line value="${E(i.line_id)}" checked> ${E(i.name)}</label>`).join(''):'';
@@ -258,6 +258,7 @@
   const s=document.getElementById('sheet'),act=btn.dataset.submit,v=n=>s.querySelector(`[data-f="${n}"]`)?.value?.trim()||'',msg=s.querySelector('[data-sheet-msg]');
   if(busy)return;busy=true;btn.disabled=true;msg.textContent='正在上传照片…';
   try{
+   if(!['delay','pause'].includes(act)&&!shots.length)throw new Error(act==='resolve'?'请拍至少 1 张处理后的照片，店长要看照片确认':'请至少拍 1 张现场照片');
    const photos=[];for(const p of shots)photos.push(await upload(p));msg.textContent='正在保存…';
    const lines=[...s.querySelectorAll('[data-line]:checked')].map(x=>x.value);
    if(['arrival','start','finish'].includes(act)&&!lines.length)throw new Error('请至少勾选一项');
@@ -291,14 +292,15 @@
    const s=document.getElementById('sheet'),msg=s.querySelector('[data-sheet-msg]'),act=s.dataset.act;
    // 一次最多选 9 张；一笔记录最多 12 张（数据库限制）
    const files=[...inp.files].slice(0,9),room=12-shots.length,take=files.slice(0,Math.max(0,room)),extra=inp.files.length-take.length;
-   msg.textContent='正在印水印…';
-   try{if(!fix)await locate();let i=0;for(const f of take){msg.textContent=`正在印水印 ${++i}/${take.length}…`;shots.push(await watermark(f,inp.dataset.shot,act==='resolve'?'问题处理':KIND[act]));}thumbs();
-    msg.textContent=[extra>0?`这次选了 ${inp.files.length} 张，${room<files.length?`这一笔最多 12 张，`:''}只加了 ${take.length} 张（一次最多 9 张）。`:'',fix?'':'没有取得定位：请允许浏览器使用位置，照片上会写「未取得定位」。'].filter(Boolean).join(' ');}
+   msg.textContent='正在定位…';await locate();
+   if(!fix||Date.now()-fix.at>120000){msg.textContent='没有取得现场定位，不能加照片：请打开手机定位，并允许浏览器使用位置，然后重拍。';inp.value='';return;}
+   try{let i=0;for(const f of take){msg.textContent=`正在印水印 ${++i}/${take.length}…`;shots.push(await watermark(f,inp.dataset.shot,act==='resolve'?'问题处理':KIND[act]));}thumbs();
+    msg.textContent=[extra>0?`这次选了 ${inp.files.length} 张，${room<files.length?`这一笔最多 12 张，`:''}只加了 ${take.length} 张（一次最多 9 张）。`:''].filter(Boolean).join(' ');}
    catch(err){msg.textContent='照片处理失败：'+(err.message||err);}
    inp.value='';
   });
  }
- function thumbs(){const t=document.querySelector('#sheet [data-thumbs]');if(t)t.innerHTML=shots.map((p,i)=>`<figure><img src="${p.preview}" alt="现场照片 ${i+1}"><button type="button" data-drop="${i}" aria-label="删除这张">✕</button></figure>`).join('');}
+ function thumbs(){const t=document.querySelector('#sheet [data-thumbs]');if(t)t.innerHTML=shots.map((p,i)=>`<figure><img src="${p.preview}" alt="现场照片 ${i+1}"><figcaption>${p.meta.shot_at?'拍摄 '+E(p.meta.shot_at.slice(5)):'无拍摄时间'}</figcaption><button type="button" data-drop="${i}" aria-label="删除这张">✕</button></figure>`).join('');}
  async function loadList(){const {data,error}=await sb.rpc('renovation_site_my');if(error)throw error;list=data||[];renderList();
   // 每个工地读一次详情，算出现在的工序和落后几天
   await Promise.all(list.map(async p=>{try{const {data}=await sb.rpc('renovation_site_view',{p_project:p.project_id});if(data)briefs[p.project_id]=data;}catch(e){}}));if(!site)renderList();}
