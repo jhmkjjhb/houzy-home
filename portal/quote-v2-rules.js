@@ -930,6 +930,9 @@
     // 报价单上改名（用户 2026-12-15，只改这个方案）：plan.nameFix[键]，键见 lineKey；房间页、报价单、客户页、PDF 都用改后的名字
     const nf = qp.nameFix || {};
     [...lines, ...(lines.skipped || [])].forEach(l => { const k = lineKey(l), v = String(nf[k] || '').trim(); l.nameKey = k; if (v) { l.origName = l.name; l.name = v; } });
+    // 报价单上点「赠送」（用户 2026-12-15）：这一项整项不收钱（材料+人工），照常列出并写明价值；客户页显示「赠送」。plan.freeFix[键] = true
+    const ff = qp.freeFix || {};
+    lines.forEach(l => { if (!ff[l.nameKey] || l.giftAll) return; const paid = num(l.total); l.gift = true; l.giftAll = true; l.giftValue = r2(num(l.giftValue) + paid); l.total = 0; });
     // 报价单上直接改「合计」（只改这个方案）：所有项目单价按同一比例调，明细、各组、管理费、付款各期都跟着变，合计正好等于填的数
     const tf = Math.round(num(qp.totalFix));
     if (tf > 0) {

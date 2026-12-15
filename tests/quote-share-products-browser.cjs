@@ -84,5 +84,12 @@ const caps=(await p.locator('.pl-kfig').allInnerTexts()).join('|');
 chk('wardrobe, shoe cabinet, vanity and TV cabinet each get a diagram',(await p.locator('.pl-kfig').count())===4&&caps.includes('衣柜按柜子正面面积')&&caps.includes('鞋柜')&&caps.includes('浴室柜')&&caps.includes('电视柜'),caps);
 chk('bar counter is not numbered as a kitchen countertop',!(await p.locator('.vi-row',{hasText:'吧台'}).locator('.pl-no').count()));
 t=await show({lang:'zh',houseType:'',plans:[prod]});await openGuide();chk('a list with one area is not split into groups',(await p.locator('.pl-grp').count())===0);
+// 赠送项（用户 2026-12-15）：客户页不写价钱，写「赠送」和价值
+{const pr2=JSON.parse(JSON.stringify(prod));pr2.products[1]={...pr2.products[1],gift:true,giftValue:2760,amount:0,price:0};
+ const tg=await show({lang:'zh',houseType:'',plans:[pr2]});chk('product quote shows 赠送 and its value instead of RM 0',tg.includes('赠送')&&tg.includes('价值 RM 2,760'),tg.slice(0,500));
+ const rn2=JSON.parse(JSON.stringify(reno));rn2.stages[0].items[0]={...rn2.stages[0].items[0],gift:true,giftValue:999,price:0};
+ await show({lang:'zh',houseType:'双层排屋',plans:[rn2]});await p.click('[data-v="stage"]');const ts=await p.textContent('#app');
+ chk('renovation 按工序看 shows 赠送 for a gifted item',ts.includes('赠送')&&ts.includes('价值 RM 999'));
+ const te=await show({lang:'en',houseType:'',plans:[pr2]});chk('English page says Free',te.includes('Free'));}
 chk('no page errors',errors.length===0,errors.join(' | '));
 console.log(ok+' pass, '+fail+' fail');await b.close();process.exit(fail?1:0);})();
