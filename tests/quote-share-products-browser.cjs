@@ -31,10 +31,10 @@ const show=async(payload)=>{await p.unroute('**/rest/v1/rpc/quote_share_open').c
   await p.fill('#code','7628');await p.click('#f button');await p.waitForSelector('.total');return p.textContent('#app');};
 prod.products=prod.products.map(y=>({...y,name_en:/[A-Za-z]{3}/.test(y.name)?'':({台面:'Countertop',整体高柜:'Full-height tall cabinet'})[y.name],unit_en:({延尺:'linear ft',平方尺:'sq ft'})[y.unit]}));
 let t=await show({lang:'zh',houseType:'',plans:[prod]});
-chk('product quote shows a bilingual product list',t.includes('产品清单Product list')&&t.includes('产品Item')&&t.includes('单价Unit price'),t.slice(0,300));
+chk('product quote shows a bilingual product table',t.includes('产品Item')&&t.includes('单价Unit price'),t.slice(0,300));
 // 客户看不懂（2026-12-15）：示意图 + 编号 + 白话说明
 chk('kitchen diagram shown above the list',await p.locator('.pl-fig svg').count()===1&&t.includes('延尺 = 沿墙量的长度'));
-chk('each cabinet row has the number that matches the diagram',(await p.locator('tbody .pl-no').allInnerTexts()).slice(0,3).join()==='1,3,4',JSON.stringify(await p.locator('tbody .pl-no').allInnerTexts()));
+chk('each cabinet row has the number that matches the diagram',(await p.locator('.vi-row .pl-no').allInnerTexts()).slice(0,3).join()==='1,3,4',JSON.stringify(await p.locator('.vi-row .pl-no').allInnerTexts()));
 chk('rows explain how the quantity is measured',t.includes('落地的下柜，沿墙总长 12 尺')&&t.includes('Floor-standing lower cabinets, 12 ft long along the wall')&&t.includes('按柜子正面面积（宽 × 高）算，共 70 平方尺'),t);
 chk('product names in Chinese and English',t.includes('台面')&&t.includes('Countertop')&&t.includes('Full-height tall cabinet')&&t.includes('地柜 Base Cabinet'));
 chk('no 按工序看 / 按空间看 tabs on a product quote',!t.includes('按工序看')&&!t.includes('按空间看'));
@@ -42,7 +42,7 @@ chk('product quote is called 产品报价, not 装修方案, and no design fee w
 chk('page header says 产品报价',(await p.textContent('#hsub')).includes('产品报价'));
 chk('payment schedule still shown',t.includes('安装前')&&t.includes('RM '+prod.pay[1].amt.toLocaleString('en-MY')),t);
 await p.screenshot({path:path.join(root,'output','quote-share-products.png'),fullPage:true}).catch(()=>{});
-await p.click('#lang-toggle');const te=await p.textContent('#app');chk('English view: English only, no Chinese names',te.includes('product quotation')&&te.includes('Product list')&&te.includes('Countertop')&&!te.includes('台面')&&!te.includes('By work stage'),te.slice(0,400));
+await p.click('#lang-toggle');const te=await p.textContent('#app');chk('English view: English only, no Chinese names',te.includes('product quotation')&&te.includes('Visual guide')&&te.includes('Countertop')&&!te.includes('台面')&&!te.includes('By work stage'),te.slice(0,400));
 chk('English view: unit written once (not "linear ft linear ft")',te.includes('12 linear ft')&&!/linear ft\s*linear ft/.test(te)&&!/sq ft\s*sq ft/.test(te),te);
 chk('English view: diagram and explanations in English',te.includes('Linear ft = length along the wall')&&te.includes('Floor-standing lower cabinets, 12 ft long along the wall'));
 await p.screenshot({path:path.join(root,'output','quote-share-products-en.png'),fullPage:true}).catch(()=>{});
@@ -57,15 +57,18 @@ chk('renovation quote keeps 按空间看 / 按工序看',t.includes('按工序�
 chk('renovation quote also carries its custom cabinets as a list (tiles are not in it)',Array.isArray(reno.goods)&&reno.goods.map(y=>y.name).join()==='地柜 Base Cabinet,台面,整体高柜',JSON.stringify(reno.goods));
 chk('custom list keeps qty and unit, with fees spread into the amount',reno.goods[0].qty===12&&reno.goods[0].unit==='延尺'&&reno.goods[0].amount>6960&&reno.goods.reduce((t,y)=>t+y.amount,0)<reno.total,JSON.stringify(reno.goods[0]));
 t=await show({lang:'zh',houseType:'',plans:[reno]});
-chk('renovation page shows 其中定制产品 under the space view, said to be inside the total',t.includes('其中定制产品')&&t.includes('已经包含在上面的总价里')&&t.includes('落地的下柜，沿墙总长 12 尺'),t.slice(-900));
-await p.click('[data-v=stage]');chk('custom list also under the work-stage view',(await p.textContent('#app')).includes('其中定制产品'));
+chk('renovation page also explains its custom cabinets, said to be inside the total',t.includes('图文说明')&&t.includes('金额已经包含在总价里')&&t.includes('落地的下柜，沿墙总长 12 尺'),t.slice(-900));
+chk('renovation: layer 2 shows qty × unit price for the cabinets, since layer 1 has none',(await p.locator('.vi-calc').first().innerText()).includes('× RM')&&t.includes('图文说明'));
+await p.click('[data-v=stage]');chk('visual guide also under the work-stage view',(await p.textContent('#app')).includes('图文说明'));
 chk('each product knows its area from the part after ｜',areas.products[3].space==='主卧'&&areas.products[0].space==='湿厨房Layout 1',JSON.stringify(areas.products.map(y=>y.space)));
 t=await show({lang:'zh',houseType:'',plans:[areas]});
 const heads=await p.locator('.pl-grp-h').allInnerTexts();
 chk('grouped by area (auto site fees under 全屋); "湿厨房Layout 1" and "湿厨房 Layout 1" are the same area',heads.filter(h=>h.startsWith('湿厨房')).length===1&&heads.length===7&&heads[6].startsWith('全屋'),JSON.stringify(heads));
-const subs=(await p.locator('.pl-sub .money').allInnerTexts()).map(v=>+v.replace(/[^\d]/g,''));
-chk('area subtotals add up to the total',subs[0]===6960+13600&&subs.reduce((a,b)=>a+b,0)===areas.total,JSON.stringify(subs));
-chk('area name is not repeated in each row name',!(await p.locator('.pl-grp tbody td:first-child').first().innerText()).includes('湿厨房'));
+// 三层（用户 2026-12-15）：1 原来的报价 → 2 图文说明 → 3 总价在最下面
+const order=['报价明细','图文说明','总价'].map(k=>t.indexOf(k));
+chk('page is in three layers: quotation, visual guide, then the total at the bottom',order.every(i=>i>=0)&&order[0]<order[1]&&order[1]<order[2]&&t.indexOf('RM '+areas.total.toLocaleString('en-MY'))>order[2],JSON.stringify(order));
+chk('layer 1 table lists every item with its price; layer 2 does not repeat prices for a product quote',(await p.locator('.pl-table tbody tr').count())===areas.products.length&&!(await p.locator('.vi-calc').first().innerText()).includes('RM'));
+chk('area name is not repeated in each row name',!(await p.locator('.pl-grp .vi-name').first().innerText()).includes('湿厨房'));
 const caps=(await p.locator('.pl-kfig').allInnerTexts()).join('|');
 chk('wardrobe, shoe cabinet, vanity and TV cabinet each get a diagram',(await p.locator('.pl-kfig').count())===4&&caps.includes('衣柜按柜子正面面积')&&caps.includes('鞋柜')&&caps.includes('浴室柜')&&caps.includes('电视柜'),caps);
 chk('bar counter is not numbered as a kitchen countertop',!(await p.locator('tr',{hasText:'吧台'}).locator('.pl-no').count()));
