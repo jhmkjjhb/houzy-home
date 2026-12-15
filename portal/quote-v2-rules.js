@@ -7,7 +7,12 @@
 (function (root) {
   const src = typeof require !== 'undefined' && !root.QV2_PRICE ? require('./quote-v2-price.js') : null;
   const P = root.QV2_PRICE || src.PRICE;
-  const STAGES = root.QV2_STAGES || src.STAGES;
+  // 报价单分组（用户 2026-12-15）：油漆从「天花墙面」单独一组；橱柜从「定制柜」单独一组。只改报价单上的分组（line.stage），价目表里的阶段不动
+  const STAGES = (() => { const a = (root.QV2_STAGES || src.STAGES).map(x => ({ ...x }));
+    const add = (id, name, after, before) => { if (a.some(x => x.id === id)) return; const i = a.findIndex(x => x.id === (after || before)); a.splice(i < 0 ? a.length : after ? i + 1 : i, 0, { id, name }); };
+    add('paint', '油漆', 'ceil'); add('kcab', '橱柜', null, 'custom'); a.forEach((x, i) => { x.no = i + 1; }); return a; })();
+  const PAINT_RE = /^(skim|paint_wall|paint_ceiling)$|_paint$|_paint_|^metal_prep_/, KCAB_RE = /^(cab_low|cab_up|counter|cab_basket|hw_)/;
+  const lineStage = (code, base) => (base === 'soft' ? base : PAINT_RE.test(code) ? 'paint' : KCAB_RE.test(code) ? 'kcab' : base);
   const OPTION_PRICES = root.QV2_OPTION_PRICES || (src && src.OPTION_PRICES) || {};
   const OPTION_REF = root.QV2_OPTION_REF || (src && src.OPTION_REF) || {};
   const OPTION_PCT = root.QV2_OPTION_PCT || (src && src.OPTION_PCT) || {};
@@ -631,6 +636,8 @@
   }
   // 报价单分组标题跟着里面的项目走：只列出实际有的几类，最多 3 类，多了加「等」；没对上的用原名
   const STAGE_PARTS = {
+    paint: [['墙面油漆', /^(skim|paint_wall|art_paint)$/], ['天花油漆', /^paint_ceiling$/], ['外墙围墙', /^(ext_paint|fence_paint)$/], ['楼梯油漆', /^(stair_paint|rail_paint)/], ['铁件门窗油漆', /^((grille|gate|balc_rail|door|metal_frame)_paint|metal_prep_)/]],
+    kcab: [['橱柜', /./]],
     prep: [['拆除', /^demo_/], ['改墙', /^(build_wall|door_open|struct|drywall|glass_block|bath_drop)$/], ['保护', /^(setout|protect|scaffold|carry_up)$/], ['申请', /^(permit|reno_permit|engineer|car_insurance)$/], ['清运', /^(waste_out|roro_bin)$/], ['防白蚁', /^termite$/]],
     mep: [['电路', /^(wire|circuit|db_box|db_move|three_phase|fan_point|garden_light|audio_wire|wall_core)$/], ['水路', /^(water_pt|pipe_test|main_pipe|water_filter|sewer|downpipe|hot_insul)$/], ['弱电', /^(net|cctv|doorbell|lv_box)$/], ['空调管', /^aircon_pipe$/], ['燃气', /^gas$/]],
     wp: [['防水', /./]],
@@ -848,7 +855,7 @@
         total = Math.round(tile.materialTotal + tile.areaTotal);
         unit = r2((tile.materialTotal + tile.areaTotal) / qty);
       }
-      lines.push({ roomId: room ? room.id : null, room: room ? roomLabel(room, project) : '全屋', code, pack, name: item ? (String(item.name || '').trim() || P[code].name) : nameBySpec(project, room, code, pack, planId), unitName: (item && item.unit) || P[code].unit, stage: (item && item.stage) || P[code].stage, qty, formula, from, unit, total, tile, splitPricing, matUnit, layUnit, customerSupplied, spec, tbd, priceTbd, ref, custom: !!item, unpriced: item ? !(unit > 0) : !!P[code].unpriced && !(unit > 0) });
+      lines.push({ roomId: room ? room.id : null, room: room ? roomLabel(room, project) : '全屋', code, pack, name: item ? (String(item.name || '').trim() || P[code].name) : nameBySpec(project, room, code, pack, planId), unitName: (item && item.unit) || P[code].unit, stage: (item && item.stage) || lineStage(code, P[code].stage), qty, formula, from, unit, total, tile, splitPricing, matUnit, layUnit, customerSupplied, spec, tbd, priceTbd, ref, custom: !!item, unpriced: item ? !(unit > 0) : !!P[code].unpriced && !(unit > 0) });
       // 赠送：这间这一项照常列出、写明原价，但不收钱
       const last = lines[lines.length - 1];
       // 送产品不送人工：材料+辅料（含损耗）免收，人工安装照收
@@ -1238,7 +1245,7 @@
     const warranty = [{ component: '质保待核对', years: null, source: '由报价转入，按签署合同核对' }];
     const add = (name, spec, qty, unit, rate, kind, group) => out.push({ id: 'Q' + (out.length + 1), name, spec, qty, unit: unit || 'lot', rate, kind, group, warranties: warranty.map(w => ({ ...w })) });
     lines.forEach(l => {
-      const group = stageTitle(l.stage, [l.code]) || '其他工程', kind = l.stage === 'soft' ? 'stock' : l.stage === 'custom' ? 'custom' : 'work';
+      const group = stageTitle(l.stage, [l.code]) || '其他工程', kind = l.stage === 'soft' ? 'stock' : l.stage === 'custom' || l.stage === 'kcab' ? 'custom' : 'work';
       const spec = [l.room, l.spec].filter(Boolean).join(' · '), qty = l.qty > 0 ? r4(l.qty) : 1;
       if (l.gift) {
         if (l.total > 0) add(`${l.name}（产品赠送，收安装人工）`, spec, qty, l.unitName, r4(l.total / qty), kind, group);
