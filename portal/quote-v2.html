@@ -166,6 +166,7 @@
   .stp { display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--surface); }
   .stp button { border: none; background: var(--navy-soft); color: var(--navy); width: 34px; font-size: 18px; font-weight: 700; }
   .stp input { width: 64px; border: none; text-align: center; padding: 8px 2px; background: transparent; font-family: "IBM Plex Mono", monospace; font-size: 15px; font-weight: 600; }
+  .mmx { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ink-dim); white-space: nowrap; } .mmin { width: 64px; padding: 4px 6px; border: 1px dashed var(--line); border-radius: 6px; background: #fff; font-family: "IBM Plex Mono", monospace; font-size: 13px; text-align: right; }
   .stp input:focus { outline: 2px solid var(--navy); outline-offset: -2px; }
   .unit { font-size: 11px; color: var(--ink-dim); }
   .wins { margin-top: 10px; }
@@ -1737,7 +1738,17 @@
 
   // ---------- 小部件 ----------
   const stepper = (attrs, value, step = 1) => `<span class="stp"><button type="button" data-stp="-${step}" ${attrs}>−</button><input inputmode="decimal" value="${esc(value)}" ${attrs}><button type="button" data-stp="+${step}" ${attrs}>+</button></span>`;
-  const field = (label, unit, inner) => `<label class="fld">${label}<span>${inner} <span class="unit">${unit || ''}</span></span></label>`;
+  // 填 mm 自动换算（用户 2026-12-15）：长度格（尺/延尺）填 mm → 尺；cm 格填 mm → cm；面积格（平方尺）填 长 mm × 宽 mm → 平方尺。
+  // 价格照旧按尺、平方尺算。填过的 mm 存在 P.mm（键 = 房间 + 格子），连同换算出的数一起存：格子的数被改了（直接改尺、按 +/−、换方案）就不再显示旧 mm。
+  const MM_UNIT = { 尺: 'len', 延尺: 'len', cm: 'cm', 平方尺: 'area' };
+  const mmKey = attrs => { const kv = [...attrs.matchAll(/data-([\w-]+)="([^"]*)"/g)].map(m => [m[1], m[2]]), o = Object.fromEntries(kv);
+    if (!(o.rf || o.pv || o.hv || o.win !== undefined || o.door !== undefined)) return '';
+    return (o.hv ? 'house' : (o.wroom || roomId)) + '|' + kv.filter(([k]) => k !== 'wroom').map(([k, v]) => k + '=' + v).join('|'); };
+  const mmBox = (unit, inner) => { const kind = MM_UNIT[unit]; if (!kind) return ''; const m = /<input inputmode="decimal" value="([^"]*)" ([^>]*)>/.exec(inner); if (!m) return '';
+    const key = mmKey(m[2]); if (!key) return ''; const st = (P.mm || {})[key], cur = st && Math.abs(num(st.v) - num(m[1].replace(/&[^;]+;/g, ''))) < 0.006 ? st : {};
+    const box = (i, ph) => `<input class="mmin" inputmode="numeric" data-mm="${esc(key)}" data-mmu="${kind}" data-mmi="${i}" value="${esc(cur[i] ?? '')}" placeholder="${ph}">`;
+    return kind === 'area' ? `<span class="mmx">长 ${box('a', 'mm')} × 宽 ${box('b', 'mm')} mm</span>` : `<span class="mmx">或填 ${box('a', 'mm')} mm</span>`; };
+  const field = (label, unit, inner) => `<label class="fld">${label}<span>${inner} <span class="unit">${unit || ''}</span></span>${mmBox(unit, inner)}</label>`;
 
   // ---------- ① 户型 ----------
   function viewHouse(C) {
@@ -3044,6 +3055,15 @@
   document.addEventListener('input', e => {
     const t = e.target;
     if (t.dataset.info) { if (t.dataset.info === 'phone' && cloudCurrent && cloudCurrent.phone !== t.value) unlinkCloud(); P.info[t.dataset.info] = t.value; t.setAttribute('aria-invalid', 'false'); save(); return; }
+    if (t.dataset.mm) {
+      const ds = t.dataset, inp = t.closest('.fld')?.querySelector('.stp input'); if (!inp) return;
+      const st = { ...((P.mm = P.mm || {})[ds.mm] || {}) }; st[ds.mmi] = t.value.replace(/[^\d.]/g, '');
+      const a = num(st.a), b = num(st.b);
+      const v = ds.mmu === 'area' ? (a > 0 && b > 0 ? r2(a * b / 92903.04) : null) : a > 0 ? r2(ds.mmu === 'cm' ? a / 10 : a / 304.8) : null;
+      if (v === null) { P.mm[ds.mm] = st; save(); return; }
+      st.v = v; P.mm[ds.mm] = st; inp.value = v; setValue(inp, v);
+      const C = compute(); save(); document.getElementById('grand').textContent = rm(C.T.total); return;
+    }
     if (t.dataset.cabname) { const r = room(roomId); (r.packNames = r.packNames || {})[t.dataset.cabname] = t.value; save(); return; }
     if (t.dataset.rname) { const r = room(t.dataset.rname); r.name = t.value; save(); document.querySelectorAll(`[data-rlabel="${r.id}"]`).forEach(x => { x.textContent = Q.roomLabel(r, P); }); return; }
     if (t.dataset.ek === 'name') { P.extras[+t.dataset.extra].name = t.value; save(); return; }
@@ -3057,7 +3077,7 @@
   const renderSoon = () => { if (pressing) pending = true; else render(); };
   document.addEventListener('pointerdown', () => { pressing = true; }, true);
   document.addEventListener('pointerup', () => setTimeout(() => { pressing = false; if (pending) { pending = false; render(); } }, 0), true);
-  document.addEventListener('change', e => { const ds = e.target.dataset; if (ds.extra !== undefined && (ds.ek === 'unit' || ds.ek === 'stage')) { P.extras[+ds.extra][ds.ek] = e.target.value; render(); return; } if (e.target.closest('.stp') || ds.rname) renderSoon(); if (e.target.hasAttribute('data-design')) { plan().design = e.target.checked; render(); } if (e.target.hasAttribute('data-designgift')) { plan().designGift = e.target.checked; render(); } if (e.target.hasAttribute('data-discnote')) { plan().discountNote = e.target.value.trim(); render(); } });
+  document.addEventListener('change', e => { const ds = e.target.dataset; if (ds.extra !== undefined && (ds.ek === 'unit' || ds.ek === 'stage')) { P.extras[+ds.extra][ds.ek] = e.target.value; render(); return; } if (e.target.closest('.stp') || ds.rname || ds.mm) renderSoon(); if (e.target.hasAttribute('data-design')) { plan().design = e.target.checked; render(); } if (e.target.hasAttribute('data-designgift')) { plan().designGift = e.target.checked; render(); } if (e.target.hasAttribute('data-discnote')) { plan().discountNote = e.target.value.trim(); render(); } });
   document.addEventListener('change', e => {
     if (e.target.hasAttribute('data-import-project')) { importQuoteProject(e.target.files?.[0]); e.target.value = ''; }
     if (e.target.hasAttribute('data-import-plan-file')) { importPlanFile(e.target.files?.[0]); e.target.value = ''; }
