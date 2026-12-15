@@ -899,7 +899,9 @@
     let acc = 0, run = 0; const all = stages.flatMap(g => g.items);
     all.forEach((it, i) => { run += it.raw; const target = i === all.length - 1 ? T.total : Math.round(run * f); it.price = target - acc; acc = target; delete it.raw; if (it.free && it.free === it.n && !it.price) { it.gift = true; it.giftValue = Math.round(it.giftValue); } else delete it.giftValue; delete it.n; delete it.free; });
     stages.forEach(g => { g.price = g.items.reduce((t, x) => t + x.price, 0); });
-    return { id, name: pl.name || '方案 ' + id, total: T.total, designGift: !!T.designGift, spaces, stages, ...(products ? { products } : {}), ...(goods && goods.length ? { goods } : {}), pay: T.pay.map(x => ({ name: x.name, pct: x.pct, amt: x.amt })) };
+    // 总价处写原价和优惠（用户 2026-12-16）：原价 = 总价 + 各项优惠 + 设计费赠送；赠送项目另写价值
+    const offs = [...discRows(T), ...(T.designGift ? [['设计费赠送', T.designGift]] : [])].map(([n, a]) => ({ name: n, amount: Math.round(a) })).filter(x => x.amount > 0), offSum = offs.reduce((t, x) => t + x.amount, 0);
+    return { id, name: pl.name || '方案 ' + id, total: T.total, ...(offSum > 0 ? { orig: T.total + offSum, offs } : {}), ...(T.gift > 0 ? { giftValue: Math.round(T.gift) } : {}), designGift: !!T.designGift, spaces, stages, ...(products ? { products } : {}), ...(goods && goods.length ? { goods } : {}), pay: T.pay.map(x => ({ name: x.name, pct: x.pct, amt: x.amt })) };
   }
   const _qmsg=(name,link,exp,kind)=>{const d=new Date(exp),zd=d.toLocaleDateString('zh-CN'),ed=d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),k=kind==='sale';return `${name} 您好！\n这是 HOUZY HOME SDN. BHD.（合屋整装）为您准备的专属${k?'产品报价':'装修方案报价'}。\n🔒 打开后请输入您手机号的后 4 位查看，链接有效期至 ${zd}。\n\nDear ${name},\nHere is your personal ${k?'product quotation':'renovation quotation'} from HOUZY HOME SDN. BHD.\n🔒 Please enter the last 4 digits of your mobile number to open it. Valid until ${ed}.\n\n${link}`;};
   const shareMsg = r => _qmsg(P.info?.name || r.customer_name || '', shareLink(r), r.expires_at, (r.payload?.plans || []).length && r.payload.plans.every(p => p.products) ? 'sale' : 'reno');
@@ -3434,7 +3436,7 @@
       requestAnimationFrame(() => { window.scrollTo(0, back.y || 0); const i = back.code && document.querySelector(`input[data-qunit="${back.code}"]`); if (i) { i.classList.add('issue-target'); setTimeout(() => i.classList.remove('issue-target'), 3000); } });
     }
   } catch (error) {}
-  window.__qv2 = { get: () => P, compute };
+  window.__qv2 = { get: () => P, compute, discRows };
 })();
 </script>
 </body>

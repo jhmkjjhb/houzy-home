@@ -10,6 +10,9 @@ const t0=await T();let ans='9折';p.on('dialog',d=>d.accept(ans));
 await p.click('[data-qgdisc="stage:tile"]');await p.waitForTimeout(250);let t1=await T();
 chk('「9折」 takes 10% off that group only',t1.off===t0.tile-Math.round(t0.tile*0.9),JSON.stringify([t0,t1]));
 chk('line unit prices unchanged',t1.units===t0.units);
+{const src=fs.readFileSync(root+'/portal/quote-v2.html','utf8'),a0=src.indexOf('  function sharePlan(id) {'),fn=src.slice(a0,src.indexOf('\n  }\n',a0)+4);
+ const sh=await p.evaluate(fn=>{const Q=window.QV2,{PACKS,HOUSE_ITEMS,PRICE,STAGES,num}=Q,P=window.__qv2.get(),discRows=window.__qv2.discRows;return eval('('+fn.trim().replace(/^function sharePlan/,'function')+')')('A');},fn);
+ chk('customer data carries 原价 and the discount',sh.orig===sh.total+t1.off&&sh.offs.some(x=>x.name.includes('分组')&&x.amount===t1.off),JSON.stringify({orig:sh.orig,total:sh.total,offs:sh.offs}));}
 chk('group shows 本组优惠（9 折）',(await p.locator('tr.qdisc',{hasText:'9 折'}).count())===1);
 ans='15%';await p.click('[data-qgdisc="stage:tile"]');await p.waitForTimeout(250);t1=await T();
 chk('「15%」 takes 15% off',t1.off===t0.tile-Math.round(t0.tile*0.85),JSON.stringify(t1));

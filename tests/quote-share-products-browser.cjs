@@ -13,7 +13,7 @@ await p.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname!=='hou
 await p.goto('https://houzyhome.com/portal/quote-v2.html');await p.waitForFunction(()=>window.QV2);
 const src=fs.readFileSync(root+'/portal/quote-v2.html','utf8'),a=src.indexOf('  function sharePlan(id) {'),e=src.indexOf('\n  }\n',a)+4;
 const fn=src.slice(a,e);
-const make=(extras,settings)=>p.evaluate(([fn,extras,settings])=>{const Q=window.QV2,{PACKS,HOUSE_ITEMS,PRICE,STAGES}=Q;
+const make=(extras,settings)=>p.evaluate(([fn,extras,settings])=>{const Q=window.QV2,{PACKS,HOUSE_ITEMS,PRICE,STAGES}=Q,discRows=T=>window.__qv2.discRows(T);
   const P={houseType:'',rooms:[],house:{},prices:{},priceOverrideBookAt:{},pricebookAppliedAt:'',info:{name:'',phone:'',address:''},discount:0,design:true,plans:[{id:'A',name:'方案 A',specs:{},roomSpecs:{}}],planId:'A',quoteMode:'estimate',mig:{shower:1},settings,extras};
   return eval('('+fn.trim().replace(/^function sharePlan/,'function')+')')('A');},[fn,extras,settings]);
 const x=(name,unit,stage,qty,price)=>({name,unit,stage,qty,price,cost:0});
@@ -101,5 +101,10 @@ t=await show({lang:'zh',houseType:'',plans:[prod]});await openGuide();chk('a lis
  await p.unroute('**/rest/v1/rpc/quote_share_open').catch(()=>{});await p.route('**/rest/v1/rpc/quote_share_open',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({status:'ok',customer_name:'Kish',phone_mask:'****7628',expires_at:'2027-01-15T00:00:00Z',payload:{lang:'zh',houseType:'',plans:[reno]}})}));
  await p.evaluate(()=>localStorage.removeItem('houzy_client_lang'));await p.goto('https://houzyhome.com/portal/quote-share.html?s=430943ea-2e98-4e59-9fe1-43d4eb10df20&t=f9bb9d0b-96bc-4ca8-9442-72a475d8c54f');if((await p.textContent('#lang-toggle')).trim()==='English')await p.click('#lang-toggle');await p.fill('#code','7628');await p.click('#f button');await p.waitForSelector('.total');
  {const tt=await p.textContent('#app');chk('English chosen before opening stays English after opening',tt.includes('Total')&&!tt.includes('总价'),tt.slice(0,200));}}
+// 总价处写原价、各项优惠、共优惠（用户 2026-12-16）
+{const rd=JSON.parse(JSON.stringify(reno));rd.orig=rd.total+3000;rd.offs=[{name:'分组优惠',amount:2000},{name:'设计费赠送',amount:1000}];
+ const tz=await show({lang:'zh',houseType:'双层排屋',plans:[rd]});chk('total card shows 原价, each discount and 共优惠',tz.includes('原价')&&tz.includes('分组优惠')&&tz.includes('− RM 2,000')&&tz.includes('共优惠')&&tz.includes('RM 3,000')&&tz.includes('优惠后总价'),tz.slice(tz.indexOf('总价')-10,tz.indexOf('总价')+300));
+ const tn=await show({lang:'zh',houseType:'双层排屋',plans:[reno]});chk('no discount → no 原价 line',!tn.includes('原价')&&!tn.includes('共优惠'));
+ const tE=await show({lang:'en',houseType:'双层排屋',plans:[rd]});chk('English: Original price / You save / Design fee waived',tE.includes('Original price')&&tE.includes('You save')&&tE.includes('Design fee waived'));}
 chk('no page errors',errors.length===0,errors.join(' | '));
 console.log(ok+' pass, '+fail+' fail');await b.close();process.exit(fail?1:0);})();

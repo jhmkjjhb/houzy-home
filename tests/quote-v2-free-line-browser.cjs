@@ -17,7 +17,7 @@ chk('gifted line charges nothing and records its value',s1.l.t===0&&s1.l.g===tru
 chk('quote total drops by about that value (fees scale with it)',s1.total<s0.total&&s0.total-s1.total>=s0.l.t,JSON.stringify([s0.total,s1.total,s0.l.t]));
 chk('quote row says 赠送',(await p.locator('table.q td',{hasText:'不计入收费'}).count())>0);
 const src=fs.readFileSync(root+'/portal/quote-v2.html','utf8'),a0=src.indexOf('  function sharePlan(id) {'),fn=src.slice(a0,src.indexOf('\n  }\n',a0)+4);
-const sh=await p.evaluate(fn=>{const Q=window.QV2,{PACKS,HOUSE_ITEMS,PRICE,STAGES,num}=Q,P=window.__qv2.get();return eval('('+fn.trim().replace(/^function sharePlan/,'function')+')')('A');},fn);
+const sh=await p.evaluate(fn=>{const Q=window.QV2,{PACKS,HOUSE_ITEMS,PRICE,STAGES,num}=Q,P=window.__qv2.get(),discRows=window.__qv2.discRows;return eval('('+fn.trim().replace(/^function sharePlan/,'function')+')')('A');},fn);
 const it=sh&&[...(sh.stages||[]).flatMap(g=>g.items),...(sh.goods||[]),...(sh.products||[])].filter(x=>/电视/.test(x.name));
 chk('customer page data marks it as 赠送 with its value',it&&it.length&&it.every(x=>x.gift&&x.giftValue>0),JSON.stringify(it));
 await p.click(`[data-qfree="${s0.key}"]`);await p.waitForTimeout(250);
