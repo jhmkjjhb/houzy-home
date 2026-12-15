@@ -1143,6 +1143,19 @@
     return skipped;
   }
 
+  // 厨房分干/湿（用户 2026-12-15）：类型看房间名称，不另存字段；切换时改名称，没量过的房间顺便换成干/湿厨房的默认尺寸
+  const KITCHEN_KIND = { dry: { zh: '干厨房', en: 'Dry kitchen' }, wet: { zh: '湿厨房', en: 'Wet kitchen' } };
+  const kitchenKind = r => /湿厨房|wet\s*kitchen/i.test((r && r.name) || '') ? 'wet' : /干厨房|dry\s*kitchen/i.test((r && r.name) || '') ? 'dry' : '';
+  function setKitchenKind(r, kind, h) {
+    const K = KITCHEN_KIND[kind]; if (!r || !K) return r;
+    const n = String(r.name || '').trim();
+    if (/[干湿]?厨房/.test(n)) r.name = n.replace(/[干湿]?厨房/, K.zh);
+    else if (/kitchen/i.test(n)) r.name = n.replace(/(?:(?:dry|wet)\s*)?kitchen/i, m => m === m.toUpperCase() ? K.en.toUpperCase() : K.en);
+    else r.name = n ? `${K.zh} · ${n}` : K.zh;
+    const S = SIZES[sizeClass(h)], from = kind === 'wet' ? S.kitchen : S.wet, to = kind === 'wet' ? S.wet : S.kitchen;
+    if (!r.measured && !r.box && from && to && num(r.L) === from[0] && num(r.W) === from[1]) { r.L = to[0]; r.W = to[1]; }
+    return r;
+  }
   function newRoom(type, level, n) {
     const t = ROOMS[type];
     return { id: 'r' + Math.random().toString(36).slice(2, 9), type, level: level || 1, name: t.label + (n > 1 ? ' ' + n : ''), L: t.L, W: t.W, doors: t.doors, doorList: Array.from({ length: t.doors || 0 }, () => ({ w: 3, h: 7 })), windows: [], packs: [], vals: {}, measured: false, ...(t.ext ? { ext: true } : {}) };
@@ -1201,7 +1214,7 @@
       from_quote: { plan: pl.name || planId, at: new Date().toISOString() }
     };
   }
-  const api = { toReno, stageTitle, stagePart, groupOffs, lineParts, offsOf, importPlan, switchPlan, roomSnapshot, houseSnapshot, specApplies, CLS, clsOf, HOUSES, ROOMS, PACKS, GROUPS, HOUSE_ITEMS, HOUSE_GROUPS, EXTRA_UNITS, EXTRA_MARKUP, extraSale, extraMargin, SPEC_CATS, SETTINGS, PRICE: P, STAGES, OPTION_PRICES, OPTION_REF, TILE_PIECE_PRICES, TILE_PIECE_REF, geo, inputsOf, packValues, houseValues, unitPrice, buildLines, totals, checks, specOf, stdOf, specKeysFor, specStatus, placesOf, plans, activePlan, LAYOUTS, layoutsFor, layoutRooms, DEFAULT_LAYOUT, roomsFor, kinOf, kinLabel, AUTO_FEES, wallUnconfirmed, SPACE_GROUPS, sortRooms, roomGroup, setPackFor, copyPack, copyRoom, newRoom, presetRooms, migrate, roomLabel, num, r2 };
+  const api = { kitchenKind, setKitchenKind, KITCHEN_KIND, toReno, stageTitle, stagePart, groupOffs, lineParts, offsOf, importPlan, switchPlan, roomSnapshot, houseSnapshot, specApplies, CLS, clsOf, HOUSES, ROOMS, PACKS, GROUPS, HOUSE_ITEMS, HOUSE_GROUPS, EXTRA_UNITS, EXTRA_MARKUP, extraSale, extraMargin, SPEC_CATS, SETTINGS, PRICE: P, STAGES, OPTION_PRICES, OPTION_REF, TILE_PIECE_PRICES, TILE_PIECE_REF, geo, inputsOf, packValues, houseValues, unitPrice, buildLines, totals, checks, specOf, stdOf, specKeysFor, specStatus, placesOf, plans, activePlan, LAYOUTS, layoutsFor, layoutRooms, DEFAULT_LAYOUT, roomsFor, kinOf, kinLabel, AUTO_FEES, wallUnconfirmed, SPACE_GROUPS, sortRooms, roomGroup, setPackFor, copyPack, copyRoom, newRoom, presetRooms, migrate, roomLabel, num, r2 };
   root.QV2 = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
