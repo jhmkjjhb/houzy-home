@@ -931,6 +931,10 @@
     const nf = qp.nameFix || {};
     [...lines, ...(lines.skipped || [])].forEach(l => { const k = lineKey(l), v = String(nf[k] || '').trim(); l.nameKey = k; if (v) { l.origName = l.name; l.name = v; } });
     // 报价单上点「赠送」（用户 2026-12-15）：这一项整项不收钱（材料+人工），照常列出并写明价值；客户页显示「赠送」。plan.freeFix[键] = true
+    // 瓷砖只卖砖、不铺（用户 2026-12-15）：报价单「铺贴辅料及人工」那行点去掉 → plan.layOff[键]，这一项只收砖材
+    const lo = qp.layOff || {};
+    lines.forEach(l => { if (!lo[l.nameKey] || !TILE_SPLIT.includes(l.code) || l.custom || l.gift || l.customerSupplied) return;
+      const m = l.tile ? Math.round(l.tile.materialTotal) : Math.round(num(l.qty) * num(l.matUnit)); l.layOff = true; l.total = m; l.unit = l.qty ? r2(m / l.qty) : 0; });
     // 报价单上直接改单价（用户 2026-12-15）：只改这一行，plan.unitFix[键] = 单价；材料/人工按同一比例分（算成本分类用）
     const uf = qp.unitFix || {};
     lines.forEach(l => { const u = r2(num(uf[l.nameKey])); if (!(u > 0) || l.gift || l.tile || l.splitPricing) return; const k = l.unit > 0 ? u / l.unit : 0;
