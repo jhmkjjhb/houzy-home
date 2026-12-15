@@ -27,7 +27,7 @@ const reno=await make([...kitchen,x('铺地砖','平方尺','tile',200,12)],{});
 const areas=await make([x('地柜 Base Cabinet｜湿厨房Layout 1','延尺','custom',12,580),x('吊柜 Wall Cabinet｜湿厨房 Layout 1','延尺','custom',16,850),x('地柜 Base Cabinet｜干厨房 Layout 2','延尺','custom',8,580),x('衣柜｜主卧','平方尺','custom',72,150),x('鞋柜｜玄关','延尺','custom',4,450),x('浴室柜｜主浴','套','custom',1,1800),x('电视柜｜客厅','延尺','custom',8,480),x('吧台（含柜体和台面）｜客厅','延尺','custom',6,600)],{mgmtRate:0,pay:[['签约定金',100]]});
 chk('a quote with hard renovation work has no product list',!reno.products&&reno.stages.length>0);
 // 2) 客户预览页
-const show=async(payload)=>{await p.unroute('**/rest/v1/rpc/quote_share_open').catch(()=>{});
+const show=async(payload)=>{await p.evaluate(()=>localStorage.removeItem('houzy_client_lang')).catch(()=>{});await p.unroute('**/rest/v1/rpc/quote_share_open').catch(()=>{});
   await p.route('**/rest/v1/rpc/quote_share_open',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({status:'ok',customer_name:'Kish',phone_mask:'****7628',expires_at:'2027-01-15T00:00:00Z',payload})}));
   await p.goto('https://houzyhome.com/portal/quote-share.html?s=430943ea-2e98-4e59-9fe1-43d4eb10df20&t=f9bb9d0b-96bc-4ca8-9442-72a475d8c54f');
   await p.fill('#code','7628');await p.click('#f button');await p.waitForSelector('.total');return p.textContent('#app');};
@@ -94,5 +94,12 @@ t=await show({lang:'zh',houseType:'',plans:[prod]});await openGuide();chk('a lis
  await show({lang:'zh',houseType:'双层排屋',plans:[rn2]});await p.click('[data-v="stage"]');const ts=await p.textContent('#app');
  chk('renovation 按工序看 shows 赠送 for a gifted item',ts.includes('赠送')&&ts.includes('价值 RM 999'));
  const te=await show({lang:'en',houseType:'',plans:[pr2]});chk('English page says Free',te.includes('Free'));}
+// 切 English：房间名、项目名、组名也要是英文（用户 2026-12-16）；登录前点的语言打开后不能被改回
+{const te=await show({lang:'en',houseType:'双层排屋',plans:[reno]});const cjk=async sel=>(await p.locator(sel).allTextContents()).filter(x=>/[㐀-鿿]/.test(x));
+ chk('English 按空间看: space names and items have no Chinese',(await cjk('.space-head span:first-child')).length===0&&(await cjk('.items span')).length===0,JSON.stringify([await cjk('.space-head span:first-child'),await cjk('.items span')]));
+ await p.click('[data-v="stage"]');chk('English 按工序看: stage and item names have no Chinese (staff-typed custom names aside)',(await cjk('.space-head span:first-child')).length===0&&(await cjk('.line > span:first-child')).filter(x=>!x.startsWith('铺地砖')).length===0,JSON.stringify(await cjk('.line > span:first-child')));
+ await p.unroute('**/rest/v1/rpc/quote_share_open').catch(()=>{});await p.route('**/rest/v1/rpc/quote_share_open',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({status:'ok',customer_name:'Kish',phone_mask:'****7628',expires_at:'2027-01-15T00:00:00Z',payload:{lang:'zh',houseType:'',plans:[reno]}})}));
+ await p.evaluate(()=>localStorage.removeItem('houzy_client_lang'));await p.goto('https://houzyhome.com/portal/quote-share.html?s=430943ea-2e98-4e59-9fe1-43d4eb10df20&t=f9bb9d0b-96bc-4ca8-9442-72a475d8c54f');if((await p.textContent('#lang-toggle')).trim()==='English')await p.click('#lang-toggle');await p.fill('#code','7628');await p.click('#f button');await p.waitForSelector('.total');
+ {const tt=await p.textContent('#app');chk('English chosen before opening stays English after opening',tt.includes('Total')&&!tt.includes('总价'),tt.slice(0,200));}}
 chk('no page errors',errors.length===0,errors.join(' | '));
 console.log(ok+' pass, '+fail+' fail');await b.close();process.exit(fail?1:0);})();
