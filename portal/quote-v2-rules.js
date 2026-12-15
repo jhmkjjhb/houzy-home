@@ -983,12 +983,15 @@
   const planVal = (project, planId, k) => { const pl = activePlan(project, planId); return pl && pl[k] !== undefined ? pl[k] : project[k]; };
   // 分组优惠（只改这个方案）：报价单上给某一组填优惠后的价，明细单价不动，差额计入「优惠」
   // 键：'stage:工序id' 或 'room:房间id'（全屋项目为 'room:'）；只能往下改
+  // 一组的优惠：存金额（优惠后价）或「10%」（打 9 折，用户 2026-12-16）；百分比随组里金额变化自动重算
+  const pctOf = v => { const m = /^\s*(\d+(?:\.\d+)?)\s*%\s*$/.exec(String(v ?? '')); return m ? Math.min(100, +m[1]) : null; };
+  const groupTarget = (v, orig) => { const p = pctOf(v); return p !== null ? Math.round(orig * (1 - p / 100)) : Math.round(num(v)); };
   function groupOffs(project, lines, planId) {
     return Object.entries(activePlan(project, planId)?.groupFix || {}).map(([key, target]) => {
       const i = key.indexOf(':'), kind = key.slice(0, i), id = key.slice(i + 1);
       const orig = lines.filter(l => (kind === 'stage' ? l.stage === id : kind === 'room' ? (l.roomId || '') === id : false)).reduce((t, l) => t + l.total, 0);
-      target = Math.round(num(target));
-      return { key, orig, target, off: orig > 0 && target >= 0 && target < orig ? orig - target : 0 };
+      target = groupTarget(target, orig);
+      return { key, orig, target, pct: pctOf(activePlan(project, planId).groupFix[key]), off: orig > 0 && target >= 0 && target < orig ? orig - target : 0 };
     }).filter(g => g.off > 0);
   }
   // 报价单一行拆成「金额部分」：瓷砖分材料和铺贴两部分（和报价单显示一致），其余一行一部分
@@ -1273,7 +1276,7 @@
       from_quote: { plan: pl.name || planId, at: new Date().toISOString() }
     };
   }
-  const api = { lineKey, isCabSet, isCustomCab, kitchenKind, cabKind, setKitchenKind, KITCHEN_KIND, toReno, stageTitle, stagePart, groupOffs, lineParts, offsOf, importPlan, switchPlan, roomSnapshot, houseSnapshot, specApplies, CLS, clsOf, HOUSES, ROOMS, PACKS, GROUPS, HOUSE_ITEMS, HOUSE_GROUPS, EXTRA_UNITS, EXTRA_MARKUP, extraSale, extraMargin, SPEC_CATS, SETTINGS, PRICE: P, STAGES, OPTION_PRICES, OPTION_REF, TILE_PIECE_PRICES, TILE_PIECE_REF, geo, inputsOf, packValues, houseValues, unitPrice, buildLines, totals, checks, specOf, stdOf, specKeysFor, specStatus, placesOf, plans, activePlan, LAYOUTS, layoutsFor, layoutRooms, DEFAULT_LAYOUT, roomsFor, kinOf, kinLabel, AUTO_FEES, wallUnconfirmed, SPACE_GROUPS, sortRooms, roomGroup, setPackFor, copyPack, copyRoom, newRoom, presetRooms, migrate, roomLabel, num, r2 };
+  const api = { groupTarget, pctOf, lineKey, isCabSet, isCustomCab, kitchenKind, cabKind, setKitchenKind, KITCHEN_KIND, toReno, stageTitle, stagePart, groupOffs, lineParts, offsOf, importPlan, switchPlan, roomSnapshot, houseSnapshot, specApplies, CLS, clsOf, HOUSES, ROOMS, PACKS, GROUPS, HOUSE_ITEMS, HOUSE_GROUPS, EXTRA_UNITS, EXTRA_MARKUP, extraSale, extraMargin, SPEC_CATS, SETTINGS, PRICE: P, STAGES, OPTION_PRICES, OPTION_REF, TILE_PIECE_PRICES, TILE_PIECE_REF, geo, inputsOf, packValues, houseValues, unitPrice, buildLines, totals, checks, specOf, stdOf, specKeysFor, specStatus, placesOf, plans, activePlan, LAYOUTS, layoutsFor, layoutRooms, DEFAULT_LAYOUT, roomsFor, kinOf, kinLabel, AUTO_FEES, wallUnconfirmed, SPACE_GROUPS, sortRooms, roomGroup, setPackFor, copyPack, copyRoom, newRoom, presetRooms, migrate, roomLabel, num, r2 };
   root.QV2 = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

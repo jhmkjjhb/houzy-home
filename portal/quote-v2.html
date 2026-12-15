@@ -695,14 +695,16 @@
   function toggleQGroup(gk) { qOpen.has(gk) ? qOpen.delete(gk) : qOpen.add(gk); saveQOpen(); render(); }
   // 直接改一组的总价：只改当前方案，组里每项按同一比例调；清空恢复自动价
   function editGroupTotal(key, name, orig) {
-    const pl = plan(), cur = (pl.groupFix || {})[key];
-    const v = prompt(`「${name}」这一组的优惠价（RM）？\n原价 RM ${orig.toLocaleString()}，各项单价不变，差额作为「优惠」扣减。\n只改「${pl.name || '方案 ' + pl.id}」，其他方案不变。\n清空后确定 = 取消优惠`, cur ?? '');
+    const pl = plan(), cur = (pl.groupFix || {})[key], pc = Q.pctOf(cur);
+    const v = prompt(`「${name}」这一组打折（原价 RM ${orig.toLocaleString()}）\n填「9折」或「10%」= 减 10%；填金额 = 优惠后价（RM）。\n各项单价不变，差额作为「优惠」扣减；只改「${pl.name || '方案 ' + pl.id}」。\n清空后确定 = 取消优惠`, cur === undefined ? '' : pc !== null ? `${pc}%` : cur);
     if (v === null) return;
-    const n = Math.round(Number(String(v).replace(/[^\d.]/g, '')));
-    if (String(v).trim() && n >= orig) { alert(`优惠价要低于原价 RM ${orig.toLocaleString()}。`); return; }
-    pl.groupFix = { ...(pl.groupFix || {}) };
-    if (!String(v).trim() || !(n >= 0)) delete pl.groupFix[key]; else pl.groupFix[key] = n;
-    render();
+    const t = String(v).trim(); pl.groupFix = { ...(pl.groupFix || {}) };
+    if (!t) { delete pl.groupFix[key]; render(); return; }
+    const zhe = /^(\d+(?:\.\d+)?)\s*折$/.exec(t), pct = /^(\d+(?:\.\d+)?)\s*%$/.exec(t);
+    if (zhe || pct) { const off = zhe ? 100 - (+zhe[1] < 10 ? +zhe[1] * 10 : +zhe[1]) : +pct[1]; if (!(off > 0 && off < 100)) { alert('折扣要在 0 到 100% 之间，例如 9折、85折、10%。'); return; } pl.groupFix[key] = `${Math.round(off * 100) / 100}%`; render(); return; }
+    const n = Math.round(Number(t.replace(/[^\d.]/g, '')));
+    if (!(n >= 0) || n >= orig) { alert(`优惠价要低于原价 RM ${orig.toLocaleString()}。`); return; }
+    pl.groupFix[key] = n; render();
   }
   // 直接改合计：只改当前方案，所有项目单价按同一比例调整（不显示优惠）；清空恢复
   function editGrandTotal(cur) {
@@ -713,8 +715,8 @@
     if (!String(v).trim() || !(n > 0)) delete pl.totalFix; else pl.totalFix = n;
     render();
   }
-  document.addEventListener('click', e => { const sk = e.target.closest?.('[data-qgskip]'); if (sk) { e.preventDefault(); const pl = plan(); pl.groupSkip = { ...(pl.groupSkip || {}) }; if (pl.groupSkip[sk.dataset.qgskip]) delete pl.groupSkip[sk.dataset.qgskip]; else pl.groupSkip[sk.dataset.qgskip] = true; render(); return; } const tf = e.target.closest?.('[data-totalfix]'); if (tf) { editGrandTotal(+tf.dataset.totalfix); return; } if (e.target.closest?.('[data-totalfixreset]')) { delete plan().totalFix; render(); return; } const lf = e.target.closest?.('[data-qlfix]'); if (lf) { editLineTotal(lf.dataset.qlfix, lf.dataset.qlname, +lf.dataset.qlorig); return; } const fx = e.target.closest?.('[data-qgfix]'); if (fx) { editGroupTotal(fx.dataset.qgfix, fx.dataset.qgname, +fx.dataset.qgorig); return; } const tr = e.target.closest?.('tr[data-qgrp]'); if (tr) toggleQGroup(tr.dataset.qgrp); });
-  document.addEventListener('keydown', e => { if (e.target.closest?.('[data-qgfix], [data-qgskip]')) return; const tr = e.target.closest?.('tr[data-qgrp]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleQGroup(tr.dataset.qgrp); } });
+  document.addEventListener('click', e => { const sk = e.target.closest?.('[data-qgskip]'); if (sk) { e.preventDefault(); const pl = plan(); pl.groupSkip = { ...(pl.groupSkip || {}) }; if (pl.groupSkip[sk.dataset.qgskip]) delete pl.groupSkip[sk.dataset.qgskip]; else pl.groupSkip[sk.dataset.qgskip] = true; render(); return; } const tf = e.target.closest?.('[data-totalfix]'); if (tf) { editGrandTotal(+tf.dataset.totalfix); return; } if (e.target.closest?.('[data-totalfixreset]')) { delete plan().totalFix; render(); return; } const lf = e.target.closest?.('[data-qlfix]'); if (lf) { editLineTotal(lf.dataset.qlfix, lf.dataset.qlname, +lf.dataset.qlorig); return; } const gd = e.target.closest?.('[data-qgdisc]'); if (gd) { e.preventDefault(); editGroupTotal(gd.dataset.qgdisc, gd.dataset.qgname, +gd.dataset.qgorig); return; } const fx = e.target.closest?.('[data-qgfix]'); if (fx) { editGroupTotal(fx.dataset.qgfix, fx.dataset.qgname, +fx.dataset.qgorig); return; } const tr = e.target.closest?.('tr[data-qgrp]'); if (tr) toggleQGroup(tr.dataset.qgrp); });
+  document.addEventListener('keydown', e => { if (e.target.closest?.('[data-qgfix], [data-qgskip], [data-qgdisc]')) return; const tr = e.target.closest?.('tr[data-qgrp]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleQGroup(tr.dataset.qgrp); } });
   function specPicker(l) {
     if (!l.spec || l.custom || l.tilePart === 'laying') return '';
     const room = l.roomId ? P.rooms.find(x => x.id === l.roomId) : null;
@@ -2297,11 +2299,11 @@
       ls = sortLs(ls);
       const gk = qv + ':' + (key || name), open = qOpen.has(gk);
       const skip = fix && (plan().groupSkip || {})[fix];
-      h += `<tr class="st qgrp${skip ? ' qskip' : ''}" data-qgrp="${esc(gk)}" tabindex="0" role="button" aria-expanded="${open}"><td colspan="4"><span class="qcaret">${open ? '▾' : '▸'}</span> ${esc(name)} <span class="desc" style="display:inline">· ${ls.length} 项</span>${fix ? ` <a href="#" class="qskipbtn noprint" data-qgskip="${esc(fix)}">${skip ? '恢复计入' : '不计入'}</a>` : ''}${skip ? ' <b class="qskiptag">未计入总价</b>' : ''}</td><td class="r mono">${(() => { const orig = ls.reduce((t, l) => t + l.total, 0), tg = fix ? (plan().groupFix || {})[fix] : undefined, fixed = tg !== undefined && Math.round(tg) < orig;
+      h += `<tr class="st qgrp${skip ? ' qskip' : ''}" data-qgrp="${esc(gk)}" tabindex="0" role="button" aria-expanded="${open}"><td colspan="4"><span class="qcaret">${open ? '▾' : '▸'}</span> ${esc(name)} <span class="desc" style="display:inline">· ${ls.length} 项</span>${fix ? ` <a href="#" class="qskipbtn noprint" data-qgskip="${esc(fix)}">${skip ? '恢复计入' : '不计入'}</a>${skip ? '' : ` <a href="#" class="qskipbtn noprint" data-qgdisc="${esc(fix)}" data-qgname="${esc(name)}" data-qgorig="${ls.reduce((t, l) => t + l.total, 0)}">打折</a>`}` : ''}${skip ? ' <b class="qskiptag">未计入总价</b>' : ''}</td><td class="r mono">${(() => { const orig = ls.reduce((t, l) => t + l.total, 0), tg0 = fix ? (plan().groupFix || {})[fix] : undefined, tg = tg0 === undefined ? undefined : Q.groupTarget(tg0, orig), fixed = tg !== undefined && Math.round(tg) < orig;
         const amt = fixed ? `<s class="desc" style="display:inline">${rm(orig)}</s> ${rm(Math.round(tg))}` : rm(orig);
         if (skip) return `<s>${rm(orig)}</s>`;
         return fix ? `<span data-qgfix="${esc(fix)}" data-qgname="${esc(name)}" data-qgorig="${orig}" style="cursor:pointer" title="点金额可给这一组优惠价（只改本方案）">${amt}</span>` : amt; })()}</td></tr>`;
-      { const tg = fix ? (plan().groupFix || {})[fix] : undefined, orig = ls.reduce((t, l) => t + l.total, 0); if (tg !== undefined && Math.round(tg) < orig) h += `<tr class="qdisc"><td colspan="4"><b>本组优惠</b> <span class="desc" style="display:inline">原价 ${rm(orig)}，优惠后 ${rm(Math.round(tg))}（各项单价不变）</span></td><td class="r mono" style="color:var(--ok)">− ${rm(orig - Math.round(tg))}</td></tr>`; }
+      { const tg0 = fix ? (plan().groupFix || {})[fix] : undefined, orig = ls.reduce((t, l) => t + l.total, 0), tg = tg0 === undefined ? undefined : Q.groupTarget(tg0, orig), pc = Q.pctOf(tg0); if (tg !== undefined && Math.round(tg) < orig) h += `<tr class="qdisc"><td colspan="4"><b>本组优惠${pc !== null ? `（${Math.round((100 - pc) * 10) / 100} 折）` : ''}</b> <span class="desc" style="display:inline">原价 ${rm(orig)}，优惠后 ${rm(Math.round(tg))}（各项单价不变）</span></td><td class="r mono" style="color:var(--ok)">− ${rm(orig - Math.round(tg))}</td></tr>`; }
       if (!open) return;
       const rowCls = skip ? ' class="qskiprow"' : '';
       // 按项目排时，同一项有好几行就先加一行小计：共几处、总数量、总金额
