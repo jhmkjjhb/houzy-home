@@ -1186,6 +1186,7 @@
   // ---------- 平面图识别（沿用旧版逻辑）：本机识别服务优先，没有就用浏览器里的文字识别 ----------
   let recog = null, mergeOpen = null;
   // 房间页的平面图是否展开：记在这台电脑上（只是显示习惯）
+  let planLv = null; // 房间页平面图正在看的楼层；null = 这间所在楼层
   let planOpen = (() => { try { return localStorage.getItem('houzy-quote-v2-planopen') !== '0'; } catch (e) { return true; } })(); // { level, busy, step, rooms:[...], warnings, mode, engine }
   const lastFiles = {}; // 本次上传的原文件（只在内存里），识别时用更清楚的版本
   let tessLib = null;
@@ -1871,7 +1872,9 @@
       ${mergeOpen === r.id ? `<div class="sync" style="margin-top:12px"><b>把哪一间并进「${esc(r.name)}」？</b><span class="hint">同一个空间被拆开时用（例如客厅、餐厅、干厨房之间没有墙）。面积相加，两间选的工程都保留，另一间会删掉。</span><div class="adds">${P.rooms.filter(x => x.id !== r.id && (x.level || 1) === (r.level || 1)).map(x => `<button class="chip" data-mergein="${x.id}">${esc(x.name)}</button>`).join('')}<button class="chip" data-mergeopen>取消</button></div></div>` : ''}
       ${HOUSES[P.houseType]?.landed && !T.outdoor ? `<div class="donebar"><button class="chip extchip ${r.ext ? 'on' : ''}" data-ext>${r.ext ? ic('check') + ' ' : ''}这间是加建部分（新建地基、墙、屋顶，按 ${nf(g.floor)} 平方尺算）</button>${r.ext ? `<span class="hint">结构 ${rm(C.lines.filter(l => l.roomId === r.id && l.code === 'extension').reduce((t, l) => t + l.total, 0))}，整单会加一次市政局申请</span>` : ''}</div>` : ''}
       ${r.type === 'kitchen' ? (() => { const k = Q.kitchenKind(r); return `<div class="donebar"><span class="hint" style="margin:0">厨房类型</span>${['dry', 'wet'].map(x => `<button class="chip ${k === x ? 'on' : ''}" data-kkind="${x}">${k === x ? ic('check') + ' ' : ''}${Q.KITCHEN_KIND[x].zh}</button>`).join('')}<span class="hint" style="margin:0">选了会改房间名称${r.measured || r.box ? '' : '和默认尺寸'}</span></div>`; })() : ''}
-      ${doneBar(r, bad)}${copyPanel(r)}${(() => { const m = planMap(r.level || 1, P.rooms, r.id, 'data-goroom'); return m ? `<div style="margin-top:10px"><button class="chip" data-plantoggle>${planOpen ? '▾ 收起平面图' : '▸ 看这间在平面图上的位置'}</button>${planOpen ? m : ''}</div>` : ''; })()}${roomPics(r)}
+      ${doneBar(r, bad)}${copyPanel(r)}${(() => { const lvs = [...new Set(P.rooms.map(x => x.level || 1))].sort((a, b) => a - b).filter(lv => planMap(lv, P.rooms, r.id, 'data-goroom')), own = r.level || 1, lv = lvs.includes(planLv) ? planLv : lvs.includes(own) ? own : lvs[0]; if (!lvs.length) return ''; const m = planMap(lv, P.rooms, r.id, 'data-goroom');
+        // 平面图可切楼层（用户 2026-12-15）：有两层以上的图时显示楼层按钮，点别层的房间直接跳过去
+        return `<div style="margin-top:10px"><div class="adds" style="margin:0;align-items:center"><button class="chip" data-plantoggle>${planOpen ? '▾ 收起平面图' : '▸ 看这间在平面图上的位置'}</button>${planOpen && lvs.length > 1 ? lvs.map(x => `<button class="chip ${x === lv ? 'on' : ''}" data-planlv="${x}">${x === lv ? ic('check') + ' ' : ''}${x}楼</button>`).join('') : ''}</div>${planOpen ? m : ''}</div>`; })()}${roomPics(r)}
       <div class="dims" style="margin-top:12px"><div>
         <div class="row">${field('长', '尺', stepper(`data-rf="L"`, r.L, 0.5))}${field('宽', '尺', stepper(`data-rf="W"`, r.W, 0.5))}${T.outdoor ? '' : field('层高', '尺', stepper(`data-rf="H"`, r.H ?? 9, 0.5))}</div>
         <div style="margin-top:12px">${r.measured ? '<span class="ok" style="display:inline-block">✓ 尺寸已确认</span>' : '<button class="btn okb" data-measured>尺寸已现场确认</button> <span class="hint">现在是默认尺寸，改过数字也会自动确认</span>'}${r.orig ? ` <button class="btn" data-dimreset>↺ 恢复原来尺寸（长 ${esc(r.orig.L)} × 宽 ${esc(r.orig.W)} × 层高 ${esc(r.orig.H ?? 9)}）</button>` : r.measured ? ' <button class="btn" data-dimunconfirm>取消确认</button>' : ''}</div>
@@ -3189,6 +3192,7 @@
       recog.rooms.splice(i, 1); render(); return;
     }
     if (ds.rcfocus) { const el = document.getElementById(ds.rcfocus); el && el.scrollIntoView({ block: 'center' }); return; }
+    if (ds.planlv) { planLv = +ds.planlv; render(); return; }
     if (b.hasAttribute('data-plantoggle')) { planOpen = !planOpen; try { localStorage.setItem('houzy-quote-v2-planopen', planOpen ? '1' : '0'); } catch (e) {} render(); return; }
     if (b.hasAttribute('data-mergeopen')) { mergeOpen = mergeOpen === roomId ? null : roomId; render(); return; }
     if (ds.mergein) {
@@ -3257,7 +3261,7 @@
     }
     if (ds.cabkind) { const r = room(roomId); if (r) { if (ds.cabpack === 'cabinets2') r.cabKind2 = ds.cabkind; else if (r.type === 'kitchen') Q.setKitchenKind(r, ds.cabkind, P.houseType); else r.cabKind = ds.cabkind; render(); } return; }
     if (ds.kkind) { const r = room(roomId); if (r) { Q.setKitchenKind(r, ds.kkind, P.houseType); render(); } return; }
-    if (ds.goroom) { groupId = null; syncPrompt = null; copyOpen = false; copyMsg = null; roomId = ds.goroom; tab = 'room'; roomPicked = true; render(); window.scrollTo(0, 0); return; }
+    if (ds.goroom) { planLv = null; groupId = null; syncPrompt = null; copyOpen = false; copyMsg = null; roomId = ds.goroom; tab = 'room'; roomPicked = true; render(); window.scrollTo(0, 0); return; }
     if (ds.addroom) { const n = P.rooms.filter(r => r.type === ds.addroom).length + 1; const r = Q.newRoom(ds.addroom, +ds.lv, n); P.rooms.push(r); render(); return; }
     if (b.hasAttribute('data-addlevel')) { const lv = Math.max(1, ...P.rooms.map(r => r.level || 1)) + 1; P.rooms.push(Q.newRoom('bedroom', lv, P.rooms.filter(r => r.type === 'bedroom').length + 1)); render(); return; }
     if (ds.delroom) { delete IMG.rooms[ds.delroom]; saveImg(); P.rooms = P.rooms.filter(r => r.id !== ds.delroom); P.extras = (P.extras || []).filter(x => x.roomId !== ds.delroom); roomId = P.rooms[0]?.id; render(); return; }
