@@ -872,13 +872,17 @@
     // 人工增加项一律算「材料」，所以按它归属的阶段判断：定制柜与门窗、设备、软装才算产品
     const isProduct = l => l.custom ? ['custom', 'equip', 'soft'].includes(l.stage) : !Q.lineParts(l).some(x => x.cls === 'hard');
     const productOnly = lines.some(l => !Q.AUTO_FEES.includes(l.code)) && lines.every(l => Q.AUTO_FEES.includes(l.code) || isProduct(l));
+    // space：清单按区域分组用。名称里写了「｜区域」就按它（人工增项没选房间时房间是「全屋」），否则用房间名（用户 2026-12-15）
+    const spaceOf = l => (l.custom && /[｜|]/.test(l.name || '') ? String(l.name).split(/\s*[｜|]\s*/).slice(1).join(' ') : '') || l.room || '';
+    const item = (l, amount) => ({ name: l.custom ? l.name : (PRICE[l.code]?.name || l.name), qty: l.qty, unit: l.unitName || PRICE[l.code]?.unit || '', price: l.qty ? Math.round(amount / l.qty * 100) / 100 : amount, amount, space: spaceOf(l) });
     let pa = 0, pr = 0;
-    const products = productOnly ? lines.map((l, i) => { pr += l.total; const t = i === lines.length - 1 ? T.total : Math.round(pr * f), amount = t - pa; pa = t;
-      return { name: l.custom ? l.name : (PRICE[l.code]?.name || l.name), qty: l.qty, unit: l.unitName || PRICE[l.code]?.unit || '', price: l.qty ? Math.round(amount / l.qty * 100) / 100 : amount, amount }; }) : null;
+    const products = productOnly ? lines.map((l, i) => { pr += l.total; const t = i === lines.length - 1 ? T.total : Math.round(pr * f), amount = t - pa; pa = t; return item(l, amount); }) : null;
+    // 有硬装的方案：另给「其中定制产品」清单（定制柜阶段的项目），金额同样按比例摊进费用；只是总价里的一部分，不单独加总价
+    const goods = productOnly ? null : lines.filter(l => l.stage === 'custom').map(l => item(l, Math.round(l.total * f)));
     let acc = 0, run = 0; const all = stages.flatMap(g => g.items);
     all.forEach((it, i) => { run += it.raw; const target = i === all.length - 1 ? T.total : Math.round(run * f); it.price = target - acc; acc = target; delete it.raw; });
     stages.forEach(g => { g.price = g.items.reduce((t, x) => t + x.price, 0); });
-    return { id, name: pl.name || '方案 ' + id, total: T.total, designGift: !!T.designGift, spaces, stages, ...(products ? { products } : {}), pay: T.pay.map(x => ({ name: x.name, pct: x.pct, amt: x.amt })) };
+    return { id, name: pl.name || '方案 ' + id, total: T.total, designGift: !!T.designGift, spaces, stages, ...(products ? { products } : {}), ...(goods && goods.length ? { goods } : {}), pay: T.pay.map(x => ({ name: x.name, pct: x.pct, amt: x.amt })) };
   }
   const _qmsg=(name,link,exp,kind)=>{const d=new Date(exp),zd=d.toLocaleDateString('zh-CN'),ed=d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),k=kind==='sale';return `${name} 您好！\n这是 HOUZY HOME SDN. BHD.（合屋整装）为您准备的专属${k?'产品报价':'装修方案报价'}。\n🔒 打开后请输入您手机号的后 4 位查看，链接有效期至 ${zd}。\n\nDear ${name},\nHere is your personal ${k?'product quotation':'renovation quotation'} from HOUZY HOME SDN. BHD.\n🔒 Please enter the last 4 digits of your mobile number to open it. Valid until ${ed}.\n\n${link}`;};
   const shareMsg = r => _qmsg(P.info?.name || r.customer_name || '', shareLink(r), r.expires_at, (r.payload?.plans || []).length && r.payload.plans.every(p => p.products) ? 'sale' : 'reno');
@@ -889,7 +893,7 @@
     if (digits.length < 6) { alert('请先在「客户资料」里填好客户手机号，客户要用后 4 位打开链接。'); return; }
     const ps = Q.plans(P), d = document.createElement('dialog'); d.className = 'cloud-dialog';
     d.innerHTML = `<h3 style="margin:0 0 8px">发客户看（链接）</h3>
-      <p class="hint" style="margin:0 0 8px">客户可以按空间看（空间包价）或按工序看（项目名称、空间、价格），<b>没有规格、数量和单价</b>；打开要输入手机后 4 位 <b>${esc(digits.slice(-4))}</b>；页面铺满「${esc(P.info.name)}」水印。</p>
+      <p class="hint" style="margin:0 0 8px">客户可以按空间看（空间包价）或按工序看（项目名称、空间、价格），<b>硬装没有规格、数量和单价</b>；定制柜（橱柜、衣柜等）另列清单，写数量和单价，并按区域配示意图；打开要输入手机后 4 位 <b>${esc(digits.slice(-4))}</b>；页面铺满「${esc(P.info.name)}」水印。</p>
       <div><b>给哪些方案</b><div class="adds" style="margin-top:4px">${ps.map(p => `<label class="chip" style="cursor:pointer"><input type="checkbox" data-share-plan="${esc(p.id)}" ${p.id === plan().id ? 'checked' : ''}> ${esc(p.name || '方案 ' + p.id)}</label>`).join('')}</div></div>
       <label class="fld" style="margin-top:8px">客户看的语言<select class="cust" data-share-lang><option value="zh">中文</option><option value="en">English</option></select></label>
       <label class="fld" style="margin-top:8px">有效期<select class="cust" data-share-days>${[3, 7, 14, 30].map(n => `<option value="${n}" ${n === 7 ? 'selected' : ''}>${n} 天</option>`).join('')}</select></label>
@@ -927,7 +931,7 @@
           const stageEn = n => { const more = /等$/.test(n); const parts = n.replace(/等$/, '').split('、').map(x => STAGE_EN[x] || tx(x)); return parts.join(', ') + (more ? ' etc.' : ''); };
           const plansOut = ids.map(sharePlan).map(p => lang !== 'en' ? p : { ...p, name: tx(p.name), spaces: p.spaces.map(x => ({ ...x, name: tx(x.name), items: x.items.map(tx) })), stages: p.stages.map(g => ({ ...g, name: stageEn(g.name), items: g.items.map(x => ({ ...x, name: tx(x.name), space: tx(x.space) })) })), pay: p.pay.map(x => ({ ...x, name: payEn[x.name] || tx(x.name) })) });
           // 产品清单中英都给：名称里已经写了英文就不再翻
-          plansOut.forEach(p => { if (p.products) p.products = p.products.map(x => ({ ...x, name_en: /[A-Za-z]{3}/.test(x.name) ? '' : T8(String(x.name)), unit_en: T8(String(x.unit || '')) })); });
+          plansOut.forEach(p => ['products', 'goods'].forEach(k => { if (p[k]) p[k] = p[k].map(x => ({ ...x, name_en: /[A-Za-z]{3}/.test(x.name) ? '' : T8(String(x.name)), unit_en: T8(String(x.unit || '')), space_en: /[A-Za-z]{3}/.test(x.space || '') && !/[\u3400-\u9fff]/.test(x.space) ? '' : T8(String(x.space || '')) })); }));
           const payload = { lang, houseType: lang === 'en' ? (HOUSES[P.houseType]?.en || '') : (HOUSES[P.houseType]?.label || ''), plans: plansOut };
           const { data, error } = await sb.rpc('quote_share_create', { p_data: { customer_name: P.info.name, phone: P.info.phone, days: +d.querySelector('[data-share-days]').value, payload } });
           if (error) throw error;

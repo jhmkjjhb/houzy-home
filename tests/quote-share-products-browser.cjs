@@ -22,6 +22,7 @@ chk('product amounts add up to the quote total',prod.products.reduce((t,y)=>t+y.
 chk('product line keeps qty, unit and unit price',prod.products[2].qty===70&&prod.products[2].unit==='平方尺'&&prod.products[2].price===180,JSON.stringify(prod.products[2]));
 const withMgmt=await make(kitchen,{});chk('fees are spread into product amounts so they still add up',withMgmt.products.reduce((t,y)=>t+y.amount,0)===withMgmt.total&&withMgmt.total>22320,withMgmt.total);
 const reno=await make([...kitchen,x('铺地砖','平方尺','tile',200,12)],{});
+const areas=await make([x('地柜 Base Cabinet｜湿厨房Layout 1','延尺','custom',12,580),x('吊柜 Wall Cabinet｜湿厨房 Layout 1','延尺','custom',16,850),x('地柜 Base Cabinet｜干厨房 Layout 2','延尺','custom',8,580),x('衣柜｜主卧','平方尺','custom',72,150),x('鞋柜｜玄关','延尺','custom',4,450),x('浴室柜｜主浴','套','custom',1,1800),x('电视柜｜客厅','延尺','custom',8,480),x('吧台（含柜体和台面）｜客厅','延尺','custom',6,600)],{mgmtRate:0,pay:[['签约定金',100]]});
 chk('a quote with hard renovation work has no product list',!reno.products&&reno.stages.length>0);
 // 2) 客户预览页
 const show=async(payload)=>{await p.unroute('**/rest/v1/rpc/quote_share_open').catch(()=>{});
@@ -52,5 +53,22 @@ await p.setViewportSize({width:1280,height:720});
 t=await show({lang:'zh',houseType:'双层排屋',plans:[reno]});
 chk('renovation header still says 装修方案',(await p.textContent('#hsub')).includes('装修方案'));
 chk('renovation quote keeps 按空间看 / 按工序看',t.includes('按工序看')&&t.includes('按空间看')&&!t.includes('产品清单'));
+// 复杂报价（用户 2026-12-15）：B 有硬装也列「其中定制产品」；A 按区域分组带小计；C 衣柜/浴室柜/鞋柜/电视柜各有示意图
+chk('renovation quote also carries its custom cabinets as a list (tiles are not in it)',Array.isArray(reno.goods)&&reno.goods.map(y=>y.name).join()==='地柜 Base Cabinet,台面,整体高柜',JSON.stringify(reno.goods));
+chk('custom list keeps qty and unit, with fees spread into the amount',reno.goods[0].qty===12&&reno.goods[0].unit==='延尺'&&reno.goods[0].amount>6960&&reno.goods.reduce((t,y)=>t+y.amount,0)<reno.total,JSON.stringify(reno.goods[0]));
+t=await show({lang:'zh',houseType:'',plans:[reno]});
+chk('renovation page shows 其中定制产品 under the space view, said to be inside the total',t.includes('其中定制产品')&&t.includes('已经包含在上面的总价里')&&t.includes('落地的下柜，沿墙总长 12 尺'),t.slice(-900));
+await p.click('[data-v=stage]');chk('custom list also under the work-stage view',(await p.textContent('#app')).includes('其中定制产品'));
+chk('each product knows its area from the part after ｜',areas.products[3].space==='主卧'&&areas.products[0].space==='湿厨房Layout 1',JSON.stringify(areas.products.map(y=>y.space)));
+t=await show({lang:'zh',houseType:'',plans:[areas]});
+const heads=await p.locator('.pl-grp-h').allInnerTexts();
+chk('grouped by area (auto site fees under 全屋); "湿厨房Layout 1" and "湿厨房 Layout 1" are the same area',heads.filter(h=>h.startsWith('湿厨房')).length===1&&heads.length===7&&heads[6].startsWith('全屋'),JSON.stringify(heads));
+const subs=(await p.locator('.pl-sub .money').allInnerTexts()).map(v=>+v.replace(/[^\d]/g,''));
+chk('area subtotals add up to the total',subs[0]===6960+13600&&subs.reduce((a,b)=>a+b,0)===areas.total,JSON.stringify(subs));
+chk('area name is not repeated in each row name',!(await p.locator('.pl-grp tbody td:first-child').first().innerText()).includes('湿厨房'));
+const caps=(await p.locator('.pl-kfig').allInnerTexts()).join('|');
+chk('wardrobe, shoe cabinet, vanity and TV cabinet each get a diagram',(await p.locator('.pl-kfig').count())===4&&caps.includes('衣柜按柜子正面面积')&&caps.includes('鞋柜')&&caps.includes('浴室柜')&&caps.includes('电视柜'),caps);
+chk('bar counter is not numbered as a kitchen countertop',!(await p.locator('tr',{hasText:'吧台'}).locator('.pl-no').count()));
+t=await show({lang:'zh',houseType:'',plans:[prod]});chk('a list with one area is not split into groups',(await p.locator('.pl-grp').count())===0);
 chk('no page errors',errors.length===0,errors.join(' | '));
 console.log(ok+' pass, '+fail+' fail');await b.close();process.exit(fail?1:0);})();
