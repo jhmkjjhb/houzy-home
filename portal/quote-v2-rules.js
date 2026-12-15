@@ -819,6 +819,7 @@
   const roomLabel = (room, project) => (levelsOf(project) > 1 ? `${room.level || 1}楼 · ` : '') + room.name;
   const levelsOf = project => Math.max(1, ...project.rooms.map(r => r.level || 1));
 
+  const lineKey = l => l.dupId ? 'dup:' + l.dupId : [l.roomId || '', l.code, l.pack || '', l.tilePart || ''].join('|');
   function buildLines(project, planId) {
     project = viewFor(project, planId);
     const lines = [];
@@ -926,6 +927,9 @@
       lines.forEach(l => ((sk['stage:' + l.stage] || sk['room:' + (l.roomId || '')]) ? skipped : keep).push(l));
       lines.length = 0; lines.push(...keep); lines.skipped = skipped;
     }
+    // 报价单上改名（用户 2026-12-15，只改这个方案）：plan.nameFix[键]，键见 lineKey；房间页、报价单、客户页、PDF 都用改后的名字
+    const nf = qp.nameFix || {};
+    [...lines, ...(lines.skipped || [])].forEach(l => { const k = lineKey(l), v = String(nf[k] || '').trim(); l.nameKey = k; if (v) { l.origName = l.name; l.name = v; } });
     // 报价单上直接改「合计」（只改这个方案）：所有项目单价按同一比例调，明细、各组、管理费、付款各期都跟着变，合计正好等于填的数
     const tf = Math.round(num(qp.totalFix));
     if (tf > 0) {
@@ -1241,7 +1245,7 @@
       from_quote: { plan: pl.name || planId, at: new Date().toISOString() }
     };
   }
-  const api = { isCabSet, isCustomCab, kitchenKind, cabKind, setKitchenKind, KITCHEN_KIND, toReno, stageTitle, stagePart, groupOffs, lineParts, offsOf, importPlan, switchPlan, roomSnapshot, houseSnapshot, specApplies, CLS, clsOf, HOUSES, ROOMS, PACKS, GROUPS, HOUSE_ITEMS, HOUSE_GROUPS, EXTRA_UNITS, EXTRA_MARKUP, extraSale, extraMargin, SPEC_CATS, SETTINGS, PRICE: P, STAGES, OPTION_PRICES, OPTION_REF, TILE_PIECE_PRICES, TILE_PIECE_REF, geo, inputsOf, packValues, houseValues, unitPrice, buildLines, totals, checks, specOf, stdOf, specKeysFor, specStatus, placesOf, plans, activePlan, LAYOUTS, layoutsFor, layoutRooms, DEFAULT_LAYOUT, roomsFor, kinOf, kinLabel, AUTO_FEES, wallUnconfirmed, SPACE_GROUPS, sortRooms, roomGroup, setPackFor, copyPack, copyRoom, newRoom, presetRooms, migrate, roomLabel, num, r2 };
+  const api = { lineKey, isCabSet, isCustomCab, kitchenKind, cabKind, setKitchenKind, KITCHEN_KIND, toReno, stageTitle, stagePart, groupOffs, lineParts, offsOf, importPlan, switchPlan, roomSnapshot, houseSnapshot, specApplies, CLS, clsOf, HOUSES, ROOMS, PACKS, GROUPS, HOUSE_ITEMS, HOUSE_GROUPS, EXTRA_UNITS, EXTRA_MARKUP, extraSale, extraMargin, SPEC_CATS, SETTINGS, PRICE: P, STAGES, OPTION_PRICES, OPTION_REF, TILE_PIECE_PRICES, TILE_PIECE_REF, geo, inputsOf, packValues, houseValues, unitPrice, buildLines, totals, checks, specOf, stdOf, specKeysFor, specStatus, placesOf, plans, activePlan, LAYOUTS, layoutsFor, layoutRooms, DEFAULT_LAYOUT, roomsFor, kinOf, kinLabel, AUTO_FEES, wallUnconfirmed, SPACE_GROUPS, sortRooms, roomGroup, setPackFor, copyPack, copyRoom, newRoom, presetRooms, migrate, roomLabel, num, r2 };
   root.QV2 = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
