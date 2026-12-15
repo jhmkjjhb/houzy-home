@@ -867,13 +867,21 @@
       const m = new Map(); ls.forEach(l => { const nm = l.custom ? l.name : (PRICE[l.code]?.name || l.name), k = nm + '|' + (l.room || ''); const o = m.get(k) || { name: nm, space: l.room || '全屋', raw: 0 }; o.raw += l.total; m.set(k, o); });
       stages.push({ name: Q.stageTitle(st.id, ls.map(l => l.code)), items: [...m.values()] });
     });
+    // 没有硬装（全是产品/材料/软装）：另给产品清单（名称、数量、单位、单价、金额），客户页按清单显示；金额同样按比例摊，加起来等于总价
+    // 自动加的放线、保护、清运等附带费用不算硬装（只卖产品时销售常忘了去掉）；它们照样列在清单里
+    // 人工增加项一律算「材料」，所以按它归属的阶段判断：定制柜与门窗、设备、软装才算产品
+    const isProduct = l => l.custom ? ['custom', 'equip', 'soft'].includes(l.stage) : !Q.lineParts(l).some(x => x.cls === 'hard');
+    const productOnly = lines.some(l => !Q.AUTO_FEES.includes(l.code)) && lines.every(l => Q.AUTO_FEES.includes(l.code) || isProduct(l));
+    let pa = 0, pr = 0;
+    const products = productOnly ? lines.map((l, i) => { pr += l.total; const t = i === lines.length - 1 ? T.total : Math.round(pr * f), amount = t - pa; pa = t;
+      return { name: l.custom ? l.name : (PRICE[l.code]?.name || l.name), qty: l.qty, unit: l.unitName || PRICE[l.code]?.unit || '', price: l.qty ? Math.round(amount / l.qty * 100) / 100 : amount, amount }; }) : null;
     let acc = 0, run = 0; const all = stages.flatMap(g => g.items);
     all.forEach((it, i) => { run += it.raw; const target = i === all.length - 1 ? T.total : Math.round(run * f); it.price = target - acc; acc = target; delete it.raw; });
     stages.forEach(g => { g.price = g.items.reduce((t, x) => t + x.price, 0); });
-    return { id, name: pl.name || '方案 ' + id, total: T.total, designGift: !!T.designGift, spaces, stages, pay: T.pay.map(x => ({ name: x.name, pct: x.pct, amt: x.amt })) };
+    return { id, name: pl.name || '方案 ' + id, total: T.total, designGift: !!T.designGift, spaces, stages, ...(products ? { products } : {}), pay: T.pay.map(x => ({ name: x.name, pct: x.pct, amt: x.amt })) };
   }
   const _qmsg=(name,link,exp,kind)=>{const d=new Date(exp),zd=d.toLocaleDateString('zh-CN'),ed=d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),k=kind==='sale';return `${name} 您好！\n这是 HOUZY HOME SDN. BHD.（合屋整装）为您准备的专属${k?'产品报价':'装修方案报价'}。\n🔒 打开后请输入您手机号的后 4 位查看，链接有效期至 ${zd}。\n\nDear ${name},\nHere is your personal ${k?'product quotation':'renovation quotation'} from HOUZY HOME SDN. BHD.\n🔒 Please enter the last 4 digits of your mobile number to open it. Valid until ${ed}.\n\n${link}`;};
-  const shareMsg = r => _qmsg(P.info?.name || r.customer_name || '', shareLink(r), r.expires_at, 'reno');
+  const shareMsg = r => _qmsg(P.info?.name || r.customer_name || '', shareLink(r), r.expires_at, (r.payload?.plans || []).length && r.payload.plans.every(p => p.products) ? 'sale' : 'reno');
   const shareLink = r => { const _qk=(a,b)=>{const h=(a+b).replace(/-/g,'');let s='';for(let i=0;i<64;i+=2)s+=String.fromCharCode(parseInt(h.slice(i,i+2),16));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}; const u = new URL('/quote/', location.href); u.searchParams.set('k', _qk(r.id, r.token)); if ((r.payload?.lang || r.lang) === 'en') u.searchParams.set('l', 'en'); return u.href; };
   async function openShareDialog() {
     if (!requireClientInfo()) return;
@@ -913,16 +921,18 @@
         try {
           sb = sb || await cloudSession();
           const lang = d.querySelector('[data-share-lang]').value, T8 = window.HOUZY_QUOTE_I18N?.translate || (x => x);
-          const payEn = { '签约定金': 'Contract signing deposit', '水电隐蔽验收通过': 'After concealed electrical and plumbing inspection', '泥水瓷砖验收通过': 'After masonry and tiling inspection', '竣工验收交付': 'Upon final inspection and handover' };
+          const payEn = { '签约定金': 'Contract signing deposit', '水电隐蔽验收通过': 'After concealed electrical and plumbing inspection', '泥水瓷砖验收通过': 'After masonry and tiling inspection', '竣工验收交付': 'Upon final inspection and handover', '安装前': 'Before installation', '完工': 'Upon completion' };
           const tx = v => lang === 'en' ? T8(String(v || '')) : v;
           const STAGE_EN = { 拆除: 'Demolition', 改墙: 'Wall changes', 保护: 'Protection', 申请: 'Permits', 清运: 'Waste removal', 防白蚁: 'Termite control', 电路: 'Electrical', 水路: 'Plumbing', 弱电: 'Low-voltage', 空调管: 'Aircon piping', 燃气: 'Gas', 防水: 'Waterproofing', 瓷砖: 'Tiling', 地板: 'Flooring', 石材: 'Stone', 楼梯: 'Stairs', 天花: 'Ceiling', 墙面: 'Walls', 外墙: 'Exterior walls', 楼梯油漆: 'Stair painting', 橱柜: 'Kitchen cabinets', 定制柜: 'Custom cabinetry', 门窗: 'Doors & windows', 栏杆: 'Railings', 背景墙: 'Feature walls', 翻新油漆: 'Repainting', 卫浴: 'Bathroom', 厨房: 'Kitchen', 灯具开关: 'Lights & switches', 智能家居: 'Smart home', 清洁: 'Cleaning', 扩建: 'Extension', 雨棚: 'Canopy', 围墙大门: 'Fence & gate', 户外地面: 'Outdoor flooring', 屋顶: 'Roof', 软装: 'Furnishings' };
           const stageEn = n => { const more = /等$/.test(n); const parts = n.replace(/等$/, '').split('、').map(x => STAGE_EN[x] || tx(x)); return parts.join(', ') + (more ? ' etc.' : ''); };
           const plansOut = ids.map(sharePlan).map(p => lang !== 'en' ? p : { ...p, name: tx(p.name), spaces: p.spaces.map(x => ({ ...x, name: tx(x.name), items: x.items.map(tx) })), stages: p.stages.map(g => ({ ...g, name: stageEn(g.name), items: g.items.map(x => ({ ...x, name: tx(x.name), space: tx(x.space) })) })), pay: p.pay.map(x => ({ ...x, name: payEn[x.name] || tx(x.name) })) });
+          // 产品清单中英都给：名称里已经写了英文就不再翻
+          plansOut.forEach(p => { if (p.products) p.products = p.products.map(x => ({ ...x, name_en: /[A-Za-z]{3}/.test(x.name) ? '' : T8(String(x.name)), unit_en: T8(String(x.unit || '')) })); });
           const payload = { lang, houseType: lang === 'en' ? (HOUSES[P.houseType]?.en || '') : (HOUSES[P.houseType]?.label || ''), plans: plansOut };
           const { data, error } = await sb.rpc('quote_share_create', { p_data: { customer_name: P.info.name, phone: P.info.phone, days: +d.querySelector('[data-share-days]').value, payload } });
           if (error) throw error;
-          const link = shareLink({ ...data, lang });
-          out.innerHTML = `<div class="card" style="margin-top:10px"><b>链接已生成</b>（有效期到 ${new Date(data.expires_at).toLocaleDateString('zh-CN')}）<textarea class="cust" style="width:100%;margin-top:6px;min-height:150px;font-size:12px" readonly>${esc(shareMsg({ ...data, lang }))}</textarea><div class="adds" style="margin-top:6px"><button type="button" class="btn pri" data-share-copy="${esc(shareMsg({ ...data, lang }))}">复制发给客户的消息</button></div><p class="hint" style="margin:6px 0 0">已包含客户姓名、公司名、输入手机后 4 位的提醒和链接（中英双语），直接粘贴到 WhatsApp 发送。之后改了报价，要重新生成链接，旧链接内容不会自动更新。</p></div>`;
+          const link = shareLink({ ...data, lang }), made = { ...data, lang, payload };
+          out.innerHTML = `<div class="card" style="margin-top:10px"><b>链接已生成</b>（有效期到 ${new Date(data.expires_at).toLocaleDateString('zh-CN')}）<textarea class="cust" style="width:100%;margin-top:6px;min-height:150px;font-size:12px" readonly>${esc(shareMsg(made))}</textarea><div class="adds" style="margin-top:6px"><button type="button" class="btn pri" data-share-copy="${esc(shareMsg(made))}">复制发给客户的消息</button></div><p class="hint" style="margin:6px 0 0">已包含客户姓名、公司名、输入手机后 4 位的提醒和链接（中英双语），直接粘贴到 WhatsApp 发送。之后改了报价，要重新生成链接，旧链接内容不会自动更新。</p></div>`;
           refresh();
         } catch (err) { alert('生成失败：' + (/quote_share_create|function|schema cache/i.test(err.message || '') ? '需要先在 Supabase 运行 quote_share_migration.sql。' : (err.message || err))); }
         finally { b.disabled = false; b.textContent = '生成链接'; }

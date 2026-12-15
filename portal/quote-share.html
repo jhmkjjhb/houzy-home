@@ -86,6 +86,8 @@
   const headFor = kind => { const sale = kind === 'sales_order_quote'; document.title = 'HOUZY HOME · ' + (sale ? L('产品报价', 'Quotation') : kind ? L('装修方案', 'Renovation proposal') : L('专属报价', 'Your quotation')); document.getElementById('hsub').textContent = sale ? L('合屋整装 · 产品报价', 'HOUZY HOME · QUOTATION') : kind ? L('合屋整装 · 装修方案', 'HOUZY HOME · RENOVATION PROPOSAL') : L('合屋整装 · 专属报价', 'HOUZY HOME · YOUR QUOTATION'); document.getElementById('lang-toggle').textContent = en ? '中文' : 'English'; };
   if (en) document.documentElement.lang = 'en';
   headFor(null);
+  // 只有产品的方案，页头也写「产品报价」
+  const headKind = d => d?.payload?.kind || ((d?.payload?.plans || []).length && d.payload.plans.every(x => x.products) ? 'sales_order_quote' : 'plan');
   if (!id || !token || !window.supabase) { say(L('这个链接好像不完整，麻烦您联系顾问再发一次，我们马上为您补上。', 'This link seems incomplete. Please ask your consultant to resend it — we will sort it out right away.'), true); return; }
   const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
   const KEY = 'qs-' + id;
@@ -112,7 +114,7 @@
     if (r.status === 'locked') return say(L('为了安全，暂时不能再输入，请 15 分钟后再试。', 'For your security, please wait 15 minutes before trying again.'), true);
     if (r.status === 'bad_code') { try { sessionStorage.removeItem(KEY); } catch (e) {} return gate(L(`号码好像不太对，请再核对一下${r.left ? `（还可以试 ${r.left} 次）` : ''}。`, `That doesn't seem to match — please check again.${r.left ? ` (${r.left} attempt(s) left)` : ''}`)); }
     try { sessionStorage.setItem(KEY, code); } catch (e) {}
-    data = r; en = data.payload?.lang === 'en'; headFor(data.payload?.kind || 'plan'); watermark(); render();
+    data = r; en = data.payload?.lang === 'en'; headFor(headKind(data)); watermark(); render();
   }
   function watermark() {
     const t1 = `${data.customer_name} · ${data.phone_mask}`, t2 = `${new Date().toLocaleDateString('en-CA')} · ${L('仅供本人查看', 'For recipient only')} · HOUZY HOME`;
@@ -121,14 +123,17 @@
   }
   function render() {
     if (data.payload?.kind === 'sales_order_quote') { renderSalesOrderQuote(); return; }
-    const plans = data.payload.plans || [], p = plans[planIdx] || plans[0];
-    app.innerHTML = `<div class="card"><p class="muted">${L(`${E(data.customer_name)} 您好，以下是为您准备的装修方案${data.payload.houseType ? `（${E(data.payload.houseType)}）` : ''}。`, `Dear ${E(data.customer_name)}, here is the renovation proposal prepared for you${data.payload.houseType ? ` (${E(data.payload.houseType)})` : ''}.`)}</p>
+    const plans = data.payload.plans || [], p = plans[planIdx] || plans[0], prodAll = plans.length > 0 && plans.every(x => x.products);
+    // 只有产品、没有硬装的方案：按产品清单显示，中英文都写（用户 2026-12-15）
+    const prodList = () => `<div class="card"><h2>产品清单 · Product list</h2><div class="quote-table-wrap"><table class="quote-table"><thead><tr><th>产品 Item</th><th>数量 Qty</th><th class="num">单价 Unit price</th><th class="num">金额 Amount</th></tr></thead><tbody>${p.products.map(x => `<tr><td>${E(x.name)}${x.name_en ? `<small style="display:block;color:var(--muted,#6b6b6b)">${E(x.name_en)}</small>` : ''}</td><td class="money">${E(Number(x.qty).toLocaleString('en-MY'))} ${E(x.unit)}${x.unit_en && x.unit_en !== x.unit ? ` <small>${E(x.unit_en)}</small>` : ''}</td><td class="num">${rm(x.price)}</td><td class="num">${rm(x.amount)}</td></tr>`).join('')}</tbody></table></div></div>`;
+    app.innerHTML = `<div class="card"><p class="muted">${L(`${E(data.customer_name)} 您好，以下是为您准备的${prodAll ? '产品报价' : '装修方案'}${!prodAll && data.payload.houseType ? `（${E(data.payload.houseType)}）` : ''}。`, `Dear ${E(data.customer_name)}, here is the ${prodAll ? 'product quotation' : 'renovation proposal'} prepared for you${!prodAll && data.payload.houseType ? ` (${E(data.payload.houseType)})` : ''}.`)}</p>
       ${plans.length > 1 ? `<div class="tabs">${plans.map((x, i) => `<button type="button" data-i="${i}" class="${i === planIdx ? 'on' : ''}">${E(x.name)}</button>`).join('')}</div>` : ''}
       <h1>${E(p.name)}</h1><div class="total">${rm(p.total)}</div>
-      <p class="muted">${L(`价格已含设计、施工管理等费用${p.designGift ? '；<b style="color:var(--ok)">设计费赠送</b>' : ''}。具体规格以双方确认的合同和附件为准。`, `Prices include design and project management${p.designGift ? '; <b style="color:var(--ok)">design fee waived</b>' : ''}. Final specifications follow the signed contract and appendices.`)}</p></div>
+      <p class="muted">${p.products ? L('具体规格以双方确认的订单为准。', 'Final specifications follow the confirmed order.') : L(`价格已含设计、施工管理等费用${p.designGift ? '；<b style="color:var(--ok)">设计费赠送</b>' : ''}。具体规格以双方确认的合同和附件为准。`, `Prices include design and project management${p.designGift ? '; <b style="color:var(--ok)">design fee waived</b>' : ''}. Final specifications follow the signed contract and appendices.`)}</p></div>
+      ${p.products ? prodList() : `
       ${(p.stages || []).length ? `<div class="tabs"><button type="button" data-v="space" class="${view === 'space' ? 'on' : ''}">${L('按空间看', 'By space')}</button><button type="button" data-v="stage" class="${view === 'stage' ? 'on' : ''}">${L('按工序看', 'By work stage')}</button></div>` : ''}
       ${view === 'stage' && (p.stages || []).length ? `<div class="card">${p.stages.map((g, gi) => `<div class="space"><div class="space-head"><span>${gi + 1}. ${E(g.name)}</span><span class="money">${rm(g.price)}</span></div>${g.items.map(x => `<div class="line"><span>${E(x.name)}<small>${E(x.space)}</small></span><span class="money">${rm(x.price)}</span></div>`).join('')}</div>`).join('')}</div>`
-        : `<div class="card">${(p.spaces || []).map(s => `<div class="space"><div class="space-head"><span>${E(s.name)}</span><span class="money">${rm(s.price)}</span></div>${(s.items || []).length ? `<div class="items">${s.items.map(x => `<span>${E(x)}</span>`).join('')}</div>` : ''}</div>`).join('')}</div>`}
+        : `<div class="card">${(p.spaces || []).map(s => `<div class="space"><div class="space-head"><span>${E(s.name)}</span><span class="money">${rm(s.price)}</span></div>${(s.items || []).length ? `<div class="items">${s.items.map(x => `<span>${E(x)}</span>`).join('')}</div>` : ''}</div>`).join('')}</div>`}`}
       ${(p.pay || []).length ? `<div class="card pay"><b>${L('付款安排', 'Payment schedule')}</b>${p.pay.map((x, i) => `<div><span>${L(`第 ${i + 1} 期`, `Stage ${i + 1}`)} · ${E(x.name)}${L(`（${E(x.pct)}%）`, ` (${E(x.pct)}%)`)}</span><span class="money">${rm(x.amt)}</span></div>`).join('')}</div>` : ''}
       ${(() => { const CO = window.HOUZY_PDF_COMPANY; return CO?.accountNumber && (p.pay || []).length ? `<div class="card pay bank"><b>${L('收款账户', 'Payment account')}</b><div><span>${L('户名', 'Account name')}</span><span class="money">${E(CO.accountName)}</span></div><div><span>${L('银行', 'Bank')}</span><span>${E(CO.bankName)}</span></div><div><span>${L('账号', 'Account no.')}</span><span class="money">${E(CO.accountNumber)}</span></div><div><span>${L('币种', 'Currency')}</span><span>${E(CO.accountCurrency || 'MYR')}</span></div><p class="muted" style="margin:10px 0 0">${L('转账请备注您的姓名，付款后把回单发给您的顾问。为了您的资金安全，只转入以上公司账户。', 'Please use your name as the transfer reference and send the receipt to your consultant. For your safety, pay only to the company account above.')}</p></div>` : ''; })()}
       <p class="muted" style="text-align:center">${L(`这份方案是为 ${E(data.customer_name)} 和家人专门准备的，里面的设计和报价属于您的私人资料，请您妥善保存。<br>链接有效期至 ${day(data.expires_at)}。有任何想调整的地方，随时告诉您的顾问，我们一起把家做到满意。`, `This proposal was prepared especially for ${E(data.customer_name)} and family. The design and pricing are your private details — please keep them safe.<br>This link is valid until ${day(data.expires_at)}. If you would like anything adjusted, just let your consultant know — we will get it right together.`)}</p><p class="seal">HOUZY HOME · ${L('合屋整装', 'CONFIDENTIAL PROPOSAL')}</p>`;
@@ -160,7 +165,7 @@
   addEventListener('focus', () => document.body.classList.remove('away'));
   document.addEventListener('visibilitychange', () => { if (document.hidden && data) document.body.classList.add('away'); });
   ['contextmenu', 'dragstart', 'copy', 'cut'].forEach(ev => document.addEventListener(ev, e => { if (!e.target.closest?.('input')) e.preventDefault(); }));
-  document.getElementById('lang-toggle').addEventListener('click', () => { en=!en; window.HouzyClientLang?.setLang(en?'en':'zh'); headFor(data?.payload?.kind); if(data){watermark();render();}else gate(); });
+  document.getElementById('lang-toggle').addEventListener('click', () => { en=!en; window.HouzyClientLang?.setLang(en?'en':'zh'); headFor(data ? headKind(data) : null); if(data){watermark();render();}else gate(); });
   let saved = null; try { saved = sessionStorage.getItem(KEY); } catch (e) {}
   saved ? load(saved) : gate();
 })();
