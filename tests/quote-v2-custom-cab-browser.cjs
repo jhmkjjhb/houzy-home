@@ -25,5 +25,12 @@ await p.fill('input[data-pv="custom_cab"][data-pk="price"]','180');await p.locat
 L=await lines();chk('with RM 180/sq ft the line is 28 × 180',L[0].unit===180&&L[0].total===5040,JSON.stringify(L));
 chk('counts as a custom cabinet (shows in the customer cabinet list)',L[0].stage==='custom');
 chk('name is kept after reload',await (async()=>{await p.reload();await p.waitForFunction(()=>window.QV2);await p.click('[data-tab="room"]');await p.waitForSelector('[data-cabname]');return (await p.inputValue('[data-cabname]'))==='猫柜';})());
+// 一屋多套柜子（用户 2026-12-15）：卡片上复制，名称自动加 1，尺寸单价带过去，各自改互不影响
+await p.click('[data-cabdup="custom_cab"]');await p.waitForSelector('[data-cabname="custom_cab2"]');
+chk('copy adds a second cabinet named 猫柜 2 with the same size and price',(await p.inputValue('[data-cabname="custom_cab2"]'))==='猫柜 2'&&(await p.inputValue('input[data-pv="custom_cab2"][data-pk="price"]'))==='180');
+await p.fill('[data-cabname="custom_cab2"]','衣柜1');await p.locator('[data-cabname="custom_cab2"]').blur();await p.click('[data-cabdup="custom_cab2"]');await p.waitForSelector('[data-cabname="custom_cab3"]');
+chk('a name ending in a number counts up (衣柜1 → 衣柜2)',(await p.inputValue('[data-cabname="custom_cab3"]'))==='衣柜2');
+await p.fill('input[data-pv="custom_cab3"][data-pk="w"]','10');await p.locator('input[data-pv="custom_cab3"][data-pk="w"]').blur();await p.waitForTimeout(150);
+L=await lines();chk('three cabinets on the quote, each with its own name and size',L.map(x=>x.name).join()==='猫柜,衣柜1,衣柜2'&&L[2].qty===70&&L[0].qty===28,JSON.stringify(L));
 chk('no page errors',errors.length===0,errors.join(' | '));
 console.log(ok+' pass, '+fail+' fail');await b.close();process.exit(fail?1:0);})();

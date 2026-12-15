@@ -329,6 +329,12 @@
   const WHW = [['pants', '抽拉裤架', '个', 'whw_pants', 0], ['basket', '抽拉衣物拉篮', '个', 'whw_basket', 0], ['lift', '下拉升降衣架', '个', 'whw_lift', 0],
     ['mirror', '柜内旋转/推拉镜', '个', 'whw_mirror', 0], ['jewel', '首饰/领带格抽屉', '个', 'whw_jewel', 0], ['shoe', '抽拉鞋架', '个', 'whw_shoe', 0], ['safe', '保险箱位（含加固）', '个', 'whw_safe', 0]];
   const tileExtra = (sp, area) => (BIG_TILE.includes(sp('tile', 'floorSize')) ? [['big_tile_extra', area, '大板砖铺贴加价']] : []);
+  // 列表里没有的柜子（用户 2026-12-15）：自己起名字，按 宽 × 高 平方尺、每平方尺单价算；名称存 room.packNames[编号]。
+  // 一屋多套：卡片上「复制」生成 custom_cab2、custom_cab3…（同一做法，各自名称和尺寸）
+  const customCab = code => ({ g: 'cab', label: '定制柜（可改名）', icon: '🗄️', hint: '列表里没有的柜子：起个名字，填宽、高和每平方尺单价',
+    inputs: [{ k: 'w', label: '宽', unit: '尺', def: () => 4 }, { k: 'h', label: '高', unit: '尺', def: () => 7 }, { k: 'price', label: '单价', unit: 'RM/平方尺', def: () => 0 }],
+    lines: (r, g, v) => [['custom_item', r2(num(v.w) * num(v.h)), `宽 ${v.w} × 高 ${v.h}`, { name: String((r.packNames || {})[code] || '').trim() || '定制柜', price: num(v.price), unit: '平方尺', stage: 'custom' }]] });
+  const isCustomCab = c => /^custom_cab\d*$/.test(c);
   const PACKS = {
     // 房间里的打砸和建墙：拆墙、砌墙、隔墙、门洞、承重墙都记在发生的那一间（只填要做的，0 = 不做）
     wall_work:      { g: 'demo', label: '墙体改造（拆墙 / 砌墙 / 门洞）', icon: '🔨', wide: true, hint: '只填这间要做的，0 = 不做；动承重墙会自动加结构工程师（整单一次）',
@@ -433,9 +439,7 @@
     shoe_cab:       cabSqft('鞋柜', '👟', 'shoe_cab', () => 4, () => 4),
     sideboard:      cabSqft('餐边柜', '🍶', 'sideboard', () => 6, () => 3),
     // 列表里没有的柜子（用户 2026-12-15）：自己起名字，按 宽 × 高 平方尺、每平方尺单价算；名称存 room.packNames.custom_cab
-    custom_cab:     { g: 'cab', label: '定制柜（可改名）', icon: '🗄️', hint: '列表里没有的柜子：起个名字，填宽、高和每平方尺单价',
-                      inputs: [{ k: 'w', label: '宽', unit: '尺', def: () => 4 }, { k: 'h', label: '高', unit: '尺', def: () => 7 }, { k: 'price', label: '单价', unit: 'RM/平方尺', def: () => 0 }],
-                      lines: (r, g, v) => [['custom_item', r2(num(v.w) * num(v.h)), `宽 ${v.w} × 高 ${v.h}`, { name: String((r.packNames || {}).custom_cab || '').trim() || '定制柜', price: num(v.price), unit: '平方尺', stage: 'custom' }]] },
+    custom_cab:     customCab('custom_cab'),
     headboard:      cabSqft('床头背景', '🖼️', 'headboard', () => 8, () => 4),
     // 墙面造型：岩板背景墙、护墙板，按做的墙面 宽 × 高 计；材料在「④ 选材」定
     slab_wall:      { g: 'cab', label: '岩板背景墙', icon: '🪨', inputs: [{ k: 'w', label: '宽', unit: '尺', def: () => 10 }, { k: 'h', label: '高', unit: '尺', def: () => 9 }],
@@ -515,6 +519,7 @@
     awning:         { g: 'out', label: '雨棚', icon: '⛱️', inputs: [{ k: 'area', label: '雨棚面积', unit: '平方尺', def: (r, g) => g.floor }], lines: (r, g, v) => [['awning', v.area, '雨棚面积']] },
     garden_light:   { g: 'out', label: '户外灯', icon: '💡', inputs: [{ k: 'n', label: '灯位', unit: '个', def: () => 2 }], lines: (r, g, v) => [['garden_light', v.n, '灯位']] }
   };
+  for (let i = 2; i <= 30; i++) PACKS['custom_cab' + i] = customCab('custom_cab' + i);
   // 一个房间两套橱柜（用户 2026-12-15：干湿厨房连在一起只能选一套）：第二套和第一套一样算，各自填长度、各自选干/湿
   PACKS.cabinets2 = { ...PACKS.cabinets, label: '橱柜第二套（地柜+吊柜+台面）', hint: '同一个空间有两套橱柜时用，例如干厨房和湿厨房连在一起。' };
   Object.values(ROOMS).forEach(t => { const i = (t.packs || []).indexOf('cabinets'); if (i >= 0 && !t.packs.includes('cabinets2')) t.packs.splice(i + 1, 0, 'cabinets2'); });
@@ -1047,7 +1052,7 @@
             if (!(num(it.price) > 0)) red.push({ m: `「${label}」定制小件「${nm}」请填写单价`, go: room.id });
           });
         }
-        if (c === 'custom_cab' && !(num(packValues(room, c, g).price) > 0)) red.push({ m: `「${label}」${String((room.packNames || {}).custom_cab || '').trim() || '定制柜'}请填写每平方尺单价`, go: room.id });
+        if (isCustomCab(c) && !(num(packValues(room, c, g).price) > 0)) red.push({ m: `「${label}」${String((room.packNames || {})[c] || '').trim() || '定制柜'}请填写每平方尺单价`, go: room.id });
         if (pk.needDoors && !(g.doors > 0)) red.push({ m: `「${label}」选了换门，但门数是 0`, go: room.id });
         const v = packValues(room, c, g);
         // 可选配件（功能五金、衣柜配件）填 0 就是不要，不算错
@@ -1232,7 +1237,7 @@
       from_quote: { plan: pl.name || planId, at: new Date().toISOString() }
     };
   }
-  const api = { kitchenKind, cabKind, setKitchenKind, KITCHEN_KIND, toReno, stageTitle, stagePart, groupOffs, lineParts, offsOf, importPlan, switchPlan, roomSnapshot, houseSnapshot, specApplies, CLS, clsOf, HOUSES, ROOMS, PACKS, GROUPS, HOUSE_ITEMS, HOUSE_GROUPS, EXTRA_UNITS, EXTRA_MARKUP, extraSale, extraMargin, SPEC_CATS, SETTINGS, PRICE: P, STAGES, OPTION_PRICES, OPTION_REF, TILE_PIECE_PRICES, TILE_PIECE_REF, geo, inputsOf, packValues, houseValues, unitPrice, buildLines, totals, checks, specOf, stdOf, specKeysFor, specStatus, placesOf, plans, activePlan, LAYOUTS, layoutsFor, layoutRooms, DEFAULT_LAYOUT, roomsFor, kinOf, kinLabel, AUTO_FEES, wallUnconfirmed, SPACE_GROUPS, sortRooms, roomGroup, setPackFor, copyPack, copyRoom, newRoom, presetRooms, migrate, roomLabel, num, r2 };
+  const api = { isCustomCab, kitchenKind, cabKind, setKitchenKind, KITCHEN_KIND, toReno, stageTitle, stagePart, groupOffs, lineParts, offsOf, importPlan, switchPlan, roomSnapshot, houseSnapshot, specApplies, CLS, clsOf, HOUSES, ROOMS, PACKS, GROUPS, HOUSE_ITEMS, HOUSE_GROUPS, EXTRA_UNITS, EXTRA_MARKUP, extraSale, extraMargin, SPEC_CATS, SETTINGS, PRICE: P, STAGES, OPTION_PRICES, OPTION_REF, TILE_PIECE_PRICES, TILE_PIECE_REF, geo, inputsOf, packValues, houseValues, unitPrice, buildLines, totals, checks, specOf, stdOf, specKeysFor, specStatus, placesOf, plans, activePlan, LAYOUTS, layoutsFor, layoutRooms, DEFAULT_LAYOUT, roomsFor, kinOf, kinLabel, AUTO_FEES, wallUnconfirmed, SPACE_GROUPS, sortRooms, roomGroup, setPackFor, copyPack, copyRoom, newRoom, presetRooms, migrate, roomLabel, num, r2 };
   root.QV2 = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
