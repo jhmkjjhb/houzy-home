@@ -648,6 +648,9 @@
     d.addEventListener('cancel', () => { input.value = nf(cur); d.remove(); });
     d.showModal();
   }
+  // 方案改名（用户 2026-12-16）：按回车或点别处保存；清空 = 方案 A/B
+  document.addEventListener('change', e => { const t = e.target; if (!t.dataset || !t.dataset.planname) return; const pl = Q.plans(P).find(x => x.id === t.dataset.planname); if (pl) pl.name = t.value.trim() || '方案 ' + pl.id; planRenaming = false; save(); render(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.planname) e.target.blur(); });
   // 报价单改名：按回车或点别处就保存；清空 = 恢复原名
   document.addEventListener('change', e => { const t = e.target; if (!t.dataset || t.dataset.qname === undefined) return; const pl = plan(), v = t.value.trim(); pl.nameFix = pl.nameFix || {}; if (v && v !== t.placeholder) pl.nameFix[t.dataset.qname] = v; else delete pl.nameFix[t.dataset.qname]; qRenaming = null; save(); render(); });
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.qname !== undefined) e.target.blur(); });
@@ -1194,6 +1197,7 @@
   // ---------- 平面图识别（沿用旧版逻辑）：本机识别服务优先，没有就用浏览器里的文字识别 ----------
   let recog = null, mergeOpen = null;
   // 房间页的平面图是否展开：记在这台电脑上（只是显示习惯）
+  let planRenaming = false; // 方案按钮正在改名
   let qRenaming = null; // 报价单上正在改名的那一项（nameKey）
   let planLv = null; // 房间页平面图正在看的楼层；null = 这间所在楼层
   let planOpen = (() => { try { return localStorage.getItem('houzy-quote-v2-planopen') !== '0'; } catch (e) { return true; } })(); // { level, busy, step, rooms:[...], warnings, mode, engine }
@@ -2036,7 +2040,7 @@
   const nextPlanId = () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').find(id => !Q.plans(P).some(p => p.id === id));
   function planBar() {
     const ps = Q.plans(P), next = nextPlanId();
-    return `<div class="adds noprint" style="margin:0 0 10px">${ps.map(p => `<button class="rchip ${p.id === plan().id ? 'on' : ''}" style="min-width:auto" data-plan="${p.id}">${/^方案\s*[A-Z]\b/i.test(p.name || '') || !p.name ? esc(p.name || '方案 ' + p.id) : `<b>方案 ${esc(p.id)}</b> · ${esc(p.name)}`}</button>`).join('')}<button class="chip" data-copyplan>+ 复制成新方案</button>${next ? `<label class="chip" style="cursor:pointer">${uiLang === 'en' ? `+ Import Plan ${next} (file)` : `+ 导入方案 ${next}（文件）`}<input type="file" accept=".json,.houzy-quote.json,application/json" data-import-plan-file hidden></label><button class="chip" data-import-plan-cloud>${uiLang === 'en' ? `+ Import Plan ${next} (cloud)` : `+ 导入方案 ${next}（云端）`}</button>` : ''}${ps.length > 1 ? `<button class="chip" data-delplan>删除当前方案</button>` : ''}</div>`;
+    return `<div class="adds noprint" style="margin:0 0 10px">${ps.map(p => p.id === plan().id && planRenaming ? `<input class="cust" style="min-width:200px" data-planname="${p.id}" value="${esc(p.name || '方案 ' + p.id)}" placeholder="方案 ${p.id}">` : `<button class="rchip ${p.id === plan().id ? 'on' : ''}" style="min-width:auto" data-plan="${p.id}">${/^方案\s*[A-Z]\b/i.test(p.name || '') || !p.name ? esc(p.name || '方案 ' + p.id) : `<b>方案 ${esc(p.id)}</b> · ${esc(p.name)}`}</button>` + (p.id === plan().id ? `<button type="button" class="chip" data-planrename title="给这个方案改名">✎ 改名</button>` : '')).join('')}<button class="chip" data-copyplan>+ 复制成新方案</button>${next ? `<label class="chip" style="cursor:pointer">${uiLang === 'en' ? `+ Import Plan ${next} (file)` : `+ 导入方案 ${next}（文件）`}<input type="file" accept=".json,.houzy-quote.json,application/json" data-import-plan-file hidden></label><button class="chip" data-import-plan-cloud>${uiLang === 'en' ? `+ Import Plan ${next} (cloud)` : `+ 导入方案 ${next}（云端）`}</button>` : ''}${ps.length > 1 ? `<button class="chip" data-delplan>删除当前方案</button>` : ''}</div>`;
   }
   const placeSet = (pl, roomId, pack, cat, k, v) => { (((pl.roomSpecs[roomId] = pl.roomSpecs[roomId] || {})['@' + pack] = pl.roomSpecs[roomId]['@' + pack] || {})[cat] = pl.roomSpecs[roomId]['@' + pack][cat] || {})[k] = v; };
   function optDelta(r, pack, cat, k, val, base) {
@@ -3382,7 +3386,8 @@
       render(); return;
     }
     if (ds.place && ds.specV !== undefined) { placeSet(plan(), ds.room, ds.place, ds.specCat, ds.specK, ds.specV); render(); return; }
-    if (ds.plan) { Q.switchPlan(P, ds.plan); render(); return; }
+    if (b.hasAttribute('data-planrename')) { planRenaming = true; render(); const el = document.querySelector('input[data-planname]'); if (el) { el.focus(); el.select(); } return; }
+    if (ds.plan) { planRenaming = false; Q.switchPlan(P, ds.plan); render(); return; }
     if (b.hasAttribute('data-copyplan')) {
       const ps = Q.plans(P), cur = plan(), id = nextPlanId();
       if (!id) { alert('方案数量已达上限'); return; }
