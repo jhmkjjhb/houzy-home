@@ -18,5 +18,17 @@ chk('laying row disappears, material row says 只卖砖',(await p.locator('table
 chk('quote total goes down',s1.total<s0.total);
 await p.click('[data-qlayon]');await p.waitForTimeout(250);const s2=await st();
 chk('「恢复铺贴」 brings it back',!s2.off&&s2.t===s0.t&&s2.total===s0.total,JSON.stringify(s2));
+// 瓷砖两行也能直接改单价（用户 2026-12-15）
+const s3=await st();const lay=p.locator('input[data-qkey$="|laying"]');chk('laying row has a price box',(await lay.count())===1);
+await lay.fill('12');await lay.press('Enter');await p.waitForTimeout(300);
+const q=await p.evaluate(()=>{const Q=window.QV2,P=Q.migrate(JSON.parse(localStorage.getItem('houzy-quote-v2')));const l=Q.buildLines(P,'A').find(x=>x.code==='porch_tile');return {t:l.total,q:l.qty,mat:l.tile?Math.round(l.tile.materialTotal):Math.round(l.qty*l.matUnit)};});
+chk('laying price becomes 12/平方尺, tile material unchanged',q.t===q.mat+Math.round(q.q*12)&&q.mat===s3.mat,JSON.stringify([s3,q]));
+chk('laying box shows exactly 12',(await p.inputValue('input[data-qkey$="|laying"]'))==='12');
+const mb=p.locator('input[data-qkey$="|material"]');if(await mb.count()){await mb.fill('5');await mb.press('Enter');await p.waitForTimeout(300);
+ const q2=await p.evaluate(()=>{const Q=window.QV2,P=Q.migrate(JSON.parse(localStorage.getItem('houzy-quote-v2')));const l=Q.buildLines(P,'A').find(x=>x.code==='porch_tile');return {t:l.total,q:l.qty,pcs:l.tile&&l.tile.pieces,mat:l.tile?Math.round(l.tile.materialTotal):Math.round(l.qty*l.matUnit)};});
+ chk('tile material price can be changed too, laying kept at 12',q2.mat===Math.round((q2.pcs||q2.q)*5)&&q2.t===q2.mat+Math.round(q2.q*12),JSON.stringify(q2));}
+else chk('material row has a price box',false);
+await p.locator('[data-qunitreset$="|laying"]').click();await p.waitForTimeout(250);
+chk('「原价」 restores laying price',(await st()).t!==q.t);
 chk('no page errors',errors.length===0,errors.join(' | '));
 console.log(ok+' pass, '+fail+' fail');await b.close();process.exit(fail?1:0);})();

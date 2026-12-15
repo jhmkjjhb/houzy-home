@@ -938,6 +938,16 @@
     const nf = qp.nameFix || {};
     [...lines, ...(lines.skipped || [])].forEach(l => { const k = lineKey(l), v = String(nf[k] || '').trim(); l.nameKey = k; if (v) { l.origName = l.name; l.name = v; } });
     // 报价单上点「赠送」（用户 2026-12-15）：这一项整项不收钱（材料+人工），照常列出并写明价值；客户页显示「赠送」。plan.freeFix[键] = true
+    // 瓷砖两行也能直接改单价（用户 2026-12-15）：unitFix[键|laying] = 铺贴每平方尺价；unitFix[键|material] = 砖材每片价（旧面积价的按每平方尺）
+    { const tf = qp.unitFix || {};
+      lines.forEach(l => { if (!TILE_SPLIT.includes(l.code) || l.custom || l.gift) return;
+        const lay = r2(num(tf[l.nameKey + '|laying'])), mat = r2(num(tf[l.nameKey + '|material'])); if (!(lay > 0) && !(mat > 0)) return;
+        const mt0 = l.tile ? Math.round(l.tile.materialTotal) : l.customerSupplied ? 0 : Math.round(num(l.qty) * num(l.matUnit)), lt0 = l.total - mt0;
+        l.tileFixOrig = { laying: l.qty ? r2(lt0 / l.qty) : 0, material: l.tile ? l.tile.price : num(l.matUnit) };
+        let mt = mt0, lt = lt0;
+        if (mat > 0 && !l.customerSupplied) { if (l.tile) { mt = Math.round(l.tile.pieces * mat); l.tile = { ...l.tile, price: mat, materialTotal: mt }; l.splitPricing = false; } else { mt = Math.round(num(l.qty) * mat); l.matUnit = mat; } }
+        if (lay > 0) { lt = Math.round(num(l.qty) * lay); l.layUnitFix = lay; }
+        l.total = mt + lt; l.unit = l.qty ? r2(l.total / l.qty) : 0; }); }
     // 瓷砖只卖砖、不铺（用户 2026-12-15）：报价单「铺贴辅料及人工」那行点去掉 → plan.layOff[键]，这一项只收砖材
     const lo = qp.layOff || {};
     lines.forEach(l => { if (!lo[l.nameKey] || !TILE_SPLIT.includes(l.code) || l.custom || l.gift || l.customerSupplied) return;
