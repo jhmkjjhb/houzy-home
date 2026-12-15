@@ -45,6 +45,10 @@ await p.click('#lang-toggle');const te=await p.textContent('#app');chk('English 
 chk('English view: unit written once (not "linear ft linear ft")',te.includes('12 linear ft')&&!/linear ft\s*linear ft/.test(te)&&!/sq ft\s*sq ft/.test(te),te);
 chk('English view: diagram and explanations in English',te.includes('Linear ft = length along the wall')&&te.includes('Floor-standing lower cabinets, 12 ft long along the wall'));
 await p.screenshot({path:path.join(root,'output','quote-share-products-en.png'),fullPage:true}).catch(()=>{});
+// 手机：价格不能挤出屏幕（客户 2026-12-15 看不到右边的数量和金额）
+await p.setViewportSize({width:390,height:844});await p.waitForTimeout(200);
+chk('phone: each row shows qty × unit price = amount without sideways scrolling',(await p.locator('.pl-m').first().isVisible())&&(await p.locator('.pl-m').first().innerText()).includes('= RM')&&(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth))<=1);
+await p.setViewportSize({width:1280,height:720});
 t=await show({lang:'zh',houseType:'双层排屋',plans:[reno]});
 chk('renovation header still says 装修方案',(await p.textContent('#hsub')).includes('装修方案'));
 chk('renovation quote keeps 按空间看 / 按工序看',t.includes('按工序看')&&t.includes('按空间看')&&!t.includes('产品清单'));

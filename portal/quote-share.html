@@ -63,6 +63,9 @@
   .seal::before { content: ""; display: block; width: 40px; height: 1px; background: var(--gold); margin: 0 auto 14px; }
   #wm { position: fixed; inset: 0; pointer-events: none; z-index: 5; opacity: .09; background-repeat: repeat; }
   @media (max-width: 520px) { .card { padding: 22px 18px; } .total { font-size: 38px; } }
+  /* 产品清单在手机上：不左右滑，每项下面直接写「数量 × 单价 = 金额」 */
+  .pl-m { display: none; }
+  @media (max-width: 600px) { .pl-table { min-width: 0; } .pl-table thead, .pl-table td:not(:first-child) { display: none; } .pl-table td { padding: 14px 2px; } .pl-m { display: block; margin-top: 8px; font-family: var(--serif); font-size: 15px; color: var(--ink); font-variant-numeric: lining-nums tabular-nums; } .pl-m b { color: var(--green); } }
   @media print { body * { visibility: hidden !important; } body::after { content: '本页面仅供在线查看 · For online viewing only'; visibility: visible; } }
 </style>
 </head><body>
@@ -136,6 +139,11 @@
       { k: 'wall', re: /吊柜|wall cabinet|upper cabinet/i, c: '#8aa89a', zh: '吊柜', en: 'Wall cabinet' },
       { k: 'counter', re: /台面|countertop|worktop/i, c: '#a9a39a', zh: '台面', en: 'Countertop' },
       { k: 'tall', re: /高柜|tall cabinet/i, c: '#2f5d4a', zh: '高柜', en: 'Tall cabinet' }];
+    // 英文版名称：中英混写的名字只留英文（已有英文的中文去掉，其余中文翻成英文，翻不了的去掉），英文客户不看到中文
+    const EN_EXTRA = { 台面: 'countertop', 整体高柜: 'full-height tall cabinet', 整体: '', 第一张图: 'Image 1', 第二张图: 'Image 2', 第三张图: 'Image 3' };
+    const enName = x => { if (x.name_en) return x.name_en; const T = window.HOUZY_QUOTE_I18N?.translateLoose;
+      return String(x.name || '').split(/\s*[｜|]\s*/).map(seg => { const low = seg.toLowerCase();
+        return seg.replace(/[\u3400-\u9fff]+/g, run => { let t = run in EN_EXTRA ? EN_EXTRA[run] : (T ? T(run) : ''); if (!t || /[\u3400-\u9fff]/.test(t)) return ' '; return low.includes(t.toLowerCase()) ? ' ' : ` ${t} `; }).replace(/\s+/g, ' ').trim(); }).filter(Boolean).join(' | ') || String(x.name || ''); };
     const partOf = x => PART.find(t => t.re.test(`${x.name} ${x.name_en || ''}`));
     const qtyTxt = x => `${Number(x.qty).toLocaleString('en-MY')} ${en ? (x.unit_en || UNIT_EN[x.unit] || x.unit) : x.unit}`;
     const explain = (x, t) => { const q = Number(x.qty).toLocaleString('en-MY'), sq = /平方|sq/i.test(x.unit), dim = /(\d+(?:\.\d+)?)\s*(?:尺|ft)\s*[×xX*]\s*(\d+(?:\.\d+)?)\s*(?:尺|ft)/.exec(`${x.name} ${x.name_en || ''}`);
@@ -145,7 +153,7 @@
     const both = (zh, enT) => en ? E(enT) : `${E(zh)}<small class="pl-en">${E(enT)}</small>`;
     const used = [...new Set((p.products || []).map(partOf).filter(Boolean))];
     const diagram = () => { const on = k => used.some(t => t.k === k), num = k => PART.findIndex(t => t.k === k) + 1, col = k => PART.find(t => t.k === k).c;
-      const lab = (k, x, y) => on(k) ? `<g><circle cx="${x}" cy="${y}" r="11" fill="${col(k)}"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${num(k)}</text></g>` : '';
+      const lab = (k, x, y) => on(k) ? `<g><circle cx="${x}" cy="${y}" r="14" fill="${col(k)}"/><text x="${x}" y="${y + 5}" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">${num(k)}</text></g>` : '';
       const op = k => on(k) ? 1 : .25;
       return `<figure class="pl-fig"><svg viewBox="0 0 520 300" role="img" aria-label="${en ? 'Kitchen diagram showing where each item is' : '厨房示意图：每一项在哪里'}">
         <rect x="0" y="0" width="520" height="262" fill="#f4efe6"/><line x1="0" y1="262" x2="520" y2="262" stroke="#6e6a60" stroke-width="2"/>
@@ -155,11 +163,11 @@
         <g opacity="${op('base')}"><rect x="138" y="178" width="360" height="78" fill="${col('base')}" rx="2"/>${[228, 318, 408].map(x => `<line x1="${x}" y1="178" x2="${x}" y2="256" stroke="#fff" stroke-opacity=".6"/>`).join('')}<rect x="138" y="256" width="360" height="6" fill="#6e6a60" opacity=".5"/></g>
         ${lab('tall', 72, 86)}${lab('wall', 318, 80)}${lab('counter', 480, 158)}${lab('base', 318, 217)}
         <g stroke="#153927" stroke-width="1.4" fill="#153927"><line x1="138" y1="280" x2="498" y2="280"/><path d="M138 280l8-4v8zM498 280l-8-4v8z"/></g>
-        <text x="318" y="296" text-anchor="middle" font-size="12" fill="#153927">${en ? 'Linear ft = length along the wall' : '延尺 = 沿墙量的长度'}</text>
-        ${on('tall') ? `<g stroke="#153927" stroke-width="1.4" fill="#153927"><line x1="24" y1="280" x2="120" y2="280"/><path d="M24 280l8-4v8zM120 280l-8-4v8z"/><line x1="8" y1="22" x2="8" y2="262"/><path d="M8 22l-4 8h8zM8 262l-4-8h8z"/></g><text x="72" y="296" text-anchor="middle" font-size="11" fill="#153927">${en ? 'width × height' : '宽 × 高'}</text>` : ''}
+        <text x="318" y="297" text-anchor="middle" font-size="15" fill="#153927">${en ? 'Linear ft = length along the wall' : '延尺 = 沿墙量的长度'}</text>
+        ${on('tall') ? `<g stroke="#153927" stroke-width="1.4" fill="#153927"><line x1="24" y1="280" x2="120" y2="280"/><path d="M24 280l8-4v8zM120 280l-8-4v8z"/><line x1="8" y1="22" x2="8" y2="262"/><path d="M8 22l-4 8h8zM8 262l-4-8h8z"/></g><text x="72" y="297" text-anchor="middle" font-size="13" fill="#153927">${en ? 'width × height' : '宽 × 高'}</text>` : ''}
       </svg><figcaption>${en ? 'Linear ft is measured along the wall; depth and height are already included in the price. Sq ft is the front of the cabinet: width × height. Numbers match the list below.' : '延尺：沿墙量长度，柜子的深度和高度已经算在单价里。平方尺：柜子正面的宽 × 高。图上的编号对应下面清单。'}${en ? '' : '<small class="pl-en">Linear ft is measured along the wall; depth and height are included in the price. Sq ft = front width × height.</small>'}</figcaption></figure>`; };
-    const prodList = () => `<div class="card"><h2>${both('产品清单', 'Product list')}</h2>${used.length ? diagram() : ''}<div class="quote-table-wrap"><table class="quote-table"><thead><tr><th>${both('产品', 'Item')}</th><th>${both('数量', 'Qty')}</th><th class="num">${both('单价', 'Unit price')}</th><th class="num">${both('金额', 'Amount')}</th></tr></thead><tbody>${p.products.map(x => { const t = partOf(x), why = t && explain(x, t);
-        return `<tr><td>${t ? `<span class="pl-no" style="background:${t.c}">${PART.indexOf(t) + 1}</span>` : ''}${en ? E(x.name_en || x.name) : `${E(x.name)}${x.name_en ? `<small class="pl-en">${E(x.name_en)}</small>` : ''}`}${why ? `<small class="pl-why">${en ? E(why[1]) : `${E(why[0])}<br>${E(why[1])}`}</small>` : ''}</td><td class="money">${E(qtyTxt(x))}</td><td class="num">${rm(x.price)}</td><td class="num">${rm(x.amount)}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+    const prodList = () => `<div class="card"><h2>${both('产品清单', 'Product list')}</h2>${used.length ? diagram() : ''}<div class="quote-table-wrap"><table class="quote-table pl-table"><thead><tr><th>${both('产品', 'Item')}</th><th>${both('数量', 'Qty')}</th><th class="num">${both('单价', 'Unit price')}</th><th class="num">${both('金额', 'Amount')}</th></tr></thead><tbody>${p.products.map(x => { const t = partOf(x), why = t && explain(x, t);
+        return `<tr><td>${t ? `<span class="pl-no" style="background:${t.c}">${PART.indexOf(t) + 1}</span>` : ''}${en ? E(enName(x)) : `${E(x.name)}${x.name_en ? `<small class="pl-en">${E(x.name_en)}</small>` : ''}`}${why ? `<small class="pl-why">${en ? E(why[1]) : `${E(why[0])}<br>${E(why[1])}`}</small>` : ''}<span class="pl-m">${E(qtyTxt(x))} × ${rm(x.price)} = <b>${rm(x.amount)}</b></span></td><td class="money">${E(qtyTxt(x))}</td><td class="num">${rm(x.price)}</td><td class="num">${rm(x.amount)}</td></tr>`; }).join('')}</tbody></table></div></div>`;
     app.innerHTML = `<div class="card"><p class="muted">${L(`${E(data.customer_name)} 您好，以下是为您准备的${prodAll ? '产品报价' : '装修方案'}${!prodAll && data.payload.houseType ? `（${E(data.payload.houseType)}）` : ''}。`, `Dear ${E(data.customer_name)}, here is the ${prodAll ? 'product quotation' : 'renovation proposal'} prepared for you${!prodAll && data.payload.houseType ? ` (${E(data.payload.houseType)})` : ''}.`)}</p>
       ${plans.length > 1 ? `<div class="tabs">${plans.map((x, i) => `<button type="button" data-i="${i}" class="${i === planIdx ? 'on' : ''}">${E(x.name)}</button>`).join('')}</div>` : ''}
       <h1>${E(p.name)}</h1><div class="total">${rm(p.total)}</div>
