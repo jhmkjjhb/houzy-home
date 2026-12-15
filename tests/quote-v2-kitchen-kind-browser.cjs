@@ -32,5 +32,15 @@ await p.click('[data-cabkind="wet"]');await p.waitForTimeout(150);
 const names=await p.evaluate(()=>{const Q=window.QV2,P=Q.migrate(JSON.parse(localStorage.getItem('houzy-quote-v2')));return Q.buildLines(P,'A').filter(l=>l.pack==='cabinets').map(l=>l.name);});
 chk('cabinet lines say 湿厨房; the room name is not changed',names.length>0&&names.every(x=>x.endsWith('（湿厨房）'))&&(await p.inputValue('[data-rname]'))==='客厅 + 餐厅',JSON.stringify(names));
 chk('a combined room already named 干厨房 is read as dry, without repeating it',Q.cabKind({type:'living',name:'客厅 + 餐厅 + 干厨房'})==='dry');
+// 一个房间两套橱柜（用户 2026-12-15）：第二套卡片，各填长度、各选干/湿，报价两套都算、名称分清楚
+chk('second cabinet set offered wherever cabinets are',['kitchen','living','dining'].every(t=>Q.ROOMS[t].packs.includes('cabinets2')));
+await p.evaluate(()=>{const Q=window.QV2,r=Q.newRoom('kitchen',1,1);r.name='厨房';r.packs=['cabinets','cabinets2'];r.vals={cabinets:{low:12,up:12},cabinets2:{low:8,up:3}};localStorage.setItem('houzy-quote-v2',JSON.stringify({houseType:'terrace',rooms:[r],plans:[{id:'A',name:'方案 A',specs:{},roomSpecs:{}}],planId:'A',info:{name:'T',phone:'',address:''}}));});
+await p.reload();await p.waitForFunction(()=>window.QV2);await p.click('[data-tab="room"]');
+chk('each set has its own 干/湿 buttons',(await p.locator('[data-cabpack="cabinets"]').count())===2&&(await p.locator('[data-cabpack="cabinets2"]').count())===2);
+await p.click('[data-cabpack="cabinets"][data-cabkind="wet"]');await p.waitForTimeout(150);
+const two=await p.evaluate(()=>{const Q=window.QV2,P=Q.migrate(JSON.parse(localStorage.getItem('houzy-quote-v2')));return Q.buildLines(P,'A').filter(l=>l.code==='cab_low').map(l=>[l.name,l.qty]);});
+chk('both sets are priced; second defaults to the other kind (干厨房)',two.length===2&&two[0][1]===12&&two[1][1]===8&&two[0][0].endsWith('（湿厨房）')&&two[1][0].endsWith('（干厨房）'),JSON.stringify(two));
+await p.click('[data-cabpack="cabinets2"][data-cabkind="wet"]');await p.waitForTimeout(150);
+chk('second set can be switched on its own',await p.evaluate(()=>JSON.parse(localStorage.getItem('houzy-quote-v2')).rooms[0].cabKind2==='wet'));
 chk('no page errors',errors.length===0,errors.join(' | '));
 console.log(ok+' pass, '+fail+' fail');await b.close();process.exit(fail?1:0);})();

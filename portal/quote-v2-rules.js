@@ -515,6 +515,9 @@
     awning:         { g: 'out', label: '雨棚', icon: '⛱️', inputs: [{ k: 'area', label: '雨棚面积', unit: '平方尺', def: (r, g) => g.floor }], lines: (r, g, v) => [['awning', v.area, '雨棚面积']] },
     garden_light:   { g: 'out', label: '户外灯', icon: '💡', inputs: [{ k: 'n', label: '灯位', unit: '个', def: () => 2 }], lines: (r, g, v) => [['garden_light', v.n, '灯位']] }
   };
+  // 一个房间两套橱柜（用户 2026-12-15：干湿厨房连在一起只能选一套）：第二套和第一套一样算，各自填长度、各自选干/湿
+  PACKS.cabinets2 = { ...PACKS.cabinets, label: '橱柜第二套（地柜+吊柜+台面）', hint: '同一个空间有两套橱柜时用，例如干厨房和湿厨房连在一起。' };
+  Object.values(ROOMS).forEach(t => { const i = (t.packs || []).indexOf('cabinets'); if (i >= 0 && !t.packs.includes('cabinets2')) t.packs.splice(i + 1, 0, 'cabinets2'); });
 
   // ---------- 全屋项目：不属于某个房间 ----------
   // grp 决定分组显示；landed = 只在有地房屋显示（公寓不显示，已选的仍然显示）
@@ -864,7 +867,9 @@
           if (ov !== undefined && ov !== '' && !it) push(room, c, num(ov), `手动改（自动算 ${r2(num(q))}）`, pk.label, code, it); else push(room, c, q, f, pk.label, code, it);
           if (lines.length > n) { lines[n].lq = key; lines[n].lqAuto = r2(num(q));
             // 橱柜标干/湿厨房（用户 2026-12-15）：房间名里没写的（如「客厅 + 餐厅」），在项目名后面注明
-            const kk = code === 'cabinets' && cabKind(room); if (kk && !String(room.name || '').includes(KITCHEN_KIND[kk].zh) && kitchenKind(room) !== kk) { lines[n].kk = kk; lines[n].name += `（${KITCHEN_KIND[kk].zh}）`; } }
+            const kk = (code === 'cabinets' || code === 'cabinets2') && cabKind(room, code), both = (room.packs || []).includes('cabinets') && (room.packs || []).includes('cabinets2');
+            if (kk && (both || (!String(room.name || '').includes(KITCHEN_KIND[kk].zh) && kitchenKind(room) !== kk))) { lines[n].kk = kk; lines[n].name += `（${KITCHEN_KIND[kk].zh}）`; }
+            else if (code === 'cabinets2' && !kk) lines[n].name += '（第二套）'; }
         });
       });
     });
@@ -1155,7 +1160,10 @@
   const KITCHEN_KIND = { dry: { zh: '干厨房', en: 'Dry kitchen' }, wet: { zh: '湿厨房', en: 'Wet kitchen' } };
   const kitchenKind = r => /湿厨房|wet\s*kitchen/i.test((r && r.name) || '') ? 'wet' : /干厨房|dry\s*kitchen/i.test((r && r.name) || '') ? 'dry' : '';
   // 橱柜属于干厨房还是湿厨房：厨房房间看名称；其他房间（客厅+餐厅+干厨房等合并空间）看橱柜卡片上选的 r.cabKind，没选再看名称
-  const cabKind = r => (r && r.type !== 'kitchen' && KITCHEN_KIND[r.cabKind] ? r.cabKind : kitchenKind(r));
+  // 第二套（cabinets2）存 r.cabKind2；没选时默认和第一套相反（两套通常一干一湿）
+  const cabKind = (r, code = 'cabinets') => { if (!r) return '';
+    if (code === 'cabinets2') { if (KITCHEN_KIND[r.cabKind2]) return r.cabKind2; const k1 = cabKind(r); return k1 === 'wet' ? 'dry' : k1 === 'dry' ? 'wet' : ''; }
+    return r.type !== 'kitchen' && KITCHEN_KIND[r.cabKind] ? r.cabKind : kitchenKind(r); };
   function setKitchenKind(r, kind, h) {
     const K = KITCHEN_KIND[kind]; if (!r || !K) return r;
     const n = String(r.name || '').trim();
