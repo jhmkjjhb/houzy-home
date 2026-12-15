@@ -6,7 +6,9 @@ const path=require('path'),fs=require('fs'),root=process.argv[2];
 (async()=>{const b=await chromium.launch({channel:'chrome'});const p=await b.newPage();let ok=0,fail=0;const chk=(n,c,x='')=>{console.log((c?'PASS ':'FAIL ')+n+(c?'':' '+x));c?ok++:fail++;};
 const errors=[];p.on('pageerror',e=>errors.push(e.message));
 await p.addInitScript(()=>{try{sessionStorage.clear();}catch(e){}});
-await p.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname!=='houzyhome.com')return /supabase\.co$/.test(u.hostname)?r.abort():r.continue();const f=path.join(root,decodeURIComponent(u.pathname));if(!fs.existsSync(f))return r.fulfill({status:404,body:''});r.fulfill({body:fs.readFileSync(f),contentType:f.endsWith('.html')?'text/html':'application/javascript'});});
+// 图文说明页的检查：线上已关掉（SHOW_GUIDE=false，用户 2026-12-16），测试里打开它以保证代码还能用；另外单独检查线上版没有
+let guideOn=true;
+await p.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname!=='houzyhome.com')return /supabase\.co$/.test(u.hostname)?r.abort():r.continue();const f=path.join(root,decodeURIComponent(u.pathname));if(!fs.existsSync(f))return r.fulfill({status:404,body:''});let body=fs.readFileSync(f,'utf8');if(guideOn&&f.endsWith('quote-share.html'))body=body.replace('const SHOW_GUIDE = false;','const SHOW_GUIDE = true;');r.fulfill({body,contentType:f.endsWith('.html')?'text/html':'application/javascript'});});
 // 1) 用报价器里真正的 sharePlan 生成方案数据
 await p.goto('https://houzyhome.com/portal/quote-v2.html');await p.waitForFunction(()=>window.QV2);
 const src=fs.readFileSync(root+'/portal/quote-v2.html','utf8'),a=src.indexOf('  function sharePlan(id) {'),e=src.indexOf('\n  }\n',a)+4;
@@ -33,6 +35,7 @@ prod.products=prod.products.map(y=>({...y,name_en:/[A-Za-z]{3}/.test(y.name)?'':
 // 图文说明单独一页（用户 2026-12-15）：报价页只放一个按钮，点开是新一页，返回回到报价
 const openGuide=async()=>{await p.click('[data-guide]');await p.waitForSelector('.vi-row');return p.textContent('#app');};
 const closeGuide=async()=>{await p.click('[data-back]');await p.waitForSelector('[data-guide]');};
+guideOn=false;{const t0=await show({lang:'zh',houseType:'',plans:[prod]});chk('customer page no longer offers the visual guide (only quote + total)',!t0.includes('图文说明')&&(await p.locator('[data-guide]').count())===0&&t0.includes('总价'),t0.slice(0,200));}guideOn=true;
 let t=await show({lang:'zh',houseType:'',plans:[prod]});
 chk('product quote shows a bilingual product table',t.includes('产品Item')&&t.includes('单价Unit price'),t.slice(0,300));
 chk('quote page has only a button for the visual guide, not the drawings',(await p.locator('.vi-row').count())===0&&(await p.locator('.pl-fig').count())===0&&t.includes('打开图文说明'));
