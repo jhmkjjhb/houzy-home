@@ -30,14 +30,21 @@ const show=async(payload)=>{await p.unroute('**/rest/v1/rpc/quote_share_open').c
   await p.fill('#code','7628');await p.click('#f button');await p.waitForSelector('.total');return p.textContent('#app');};
 prod.products=prod.products.map(y=>({...y,name_en:/[A-Za-z]{3}/.test(y.name)?'':({台面:'Countertop',整体高柜:'Full-height tall cabinet'})[y.name],unit_en:({延尺:'linear ft',平方尺:'sq ft'})[y.unit]}));
 let t=await show({lang:'zh',houseType:'',plans:[prod]});
-chk('product quote shows a bilingual product list',t.includes('产品清单 · Product list')&&t.includes('产品 Item')&&t.includes('单价 Unit price'),t.slice(0,300));
+chk('product quote shows a bilingual product list',t.includes('产品清单Product list')&&t.includes('产品Item')&&t.includes('单价Unit price'),t.slice(0,300));
+// 客户看不懂（2026-12-15）：示意图 + 编号 + 白话说明
+chk('kitchen diagram shown above the list',await p.locator('.pl-fig svg').count()===1&&t.includes('延尺 = 沿墙量的长度'));
+chk('each cabinet row has the number that matches the diagram',(await p.locator('tbody .pl-no').allInnerTexts()).slice(0,3).join()==='1,3,4',JSON.stringify(await p.locator('tbody .pl-no').allInnerTexts()));
+chk('rows explain how the quantity is measured',t.includes('落地的下柜，沿墙总长 12 尺')&&t.includes('Floor-standing lower cabinets, 12 ft long along the wall')&&t.includes('按柜子正面面积（宽 × 高）算，共 70 平方尺'),t);
 chk('product names in Chinese and English',t.includes('台面')&&t.includes('Countertop')&&t.includes('Full-height tall cabinet')&&t.includes('地柜 Base Cabinet'));
 chk('no 按工序看 / 按空间看 tabs on a product quote',!t.includes('按工序看')&&!t.includes('按空间看'));
 chk('product quote is called 产品报价, not 装修方案, and no design fee wording',t.includes('产品报价')&&!t.includes('装修方案')&&!t.includes('设计、施工管理'));
 chk('page header says 产品报价',(await p.textContent('#hsub')).includes('产品报价'));
 chk('payment schedule still shown',t.includes('安装前')&&t.includes('RM '+prod.pay[1].amt.toLocaleString('en-MY')),t);
 await p.screenshot({path:path.join(root,'output','quote-share-products.png'),fullPage:true}).catch(()=>{});
-await p.click('#lang-toggle');const te=await p.textContent('#app');chk('English view keeps the bilingual product list',te.includes('product quotation')&&te.includes('Product list')&&te.includes('台面')&&te.includes('Countertop')&&!te.includes('By work stage'));
+await p.click('#lang-toggle');const te=await p.textContent('#app');chk('English view: English only, no Chinese names',te.includes('product quotation')&&te.includes('Product list')&&te.includes('Countertop')&&!te.includes('台面')&&!te.includes('By work stage'),te.slice(0,400));
+chk('English view: unit written once (not "linear ft linear ft")',te.includes('12 linear ft')&&!/linear ft\s*linear ft/.test(te)&&!/sq ft\s*sq ft/.test(te),te);
+chk('English view: diagram and explanations in English',te.includes('Linear ft = length along the wall')&&te.includes('Floor-standing lower cabinets, 12 ft long along the wall'));
+await p.screenshot({path:path.join(root,'output','quote-share-products-en.png'),fullPage:true}).catch(()=>{});
 t=await show({lang:'zh',houseType:'双层排屋',plans:[reno]});
 chk('renovation header still says 装修方案',(await p.textContent('#hsub')).includes('装修方案'));
 chk('renovation quote keeps 按空间看 / 按工序看',t.includes('按工序看')&&t.includes('按空间看')&&!t.includes('产品清单'));
