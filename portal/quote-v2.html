@@ -1747,7 +1747,7 @@
   const mmBox = (unit, inner) => { const kind = MM_UNIT[unit]; if (!kind) return ''; const m = /<input inputmode="decimal" value="([^"]*)" ([^>]*)>/.exec(inner); if (!m) return '';
     const key = mmKey(m[2]); if (!key) return ''; const st = (P.mm || {})[key], cur = st && Math.abs(num(st.v) - num(m[1].replace(/&[^;]+;/g, ''))) < 0.006 ? st : {};
     const box = (i, ph) => `<input class="mmin" inputmode="numeric" data-mm="${esc(key)}" data-mmu="${kind}" data-mmi="${i}" value="${esc(cur[i] ?? '')}" placeholder="${ph}">`;
-    return kind === 'area' ? `<span class="mmx">长 ${box('a', 'mm')} × 宽 ${box('b', 'mm')} mm</span>` : `<span class="mmx">或填 ${box('a', 'mm')} mm</span>`; };
+    return kind === 'area' ? `<span class="mmx">长 ${box('a', '')} × 宽 ${box('b', '')} mm</span>` : `<span class="mmx">或填 ${box('a', '')} mm</span>`; };
   const field = (label, unit, inner) => `<label class="fld">${label}<span>${inner} <span class="unit">${unit || ''}</span></span>${mmBox(unit, inner)}</label>`;
 
   // ---------- ① 户型 ----------
