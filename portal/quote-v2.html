@@ -1977,6 +1977,13 @@
   function viewHouseItems(C) {
     let h = (allDoneMsg ? `<div class="ok" style="margin-bottom:10px">${ic('check')} ${esc(allDoneMsg)}</div>` : '') + `<h2>③ 全屋项目</h2><p class="hint">不属于某个房间的工程。开工放线、成品保护、公寓物业申请、垃圾清运、开荒清洁、水管打压、楼上搬运会按房间自动加上，不用在这里选。</p>`;
     const landed = !!(HOUSES[P.houseType] && HOUSES[P.houseType].landed);
+    // 全屋室内油漆（用户 2026-12-15）：一键给所有室内房间加「墙面翻新」和「天花重刷」；吊顶的房间天花已含刷漆不重复加；数量各按房间尺寸算
+    { const ins = P.rooms.filter(r => Q.roomGroup(r) !== 'out'), canW = ins.filter(r => ROOMS[r.type]?.packs.includes('wall_finish')), canC = ins.filter(r => ROOMS[r.type]?.packs.includes('ceil_paint') && !r.packs.includes('ceiling'));
+      const hasW = canW.filter(r => r.packs.includes('wall_finish')).length, hasC = canC.filter(r => r.packs.includes('ceil_paint')).length;
+      const sub = C.lines.filter(l => l.roomId && ins.some(r => r.id === l.roomId) && (l.pack === 'wall_finish' || l.pack === 'ceil_paint')).reduce((t, l) => t + l.total, 0);
+      if (ins.length) h += `<div class="grp"><h3>室内油漆</h3><div class="card" style="margin:0"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="font-size:18px">${ic('🖌️')}</span><b>全屋室内油漆（墙面 + 天花）</b><span class="mono" style="margin-left:auto">${sub ? rm(sub) : ''}</span></div>
+        <p class="hint" style="margin:6px 0">墙面已加 ${hasW}/${canW.length} 间，天花已加 ${hasC}/${canC.length} 间。一键给所有室内房间加上「墙面翻新」（批灰 + 油漆）和「天花重刷」；吊顶的房间天花已含刷漆，不重复加；卫生间等贴砖墙面不加。面积按每间尺寸算，做法和油漆品牌在「④ 选材」。</p>
+        <div class="adds" style="margin:0"><button type="button" class="btn pri" data-allpaint="on">${ic('check')} 所有室内房间加上墙面 + 天花油漆</button>${hasW + hasC ? '<button type="button" class="btn" data-allpaint="off">全部去掉</button>' : ''}</div></div></div>`; }
     Q.HOUSE_GROUPS.forEach(([gid, gname]) => {
       // legacy：拆墙、隔墙、承重墙已改到房间里填；旧报价已勾的仍显示，避免少算
       const items = HOUSE_ITEMS.filter(it => it.grp === gid && (!it.landed || landed || P.house[it.k]?.on) && (!it.legacy || P.house[it.k]?.on));
@@ -3199,6 +3206,11 @@
     }
     if (ds.rcfocus) { const el = document.getElementById(ds.rcfocus); el && el.scrollIntoView({ block: 'center' }); return; }
     if (ds.planlv) { planLv = +ds.planlv; render(); return; }
+    if (b.dataset.allpaint) { const on = b.dataset.allpaint === 'on', ins = P.rooms.filter(r => Q.roomGroup(r) !== 'out');
+      if (!on && !confirm('把所有室内房间的「墙面翻新」和「天花重刷」都去掉？')) return;
+      ins.forEach(r => { const T = ROOMS[r.type]; if (!T) return; const want = ['wall_finish', ...(r.packs.includes('ceiling') ? [] : ['ceil_paint'])].filter(c => T.packs.includes(c));
+        if (on) want.forEach(c => { if (!r.packs.includes(c)) r.packs.push(c); }); else r.packs = r.packs.filter(c => c !== 'wall_finish' && c !== 'ceil_paint'); });
+      save(); render(); return; }
     if (b.hasAttribute('data-plantoggle')) { planOpen = !planOpen; try { localStorage.setItem('houzy-quote-v2-planopen', planOpen ? '1' : '0'); } catch (e) {} render(); return; }
     if (b.hasAttribute('data-mergeopen')) { mergeOpen = mergeOpen === roomId ? null : roomId; render(); return; }
     if (ds.mergein) {
