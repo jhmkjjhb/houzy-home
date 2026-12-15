@@ -90,14 +90,14 @@
   }
 
   // ---------- 空间类型：默认尺寸、门数、可选项目 ----------
-  const DRY = ['wall_work', 'demo_cab', 'demo_floor', 'demo_skin', 'demo_ceiling', 'floor', 'wall_finish', 'ceiling', 'ceil_paint', 'cornice', 'led_cove', 'electric', 'aircon', 'fan', 'curtain', 'sill', 'fly_screen', 'door', 'window_new', 'slide_door', 'glass_part', 'damp_proof', 'window_casing', 'mirror_wall', 'floor_raise', 'wall_mesh', 'floor_refinish', 'wall_core', 'smart_room'];
+  const DRY = ['custom_cab', 'wall_work', 'demo_cab', 'demo_floor', 'demo_skin', 'demo_ceiling', 'floor', 'wall_finish', 'ceiling', 'ceil_paint', 'cornice', 'led_cove', 'electric', 'aircon', 'fan', 'curtain', 'sill', 'fly_screen', 'door', 'window_new', 'slide_door', 'glass_part', 'damp_proof', 'window_casing', 'mirror_wall', 'floor_raise', 'wall_mesh', 'floor_refinish', 'wall_core', 'smart_room'];
   const ROOMS = {
-    living:  { label: '客厅', icon: '🛋️', L: 20, W: 14, doors: 0, packs: [...DRY, 'cabinets', 'cab_basket', 'tv_cab', 'shoe_cab', 'altar', 'soft_living', 'slab_wall', 'wall_panel', 'wine_cab', 'soft_panel', 'bar_counter', 'floor_border', 'mosaic', 'culture_stone', 'glass_block', 'bay_window', 'audio_wire'] },
+    living:  { label: '客厅', icon: '🛋️', L: 20, W: 14, doors: 0, packs: [...DRY, 'cabinets', 'cab_basket', 'tv_cab', 'shoe_cab', 'sideboard', 'altar', 'soft_living', 'slab_wall', 'wall_panel', 'wine_cab', 'soft_panel', 'bar_counter', 'floor_border', 'mosaic', 'culture_stone', 'glass_block', 'bay_window', 'audio_wire'] },
     dining:  { label: '餐厅', icon: '🍽️', L: 12, W: 10, doors: 0, packs: [...DRY, 'cabinets', 'cab_basket', 'sideboard', 'soft_dining', 'slab_wall', 'wall_panel', 'wine_cab', 'bar_counter', 'floor_border'] },
     master:  { label: '主人房', icon: '🛏️', L: 14, W: 12, doors: 1, packs: [...DRY, 'wardrobe', 'headboard', 'soft_bed', 'slab_wall', 'wall_panel', 'tatami', 'soft_panel', 'bay_window', 'audio_wire'] },
     bedroom: { label: '卧室', icon: '🛏️', L: 11, W: 10, doors: 1, packs: [...DRY, 'wardrobe', 'desk', 'soft_bed', 'slab_wall', 'wall_panel', 'tatami', 'soft_panel', 'bay_window'] },
     study:   { label: '书房', icon: '📚', L: 10, W: 9, doors: 1, packs: [...DRY, 'bookcase', 'desk', 'soft_study', 'slab_wall', 'wall_panel', 'tatami', 'soft_panel', 'bay_window'] },
-    kitchen: { label: '厨房', icon: '🍳', L: 10, W: 8, doors: 0, wet: true, packs: ['demo_floor', 'demo_wall_tile', 'demo_ceiling', 'kitchen_tile', 'cabinets', 'cab_basket', 'slab_wall', 'kitchen_water', 'pipe_box', 'electric', 'wall_finish', 'ceiling', 'ceil_paint', 'aircon', 'sill', 'fly_screen', 'door', 'window_new', 'slide_door', 'glass_part', 'bar_counter', 'mosaic', 'glass_block', 'floor_raise', 'wall_core', 'ro_filter', 'smart_room', 'wall_work', 'demo_cab'] },
+    kitchen: { label: '厨房', icon: '🍳', L: 10, W: 8, doors: 0, wet: true, packs: ['demo_floor', 'demo_wall_tile', 'demo_ceiling', 'kitchen_tile', 'cabinets', 'cab_basket', 'slab_wall', 'kitchen_water', 'pipe_box', 'electric', 'wall_finish', 'ceiling', 'ceil_paint', 'aircon', 'sill', 'fly_screen', 'door', 'window_new', 'slide_door', 'glass_part', 'bar_counter', 'mosaic', 'glass_block', 'floor_raise', 'wall_core', 'ro_filter', 'smart_room', 'wall_work', 'demo_cab', 'custom_cab'] },
     bath:    { label: '卫生间', icon: '🚿', L: 8, W: 5, doors: 1, wet: true, packs: ['bath_demo', 'demo_ceiling', 'bath_tile', 'sanitary', 'shower_area', 'vanity', 'heater', 'bath_water', 'bath_move', 'bath_ceil', 'electric', 'door', 'window_new', 'bathtub', 'slide_door', 'mosaic', 'glass_block', 'floor_raise', 'wall_core', 'smart_room', 'wall_work', 'demo_cab'] },
     laundry: { label: '洗衣区', icon: '🧺', L: 8, W: 5, doors: 0, wet: true, packs: ['demo_floor', 'wet_tile', 'laundry_water', 'pipe_box', 'laundry_cab', 'rack', 'electric', 'wall_finish', 'window_new', 'mop_sink', 'slide_door', 'wall_core', 'wall_work', 'demo_cab'] },
     balcony: { label: '阳台', icon: '🌿', L: 10, W: 4, doors: 0, wet: true, confirmWall: true, packs: ['demo_floor', 'wet_tile', 'rack', 'electric', 'balc_seal', 'sun_canopy', 'sunroom', 'soft_out', 'mop_sink', 'mosaic', 'culture_stone', 'decking', 'wall_work', 'demo_cab'] },
@@ -432,6 +432,10 @@
     altar:          cabSqft('神龛/神台柜', '🗄️', 'altar_cab', () => 4, () => 7),
     shoe_cab:       cabSqft('鞋柜', '👟', 'shoe_cab', () => 4, () => 4),
     sideboard:      cabSqft('餐边柜', '🍶', 'sideboard', () => 6, () => 3),
+    // 列表里没有的柜子（用户 2026-12-15）：自己起名字，按 宽 × 高 平方尺、每平方尺单价算；名称存 room.packNames.custom_cab
+    custom_cab:     { g: 'cab', label: '定制柜（可改名）', icon: '🗄️', hint: '列表里没有的柜子：起个名字，填宽、高和每平方尺单价',
+                      inputs: [{ k: 'w', label: '宽', unit: '尺', def: () => 4 }, { k: 'h', label: '高', unit: '尺', def: () => 7 }, { k: 'price', label: '单价', unit: 'RM/平方尺', def: () => 0 }],
+                      lines: (r, g, v) => [['custom_item', r2(num(v.w) * num(v.h)), `宽 ${v.w} × 高 ${v.h}`, { name: String((r.packNames || {}).custom_cab || '').trim() || '定制柜', price: num(v.price), unit: '平方尺', stage: 'custom' }]] },
     headboard:      cabSqft('床头背景', '🖼️', 'headboard', () => 8, () => 4),
     // 墙面造型：岩板背景墙、护墙板，按做的墙面 宽 × 高 计；材料在「④ 选材」定
     slab_wall:      { g: 'cab', label: '岩板背景墙', icon: '🪨', inputs: [{ k: 'w', label: '宽', unit: '尺', def: () => 10 }, { k: 'h', label: '高', unit: '尺', def: () => 9 }],
@@ -1036,6 +1040,7 @@
             if (!(num(it.price) > 0)) red.push({ m: `「${label}」定制小件「${nm}」请填写单价`, go: room.id });
           });
         }
+        if (c === 'custom_cab' && !(num(packValues(room, c, g).price) > 0)) red.push({ m: `「${label}」${String((room.packNames || {}).custom_cab || '').trim() || '定制柜'}请填写每平方尺单价`, go: room.id });
         if (pk.needDoors && !(g.doors > 0)) red.push({ m: `「${label}」选了换门，但门数是 0`, go: room.id });
         const v = packValues(room, c, g);
         // 可选配件（功能五金、衣柜配件）填 0 就是不要，不算错
@@ -1125,6 +1130,7 @@
       if (Object.keys(keep).length) { to.vals = to.vals || {}; to.vals[code] = { ...(to.vals[code] || {}), ...keep }; }
     }
     if (pk.items) to.items = JSON.parse(JSON.stringify(from.items || []));
+    if (from.packNames && from.packNames[code] !== undefined) to.packNames = { ...(to.packNames || {}), [code]: from.packNames[code] };
     plans(project).forEach(pl => {
       const src = pl.roomSpecs && pl.roomSpecs[fromId] && pl.roomSpecs[fromId]['@' + code];
       if (src) ((pl.roomSpecs[toId] = pl.roomSpecs[toId] || {}))['@' + code] = JSON.parse(JSON.stringify(src));
