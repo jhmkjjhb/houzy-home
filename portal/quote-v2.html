@@ -920,22 +920,45 @@
       <div data-share-out></div><div data-share-list style="margin-top:12px"><span class="hint">正在读取已发出的链接…</span></div>`;
     document.body.append(d); d.showModal();
     const out = d.querySelector('[data-share-out]'), list = d.querySelector('[data-share-list]');
-    let sb = null;
+    let sb = null, shares = [];
     const refresh = async () => {
       try {
         sb = sb || await cloudSession();
         const { data, error } = await sb.from('quote_shares').select('id,token,customer_name,phone_mask,expires_at,revoked_at,view_count,last_opened_at,created_at,payload').order('created_at', { ascending: false }).limit(20);
         if (error) throw error;
-        const mine = (data || []).filter(x => x.phone_mask.slice(-4) === digits.slice(-4) && x.customer_name === P.info.name);
+        const mine = shares = (data || []).filter(x => x.phone_mask.slice(-4) === digits.slice(-4) && x.customer_name === P.info.name);
         list.innerHTML = mine.length ? `<b>发给这位客户的链接</b>${mine.map(x => { const live = !x.revoked_at && new Date(x.expires_at) > new Date();
-          return `<div class="row" style="justify-content:space-between;align-items:center;gap:6px;border-top:1px solid var(--line);padding:6px 0"><span>${esc((x.payload?.plans || []).map(p => p.name).join('、'))}${x.payload?.lang === 'en' ? ' · English' : ' · 中文'} · ${new Date(x.created_at).toLocaleDateString('zh-CN')} 发<br><small class="hint" style="margin:0">${x.revoked_at ? '已停用' : live ? `有效期到 ${new Date(x.expires_at).toLocaleDateString('zh-CN')}` : '已过期'} · ${x.view_count ? `客户已打开 ${x.view_count} 次（最近 ${new Date(x.last_opened_at).toLocaleString('zh-CN', { hour12: false })}）` : '客户还没打开'}</small></span>${live ? `<span><button type="button" class="chip" data-share-copy="${esc(shareMsg(x))}">复制</button><button type="button" class="chip" data-share-revoke="${esc(x.id)}">停用</button></span>` : ''}</div>`; }).join('')}` : '<span class="hint">还没有发过链接给这位客户。</span>';
+          return `<div class="row" style="justify-content:space-between;align-items:center;gap:6px;border-top:1px solid var(--line);padding:6px 0"><span>${esc((x.payload?.plans || []).map(p => p.name).join('、'))}${x.payload?.lang === 'en' ? ' · English' : ' · 中文'} · ${new Date(x.created_at).toLocaleDateString('zh-CN')} 发${x.payload?.updated_at ? ` · ${new Date(x.payload.updated_at).toLocaleDateString('zh-CN')} 更新过` : ''}<br><small class="hint" style="margin:0">${x.revoked_at ? '已停用' : live ? `有效期到 ${new Date(x.expires_at).toLocaleDateString('zh-CN')}` : '已过期'} · ${x.view_count ? `客户已打开 ${x.view_count} 次（最近 ${new Date(x.last_opened_at).toLocaleString('zh-CN', { hour12: false })}）` : '客户还没打开'}</small></span>${live ? `<span>${x.payload?.kind ? '' : `<button type="button" class="chip" data-share-update="${esc(x.id)}">更新成最新报价</button>`}<button type="button" class="chip" data-share-copy="${esc(shareMsg(x))}">复制</button><button type="button" class="chip" data-share-revoke="${esc(x.id)}">停用</button></span>` : ''}</div>`; }).join('')}` : '<span class="hint">还没有发过链接给这位客户。</span>';
       } catch (err) { list.innerHTML = `<span class="hint">${esc(/quote_shares|relation|schema cache/i.test(err.message || '') ? '「发客户看」需要先在 Supabase 运行 quote_share_migration.sql。' : (err.message || String(err)))}</span>`; }
     };
     refresh();
+    const buildPayload = (ids, lang) => {
+      const T8 = window.HOUZY_QUOTE_I18N?.translate || (x => x);
+      const payEn = { '签约定金': 'Contract signing deposit', '水电隐蔽验收通过': 'After concealed electrical and plumbing inspection', '泥水瓷砖验收通过': 'After masonry and tiling inspection', '竣工验收交付': 'Upon final inspection and handover', '安装前': 'Before installation', '完工': 'Upon completion' };
+      const tx = v => lang === 'en' ? T8(String(v || '')) : v;
+      const STAGE_EN = { 拆除: 'Demolition', 改墙: 'Wall changes', 保护: 'Protection', 申请: 'Permits', 清运: 'Waste removal', 防白蚁: 'Termite control', 电路: 'Electrical', 水路: 'Plumbing', 弱电: 'Low-voltage', 空调管: 'Aircon piping', 燃气: 'Gas', 防水: 'Waterproofing', 瓷砖: 'Tiling', 地板: 'Flooring', 石材: 'Stone', 楼梯: 'Stairs', 天花: 'Ceiling', 墙面: 'Walls', 外墙: 'Exterior walls', 楼梯油漆: 'Stair painting', 橱柜: 'Kitchen cabinets', 定制柜: 'Custom cabinetry', 门窗: 'Doors & windows', 栏杆: 'Railings', 背景墙: 'Feature walls', 翻新油漆: 'Repainting', 卫浴: 'Bathroom', 厨房: 'Kitchen', 灯具开关: 'Lights & switches', 智能家居: 'Smart home', 清洁: 'Cleaning', 扩建: 'Extension', 雨棚: 'Canopy', 围墙大门: 'Fence & gate', 户外地面: 'Outdoor flooring', 屋顶: 'Roof', 软装: 'Furnishings' };
+      const stageEn = n => { const more = /等$/.test(n); const parts = n.replace(/等$/, '').split('、').map(x => STAGE_EN[x] || tx(x)); return parts.join(', ') + (more ? ' etc.' : ''); };
+      const plansOut = ids.map(sharePlan).map(p => lang !== 'en' ? p : { ...p, name: tx(p.name), spaces: p.spaces.map(x => ({ ...x, name: tx(x.name), items: x.items.map(tx) })), stages: p.stages.map(g => ({ ...g, name: stageEn(g.name), items: g.items.map(x => ({ ...x, name: tx(x.name), space: tx(x.space) })) })), pay: p.pay.map(x => ({ ...x, name: payEn[x.name] || tx(x.name) })) });
+      // 产品清单中英都给：名称里已经写了英文就不再翻
+      plansOut.forEach(p => ['products', 'goods'].forEach(k => { if (p[k]) p[k] = p[k].map(x => ({ ...x, name_en: /[A-Za-z]{3}/.test(x.name) ? '' : T8(String(x.name)), unit_en: T8(String(x.unit || '')), space_en: /[A-Za-z]{3}/.test(x.space || '') && !/[\u3400-\u9fff]/.test(x.space) ? '' : T8(String(x.space || '')) })); }));
+      const payload = { lang, houseType: lang === 'en' ? (HOUSES[P.houseType]?.en || '') : (HOUSES[P.houseType]?.label || ''), plans: plansOut };
+      return payload;
+    };
     d.addEventListener('click', async e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.hasAttribute('data-share-close')) { d.close(); d.remove(); return; }
       if (b.dataset.shareCopy) { try { await navigator.clipboard.writeText(b.dataset.shareCopy); b.textContent = '已复制'; } catch (err) { prompt('复制这个链接发给客户：', b.dataset.shareCopy); } return; }
+      if (b.dataset.shareUpdate) {
+        const x = (shares || []).find(r => r.id === b.dataset.shareUpdate); if (!x) return;
+        const have = new Set(Q.plans(P).map(p => p.id)), ids = (x.payload?.plans || []).map(p => p.id).filter(id => have.has(id));
+        if (!ids.length) { alert('这个链接里的方案在当前报价里已经找不到了，请重新生成链接。'); return; }
+        const miss = (x.payload?.plans || []).length - ids.length;
+        if (!confirm(`把这个链接换成报价器里现在的内容？\n客户用同一个链接打开就会看到新报价，页面上会写「报价已于今天更新」。${miss ? `\n注意：原链接有 ${miss} 个方案在当前报价里找不到，更新后不再显示。` : ''}`)) return;
+        b.disabled = true; b.textContent = '正在更新…';
+        try { const { error } = await sb.rpc('quote_share_update', { p_id: x.id, p_payload: buildPayload(ids, x.payload?.lang === 'en' ? 'en' : 'zh') }); if (error) throw error; refresh(); }
+        catch (err) { alert('更新失败：' + (/quote_share_update|function|schema cache/i.test(err.message || '') ? '需要先在 Supabase 运行 quote_share_update_migration.sql。' : (err.message || err))); b.disabled = false; b.textContent = '更新成最新报价'; }
+        return;
+      }
       if (b.dataset.shareRevoke) { if (!confirm('停用这个链接？客户马上就打不开了。')) return; try { const { error } = await sb.rpc('quote_share_revoke', { p_id: b.dataset.shareRevoke }); if (error) throw error; refresh(); } catch (err) { alert(err.message || err); } return; }
       if (b.hasAttribute('data-share-make')) {
         const ids = [...d.querySelectorAll('[data-share-plan]:checked')].map(x => x.dataset.sharePlan);
@@ -943,15 +966,8 @@
         b.disabled = true; b.textContent = '正在生成…';
         try {
           sb = sb || await cloudSession();
-          const lang = d.querySelector('[data-share-lang]').value, T8 = window.HOUZY_QUOTE_I18N?.translate || (x => x);
-          const payEn = { '签约定金': 'Contract signing deposit', '水电隐蔽验收通过': 'After concealed electrical and plumbing inspection', '泥水瓷砖验收通过': 'After masonry and tiling inspection', '竣工验收交付': 'Upon final inspection and handover', '安装前': 'Before installation', '完工': 'Upon completion' };
-          const tx = v => lang === 'en' ? T8(String(v || '')) : v;
-          const STAGE_EN = { 拆除: 'Demolition', 改墙: 'Wall changes', 保护: 'Protection', 申请: 'Permits', 清运: 'Waste removal', 防白蚁: 'Termite control', 电路: 'Electrical', 水路: 'Plumbing', 弱电: 'Low-voltage', 空调管: 'Aircon piping', 燃气: 'Gas', 防水: 'Waterproofing', 瓷砖: 'Tiling', 地板: 'Flooring', 石材: 'Stone', 楼梯: 'Stairs', 天花: 'Ceiling', 墙面: 'Walls', 外墙: 'Exterior walls', 楼梯油漆: 'Stair painting', 橱柜: 'Kitchen cabinets', 定制柜: 'Custom cabinetry', 门窗: 'Doors & windows', 栏杆: 'Railings', 背景墙: 'Feature walls', 翻新油漆: 'Repainting', 卫浴: 'Bathroom', 厨房: 'Kitchen', 灯具开关: 'Lights & switches', 智能家居: 'Smart home', 清洁: 'Cleaning', 扩建: 'Extension', 雨棚: 'Canopy', 围墙大门: 'Fence & gate', 户外地面: 'Outdoor flooring', 屋顶: 'Roof', 软装: 'Furnishings' };
-          const stageEn = n => { const more = /等$/.test(n); const parts = n.replace(/等$/, '').split('、').map(x => STAGE_EN[x] || tx(x)); return parts.join(', ') + (more ? ' etc.' : ''); };
-          const plansOut = ids.map(sharePlan).map(p => lang !== 'en' ? p : { ...p, name: tx(p.name), spaces: p.spaces.map(x => ({ ...x, name: tx(x.name), items: x.items.map(tx) })), stages: p.stages.map(g => ({ ...g, name: stageEn(g.name), items: g.items.map(x => ({ ...x, name: tx(x.name), space: tx(x.space) })) })), pay: p.pay.map(x => ({ ...x, name: payEn[x.name] || tx(x.name) })) });
-          // 产品清单中英都给：名称里已经写了英文就不再翻
-          plansOut.forEach(p => ['products', 'goods'].forEach(k => { if (p[k]) p[k] = p[k].map(x => ({ ...x, name_en: /[A-Za-z]{3}/.test(x.name) ? '' : T8(String(x.name)), unit_en: T8(String(x.unit || '')), space_en: /[A-Za-z]{3}/.test(x.space || '') && !/[\u3400-\u9fff]/.test(x.space) ? '' : T8(String(x.space || '')) })); }));
-          const payload = { lang, houseType: lang === 'en' ? (HOUSES[P.houseType]?.en || '') : (HOUSES[P.houseType]?.label || ''), plans: plansOut };
+          const lang = d.querySelector('[data-share-lang]').value;
+          const payload = buildPayload(ids, lang);
           const { data, error } = await sb.rpc('quote_share_create', { p_data: { customer_name: P.info.name, phone: P.info.phone, days: +d.querySelector('[data-share-days]').value, payload } });
           if (error) throw error;
           const link = shareLink({ ...data, lang }), made = { ...data, lang, payload };

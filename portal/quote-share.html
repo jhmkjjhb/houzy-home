@@ -219,7 +219,7 @@
       app.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => history.back()));
       window.HouzyClientLang?.setLang(en ? 'en' : 'zh'); return;
     }
-    app.innerHTML = `<div class="card"><p class="muted">${L(`${E(data.customer_name)} 您好，以下是为您准备的${prodAll ? '产品报价' : '装修方案'}${!prodAll && data.payload.houseType ? `（${E(data.payload.houseType)}）` : ''}。`, `Dear ${E(data.customer_name)}, here is the ${prodAll ? 'product quotation' : 'renovation proposal'} prepared for you${!prodAll && data.payload.houseType ? ` (${E(data.payload.houseType)})` : ''}.`)}</p>
+    app.innerHTML = `<div class="card"><p class="muted">${L(`${E(data.customer_name)} 您好，以下是为您准备的${prodAll ? '产品报价' : '装修方案'}${!prodAll && data.payload.houseType ? `（${E(data.payload.houseType)}）` : ''}。`, `Dear ${E(data.customer_name)}, here is the ${prodAll ? 'product quotation' : 'renovation proposal'} prepared for you${!prodAll && data.payload.houseType ? ` (${E(data.payload.houseType)})` : ''}.`)}</p>${data.payload.updated_at ? `<p class="muted upd" style="margin-top:4px;font-size:13px">${L(`报价已于 ${day(data.payload.updated_at)} 更新`, `Quotation updated on ${day(data.payload.updated_at)}`)}</p>` : ''}
       ${plans.length > 1 ? `<div class="tabs">${plans.map((x, i) => `<button type="button" data-i="${i}" class="${i === planIdx ? 'on' : ''}">${E(x.name)}</button>`).join('')}</div>` : ''}
       <h1>${E(nm(p.name))}</h1></div>
       ${layer(1, '报价明细', 'Quotation')}
