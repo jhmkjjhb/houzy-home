@@ -840,7 +840,7 @@
       // 报价单上手动改的数量（project.qtyFix，键同上）：整单都按改后的数量算（房间页、报价单、PDF 一致）
       { const fx = !item && !dup && (qp.qtyFix || {})[`${room ? room.id : ''}|${code}|${pack || ''}`]; if (fx !== undefined && fx !== false && fx !== null && fx !== '') { const n = r2(num(fx)); if (n !== qty) formula = `手动改数量（原 ${qty}）`; qty = n; if (!(qty > 0)) return; } }
       let unit, lab = 0, matUnit = 0, layUnit = 0, customerSupplied = false, tile = null, splitPricing = false, spec = '', tbd = [], priceTbd = [], ref = [];
-      if (item) unit = r2(num(item.price));
+      if (item) { unit = r2(num(item.price)); spec = String(item.spec || '').trim(); } // 人工增加项的「材料/规格」显示在报价单名称下面
       else ({ unit, lab, matUnit, layUnit, customerSupplied, tile, splitPricing, spec, tbd, priceTbd, ref } = pricedLine(project, room, code, pack, planId));
       let total = Math.round(qty * unit);
       if (tile) {
