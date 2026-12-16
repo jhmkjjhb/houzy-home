@@ -2090,6 +2090,8 @@
   }
   // 已定的选材折叠成一行（选了什么一眼看到），点「修改」展开
   const specExp = new Set();
+  // 用户 2026-12-16：从房间里点某一项的「选材」进来，只展开那一项，同组其他卡片收起（要改再点「修改」），不像全部重选一次
+  let specFocus = null;
   const foldBar = (ek, summary, extra) => `<div class="adds" style="margin:8px 0 0;align-items:center"><span style="flex:1 1 200px;color:var(--navy);font-weight:600">${summary}</span><button class="btn" data-specexp="${ek}">修改</button>${extra || ''}</div>`;
   // ④ 选材：按空间类型（卧室、卫浴……）统一选材料和选品；某间要不同再单独改
   let specGroup = null; const specOne = new Set(), specDetail = new Set();
@@ -2211,8 +2213,9 @@
     const { c, have, keys, label } = it, ek = 's:' + G.id + ':' + c;
     const rows = keys.map(([cat, k]) => { const rs = have.filter(x => matKeys(x, c, C).some(([a, b]) => a === cat && b === k)), cur = rs.map(x => Q.specOf(P, x, cat, k, null, c)); return { cat, k, rs, cur, same: cur.every(v => v.v === cur[0].v && v.decided === cur[0].decided) }; });
     const done = !it.open, diff = rows.some(r => !r.same);
-    let h = `<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="font-size:20px">${ic(PACKS[c].icon)}</span><b style="font-size:15px">${esc(label)}</b><span class="desc">${have.map(x => esc(Q.roomLabel(x, P))).join('、')}</span><span class="desc" style="margin-left:auto;font-weight:600;color:${done ? 'var(--ok)' : 'var(--yellow)'}">${done ? '✓ 已定' : '未定 · 暂按标准档估价'}</span></div>`;
-    if (done && !specExp.has(ek)) {
+    let h = `<div class="card" data-spec-card="${c}"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="font-size:20px">${ic(PACKS[c].icon)}</span><b style="font-size:15px">${esc(label)}</b><span class="desc">${have.map(x => esc(Q.roomLabel(x, P))).join('、')}</span><span class="desc" style="margin-left:auto;font-weight:600;color:${done ? 'var(--ok)' : 'var(--yellow)'}">${done ? '✓ 已定' : '未定 · 暂按标准档估价'}</span></div>`;
+    if (specFocus && c !== specFocus ? !specExp.has(ek) : done && !specExp.has(ek)) {
+      if (!done) return h + foldBar(ek, rows.map(r => esc(r.cur[0].v)).join(' · ') + ' <span class="desc" style="color:var(--yellow)">（有几项暂按标准档）</span>') + '</div>';
       if (!diff) return h + foldBar(ek, rows.map(r => esc(r.cur[0].v)).join(' · ')) + specDetailHtml(c, have, C, ek) + '</div>';
       return h + have.map(x => `<div class="desc" style="margin:6px 0 0;color:var(--ink)"><b>${esc(Q.roomLabel(x, P))}</b>：${matKeys(x, c, C).map(([cat, k]) => esc(Q.specOf(P, x, cat, k, null, c).v)).join(' · ')}</div>`).join('') + foldBar(ek, '') + specDetailHtml(c, have, C, ek) + '</div>';
     }
@@ -2229,7 +2232,7 @@
     });
     // 各间不同时默认展开逐间；点按钮切换
     const one = have.length > 1 && (specOne.has(ek) !== diff);
-    h += `<div class="adds" style="margin-top:10px">${done ? '' : `<button class="btn okb" data-sstd="${c}" data-sg="${G.id}">没想好，先按标准档</button>`}${have.length > 1 ? `<button class="btn" data-sone="${ek}">${one ? '▾ 收起各间' : '▸ 某间要不同'}</button>` : ''}${done ? `<button class="btn" data-specexp="${ek}">收起</button>` : ''}</div>`;
+    h += `<div class="adds" style="margin-top:10px">${done ? '' : `<button class="btn okb" data-sstd="${c}" data-sg="${G.id}">没想好，先按标准档</button>`}${have.length > 1 ? `<button class="btn" data-sone="${ek}">${one ? '▾ 收起各间' : '▸ 某间要不同'}</button>` : ''}${done || (specFocus && c !== specFocus && specExp.has(ek)) ? `<button class="btn" data-specexp="${ek}">收起</button>` : ''}</div>`;
     if (one) h += have.map(x => `<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px"><b>${esc(Q.roomLabel(x, P))}</b>${matKeys(x, c, C).map(([cat, k]) => {
       const K = Q.SPEC_CATS[cat].keys[k], cur = Q.specOf(P, x, cat, k, null, c);
       return `<div class="hint" style="margin:6px 0 2px">${esc(K.label)}${cur.decided ? '' : ' · 暂按标准档'}</div><div class="dopt" style="margin:0 0 4px">${K.opts.map(o => `<button class="${cur.decided && cur.v === o ? 'on' : ''}" style="padding:6px 10px;min-width:auto" data-room="${x.id}" data-place="${c}" data-spec-cat="${cat}" data-spec-k="${k}" data-spec-v="${esc(o)}"><b style="font-size:13px">${cur.decided && cur.v === o ? '✓ ' : ''}${esc(o)}</b></button>`).join('')}</div>`;
@@ -3402,7 +3405,8 @@
       copyOpen = false; copyMsg = `已复制到 ${ids.map(id => room(id).name).join('、')}。` + (sk.length ? ' ' + sk.join('；') + '。' : '');
       render(); return;
     }
-    if (ds.gospec) { tab = 'spec'; specGroup = Q.roomGroup(room(roomId)); render(); window.scrollTo(0, 0); return; }
+    if (ds.gospec) { tab = 'spec'; specGroup = Q.roomGroup(room(roomId)); specFocus = ds.gospec; specExp.clear(); specExp.add('s:' + specGroup + ':' + ds.gospec); render();
+      const el = document.querySelector(`[data-spec-card="${specFocus}"]`); if (el) el.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0); return; }
     if (ds.restore !== undefined) {
       const b = backups()[+ds.restore]; if (!b) return;
       backupNow(true); P = Q.migrate({ ...blank(), ...JSON.parse(b.data) }); roomId = P.rooms[0]?.id || null; syncNote = null; render(); window.scrollTo(0, 0); return;
@@ -3410,8 +3414,8 @@
     if (ds.feereset) { delete pobj('feeQty')[ds.feereset]; if (plan().prices) delete plan().prices[ds.feereset]; if (P.prices) delete P.prices[ds.feereset]; if (P.priceOverrideBookAt) delete P.priceOverrideBookAt[ds.feereset]; render(); return; }
     if (ds.waive) { const w = pobj('waive'); if (w[ds.waive]) delete w[ds.waive]; else w[ds.waive] = true; render(); return; }
     if (b.hasAttribute('data-toall')) { tab = 'all'; render(); window.scrollTo(0, 0); return; }
-    if (b.hasAttribute('data-tospec')) { tab = 'spec'; specGroup = null; render(); window.scrollTo(0, 0); return; }
-    if (ds.specgroup) { tab = 'spec'; specGroup = ds.specgroup; render(); window.scrollTo(0, 0); return; }
+    if (b.hasAttribute('data-tospec')) { tab = 'spec'; specGroup = null; specFocus = null; render(); window.scrollTo(0, 0); return; }
+    if (ds.specgroup) { tab = 'spec'; specGroup = ds.specgroup; specFocus = null; render(); window.scrollTo(0, 0); return; }
     if (ds.lqreset) { const r = room(ds.wroom); if (r.lineQty) delete r.lineQty[ds.lqreset]; render(); return; }
     if (ds.sdetail) { specDetail.has(ds.sdetail) ? specDetail.delete(ds.sdetail) : specDetail.add(ds.sdetail); render(); return; }
     if (ds.sone) { specOne.has(ds.sone) ? specOne.delete(ds.sone) : specOne.add(ds.sone); render(); return; }
