@@ -1929,13 +1929,15 @@
     // 已选的项目放上面，没选的放下面，不混在一起
     const card = c => packCard(r, c, g, C).replace(/<\/div>$/, () => syncBar(r, c) + '</div>');
     const chosen = GROUPS.flatMap(([gid]) => avail.filter(c => PACKS[c].g === gid && r.packs.includes(c)));
-    h += `<div class="grp"><h3 style="color:var(--navy)">已选 ${chosen.length} 项</h3>${chosen.length ? `<div class="packs chosen">${chosen.filter(c => !(PACKS[c].wide || PACKS[c].items) && !(syncPrompt && syncPrompt.from === r.id && syncPrompt.pack === c)).map(card).join('')}</div>${chosen.filter(c => PACKS[c].wide || PACKS[c].items || (syncPrompt && syncPrompt.from === r.id && syncPrompt.pack === c)).map(c => `<div class="packs" style="margin-top:10px">${card(c)}</div>`).join('')}` : '<p class="hint">还没选，从下面点要做的项目。</p>'}</div>`;
+    // 用户 2026-12-16：人工增加项填好名称、数量、单价后就是确定的项目，移到「已选」里，不再放在「不确定」下面
+    const exDone = (P.extras || []).filter(x => (x.roomId || '') === r.id && extraDone(x)).length;
+    h += `<div class="grp"><h3 style="color:var(--navy)">已选 ${chosen.length + exDone} 项</h3>${chosen.length || exDone ? `<div class="packs chosen">${chosen.filter(c => !(PACKS[c].wide || PACKS[c].items) && !(syncPrompt && syncPrompt.from === r.id && syncPrompt.pack === c)).map(card).join('')}</div>${chosen.filter(c => PACKS[c].wide || PACKS[c].items || (syncPrompt && syncPrompt.from === r.id && syncPrompt.pack === c)).map(c => `<div class="packs" style="margin-top:10px">${card(c)}</div>`).join('')}${exDone ? `<div style="margin-top:10px">${extrasEditor(r.id, 'done')}</div>` : ''}` : '<p class="hint">还没选，从下面点要做的项目。</p>'}</div>`;
     h += `<h3 style="margin:18px 0 4px;padding-top:12px;border-top:1px dashed var(--line)">还可以加的项目</h3>`;
     GROUPS.forEach(([gid, gname]) => {
       const codes = avail.filter(c => PACKS[c].g === gid && !r.packs.includes(c)); if (!codes.length) return;
       h += `<div class="grp"><h3>${gname}</h3><div class="packs">${codes.map(card).join('')}</div></div>`;
     });
-    h += `<h3 style="margin:16px 0 4px">不确定 / 价目表没有的项目</h3><p class="hint">点「＋ 人工增加项」自己填名称、数量、单价，会算进这间的小计。</p>${extrasEditor(r.id)}`;
+    h += `<h3 style="margin:16px 0 4px">不确定 / 价目表没有的项目</h3><p class="hint">点「＋ 人工增加项」自己填名称、数量、单价，会算进这间的小计；名称、数量、单价都填好后会移到上面「已选」里。</p>${extrasEditor(r.id, 'todo')}`;
     h += `<div class="subtotal"><span>${esc(r.name)} 小计</span><span class="mono" style="color:var(--accent)">${rm(roomTotal(C.lines, r.id))}</span></div>`;
     // 选完工项通常停在页面底部，这里再放一个「完成」按钮，不用滚回顶部
     h += doneBar(r, bad);
@@ -2005,15 +2007,16 @@
   // ---------- 人工增加项：价目表没有或不确定的项目，可挂在房间或全屋 ----------
   // 用户 2026-12-16：按平方尺算的（玻璃门等）填宽 × 高（可填 mm）× 块数，面积自动算成数量
   const extraArea = x => { if (x.unit === '平方尺' && num(x.w) > 0 && num(x.h) > 0) x.qty = Math.round(num(x.w) * num(x.h) * (num(x.n) || 1) * 100) / 100; };
-  function extrasEditor(rid) {
-    const ex = (P.extras || []).map((x, i) => [x, i]).filter(([x]) => (x.roomId || '') === (rid || ''));
+  const extraDone = x => !!String(x.name || '').trim() && num(x.qty) > 0 && num(x.price) > 0;
+  function extrasEditor(rid, which) {
+    const ex = (P.extras || []).map((x, i) => [x, i]).filter(([x]) => (x.roomId || '') === (rid || '') && (!which || (which === 'done') === extraDone(x)));
     return ex.map(([x, i]) => `<div class="card" style="padding:10px 12px"><div class="item" style="border:none;padding:0;align-items:flex-start">
         <label class="fld">名称<input class="cust" style="min-width:180px" data-extra="${i}" data-ek="name" value="${esc(x.name)}" placeholder="例如：屋顶瓦片翻新"></label>
         <label class="fld">材料/规格<input class="cust" style="min-width:180px" data-extra="${i}" data-ek="spec" value="${esc(x.spec || '')}" placeholder="例如：8 mm 钢化玻璃 + 铝框"></label>
         <label class="fld">单位<select class="cust" data-extra="${i}" data-ek="unit">${Q.EXTRA_UNITS.map(u => `<option ${x.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></label>
         <label class="fld">归属阶段<select class="cust" data-extra="${i}" data-ek="stage">${STAGES.map(st => `<option value="${st.id}" ${x.stage === st.id ? 'selected' : ''}>${st.no}. ${st.name}</option>`).join('')}</select></label>
         <button class="x" style="margin-left:auto" data-delextra="${i}" title="删除">✕</button><div class="pkbreak"></div>${x.unit === '平方尺' ? `${field('宽', '尺', stepper(`data-extra="${i}" data-ek="w"`, x.w ?? '', 0.5))}${field('高', '尺', stepper(`data-extra="${i}" data-ek="h"`, x.h ?? '', 0.5))}${field('块/樘数', '', stepper(`data-extra="${i}" data-ek="n"`, x.n ?? 1, 1))}<label class="fld">面积<span class="mono" style="padding:10px 0;font-weight:700;white-space:nowrap">${nf(num(x.qty))} 平方尺</span></label>` : field('数量', esc(x.unit || '项'), stepper(`data-extra="${i}" data-ek="qty"`, x.qty ?? 1, 1))}${field('成本（员工看）', 'RM/' + esc(x.unit || '项'), stepper(`data-extra="${i}" data-ek="cost"`, x.cost ?? 0, 50))}${field('单价', 'RM/' + esc(x.unit || '项'), stepper(`data-extra="${i}" data-ek="price"`, x.price ?? 0, 50))}
-        <span class="mono" style="margin-left:auto;align-self:center;color:var(--accent);font-weight:700">${rm(num(x.qty) * num(x.price))}</span></div></div>`).join('') + `<button class="btn" data-addextra="${rid || ''}">＋ 人工增加项</button>`;
+        <span class="mono" style="margin-left:auto;align-self:center;color:var(--accent);font-weight:700">${rm(num(x.qty) * num(x.price))}</span></div></div>`).join('') + (which === 'done' ? '' : `<button class="btn" data-addextra="${rid || ''}">＋ 人工增加项</button>`);
   }
   // ---------- ③ 全屋 ----------
   let allDoneMsg = null;
