@@ -15,7 +15,7 @@ const pl=await p.evaluate(()=>{return window.QV2.activePlan(window.__qv2.get()).
 chk('two named discounts saved on the plan (1,500 parsed as 1500)',JSON.stringify(pl)===JSON.stringify([{name:'老客户优惠',amt:2000},{name:'开业优惠',amt:1500}]),JSON.stringify(pl));
 await p.locator('button',{hasText:'⑤ 报价单'}).first().click();await p.waitForTimeout(600);
 const tx=await p.locator('.totals').first().innerText();
-chk('quote shows each named discount and they are in 优惠合计',/老客户优惠\s*−\s*RM 2,000/.test(tx)&&/开业优惠\s*−\s*RM 1,500/.test(tx)&&tx.includes('优惠合计'),tx);
+chk('each named discount is its own − line above 合计, and 共为您节省 counts them',/老客户优惠\s*−\s*RM 2,000/.test(tx)&&/开业优惠\s*−\s*RM 1,500/.test(tx)&&tx.indexOf('开业优惠')<tx.lastIndexOf('合计')&&(!tx.includes('共为您节省')||tx.includes('折扣 RM 3,500')),tx);
 const nums=s=>Number((s.match(/RM ([\d,]+)/)||[,'0'])[1].replace(/,/g,''));
 const g=nums(tx.split('合计').pop());const direct=nums(tx.split('工程直接费')[1]);const mg=nums(tx.split('管理费')[1]);
 const offs=[...tx.matchAll(/−\s*RM ([\d,]+)/g)].reduce((t,m)=>t+Number(m[1].replace(/,/g,'')),0);

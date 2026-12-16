@@ -101,10 +101,14 @@ t=await show({lang:'zh',houseType:'',plans:[prod]});await openGuide();chk('a lis
  await p.unroute('**/rest/v1/rpc/quote_share_open').catch(()=>{});await p.route('**/rest/v1/rpc/quote_share_open',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({status:'ok',customer_name:'Kish',phone_mask:'****7628',expires_at:'2027-01-15T00:00:00Z',payload:{lang:'zh',houseType:'',plans:[reno]}})}));
  await p.evaluate(()=>localStorage.removeItem('houzy_client_lang'));await p.goto('https://houzyhome.com/portal/quote-share.html?s=430943ea-2e98-4e59-9fe1-43d4eb10df20&t=f9bb9d0b-96bc-4ca8-9442-72a475d8c54f');if((await p.textContent('#lang-toggle')).trim()==='English')await p.click('#lang-toggle');await p.fill('#code','7628');await p.click('#f button');await p.waitForSelector('.total');
  {const tt=await p.textContent('#app');chk('English chosen before opening stays English after opening',tt.includes('Total')&&!tt.includes('总价'),tt.slice(0,200));}}
-// 总价处写原价、各项优惠、共优惠（用户 2026-12-16）
-{const rd=JSON.parse(JSON.stringify(reno));rd.orig=rd.total+3000;rd.offs=[{name:'分组优惠',amount:2000},{name:'设计费赠送',amount:1000}];
- const tz=await show({lang:'zh',houseType:'双层排屋',plans:[rd]});chk('total card shows 原价, each discount and 共优惠',tz.includes('原价')&&tz.includes('分组优惠')&&tz.includes('− RM 2,000')&&tz.includes('共优惠')&&tz.includes('RM 3,000')&&tz.includes('优惠后总价'),tz.slice(tz.indexOf('总价')-10,tz.indexOf('总价')+300));
- const tn=await show({lang:'zh',houseType:'双层排屋',plans:[reno]});chk('no discount → no 原价 line',!tn.includes('原价')&&!tn.includes('共优惠'));
- const tE=await show({lang:'en',houseType:'双层排屋',plans:[rd]});chk('English: Original price / You save / Design fee waived',tE.includes('Original price')&&tE.includes('You save')&&tE.includes('Design fee waived'));}
+// 总价：先算钱再讲送了什么（用户 2026-12-16）—— 合计以上只放真正减的；设计费赠送、赠送项目放总价下面写「价值」；最后共为您节省 = 折扣 + 赠送
+// 旧链接里「设计费赠送」还在 offs 里：也要当赠送显示，原价不能把它算进去，免得客户验算对不上
+{const rd=JSON.parse(JSON.stringify(reno));rd.offs=[{name:'分组优惠',amount:2000},{name:'设计费赠送',amount:1000}];rd.giftValue=500;
+ const tz=await show({lang:'zh',houseType:'双层排屋',plans:[rd]});
+ chk('原价 = 总价 + 真正的折扣（不含设计费赠送），客户自己能算对',tz.includes('原价')&&tz.includes('RM '+(rd.total+2000).toLocaleString('en-US'))&&tz.includes('分组优惠')&&tz.includes('− RM 2,000')&&!tz.includes('− RM 1,000'),tz.slice(tz.indexOf('原价')-20,tz.indexOf('原价')+400));
+ chk('设计费和赠送项目放在总价下面的「额外赠送」里写价值，并给出共为您节省 = 折扣 + 赠送',tz.indexOf('额外赠送')>tz.indexOf('优惠后总价')&&/设计费\s*价值 RM 1,000/.test(tz)&&/赠送项目\s*价值 RM 500/.test(tz)&&tz.includes('共为您节省')&&tz.includes('折扣 RM 2,000 + 赠送 RM 1,500')&&tz.includes('RM 3,500'));
+ const tn=await show({lang:'zh',houseType:'双层排屋',plans:[reno]});chk('no discount, no gift → no 原价 / 赠送 box',!tn.includes('原价')&&!tn.includes('额外赠送'));
+ const rg=JSON.parse(JSON.stringify(reno));rg.designGiftValue=800;const tg=await show({lang:'zh',houseType:'双层排屋',plans:[rg]});chk('only design fee gift → no 原价 line, gift box shows it',!tg.includes('原价')&&/设计费\s*价值 RM 800/.test(tg)&&tg.includes('共为您节省'));
+ const tE=await show({lang:'en',houseType:'双层排屋',plans:[rd]});chk('English: Original price / Included free / Total you save',tE.includes('Original price')&&tE.includes('Included free')&&tE.includes('Design fee')&&tE.includes('Total you save'));}
 chk('no page errors',errors.length===0,errors.join(' | '));
 console.log(ok+' pass, '+fail+' fail');await b.close();process.exit(fail?1:0);})();
