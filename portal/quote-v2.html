@@ -110,6 +110,7 @@
   .pbox { position: absolute; border: 1.5px solid rgba(30, 58, 95, .45); background: rgba(30, 58, 95, .06); border-radius: 3px; padding: 0; cursor: pointer; overflow: hidden; }
   .pbox span { position: absolute; left: 2px; top: 1px; font-size: 10px; line-height: 1.1; color: #1E3A5F; background: rgba(255,255,255,.85); padding: 0 3px; border-radius: 2px; max-width: calc(100% - 4px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pbox:hover { background: rgba(30, 58, 95, .14); }
+  [data-recogdraw] .pmap { width: 460px; cursor: crosshair; touch-action: none; user-select: none; } [data-recogdraw] .pmap img { pointer-events: none; } .pbox.drawing { border: 2px dashed #D9632B; background: rgba(217, 99, 43, .15); pointer-events: none; }
   .pbox.cur { border: 2.5px solid #D9632B; background: rgba(217, 99, 43, .25); }
   .pbox.cur span { color: #fff; background: #D9632B; }
   .dropping { outline: 2px dashed var(--navy); outline-offset: 3px; border-radius: 10px; background: var(--accent-soft); }
@@ -1669,11 +1670,40 @@
   }
   // 平面图上标出各房间：cur 是当前这间（深色），点框可跳到那间
   function planMap(lv, list, curId, attr) {
-    const d = drawingOf(lv), on = list.filter(x => x.box && (x.level || 1) === lv);
-    if (!d || !on.length) return '';
-    return `<div class="pmap"><img src="${d.img}" alt="${esc(levelName(lv))}平面图">${on.map(x => { const [a, b, c, e] = x.box;
+    // 大框先画、小框后画（叠在上面）：合并过的大框不会盖住里面小房间的名字和点击
+    const d = drawingOf(lv), on = list.filter(x => x.box && (x.level || 1) === lv).sort((x, y) => (y.box[2] - y.box[0]) * (y.box[3] - y.box[1]) - (x.box[2] - x.box[0]) * (x.box[3] - x.box[1]));
+    if (!d || (!on.length && !attr.includes('rcfocus'))) return '';
+    return `<div class="pmap" data-pmlv="${lv}"><img src="${d.img}" alt="${esc(levelName(lv))}平面图">${on.map(x => { const [a, b, c, e] = x.box;
       return `<button class="pbox ${x.id === curId ? 'cur' : ''}" ${attr}="${x.id}" style="left:${a * 100}%;top:${b * 100}%;width:${(c - a) * 100}%;height:${(e - b) * 100}%" title="${esc(x.name)}"><span>${esc(x.tag || x.name)}</span></button>`; }).join('')}</div>`;
   }
+  // 用户 2026-12-17「识别不到可以划进来吗」：在识别结果的平面图上按住拖框，加一行空间；尺寸按图上其他已读到尺寸的房间比例估算
+  let drawSt = null;
+  document.addEventListener('pointerdown', e => {
+    const map = e.target.closest?.('[data-recogdraw] .pmap'); if (!map || !recog) return;
+    const R0 = map.getBoundingClientRect(); drawSt = { map, R0, x0: e.clientX, y0: e.clientY, el: null }; });
+  document.addEventListener('pointermove', e => {
+    if (!drawSt) return; const { map, R0, x0, y0 } = drawSt;
+    if (!drawSt.el && Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return;
+    e.preventDefault();
+    if (!drawSt.el) { drawSt.el = document.createElement('div'); drawSt.el.className = 'pbox drawing'; map.appendChild(drawSt.el); }
+    const a = Math.max(0, Math.min(x0, e.clientX) - R0.left), b = Math.max(0, Math.min(y0, e.clientY) - R0.top), c = Math.min(R0.width, Math.max(x0, e.clientX) - R0.left), d = Math.min(R0.height, Math.max(y0, e.clientY) - R0.top);
+    Object.assign(drawSt.el.style, { left: a + 'px', top: b + 'px', width: (c - a) + 'px', height: (d - b) + 'px' }); });
+  document.addEventListener('pointerup', e => {
+    const st = drawSt; drawSt = null; if (!st || !st.el) return;
+    const { map, R0, x0, y0 } = st, cl = v => Math.max(0, Math.min(1, v));
+    const box = [cl((Math.min(x0, e.clientX) - R0.left) / R0.width), cl((Math.min(y0, e.clientY) - R0.top) / R0.height), cl((Math.max(x0, e.clientX) - R0.left) / R0.width), cl((Math.max(y0, e.clientY) - R0.top) / R0.height)];
+    st.el.remove(); window.__noClick = Date.now();
+    if (box[2] - box[0] < 0.02 || box[3] - box[1] < 0.02) return;
+    const lv = +map.dataset.pmlv || 1, img = map.querySelector('img'), ratio = img && img.naturalWidth ? img.naturalHeight / img.naturalWidth : R0.height / R0.width;
+    // 比例：同一张图上已有尺寸和框的房间，长边英尺 ÷ 长边在图上的长度（按图宽算），取中位数
+    const side = bx => { const w = bx[2] - bx[0], h = (bx[3] - bx[1]) * ratio; return [Math.max(w, h), Math.min(w, h)]; };
+    const k = recog.rooms.filter(r => r.box && (r.level || 1) === lv && num(r.L) > 0 && num(r.W) > 0).map(r => Math.max(num(r.L), num(r.W)) / side(r.box)[0]).sort((x, y) => x - y);
+    const f = k.length ? k[k.length >> 1] : 0, [lo, sh] = side(box);
+    recog.rooms.push({ type: 'bedroom', name: '', L: f ? Math.round(lo * f * 10) / 10 : null, W: f ? Math.round(sh * f * 10) / 10 : null, level: lv, page: recog.rooms.length, on: true, box,
+      evidence: '手动框选' + (f ? '，尺寸按图上其他房间比例估算' : '，图上没有可参照的尺寸，先用默认') });
+    recog.step = `已加第 ${recog.rooms.length} 行（手动框选），请填名称、选类型。`; render();
+    const inp = document.querySelector(`input[data-rc="${recog.rooms.length - 1}"][data-rk="name"]`); if (inp) { inp.focus(); inp.scrollIntoView({ block: 'center' }); } });
+  document.addEventListener('click', e => { if (window.__noClick && Date.now() - window.__noClick < 300 && e.target.closest?.('[data-recogdraw]')) { e.stopPropagation(); e.preventDefault(); } }, true);
   // AI 返回的格式（云端函数或手动粘贴都一样）→ 核对表
   function fillRecog(data, lv) {
     const known = new Set(Object.keys(ROOMS));
@@ -1691,7 +1721,7 @@
     let h = `<div class="card" id="recog"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b>识别结果 · ${R.all ? '全部楼层' : esc(levelName(R.level)) + '平面图'}</b><button class="chip" data-recogclose>关闭</button></div>
       <p class="hint" style="${R.err ? 'color:var(--red)' : ''}">${esc(R.step)}</p>${R.login ? '<a class="btn pri" href="login.html?next=quote-v2.html" target="_blank" rel="noopener">登录员工账号</a>' : ''}`;
     if (R.paste) return h + `<textarea id="pastebox" rows="6" style="width:100%;font:12px ui-monospace,monospace" placeholder='{"rooms":[…],"notes":"…"}'></textarea><button class="btn pri" data-pasteok style="margin-top:8px">读入</button></div>`;
-    if (R.busy || !R.rooms.length) return h + '</div>';
+    if (R.busy || (!R.rooms.length && !(R.level && drawingOf(R.level)))) return h + '</div>';
     h += `<div class="scroll-x"><table class="q recogT"><thead><tr><th></th><th>名称</th><th>类型</th><th>楼层</th><th class="r">长</th><th class="r">宽</th><th>图上文字</th></tr></thead><tbody>${R.rooms.map((r, i) => `<tr class="${r.on ? '' : 'off'}">
       <td id="rc${i}"><b class="hint">${i + 1}</b> <input type="checkbox" data-rc="${i}" data-rk="on" ${r.on ? 'checked' : ''} aria-label="加入"></td>
       <td><input class="cust" data-rc="${i}" data-rk="name" value="${esc(r.name)}"></td>
@@ -1700,7 +1730,8 @@
       <td class="r"><input class="cust bkin" inputmode="decimal" data-rc="${i}" data-rk="L" value="${r.L ?? ''}" placeholder="${ROOMS[r.type].L}"></td>
       <td class="r"><input class="cust bkin" inputmode="decimal" data-rc="${i}" data-rk="W" value="${r.W ?? ''}" placeholder="${ROOMS[r.type].W}"></td>
       <td class="desc">${esc(r.evidence)}${r.L == null ? '<br>没读到尺寸，先用默认' : ''}${i && R.rooms[i - 1].level === r.level ? `<br><button class="chip" data-rmerge="${i}">↑ 和上一行合成一间</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
-      <div class="pmaps">${[...new Set(R.rooms.map(r => r.level))].sort().map(lv => planMap(lv, R.rooms.map((r, i) => ({ ...r, id: 'rc' + i, tag: String(i + 1) })), null, 'data-rcfocus')).join('')}</div>
+      <p class="hint" style="margin:8px 0 0">识别漏了的房间：在下面平面图上<b>按住拖一个框</b>，就会加一行，填上名称就行。</p>
+      <div class="pmaps" data-recogdraw>${[...new Set([...R.rooms.map(r => r.level), ...(R.level ? [R.level] : [])])].sort().map(lv => planMap(lv, R.rooms.map((r, i) => ({ ...r, id: 'rc' + i, tag: String(i + 1) })), null, 'data-rcfocus')).join('')}</div>
       <p class="hint">${R.warnings.map(esc).join(' ')}</p>
       ${P.rooms.length ? (() => { const lvs = [...new Set(R.rooms.filter(r => r.on).map(r => r.level))], same = P.rooms.filter(r => lvs.includes(r.level || 1)), work = same.filter(r => r.packs.length).length;
         const lvN = lvs.map(levelName).join('、'), others = P.rooms.length - same.length;
