@@ -690,7 +690,7 @@
     const houseState = { house: clone(srcHouse.house || {}), extras: clone(srcHouse.extras || []).filter(x => !x.roomId || ids[x.roomId]).map(x => ({ ...x, roomId: x.roomId ? ids[x.roomId] : x.roomId })) };
     // prices 为空：导入的方案和 A 用同一份价目表算价，来源报价里的旧单价不带过来
     const imported = { id, name: '方案 ' + id, roomState, houseState, specs: clone(srcPlan.specs || {}), roomSpecs: remap(srcPlan.roomSpecs), prices: {}, qtyFix: remapKeys(srcPlan.qtyFix), drop: remapKeys(srcPlan.drop), groupFix: Object.fromEntries(Object.entries(srcPlan.groupFix || {}).filter(([k]) => !k.startsWith('room:') || k === 'room:' || ids[k.slice(5)]).map(([k, v]) => [k.startsWith('room:') && k !== 'room:' ? 'room:' + ids[k.slice(5)] : k, v])), dups: clone(srcPlan.dups || []).filter(d => !d.roomId || ids[d.roomId]).map(d => ({ ...d, roomId: d.roomId ? ids[d.roomId] : d.roomId })) };
-    for (const key of ['waive', 'feeQty', 'settings', 'design', 'designGift', 'discount', 'discountNote', 'discounts', 'totalFix', 'groupSkip', 'clsOff']) if (srcPlan[key] !== undefined || sourceProject[key] !== undefined) imported[key] = clone(srcPlan[key] !== undefined ? srcPlan[key] : sourceProject[key]);
+    for (const key of ['waive', 'feeQty', 'settings', 'design', 'designGift', 'discount', 'discountNote', 'discounts', 'totalFix', 'groupSkip', 'clsOff', 'clsOffName']) if (srcPlan[key] !== undefined || sourceProject[key] !== undefined) imported[key] = clone(srcPlan[key] !== undefined ? srcPlan[key] : sourceProject[key]);
     if (srcPlan.lineFix) imported.lineFix = Object.fromEntries(Object.entries(srcPlan.lineFix).filter(([k]) => k.startsWith('dup:') || !k.split('|')[0] || ids[k.split('|')[0]]).map(([k, v]) => { if (k.startsWith('dup:')) return [k, v]; const parts = k.split('|'); if (parts[0]) parts[0] = ids[parts[0]]; return [parts.join('|'), v]; }));
     project.plans.push(imported);
     switchPlan(project, id);
@@ -1006,14 +1006,14 @@
   // 分类打折 + 单项优惠价（只改这个方案）：明细单价不动，差额计入「优惠」，报价单上分行写明
   // 已经给整组填了优惠价的组，组里的项目不再重复打折
   function offsOf(project, lines, planId) {
-    const pl = activePlan(project, planId) || {}, fix = pl.lineFix || {}, pct = planVal(project, planId, 'clsOff') || {};
+    const pl = activePlan(project, planId) || {}, fix = pl.lineFix || {}, pct = planVal(project, planId, 'clsOff') || {}, clsName = planVal(project, planId, 'clsOffName') || {};
     const covered = new Set(groupOffs(project, lines, planId).map(g => g.key));
     const base = { hard: 0, mat: 0, soft: 0 }, items = [];
     lines.forEach(l => { if (covered.has('stage:' + l.stage) || covered.has('room:' + (l.roomId || ''))) return;
       lineParts(l).forEach(p => { const t = fix[p.key], n = Math.round(num(t));
         if (t !== undefined && t !== '' && t !== null && n >= 0 && n < p.total) items.push({ key: p.key, name: l.name, room: l.room, orig: p.total, target: n, off: p.total - n });
         else base[p.cls] += p.total; }); });
-    const cls = Object.keys(base).map(k => { const r = Math.min(100, Math.max(0, num(pct[k]))); return { cls: k, pct: r, base: base[k], off: Math.round(base[k] * r / 100) }; }).filter(x => x.off > 0);
+    const cls = Object.keys(base).map(k => { const r = Math.min(100, Math.max(0, num(pct[k]))); return { cls: k, pct: r, base: base[k], off: Math.round(base[k] * r / 100), name: String(clsName[k] || '').trim() }; }).filter(x => x.off > 0);
     return { cls, items, itemOff: items.reduce((t, x) => t + x.off, 0), clsOff: cls.reduce((t, x) => t + x.off, 0) };
   }
   function totals(project, lines, planId) {

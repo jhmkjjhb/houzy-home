@@ -13,12 +13,16 @@ await p.click('[data-cdadd]');await p.fill('[data-cdn="0"]','老客户优惠');a
 await p.click('[data-cdadd]');await p.fill('[data-cdn="1"]','开业优惠');await p.press('[data-cdn="1"]','Tab');await p.fill('[data-cda="1"]','1,500');await p.press('[data-cda="1"]','Tab');await p.waitForTimeout(300);
 const pl=await p.evaluate(()=>{return window.QV2.activePlan(window.__qv2.get()).discounts;});
 chk('two named discounts saved on the plan (1,500 parsed as 1500)',JSON.stringify(pl)===JSON.stringify([{name:'老客户优惠',amt:2000},{name:'开业优惠',amt:1500}]),JSON.stringify(pl));
+// 硬装 / 材料折扣的名称也能改（用户 2026-12-16「这个现在还不能改名」）：折数自动接在后面
+await p.fill('input[data-clsoff="hard"]','5');await p.press('input[data-clsoff="hard"]','Tab');await p.waitForTimeout(300);
+await p.fill('[data-clsname="hard"]','开业硬装优惠');await p.press('[data-clsname="hard"]','Tab');await p.waitForTimeout(300);
 await p.locator('button',{hasText:'⑤ 报价单'}).first().click();await p.waitForTimeout(600);
 const tx=await p.locator('.totals').first().innerText();
-chk('each named discount is its own − line above 合计, and 共为您节省 counts them',/老客户优惠\s*−\s*RM 2,000/.test(tx)&&/开业优惠\s*−\s*RM 1,500/.test(tx)&&tx.indexOf('开业优惠')<tx.lastIndexOf('合计')&&(!tx.includes('共为您节省')||tx.includes('折扣 RM 3,500')),tx);
+chk('each named discount is its own − line above 合计, and 共为您节省 counts them',/老客户优惠\s*−\s*RM 2,000/.test(tx)&&/开业优惠\s*−\s*RM 1,500/.test(tx)&&tx.indexOf('开业优惠')<tx.lastIndexOf('合计')&&(!tx.includes('共为您节省')||tx.includes('折扣 RM '+[...tx.matchAll(/−\s*RM ([\d,]+)/g)].reduce((t,m)=>t+Number(m[1].replace(/,/g,'')),0).toLocaleString('en-US'))),tx);
 const nums=s=>Number((s.match(/RM ([\d,]+)/)||[,'0'])[1].replace(/,/g,''));
 const g=nums(tx.split('合计').pop());const direct=nums(tx.split('工程直接费')[1]);const mg=nums(tx.split('管理费')[1]);
 const offs=[...tx.matchAll(/−\s*RM ([\d,]+)/g)].reduce((t,m)=>t+Number(m[1].replace(/,/g,'')),0);
+chk('renamed category discount shows the new name with the 折 rate',/开业硬装优惠（9\.5 折）\s*−\s*RM [\d,]+/.test(tx)&&!tx.includes('硬装施工优惠'),tx);
 chk('total = direct + mgmt − all deductions (named discounts really reduce the price)',g===direct+mg-offs,`${g} vs ${direct}+${mg}-${offs}`);
 for(const t of await p.$$eval('button',bs=>bs.map(b=>b.textContent.trim()).filter(t=>/^[①②③④⑥]/.test(t)))){await p.locator('button',{hasText:t}).first().click();await p.waitForTimeout(300);if(await p.locator('[data-cdadd]').count())break;}
 await p.click('[data-cddel="0"]');await p.waitForTimeout(300);
