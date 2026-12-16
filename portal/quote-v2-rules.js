@@ -690,7 +690,7 @@
     const houseState = { house: clone(srcHouse.house || {}), extras: clone(srcHouse.extras || []).filter(x => !x.roomId || ids[x.roomId]).map(x => ({ ...x, roomId: x.roomId ? ids[x.roomId] : x.roomId })) };
     // prices 为空：导入的方案和 A 用同一份价目表算价，来源报价里的旧单价不带过来
     const imported = { id, name: '方案 ' + id, roomState, houseState, specs: clone(srcPlan.specs || {}), roomSpecs: remap(srcPlan.roomSpecs), prices: {}, qtyFix: remapKeys(srcPlan.qtyFix), drop: remapKeys(srcPlan.drop), groupFix: Object.fromEntries(Object.entries(srcPlan.groupFix || {}).filter(([k]) => !k.startsWith('room:') || k === 'room:' || ids[k.slice(5)]).map(([k, v]) => [k.startsWith('room:') && k !== 'room:' ? 'room:' + ids[k.slice(5)] : k, v])), dups: clone(srcPlan.dups || []).filter(d => !d.roomId || ids[d.roomId]).map(d => ({ ...d, roomId: d.roomId ? ids[d.roomId] : d.roomId })) };
-    for (const key of ['waive', 'feeQty', 'settings', 'design', 'designGift', 'discount', 'discountNote', 'totalFix', 'groupSkip', 'clsOff']) if (srcPlan[key] !== undefined || sourceProject[key] !== undefined) imported[key] = clone(srcPlan[key] !== undefined ? srcPlan[key] : sourceProject[key]);
+    for (const key of ['waive', 'feeQty', 'settings', 'design', 'designGift', 'discount', 'discountNote', 'discounts', 'totalFix', 'groupSkip', 'clsOff']) if (srcPlan[key] !== undefined || sourceProject[key] !== undefined) imported[key] = clone(srcPlan[key] !== undefined ? srcPlan[key] : sourceProject[key]);
     if (srcPlan.lineFix) imported.lineFix = Object.fromEntries(Object.entries(srcPlan.lineFix).filter(([k]) => k.startsWith('dup:') || !k.split('|')[0] || ids[k.split('|')[0]]).map(([k, v]) => { if (k.startsWith('dup:')) return [k, v]; const parts = k.split('|'); if (parts[0]) parts[0] = ids[parts[0]]; return [parts.join('|'), v]; }));
     project.plans.push(imported);
     switchPlan(project, id);
@@ -1030,7 +1030,7 @@
     const groupOff = groupOffs(project, lines, planId).reduce((t, g) => t + g.off, 0);
     // 设计费赠送：报价单照常列出设计费，再全额减免（只改这个方案）
     const designGift = design > 0 && planVal(project, planId, 'designGift') ? design : 0;
-    const offs = offsOf(project, lines, planId), manualOff = Math.max(0, Math.round(num(planVal(project, planId, 'discount'))));
+    const offs = offsOf(project, lines, planId), manualOffs = (planVal(project, planId, 'discounts') || []).map(x => ({ name: String(x && x.name || '').trim() || '优惠', off: Math.max(0, Math.round(num(x && x.amt))) })).filter(x => x.off > 0), manualOff = Math.max(0, Math.round(num(planVal(project, planId, 'discount')))) + manualOffs.reduce((t, x) => t + x.off, 0);
     const discount = Math.min(manualOff + groupOff + offs.itemOff + offs.clsOff, Math.max(0, before - designGift));
     const sst = Math.round((before - designGift - discount) * num(s.sst) / 100);
     const total = before - designGift - discount + sst;
@@ -1038,7 +1038,7 @@
     let paid = 0;
     const pay = s.pay.map(([name, pct], i, a) => { const amt = i === a.length - 1 ? total - paid : Math.round(total * pct / 100); paid += amt; return { name, pct, amt }; });
     const gift = lines.reduce((t, l) => t + (l.gift ? l.giftValue : 0), 0);
-    return { direct, hard, soft, design, designGift, mgmt, cont, discount, groupOff, manualOff, clsOffs: offs.cls, clsOff: offs.clsOff, itemOffs: offs.items, itemOff: offs.itemOff, gift, sst, total, floorSum: r2(floorSum), byStage, pay, settings: s };
+    return { direct, hard, soft, design, designGift, mgmt, cont, discount, groupOff, manualOff, manualOffs, clsOffs: offs.cls, clsOff: offs.clsOff, itemOffs: offs.items, itemOff: offs.itemOff, gift, sst, total, floorSum: r2(floorSum), byStage, pay, settings: s };
   }
 
   // 一个房间里要定选材的「位置」：每个选了的范围项目是一个位置，只列出当前真正用到的选项
