@@ -24,4 +24,13 @@ const pay = { lang: 'zh', houseType: '双层排屋', plans: [{ id: 'A', name: '�
     chk(`[${w}] product book styles stay inside (page title unchanged)`, r.h1 === h1Before, r.h1 + ' vs ' + h1Before);
     await p.click('[data-v="space"]'); chk(`[${w}] switching back to 按空间看 works`, (await p.locator('.pbk').count()) === 0 && (await p.locator('.space').count()) > 0);
     chk(`[${w}] no page errors`, !errs.length, errs.join('|')); await p.close(); }
+  // 英文版（用户 2026-12-16「英文版内容也翻译好」）：页签和内容都是英文，文字里不能剩中文（图片里的字除外）
+  { const p = await b.newPage({ viewport: { width: 390, height: 900 } });
+    await p.route('**/*', r => { const u = new URL(r.request().url()); if (u.hostname !== 'houzyhome.com') return /supabase\.co$/.test(u.hostname) ? r.abort() : r.continue(); const f = path.join(root, decodeURIComponent(u.pathname)); if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ body: fs.readFileSync(f), contentType: f.endsWith('.html') ? 'text/html' : f.endsWith('.jpg') ? 'image/jpeg' : 'application/javascript' }); });
+    await p.route('**/rest/v1/rpc/quote_share_open', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ status: 'ok', customer_name: 'Test', phone_mask: '****1234', expires_at: '2027-01-15T00:00:00Z', payload: pay }) }));
+    await p.goto('https://houzyhome.com/portal/quote-share.html?s=1&t=2&l=en'); await p.fill('#code', '1234'); await p.click('#f button'); await p.waitForSelector('.tabs');
+    chk('[en] tab reads Products & warranty', (await p.locator('[data-v="book"]').innerText()) === 'Products & warranty');
+    await p.click('[data-v="book"]'); const t = await p.locator('.pbk').innerText(); const alts = await p.$$eval('.pbk img', a => a.map(i => i.alt).join(' '));
+    chk('[en] book is in English with no Chinese left in the text', /Products & Warranty/.test(t) && /Built for the tropics/.test(t) && /ENF only/.test(t) && /Hinge brands/.test(t) && !/[\u3400-\u9fff]/.test(t + alts), (t + alts).match(/.{0,20}[\u3400-\u9fff].{0,20}/));
+    chk('[en] still six chapters', (await p.locator('.pbk .chapter').count()) === 6); await p.close(); }
   console.log(pass + ' pass, ' + fail + ' fail'); await b.close(); })();
