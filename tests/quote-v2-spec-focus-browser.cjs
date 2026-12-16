@@ -15,12 +15,12 @@ let pass = 0, fail = 0; const chk = (n, c, x) => { c ? pass++ : fail++; console.
   // 点背景墙的「选材」；这份测试报价当前方案里背景墙没有可选材料时，用同一间的地面代替（道理一样：点哪项只展开哪项）
   const gs = await p.$$eval('[data-gospec]', a => a.map(x => x.dataset.gospec)), F = gs.includes('wall_panel') ? 'wall_panel' : gs.find(x => x !== 'wardrobe');
   await p.click(`[data-gospec="${F}"]`); await p.waitForTimeout(500);
-  const st = () => p.evaluate(F => { const q = c => document.querySelector(`[data-spec-card="${c}"]`); const open = c => !!q(c)?.querySelector('[data-spec-v]'); return { wall: open(F), ward: open('wardrobe'), wardEdit: !!q('wardrobe')?.querySelector('[data-specexp]'), y: Math.round(q(F)?.getBoundingClientRect().top ?? -1) }; }, F);
+  const st = () => p.evaluate(F => { const q = c => document.querySelector(`[data-spec-card="${c}"]`); const open = c => !!q(c)?.querySelector('[data-spec-v]'); return { wall: open(F), ward: open('wardrobe'), wardEdit: !!q('wardrobe')?.querySelector('[data-specexp]'), y: Math.round((q(F)?.getBoundingClientRect().top ?? -1) - (document.querySelector('.top')?.offsetHeight || 0)) }; }, F);
   if (process.env.SHOT) await p.locator('[data-spec-card="wardrobe"]').screenshot({ path: process.env.SHOT });
   let s = await st();
   chk('背景墙 card is open with its options', s.wall, JSON.stringify(s));
   chk('wardrobe card is folded to one line with 「修改」 even though one item is still standard', !s.ward && s.wardEdit, JSON.stringify(s));
-  chk('page scrolls to the 背景墙 card', s.y >= 0 && s.y < 300, s.y);
+  chk('page scrolls to the 背景墙 card and its title is not hidden under the fixed header', s.y >= 0 && s.y < 60, s.y);
   await p.click('[data-spec-card="wardrobe"] [data-specexp]'); await p.waitForTimeout(300); s = await st();
   chk('「修改」 opens the wardrobe card', s.ward, JSON.stringify(s));
   chk('no page errors', !errs.length, errs.join('|'));

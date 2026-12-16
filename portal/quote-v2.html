@@ -3406,7 +3406,8 @@
       render(); return;
     }
     if (ds.gospec) { tab = 'spec'; specGroup = Q.roomGroup(room(roomId)); specFocus = ds.gospec; specExp.clear(); specExp.add('s:' + specGroup + ':' + ds.gospec); render();
-      const el = document.querySelector(`[data-spec-card="${specFocus}"]`); if (el) el.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0); return; }
+      const el = document.querySelector(`[data-spec-card="${specFocus}"]`); // 让出顶上固定的标题栏，卡片标题要看得见
+      if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - (document.querySelector('.top')?.offsetHeight || 0) - 12); else window.scrollTo(0, 0); return; }
     if (ds.restore !== undefined) {
       const b = backups()[+ds.restore]; if (!b) return;
       backupNow(true); P = Q.migrate({ ...blank(), ...JSON.parse(b.data) }); roomId = P.rooms[0]?.id || null; syncNote = null; render(); window.scrollTo(0, 0); return;
