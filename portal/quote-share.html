@@ -82,6 +82,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
 <script src="order-pdf-company.js?v=20261206"></script>
 <script src="quote-v2-i18n.js?v=20261204"></script>
+<script src="product-book.js?v=20261216"></script>
 <script>
 'use strict';
 (() => {
@@ -223,8 +224,8 @@
       <h1>${E(nm(p.name))}</h1></div>
       ${layer(1, '报价明细', 'Quotation')}
       ${p.products ? `<div class="card">${table(p.products)}</div>` : `
-      ${(p.stages || []).length ? `<div class="tabs"><button type="button" data-v="space" class="${view === 'space' ? 'on' : ''}">${L('按空间看', 'By space')}</button><button type="button" data-v="stage" class="${view === 'stage' ? 'on' : ''}">${L('按工序看', 'By work stage')}</button></div>` : ''}
-      ${view === 'stage' && (p.stages || []).length ? `<div class="card">${p.stages.map((g, gi) => `<div class="space"><div class="space-head"><span>${gi + 1}. ${E(nm(g.name))}</span><span class="money">${rm(g.price)}</span></div>${g.items.map(x => `<div class="line"><span>${E(nm(x.name))}<small>${E(nm(x.space))}</small></span>${x.gift ? `<span>${freeTag(x)}</span>` : `<span class="money">${rm(x.price)}</span>`}</div>`).join('')}</div>`).join('')}</div>`
+      ${(p.stages || []).length ? `<div class="tabs"><button type="button" data-v="space" class="${view === 'space' ? 'on' : ''}">${L('按空间看', 'By space')}</button><button type="button" data-v="stage" class="${view === 'stage' ? 'on' : ''}">${L('按工序看', 'By work stage')}</button>${window.HOUZY_PRODUCT_BOOK ? `<button type="button" data-v="book" class="${view === 'book' ? 'on' : ''}">${L('产品说明与质保', 'Products & warranty')}</button>` : ''}</div>` : ''}
+      ${view === 'book' && window.HOUZY_PRODUCT_BOOK && (p.stages || []).length ? `<div class="pbk"><div class="page">${window.HOUZY_PRODUCT_BOOK.html}</div></div>` : view === 'stage' && (p.stages || []).length ? `<div class="card">${p.stages.map((g, gi) => `<div class="space"><div class="space-head"><span>${gi + 1}. ${E(nm(g.name))}</span><span class="money">${rm(g.price)}</span></div>${g.items.map(x => `<div class="line"><span>${E(nm(x.name))}<small>${E(nm(x.space))}</small></span>${x.gift ? `<span>${freeTag(x)}</span>` : `<span class="money">${rm(x.price)}</span>`}</div>`).join('')}</div>`).join('')}</div>`
         : `<div class="card">${(p.spaces || []).map(s => `<div class="space"><div class="space-head"><span>${E(nm(s.name))}</span><span class="money">${rm(s.price)}</span></div>${(s.items || []).length ? `<div class="items">${s.items.map(x => `<span>${E(nm(x))}</span>`).join('')}</div>` : ''}</div>`).join('')}</div>`}
 `}
       ${SHOW_GUIDE && vlist.length ? `${layer(2, '图文说明', 'Visual guide')}<div class="card guide-cta"><p class="muted" style="margin-top:0">${p.products ? L('每样产品在哪里、怎么量，看图就明白；编号和图上对应。', 'Where each item goes and how it is measured; numbers match the drawings.') : L('报价里的定制柜（橱柜、衣柜等）：在哪里、怎么量、单价多少；金额已经包含在总价里。', 'The custom cabinets in this quote: where they go, how they are measured and their unit prices. Already included in the total.')}</p><p class="muted" style="margin:0 0 14px">${L(`${nAreas > 1 ? `${nAreas} 个区域 · ` : ''}${vlist.length} 项，每项有示意图和白话说明`, `${nAreas > 1 ? `${nAreas} areas · ` : ''}${vlist.length} items, each with a drawing and a plain explanation`)}</p><button type="button" class="guide-btn" data-guide>${L('打开图文说明', 'Open visual guide')} →</button></div>` : ''}
@@ -235,6 +236,7 @@
       <p class="muted" style="text-align:center">${L(`这份方案是为 ${E(data.customer_name)} 和家人专门准备的，里面的设计和报价属于您的私人资料，请您妥善保存。<br>链接有效期至 ${day(data.expires_at)}。有任何想调整的地方，随时告诉您的顾问，我们一起把家做到满意。`, `This proposal was prepared especially for ${E(data.customer_name)} and family. The design and pricing are your private details — please keep them safe.<br>This link is valid until ${day(data.expires_at)}. If you would like anything adjusted, just let your consultant know — we will get it right together.`)}</p><p class="seal">HOUZY HOME · ${L('合屋整装', 'CONFIDENTIAL PROPOSAL')}</p>`;
     app.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => { planIdx = +b.dataset.i; render(); window.scrollTo(0, 0); }));
     app.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { view = b.dataset.v; render(); }));
+    if (window.HOUZY_PRODUCT_BOOK && !document.getElementById('pbk-css')) { const st = document.createElement('style'); st.id = 'pbk-css'; st.textContent = window.HOUZY_PRODUCT_BOOK.css + '.pbk{margin:12px -4px 0;border-radius:12px;overflow:hidden}.pbk .page{padding:18px 14px 30px}@media (max-width:420px){.pbk h2{font-size:22px!important}}'; document.head.appendChild(st); }
     app.querySelectorAll('[data-guide]').forEach(b => b.addEventListener('click', () => { backY = window.scrollY; guide = true; history.pushState({ guide: 1 }, ''); render(); window.scrollTo(0, 0); }));
     window.HouzyClientLang?.setLang(en?'en':'zh');
   }
