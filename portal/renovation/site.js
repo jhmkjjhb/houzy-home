@@ -319,7 +319,12 @@
    }else{
     sb=supabase.createClient(URL_SB,KEY);
     const {data:{session}}=await sb.auth.getSession();if(!session){location.replace('login.html?next=renovation-site.html');return;}
-    msg.hidden=true;el.hidden=false;await loadList();
+    msg.hidden=true;el.hidden=false;
+    // 兼任店员：顶部给一个回店员后台的入口（报价器、开单）
+    sb.from('profiles').select('extra_roles').eq('id',session.user.id).maybeSingle().then(({data})=>{if(!(data?.extra_roles||[]).includes('staff')||document.getElementById('to-staff'))return;
+     const a=document.createElement('a');a.id='to-staff';a.href='staff.html';a.textContent='店员后台（报价器、开单）→';a.style.cssText='display:block;margin:0 0 12px;padding:12px 14px;border:1px solid var(--line,#ddd);border-radius:10px;background:#fff;color:inherit;font-weight:600;text-decoration:none';
+     el.parentNode.insertBefore(a,el);},()=>{});
+    await loadList();
    }
   }catch(e){msg.textContent=e.message;msg.classList.add('error');}
  });

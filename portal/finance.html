@@ -1437,7 +1437,7 @@ VIEWS.month = async () => {
 
 // ---------- 人员看板（总经理、公司财务、管理员）----------
 const ROLE_NAME = { staff: '店员', store_manager: '店长', regional_manager: '区域负责人', general_manager: '总经理', admin: '管理员', superadmin: '超级管理员', supervisor: '施工监理', finance: '公司财务', warehouse: '仓库' };
-const EXTRA_NAME = { finance: '公司财务', supervisor: '施工监理' };
+const EXTRA_NAME = { staff: '店员', finance: '公司财务', supervisor: '施工监理' };
 const ORDER_ST = { pending_payment: '待付款', paid: '已付款', assigned: '已派单', accepted: '工厂接单', in_production: '生产中', production_complete: '生产完成', shipped: '已发货', in_transit: '运输中', arrived: '已送达', installing: '安装中', completed: '完成', after_sales: '售后', closed: '关闭', cancelled: '已取消' };
 const recentText = t => String(t).replace(/→ ([a-z_]+)/, (m, k) => '→ ' + (ORDER_ST[k] || k));
 let personId = new URLSearchParams(location.search).get('user'), personMonth = today().slice(0, 7);
