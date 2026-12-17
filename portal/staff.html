@@ -5976,7 +5976,7 @@ function renderItemsCard(items, o, supList) {
         <div class="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between gap-2 flex-wrap">
           <div class="flex gap-2 flex-wrap">
             ${canEditItems ? `<button type="button" onclick="saveEditedOrderItems('${o.id}',this)" class="px-4 py-1.5 bg-hg text-white text-sm font-semibold rounded-lg">保存商品修改</button><span id="item-edit-save-msg" class="text-xs text-gray-500 self-center" role="status"></span>` : ''}
-            ${o.status !== 'draft' && !o.draft_pending ? `<button onclick="openAddItemsPanel('${o.id}','${currency}')"
+            ${(o.status !== 'draft' && !o.draft_pending) || canEditItems ? `<button onclick="openAddItemsPanel('${o.id}','${currency}')"
                     class="px-3 py-1.5 border border-hg text-hg text-sm font-semibold rounded-lg hover:bg-green-50 transition">
               ＋ 补录商品明细
             </button>` : ''}
@@ -9071,14 +9071,16 @@ async function saveAddedItems() {
   }
   // 补录后重算订单金额：全部商品（扣设计师折扣）+ 安装费；只往上调，避免老单只补明细时重复加钱
   const [{ data: o }, { data: all }] = await Promise.all([
-    sb.from('orders').select('amount,install_fee,designer_discount_pct,order_discount_amount,payment_status').eq('id', _addItemsOrderId).single(),
+    sb.from('orders').select('amount,install_fee,designer_discount_pct,order_discount_amount,payment_status,status,draft_pending').eq('id', _addItemsOrderId).single(),
     sb.from('order_items').select('total_price').eq('order_id', _addItemsOrderId),
   ]);
   if (o) {
     const items = (all || []).reduce((t, i) => t + Number(i.total_price || 0), 0);
     const next = Math.round((items * (1 - Number(o.designer_discount_pct || 0) / 100) + Number(o.install_fee || 0) - Number(o.order_discount_amount || 0)) * 100) / 100;
-    if (next > Number(o.amount || 0) + 0.005) {
-      const upd = { amount: next };
+    // 草稿还没定价，金额按全部商品重算（加了负数优惠行也会往下调）；正式订单只往上调
+    const draft = o.status === 'draft' || o.draft_pending;
+    if (draft ? Math.abs(next - Number(o.amount || 0)) > 0.005 : next > Number(o.amount || 0) + 0.005) {
+      const upd = { amount: draft ? Math.max(0, next) : next };
       if (o.payment_status === 'paid') upd.payment_status = 'partial';
       const { error: aErr } = await sb.from('orders').update(upd).eq('id', _addItemsOrderId);
       if (aErr) alert('商品已保存，但订单金额没更新：' + aErr.message);
