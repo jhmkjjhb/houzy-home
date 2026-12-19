@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>铝合金系统门窗 | HOUZY HOME</title>
+  <meta name="description" content="HOUZY HOME 铝合金系统门窗：断桥隔热型材、钢化中空玻璃、EPDM 多道密封、多点锁闭。平开窗、推拉窗、提升推拉门、折叠门等 25 个系列，新山免费上门量尺。">
+  <link rel="icon" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400&family=Noto+Sans+SC:wght@300;400&family=Noto+Sans+Thai:wght@300;400&family=Noto+Serif+SC:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;font:16px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+    a{color:inherit}
+    img{max-width:100%;display:block}
+    .wrap{max-width:1240px;margin:0 auto;padding:0 clamp(18px,4vw,56px)}
+    .bar{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:20px clamp(18px,4vw,56px);background:var(--bg);border-bottom:1px solid var(--rule);transition:background-color 1.4s ease}
+    .bar-r{display:flex;align-items:center;gap:16px}
+    .bar .back{font-size:12px;letter-spacing:.18em;text-transform:uppercase;text-decoration:none}
+    .k{font:400 12px var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--soft);margin:0 0 14px}
+    h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:.04em;margin:0}
+    h2{font-size:clamp(26px,3vw,40px);line-height:1.4}
+    .sub{color:var(--soft);max-width:720px;margin:16px 0 0}
+    section{padding:clamp(64px,9vw,120px) 0;border-top:1px solid var(--rule)}
+
+    /* hero */
+    .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,64px);align-items:center;padding:clamp(40px,6vw,80px) 0 clamp(48px,7vw,96px)}
+    .hero h1{font-size:clamp(30px,3.6vw,50px);line-height:1.25;margin:6px 0 22px}
+    .hero h1 em{font-style:normal;color:var(--soft)}
+    .hero .lead{color:var(--soft);max-width:540px;margin:0 0 30px}
+    .hero figure{margin:0;position:relative}
+    .hero figure img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:60% 50%}
+    .btns{display:flex;flex-wrap:wrap;gap:12px}
+    .cta{display:inline-block;background:var(--ink);color:var(--bg);border:1px solid var(--ink);font:400 12px var(--sans);letter-spacing:.16em;text-transform:uppercase;padding:15px 24px;text-decoration:none;transition:background .2s,color .2s}
+    .cta:hover{background:transparent;color:var(--ink)}
+    .cta.ghost{background:transparent;color:var(--ink)}
+    .cta.ghost:hover{background:var(--ink);color:var(--bg)}
+    .facts{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--rule);margin-top:clamp(36px,5vw,60px)}
+    .facts div{padding:20px 20px 0 0}
+    .facts b{display:block;font:300 clamp(34px,4vw,56px)/1 "Outfit",sans-serif;letter-spacing:0}
+    .facts b small{font-size:.4em;margin-left:4px;letter-spacing:.1em}
+    .facts span{display:block;margin-top:10px;color:var(--soft);font-size:13px}
+
+    /* compare */
+    .cmp{width:100%;border-collapse:collapse;margin-top:40px;font-size:15px}
+    .cmp th,.cmp td{text-align:left;padding:16px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+    .cmp thead th{font-weight:400;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+    .cmp tbody th{font-weight:400;white-space:nowrap;width:12%}
+    .cmp td:nth-child(2){color:var(--soft);width:36%}
+    .cmp td:nth-child(3){background:var(--tile)}
+    .cmp thead th:nth-child(3){background:var(--ink);color:var(--bg)}
+
+    /* anatomy */
+    .ana{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,4vw,64px);margin-top:40px;align-items:start}
+    .ana figure{margin:0;background:#F4F3EF;padding:24px;position:sticky;top:96px}
+    .ana figure img{margin:0 auto;max-height:70vh;width:auto}
+    .parts{list-style:none;margin:0;padding:0;counter-reset:p}
+    .parts details{border-bottom:1px solid var(--rule)}
+    .parts summary{cursor:pointer;list-style:none;display:flex;gap:18px;align-items:baseline;padding:18px 0;font:400 19px var(--serif)}
+    .parts summary::-webkit-details-marker{display:none}
+    .parts summary::before{counter-increment:p;content:counter(p,decimal-leading-zero);font:300 13px "Outfit",sans-serif;color:var(--soft);min-width:22px}
+    .parts summary::after{content:"+";margin-left:auto;font:300 20px "Outfit",sans-serif;color:var(--soft)}
+    .parts details[open] summary::after{content:"−"}
+    .parts p{margin:0 0 20px 40px;color:var(--soft)}
+
+    /* series */
+    .tabs{display:flex;flex-wrap:wrap;gap:0;margin-top:36px;border-bottom:1px solid var(--rule)}
+    .tabs button{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:12px 18px;font:400 14px var(--sans);letter-spacing:.08em;color:var(--soft);cursor:pointer}
+    .tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;margin-top:28px}
+    .card{background:var(--bg);border:1px solid var(--rule);padding:22px 22px 24px;display:flex;flex-direction:column;transition:background-color 1.4s ease}
+    .card .pic{height:220px;display:flex;align-items:center;justify-content:center;background:#F4F3EF;margin:-22px -22px 18px}
+    .card .pic img{max-height:200px;width:auto;max-width:90%;object-fit:contain}
+    .card h3{font-size:21px}
+    .card .en{font:300 12px "Outfit",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);margin:2px 0 12px}
+    .tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+    .tags span{font-size:12px;border:1px solid var(--rule);padding:2px 9px;color:var(--soft)}
+    .tags span.nb{border-color:transparent;background:var(--tile)}
+    .spec{margin:0;font-size:13px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px}
+    .spec dt{color:var(--soft)}
+    .spec dd{margin:0}
+    .bars{margin-top:16px;display:grid;gap:7px}
+    .bar-row{display:grid;grid-template-columns:64px 1fr 34px;align-items:center;gap:10px;font-size:12px}
+    .bar-row i{display:block;height:4px;background:var(--tile);position:relative}
+    .bar-row i b{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+    .bar-row span:last-child{text-align:right;font-family:"Outfit",sans-serif}
+
+    /* grades */
+    .tbl{width:100%;border-collapse:collapse;margin-top:32px;font-size:14px}
+    .tbl th,.tbl td{text-align:left;padding:14px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+    .tbl thead th{font-weight:400;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+    .tbl td:last-child{font-family:"Outfit",var(--sans)}
+    .note{font-size:13px;color:var(--soft);margin-top:18px;max-width:820px}
+
+    /* options */
+    .opts{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(16px,2vw,28px);margin-top:40px}
+    .opts h3{font-size:19px;padding-bottom:12px;border-bottom:1px solid var(--ink);margin-bottom:12px}
+    .opts ul{margin:0;padding:0 0 0 18px;color:var(--soft);font-size:14px}
+    .opts li{margin-bottom:8px}
+    .colors{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-top:24px}
+    .colors div{font-size:13px}
+    .colors i{display:block;aspect-ratio:1/1;border:1px solid var(--rule);margin-bottom:8px}
+
+    /* malaysia */
+    .my{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);margin-top:40px}
+    .my div{background:var(--bg);padding:26px 26px 28px;transition:background-color 1.4s ease}
+    .my h3{font-size:20px;margin-bottom:10px}
+    .my p{margin:0;color:var(--soft)}
+    .lift{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(24px,4vw,64px);margin-top:56px;align-items:start}
+    .lift h3{font-size:21px;margin-bottom:10px}
+    .lift p{color:var(--soft);margin:0}
+    .lift .tbl{margin-top:0}
+
+    /* process */
+    .steps{list-style:none;margin:40px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(14px,2vw,28px);counter-reset:s}
+    .steps li{border-top:1px solid var(--ink);padding-top:16px}
+    .steps li::before{counter-increment:s;content:counter(s,decimal-leading-zero);font:300 28px "Outfit",sans-serif;display:block;margin-bottom:8px}
+    .steps h3{font-size:18px;margin-bottom:8px}
+    .steps p{margin:0;font-size:14px;color:var(--soft)}
+
+    .end{text-align:center}
+    .end h2{margin-bottom:14px}
+    .end p{color:var(--soft);max-width:560px;margin:0 auto 28px}
+    .fnote{font-size:12px;color:var(--soft);text-align:center;padding:0 0 40px}
+
+    @media (max-width:900px){
+      .hero,.ana,.lift{grid-template-columns:1fr}
+      .hero figure{order:-1}
+      .ana figure{position:static}
+      .ana figure img{max-height:420px}
+      .opts{grid-template-columns:repeat(2,1fr)}
+      .steps{grid-template-columns:repeat(2,1fr)}
+      .facts{grid-template-columns:repeat(2,1fr)}
+      .colors{grid-template-columns:repeat(3,1fr)}
+      .my{grid-template-columns:1fr}
+    }
+    @media (max-width:600px){
+      .cmp thead{display:none}
+      .cmp,.cmp tbody,.cmp tr,.cmp th,.cmp td{display:block;width:auto!important}
+      .cmp tr{border-bottom:1px solid var(--rule);padding:10px 0}
+      .cmp th,.cmp td{border:0;padding:6px 10px}
+      .cmp td:nth-child(2)::before{content:attr(data-l) "：";font-size:12px}
+      .cmp td:nth-child(3)::before{content:attr(data-l) "：";font-size:12px;color:var(--soft)}
+      .opts,.steps{grid-template-columns:1fr}
+      .tbl{font-size:13px}
+      .tbl th,.tbl td{padding:12px 6px}
+    }
+    @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+  <link rel="stylesheet" href="/site.css">
+  <script src="/site-lang.js"></script>
+  <script src="/site-time.js"></script>
+    <!-- Google Ads：统计从广告进来的客户点击 WhatsApp 咨询。只算门店号码，招聘号码不算 -->
+    <script>
+      // 在 Google Ads 建好「WhatsApp Click」转化后，把 AW- 编号和转化标签填在这里；留空就不加载任何跟踪代码
+      window.HOUZY_ADS = { id: 'AW-18514639316', whatsappLabel: 'AgCTCM7I_aIdENTzu_xE' };
+      window.HOUZY_WA_NUMBERS = ['60105898786'];  // 门店号
+      (function () {
+        var cfg = window.HOUZY_ADS;
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+        if (cfg.id) {
+          var s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(cfg.id);
+          document.head.appendChild(s);
+          gtag('js', new Date());
+          gtag('config', cfg.id);
+        }
+        // wa.me/号码、api.whatsapp.com/send?phone=号码、web.whatsapp.com/send?phone=号码 三种写法都识别
+        function waNumber(href) {
+          var m = /(?:wa\.me\/|(?:api|web)\.whatsapp\.com\/send\/?\?(?:[^#]*&)?phone=)\+?(\d+)/.exec(href || '');
+          return m ? m[1] : '';
+        }
+        // 捕获阶段监听，按钮以后改样式或加别的点击处理也照样统计
+        document.addEventListener('click', function (e) {
+          var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+          if (!a) return;
+          var number = waNumber(a.href);
+          if (!number || window.HOUZY_WA_NUMBERS.indexOf(number) < 0) return;
+          var c = window.HOUZY_ADS;
+          if (!c.id || !c.whatsappLabel) return;
+          window.gtag('event', 'conversion', { send_to: c.id + '/' + c.whatsappLabel, transport_type: 'beacon' });
+        }, true);
+      })();
+    </script>
+</head>
+<body>
+  <div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt=""><span><strong>HOUZY HOME</strong><small>HOME SOLUTIONS</small></span></a><span class="bar-r"><a class="back" href="/" data-t="back">返回首页</a><span class="lang"></span></span></div>
+
+  <main>
+    <div class="wrap">
+      <div class="hero">
+        <div>
+          <p class="k" data-t="kicker"></p>
+          <h1 data-h="h1"></h1>
+          <p class="lead" data-t="lead"></p>
+          <div class="btns"><a class="cta" href="https://wa.me/60105898786" target="_blank" rel="noopener" data-t="cta"></a><a class="cta ghost" href="#series" data-t="cta2"></a></div>
+        </div>
+        <figure><img src="/images/windows/hero.webp" alt="" width="1544" height="1600" fetchpriority="high"></figure>
+      </div>
+      <div class="facts">
+        <div><b>9<small data-t="lv"></small></b><span data-t="f1"></span></div>
+        <div><b>8<small data-t="lv"></small></b><span data-t="f2"></span></div>
+        <div><b>6<small data-t="lv"></small></b><span data-t="f3"></span></div>
+        <div><b>25</b><span data-t="f4"></span></div>
+      </div>
+    </div>
+
+    <section id="why"><div class="wrap">
+      <p class="k" data-t="why_k"></p>
+      <h2 data-t="why_h"></h2>
+      <p class="sub" data-t="why_p"></p>
+      <table class="cmp">
+        <thead><tr><th data-t="cmp_item"></th><th data-t="cmp_a"></th><th data-t="cmp_b"></th></tr></thead>
+        <tbody id="cmpBody"></tbody>
+      </table>
+    </div></section>
+
+    <section id="anatomy"><div class="wrap">
+      <p class="k" data-t="ana_k"></p>
+      <h2 data-t="ana_h"></h2>
+      <p class="sub" data-t="ana_p"></p>
+      <div class="ana">
+        <figure><img src="/images/windows/p10.webp" alt="" loading="lazy"></figure>
+        <div class="parts" id="parts"></div>
+      </div>
+    </div></section>
+
+    <section id="series"><div class="wrap">
+      <p class="k" data-t="ser_k"></p>
+      <h2 data-t="ser_h"></h2>
+      <p class="sub" data-t="ser_p"></p>
+      <div class="tabs" role="tablist" id="tabs">
+        <button role="tab" data-cat="case" data-t="t_case"></button>
+        <button role="tab" data-cat="slide" data-t="t_slide"></button>
+        <button role="tab" data-cat="door" data-t="t_door"></button>
+      </div>
+      <div class="grid" id="grid" role="tabpanel"></div>
+    </div></section>
+
+    <section id="grades"><div class="wrap">
+      <p class="k" data-t="gr_k"></p>
+      <h2 data-t="gr_h"></h2>
+      <p class="sub" data-t="gr_p"></p>
+      <table class="tbl">
+        <thead><tr><th data-t="gr_c1"></th><th data-t="gr_c2"></th><th data-t="gr_c3"></th><th data-t="gr_c4"></th></tr></thead>
+        <tbody>
+          <tr><td data-t="g_wind"></td><td data-t="gw"></td><td data-t="gw2"></td><td>9</td></tr>
+          <tr><td data-t="g_water"></td><td data-t="gwa1"></td><td data-t="gwa2"></td><td>6</td></tr>
+          <tr><td data-t="g_air"></td><td data-t="ga1"></td><td data-t="ga2"></td><td>8</td></tr>
+          <tr><td data-t="g_acoustic"></td><td data-t="gs1"></td><td data-t="gs2"></td><td>5</td></tr>
+          <tr><td data-t="g_thermal"></td><td data-t="gt1"></td><td data-t="gt2"></td><td>9</td></tr>
+        </tbody>
+      </table>
+      <p class="note" data-t="gnote"></p>
+    </div></section>
+
+    <section id="options"><div class="wrap">
+      <p class="k" data-t="opt_k"></p>
+      <h2 data-t="opt_h"></h2>
+      <div class="opts">
+        <div><h3 data-t="og1"></h3><ul data-h="og1d"></ul></div>
+        <div><h3 data-t="og2"></h3><ul data-h="og2d"></ul></div>
+        <div><h3 data-t="og3"></h3><ul data-h="og3d"></ul></div>
+        <div><h3 data-t="og4"></h3><ul data-h="og4d"></ul></div>
+      </div>
+      <h3 style="font-size:21px;margin-top:56px" data-t="col_h"></h3>
+      <p class="sub" data-t="col_p"></p>
+      <div class="colors">
+        <div><i style="background:#2B2D30"></i><span data-t="col1"></span></div>
+        <div><i style="background:#4A3B31"></i><span data-t="col2"></span></div>
+        <div><i style="background:#1A1A1A"></i><span data-t="col3"></span></div>
+        <div><i style="background:#6E7072"></i><span data-t="col4"></span></div>
+        <div><i style="background:#ECEBE6"></i><span data-t="col5"></span></div>
+        <div><i style="background:#EFE8D8"></i><span data-t="col6"></span></div>
+      </div>
+    </div></section>
+
+    <section id="malaysia"><div class="wrap">
+      <p class="k" data-t="my_k"></p>
+      <h2 data-t="my_h"></h2>
+      <div class="my">
+        <div><h3 data-t="m1"></h3><p data-t="m1d"></p></div>
+        <div><h3 data-t="m2"></h3><p data-t="m2d"></p></div>
+        <div><h3 data-t="m3"></h3><p data-t="m3d"></p></div>
+        <div><h3 data-t="m4"></h3><p data-t="m4d"></p></div>
+      </div>
+      <div class="lift">
+        <div><h3 data-t="lift_h"></h3><p data-t="lift_p"></p></div>
+        <table class="tbl">
+          <thead><tr><th data-t="lf"></th><th data-t="lw"></th></tr></thead>
+          <tbody>
+            <tr><td data-t="lf1"></td><td data-t="lw1"></td></tr>
+            <tr><td data-t="lf2"></td><td>3.7 – 4.5 m</td></tr>
+            <tr><td data-t="lf3"></td><td>3.6 – 4.5 m</td></tr>
+            <tr><td data-t="lf4"></td><td>3.2 – 4.0 m</td></tr>
+            <tr><td data-t="lf5"></td><td>3.0 – 3.5 m</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div></section>
+
+    <section id="process"><div class="wrap">
+      <p class="k" data-t="pr_k"></p>
+      <h2 data-t="pr_h"></h2>
+      <ol class="steps">
+        <li><h3 data-t="p1"></h3><p data-t="p1d"></p></li>
+        <li><h3 data-t="p2"></h3><p data-t="p2d"></p></li>
+        <li><h3 data-t="p3"></h3><p data-t="p3d"></p></li>
+        <li><h3 data-t="p4"></h3><p data-t="p4d"></p></li>
+        <li><h3 data-t="p5"></h3><p data-t="p5d"></p></li>
+      </ol>
+    </div></section>
+
+    <section class="end"><div class="wrap">
+      <h2 data-t="end_h"></h2>
+      <p data-t="end_p"></p>
+      <a class="cta" href="https://wa.me/60105898786" target="_blank" rel="noopener" data-t="end_cta"></a>
+    </div></section>
+    <p class="fnote wrap" data-t="foot_note"></p>
+  </main>
+
+  <script type="application/json" id="i18n">{"zh-CN":{"title":"铝合金系统门窗 | HOUZY HOME","kicker":"HOUZY HOME · 铝合金系统门窗","h1":"一扇好窗，<br><em>挡住风雨、噪音和西晒<\/em>","lead":"断桥隔热铝型材、中空钢化玻璃、多道密封与多点锁闭，按整套系统设计和检测。平开窗、推拉窗、提升推拉门、折叠门、全景门，共 25 个系列，按你家的楼层、朝向和用途来配。","cta":"WhatsApp 预约免费上门量尺","cta2":"看全部系列","f1":"抗风压最高等级","f2":"气密最高等级","f3":"水密最高等级","f4":"个门窗系列可选","why_k":"为什么是系统窗","why_h":"普通铝窗和系统窗，差在看不见的地方","why_p":"系统窗不是某一个部件更好，而是型材、玻璃、胶条、五金、排水按同一套标准设计和测试，装在一起才达到整窗性能。","cmp_item":"对比项","cmp_a":"普通铝窗","cmp_b":"HOUZY 系统窗","c1":"型材","c1a":"壁厚偏薄，多为单腔结构","c1b":"6060-T66 / 6063-T5，主壁厚 1.4–2.0mm，多腔体","c2":"隔热","c2a":"铝材内外直通，太阳一晒整框发烫","c2b":"双层断桥隔热条，切断室外热量传进室内","c3":"玻璃","c3a":"单层 5mm 玻璃","c3b":"信义钢化中空玻璃，最大 27A 中空，可选 Low-E、夹胶","c4":"密封","c4a":"毛条为主，容易漏风积灰","c4b":"三元乙丙（EPDM）胶条多道密封，注胶角码","c5":"排水","c5a":"下框积水，大雨倒灌","c5b":"等压雨幕排水，地漏式出水，梳型排水盖防虫防啸叫","c6":"锁闭","c6a":"单点月牙锁","c6b":"多点锁闭（最多 6 点），防撬设计","ana_k":"结构解剖","ana_h":"一扇系统窗，由这九个部分组成","ana_p":"点开每一项，看用什么材料、做到什么标准。","a1":"铝型材","a1d":"6060-T66 / 6063-T5 建筑级铝合金，热处理强化，主壁厚 1.4–2.0mm，扇料最厚 2.5mm。","a2":"表面喷涂","a2d":"先喷砂清除氧化皮、油污和毛刺，再静电粉末喷涂、高温固化。按系列使用奥地利老虎（Tiger）或阿克苏诺贝尔粉末，附着力、耐腐蚀、耐老化优于喷漆。","a3":"断桥隔热条","a3d":"多腔体双层断桥结构，隔热条位于同一水平面，阻断铝材内外的热传导，也降低声音传递。","a4":"中空钢化玻璃","a4d":"信义玻璃，钢化后抗冲击强度约为普通玻璃的数倍；标配 5+20A+5 等中空组合，最大 27A 中空，可选 Low-E、镀膜、色玻、夹胶玻璃。","a5":"暖边条 + 分子筛","a5d":"玻璃之间用暖边间隔条代替普通铝条，减少边缘传热；条内灌装分子筛吸附水汽，防止中空层起雾、结露。","a6":"EPDM 胶条","a6d":"三元乙丙橡胶胶条，-40℃ 到 160℃ 保持弹性，耐臭氧、耐老化，压缩永久变形小，长期压紧后仍能回弹密封。","a7":"五金与铰链","a7d":"按系列配希美克（CMECH）、坚朗等品牌五金；铰链为 304 不锈钢，不生锈、不下坠；锁点锁座实心一体成型，最多 6 点锁闭。","a8":"等压排水","a8d":"等压雨幕原理让窗扇内外气压一致，雨水不被吸进室内；地漏式排水加梳型排水盖，挡蚊虫、防大风啸叫。","a9":"纱网与安全格","a9d":"304 不锈钢金刚纱网，可选黑色高透网、加厚金刚网、隐形卷纱；内纱平框不外凸。可加固定或可开启的安全格，方便维修空调外机。","ser_k":"产品系列","ser_h":"25 个系列，按开启方式选","ser_p":"下面的等级数据来自产品技术参数表。同一系列做成不同尺寸和玻璃配置，实际性能会有差别，量尺后按你家的方案确认。","t_case":"平开窗","t_slide":"推拉 · 平移 · 提升窗","t_door":"推拉门 · 折叠门","l_alloy":"型材","l_wall":"主壁厚","l_glass":"玻璃配置","l_open":"开启方式","nb":"非断桥","g_thermal":"保温","g_acoustic":"隔音","g_water":"水密","g_air":"气密","g_wind":"抗风压","lv":"级","o_out":"外开","o_in":"内开","o_tt":"内开内倒","o_top":"上悬","o_slide":"推拉","o_lift":"提升推拉","o_drift":"平移侧压","o_elec":"电动升降","o_hang":"窄边吊趟","o_smart":"智能移门","o_fold":"折叠","o_pano":"全景推拉","gr_k":"看懂等级","gr_h":"这些等级是什么意思","gr_p":"门窗性能按中国国家标准（GB/T 7106 等）分级，数字越大越好。下表是各项最高几级对应的数值。","gr_c1":"性能","gr_c2":"测什么","gr_c3":"分级（最高）","gr_c4":"本系列最高","gw":"大风时窗户不变形、不损坏","gw2":"9 级：≥ 5.0 kPa","gwa1":"风雨同时作用下不渗水","gwa2":"6 级：≥ 700 Pa","ga1":"关窗后漏进来的空气量","ga2":"8 级：≤ 0.5 m³/(m·h)","gs1":"隔绝室外噪音的能力","gs2":"6 级：≥ 45 dB；5 级：40–45 dB","gt1":"整窗传热系数 K 值，越低越隔热","gt2":"10 级：K < 1.1；9 级：1.1–1.3 W/(m²·K)","gnote":"数据为厂家按标准做的模拟计算结果，不是本项目的现场检测报告；需要检测报告的工程项目，可在下单前提出。","opt_k":"配置与选项","opt_h":"玻璃、纱网、颜色、智能，都可以选","og1":"玻璃","og1d":"<li>钢化中空：5+20A+5、6+18A+6、8+20A+8、10+18A+10、12+20A+12 等<\/li><li>Low-E 镀膜玻璃：挡住大部分红外线，适合西晒房间<\/li><li>夹胶安全玻璃：5+1.14PVB+5，破裂不散落<\/li><li>色玻、镀膜、夹丝、磨砂（卫生间）<\/li><li>中空内置百叶：磁控或电动，不积灰<\/li>","og2":"纱网","og2d":"<li>304 不锈钢金刚网（标配）<\/li><li>黑色高透网：视线更通透<\/li><li>加厚金刚网：防蚊、防猫抓、更防盗<\/li><li>隐形回卷纱：不用时收起<\/li>","og3":"智能","og3d":"<li>电动开窗器、电动提升窗（语音控制、防夹手感应）<\/li><li>智能门窗控制器、风雨感应器（太阳能），下雨自动关窗<\/li><li>智能推拉门：微波感应开门、可接 App<\/li><li>人脸识别、指纹锁（部分门系列）<\/li>","og4":"安全","og4d":"<li>多点锁闭、防撬锁座<\/li><li>固定或可开启安全格<\/li><li>儿童锁、限位器<\/li><li>高层可加厚玻璃、加强扇<\/li>","col_h":"标准颜色","col_p":"以下为常备色，其他颜色可定制（定制色有起订面积要求）。屏幕显示与实物有色差，以样板为准。","col1":"黑晶石","col2":"深咖啡","col3":"瓷泳黑","col4":"金属灰","col5":"典雅白","col6":"象牙白","my_k":"马来西亚的家，要注意什么","my_h":"按楼层、朝向和用途来配","m1":"高层公寓：先看抗风压","m1d":"楼层越高风压越大。高层建议选抗风压 9 级系列、加厚玻璃，大推拉门的单扇宽度要按楼层收窄。","m2":"雨季暴雨：先看水密和排水","m2d":"阳台、迎风面选水密 6 级、等压排水的系列；下框做高低轨或加挡水，安装时外侧打胶、内侧发泡。","m3":"西晒房间：先看隔热","m3d":"选断桥型材 + Low-E 中空玻璃，太阳直晒时玻璃和窗框都不烫手，空调更省电。","m4":"临街、近高速：先看隔音","m4d":"选隔音 5 级系列，玻璃用不等厚组合（如 6+18A+5）或夹胶玻璃，隔音效果更好。","lift_h":"提升推拉门：单扇宽度参考","lift_p":"按楼层控制推拉门宽度，楼层越高越要收窄；单扇最大承重 450kg。","lf":"楼层","lw":"建议宽度","lf1":"1–3 楼","lf2":"4–8 楼","lf3":"9–16 楼","lf4":"17–25 楼","lf5":"25 楼以上","lw1":"5 米以内","pr_k":"服务流程","pr_h":"从量尺到验收，一个团队负责","p1":"预约量尺","p1d":"WhatsApp 发地址和窗户照片，约时间上门测量，免费。","p2":"方案报价","p2d":"按楼层、朝向和用途推荐系列、玻璃和开启方式，报价逐樘列明。","p3":"确认下单","p3d":"确认尺寸、颜色和配置后下单，工厂按尺寸生产。","p4":"专业安装","p4d":"拆旧、安装、打胶、调试，安装完成后清理现场。","p5":"验收交付","p5d":"逐樘检查开关、锁闭、密封和排水，没问题再签收。","end_h":"想知道你家的窗该怎么换？","end_p":"发窗户照片和楼层给我们，先给你建议系列和大概做法；上门量尺不收费。","end_cta":"WhatsApp 咨询系统门窗","foot_note":"页面产品图为型材结构示意，颜色、尺寸以实际订单为准。性能等级为厂家模拟计算结果。"},"en":{"title":"Aluminium System Windows & Doors | HOUZY HOME","kicker":"HOUZY HOME · Aluminium System Windows & Doors","h1":"A good window keeps out<br><em>rain, noise and the afternoon sun<\/em>","lead":"Thermal-break aluminium, tempered double glazing, multi-layer seals and multi-point locks, designed and tested as one system. Casement and sliding windows, lift-and-slide, folding and panoramic doors: 25 series, matched to your floor, orientation and use.","cta":"Book a free measuring visit on WhatsApp","cta2":"See all series","f1":"top wind-load grade","f2":"top air-tightness grade","f3":"top water-tightness grade","f4":"window and door series","why_k":"WHY A SYSTEM WINDOW","why_h":"The difference is in the parts you never see","why_p":"A system window is not one better part. The profile, glass, seals, hardware and drainage are designed and tested to one standard, so the whole window performs as specified.","cmp_item":"","cmp_a":"Ordinary aluminium window","cmp_b":"HOUZY system window","c1":"Profile","c1a":"Thinner walls, usually a single chamber","c1b":"6060-T66 / 6063-T5, 1.4–2.0mm main walls, multi-chamber","c2":"Heat","c2a":"Solid aluminium through and through; the frame gets hot in the sun","c2b":"Double thermal break stops outside heat travelling indoors","c3":"Glass","c3a":"Single 5mm pane","c3b":"Xinyi tempered double glazing, up to 27mm cavity; Low-E and laminated options","c4":"Seals","c4a":"Mostly brush strips; lets in draughts and dust","c4b":"Several EPDM rubber seals, glue-injected corner joints","c5":"Drainage","c5a":"Water pools in the sill and backs up in heavy rain","c5b":"Pressure-equalised drainage with comb covers against insects and wind whistle","c6":"Locking","c6a":"Single crescent latch","c6b":"Multi-point locking (up to 6 points), anti-pry keeps","ana_k":"ANATOMY","ana_h":"Nine parts make a system window","ana_p":"Open each one to see the material and the standard.","a1":"Aluminium profile","a1d":"Architectural 6060-T66 / 6063-T5 alloy, heat-treated; 1.4–2.0mm main walls, sashes up to 2.5mm.","a2":"Powder coating","a2d":"Sand-blasted to remove oxide, oil and burrs, then electrostatically powder-coated and oven-cured, with Tiger (Austria) or AkzoNobel powder depending on the series. Better adhesion, corrosion and weather resistance than paint.","a3":"Thermal break","a3d":"Multi-chamber double thermal break, set on one plane, blocks heat moving through the metal and reduces sound transfer.","a4":"Tempered double glazing","a4d":"Xinyi glass, tempered for several times the impact strength of ordinary glass. Standard units such as 5+20A+5, cavities up to 27mm; Low-E, coated, tinted and laminated options.","a5":"Warm-edge spacer + desiccant","a5d":"A warm-edge spacer replaces the aluminium bar between panes to cut heat loss at the edge. Molecular-sieve desiccant inside keeps the cavity from fogging.","a6":"EPDM seals","a6d":"EPDM rubber stays elastic from -40℃ to 160℃, resists ozone and ageing, and springs back after years under compression.","a7":"Hardware & hinges","a7d":"CMECH, Kinlong and other branded hardware by series; 304 stainless hinges that don't rust or sag; solid one-piece lock keeps with up to 6 locking points.","a8":"Pressure-equalised drainage","a8d":"Equal air pressure inside and outside the sash stops rain being drawn in. Floor-drain outlets with comb covers keep out insects and stop wind whistle.","a9":"Screens & safety grilles","a9d":"304 stainless diamond mesh as standard; black high-visibility, heavy-duty or retractable screens on request. Fixed or opening safety grilles make aircon servicing easy.","ser_k":"SERIES","ser_h":"25 series, by how they open","ser_p":"Grades below come from each series' technical data sheet. Size and glass change real performance, so we confirm it for your home after measuring.","t_case":"Casement","t_slide":"Sliding · Parallel · Lift","t_door":"Sliding & folding doors","l_alloy":"Alloy","l_wall":"Main wall","l_glass":"Glazing","l_open":"Opening","nb":"Non thermal-break","g_thermal":"Thermal","g_acoustic":"Acoustic","g_water":"Water","g_air":"Air","g_wind":"Wind","lv":"","o_out":"Outward","o_in":"Inward","o_tt":"Tilt & turn","o_top":"Top-hung","o_slide":"Sliding","o_lift":"Lift & slide","o_drift":"Parallel slide","o_elec":"Motorised lift","o_hang":"Slim top-hung","o_smart":"Smart sliding","o_fold":"Folding","o_pano":"Panoramic","gr_k":"READING THE GRADES","gr_h":"What the grades mean","gr_p":"Window performance is graded under Chinese national standards (GB/T 7106 and related); higher is better. The table shows the values behind the top grades.","gr_c1":"Performance","gr_c2":"What it measures","gr_c3":"Top grades","gr_c4":"Best in range","gw":"No bending or damage in strong wind","gw2":"Grade 9: ≥ 5.0 kPa","gwa1":"No leaks under wind-driven rain","gwa2":"Grade 6: ≥ 700 Pa","ga1":"Air that leaks in with the window shut","ga2":"Grade 8: ≤ 0.5 m³/(m·h)","gs1":"How well it blocks outside noise","gs2":"Grade 6: ≥ 45 dB; grade 5: 40–45 dB","gt1":"Whole-window U-value; lower keeps heat out","gt2":"Grade 10: U < 1.1; grade 9: 1.1–1.3 W/(m²·K)","gnote":"Figures are the manufacturer's simulated results to the standard, not a site test of your project. If your project needs test reports, ask before ordering.","opt_k":"OPTIONS","opt_h":"Choose the glass, screens, colour and smart features","og1":"Glass","og1d":"<li>Tempered double glazing: 5+20A+5, 6+18A+6, 8+20A+8, 10+18A+10, 12+20A+12 and more<\/li><li>Low-E glass blocks most infrared heat, ideal for west-facing rooms<\/li><li>Laminated safety glass 5+1.14PVB+5 stays in place if broken<\/li><li>Tinted, coated, wired or frosted (bathrooms)<\/li><li>Blinds inside the glass, magnetic or motorised, never dusty<\/li>","og2":"Screens","og2d":"<li>304 stainless diamond mesh (standard)<\/li><li>Black high-visibility mesh<\/li><li>Heavy-duty diamond mesh: insects, cat claws, security<\/li><li>Retractable screen that rolls away<\/li>","og3":"Smart","og3d":"<li>Motorised openers and motorised lift windows (voice control, anti-pinch sensor)<\/li><li>Smart controller with solar wind-and-rain sensor that closes windows when it rains<\/li><li>Smart sliding doors: microwave sensor, app control<\/li><li>Face recognition and fingerprint locks (selected doors)<\/li>","og4":"Safety","og4d":"<li>Multi-point locks, anti-pry keeps<\/li><li>Fixed or opening safety grilles<\/li><li>Child locks and restrictors<\/li><li>Thicker glass and reinforced sashes for high floors<\/li>","col_h":"Standard colours","col_p":"These are stock colours; others can be made to order (minimum area applies). Screen colours vary, so please check the sample.","col1":"Black crystal","col2":"Dark coffee","col3":"Ceramic black","col4":"Metal grey","col5":"Elegant white","col6":"Ivory white","my_k":"FOR MALAYSIAN HOMES","my_h":"Matched to floor, orientation and use","m1":"High-rise condo: wind load first","m1d":"Wind pressure rises with height. Choose a grade-9 wind-load series and thicker glass, and keep large sliding panels narrower on high floors.","m2":"Monsoon rain: water-tightness first","m2d":"For balconies and windward walls, choose grade-6 water-tightness with pressure-equalised drainage, raised or stepped sills, sealant outside and foam inside.","m3":"West-facing rooms: heat first","m3d":"Thermal-break frames with Low-E double glazing stay cool to the touch in direct sun and cut aircon bills.","m4":"Busy roads: acoustic first","m4d":"Choose a grade-5 acoustic series with unequal panes (e.g. 6+18A+5) or laminated glass for better noise reduction.","lift_h":"Lift-and-slide doors: panel width guide","lift_p":"Panels should be narrower the higher the floor. Maximum panel weight is 450kg.","lf":"Floor","lw":"Suggested width","lf1":"Floors 1–3","lf2":"Floors 4–8","lf3":"Floors 9–16","lf4":"Floors 17–25","lf5":"Above 25","lw1":"Up to 5 m","pr_k":"HOW IT WORKS","pr_h":"One team from measuring to handover","p1":"Measure","p1d":"Send your address and window photos on WhatsApp; we book a free measuring visit.","p2":"Proposal & quote","p2d":"We recommend the series, glass and opening for each window, with a line-by-line quote.","p3":"Order","p3d":"Once size, colour and options are confirmed, the factory makes each window to size.","p4":"Installation","p4d":"Removal of old frames, installation, sealing, adjustment and clean-up.","p5":"Handover","p5d":"We check every window for opening, locking, sealing and drainage before you sign off.","end_h":"Wondering how to replace your windows?","end_p":"Send us photos and your floor level. We'll suggest the series and approach first; measuring is free.","end_cta":"Ask about system windows on WhatsApp","foot_note":"Product images show profile structure; colour and size follow your order. Performance grades are the manufacturer's simulated results."},"zh-TW":{"title":"鋁合金系統門窗 | HOUZY HOME","kicker":"HOUZY HOME · 鋁合金系統門窗","h1":"一扇好窗，<br><em>擋住風雨、噪音和西曬<\/em>","lead":"斷橋隔熱鋁型材、中空鋼化玻璃、多道密封與多點鎖閉，按整套系統設計和檢測。平開窗、推拉窗、提升推拉門、摺疊門、全景門，共 25 個系列，按你家的樓層、朝向和用途來配。","cta":"WhatsApp 預約免費上門量尺","cta2":"看全部系列","f1":"抗風壓最高等級","f2":"氣密最高等級","f3":"水密最高等級","f4":"個門窗系列可選","why_k":"為什麼是系統窗","why_h":"普通鋁窗和系統窗，差在看不見的地方","why_p":"系統窗不是某一個部件更好，而是型材、玻璃、膠條、五金、排水按同一套標準設計和測試，裝在一起才達到整窗效能。","cmp_item":"對比項","cmp_a":"普通鋁窗","cmp_b":"HOUZY 系統窗","c1":"型材","c1a":"壁厚偏薄，多為單腔結構","c1b":"6060-T66 / 6063-T5，主壁厚 1.4–2.0mm，多腔體","c2":"隔熱","c2a":"鋁材內外直通，太陽一曬整框發燙","c2b":"雙層斷橋隔熱條，切斷室外熱量傳進室內","c3":"玻璃","c3a":"單層 5mm 玻璃","c3b":"信義鋼化中空玻璃，最大 27A 中空，可選 Low-E、夾膠","c4":"密封","c4a":"毛條為主，容易漏風積灰","c4b":"三元乙丙（EPDM）膠條多道密封，注膠角碼","c5":"排水","c5a":"下框積水，大雨倒灌","c5b":"等壓雨幕排水，地漏式出水，梳型排水蓋防蟲防嘯叫","c6":"鎖閉","c6a":"單點月牙鎖","c6b":"多點鎖閉（最多 6 點），防撬設計","ana_k":"結構解剖","ana_h":"一扇系統窗，由這九個部分組成","ana_p":"點開每一項，看用什麼材料、做到什麼標準。","a1":"鋁型材","a1d":"6060-T66 / 6063-T5 建築級鋁合金，熱處理強化，主壁厚 1.4–2.0mm，扇料最厚 2.5mm。","a2":"表面噴塗","a2d":"先噴砂清除氧化皮、油汙和毛刺，再靜電粉末噴塗、高溫固化。按系列使用奧地利老虎（Tiger）或阿克蘇諾貝爾粉末，附著力、耐腐蝕、耐老化優於噴漆。","a3":"斷橋隔熱條","a3d":"多腔體雙層斷橋結構，隔熱條位於同一水平面，阻斷鋁材內外的熱傳導，也降低聲音傳遞。","a4":"中空鋼化玻璃","a4d":"信義玻璃，鋼化後抗衝擊強度約為普通玻璃的數倍；標配 5+20A+5 等中空組合，最大 27A 中空，可選 Low-E、鍍膜、色玻、夾膠玻璃。","a5":"暖邊條 + 分子篩","a5d":"玻璃之間用暖邊間隔條代替普通鋁條，減少邊緣傳熱；條內灌裝分子篩吸附水汽，防止中空層起霧、結露。","a6":"EPDM 膠條","a6d":"三元乙丙橡膠膠條，-40℃ 到 160℃ 保持彈性，耐臭氧、耐老化，壓縮永久變形小，長期壓緊後仍能回彈密封。","a7":"五金與鉸鏈","a7d":"按系列配希美克（CMECH）、堅朗等品牌五金；鉸鏈為 304 不鏽鋼，不生鏽、不下墜；鎖點鎖座實心一體成型，最多 6 點鎖閉。","a8":"等壓排水","a8d":"等壓雨幕原理讓窗扇內外氣壓一致，雨水不被吸進室內；地漏式排水加梳型排水蓋，擋蚊蟲、防大風嘯叫。","a9":"紗網與安全格","a9d":"304 不鏽鋼金剛紗網，可選黑色高透網、加厚金剛網、隱形卷紗；內紗平框不外凸。可加固定或可開啟的安全格，方便維修空調外機。","ser_k":"產品系列","ser_h":"25 個系列，按開啟方式選","ser_p":"下面的等級資料來自產品技術參數列。同一系列做成不同尺寸和玻璃配置，實際效能會有差別，量尺後按你家的方案確認。","t_case":"平開窗","t_slide":"推拉 · 平移 · 提升窗","t_door":"推拉門 · 摺疊門","l_alloy":"型材","l_wall":"主壁厚","l_glass":"玻璃配置","l_open":"開啟方式","nb":"非斷橋","g_thermal":"保溫","g_acoustic":"隔音","g_water":"水密","g_air":"氣密","g_wind":"抗風壓","lv":"級","o_out":"外開","o_in":"內開","o_tt":"內開內倒","o_top":"上懸","o_slide":"推拉","o_lift":"提升推拉","o_drift":"平移側壓","o_elec":"電動升降","o_hang":"窄邊吊趟","o_smart":"智慧移門","o_fold":"摺疊","o_pano":"全景推拉","gr_k":"看懂等級","gr_h":"這些等級是什麼意思","gr_p":"門窗效能按中國國家標準（GB/T 7106 等）分級，數字越大越好。下表是各項最高几級對應的數值。","gr_c1":"效能","gr_c2":"測什麼","gr_c3":"分級（最高）","gr_c4":"本系列最高","gw":"大風時窗戶不變形、不損壞","gw2":"9 級：≥ 5.0 kPa","gwa1":"風雨同時作用下不滲水","gwa2":"6 級：≥ 700 Pa","ga1":"關窗後漏進來的空氣量","ga2":"8 級：≤ 0.5 m³/(m·h)","gs1":"隔絕室外噪音的能力","gs2":"6 級：≥ 45 dB；5 級：40–45 dB","gt1":"整窗傳熱係數 K 值，越低越隔熱","gt2":"10 級：K < 1.1；9 級：1.1–1.3 W/(m²·K)","gnote":"資料為廠家按標準做的模擬計算結果，不是本專案的現場檢測報告；需要檢測報告的工程專案，可在下單前提出。","opt_k":"配置與選項","opt_h":"玻璃、紗網、顏色、智慧，都可以選","og1":"玻璃","og1d":"<li>鋼化中空：5+20A+5、6+18A+6、8+20A+8、10+18A+10、12+20A+12 等<\/li><li>Low-E 鍍膜玻璃：擋住大部分紅外線，適合西曬房間<\/li><li>夾膠安全玻璃：5+1.14PVB+5，破裂不散落<\/li><li>色玻、鍍膜、夾絲、磨砂（衛生間）<\/li><li>中空內建百葉：磁控或電動，不積灰<\/li>","og2":"紗網","og2d":"<li>304 不鏽鋼金剛網（標配）<\/li><li>黑色高透網：視線更通透<\/li><li>加厚金剛網：防蚊、防貓抓、更防盜<\/li><li>隱形回捲紗：不用時收起<\/li>","og3":"智慧","og3d":"<li>電動開窗器、電動提升窗（語音控制、防夾手感應）<\/li><li>智慧門窗控制器、風雨感應器（太陽能），下雨自動關窗<\/li><li>智慧推拉門：微波感應開門、可接 App<\/li><li>人臉識別、指紋鎖（部分門系列）<\/li>","og4":"安全","og4d":"<li>多點鎖閉、防撬鎖座<\/li><li>固定或可開啟安全格<\/li><li>兒童鎖、限位器<\/li><li>高層可加厚玻璃、加強扇<\/li>","col_h":"標準顏色","col_p":"以下為常備色，其他顏色可定製（定製色有起訂面積要求）。螢幕顯示與實物有色差，以樣板為準。","col1":"黑晶石","col2":"深咖啡","col3":"瓷泳黑","col4":"金屬灰","col5":"典雅白","col6":"象牙白","my_k":"馬來西亞的家，要注意什麼","my_h":"按樓層、朝向和用途來配","m1":"高層公寓：先看抗風壓","m1d":"樓層越高風壓越大。高層建議選抗風壓 9 級系列、加厚玻璃，大推拉門的單扇寬度要按樓層收窄。","m2":"雨季暴雨：先看水密和排水","m2d":"陽臺、迎風面選水密 6 級、等壓排水的系列；下框做高低軌或加擋水，安裝時外側打膠、內側發泡。","m3":"西曬房間：先看隔熱","m3d":"選斷橋型材 + Low-E 中空玻璃，太陽直曬時玻璃和窗框都不燙手，空調更省電。","m4":"臨街、近高速：先看隔音","m4d":"選隔音 5 級系列，玻璃用不等厚組合（如 6+18A+5）或夾膠玻璃，隔音效果更好。","lift_h":"提升推拉門：單扇寬度參考","lift_p":"按樓層控制推拉門寬度，樓層越高越要收窄；單扇最大承重 450kg。","lf":"樓層","lw":"建議寬度","lf1":"1–3 樓","lf2":"4–8 樓","lf3":"9–16 樓","lf4":"17–25 樓","lf5":"25 樓以上","lw1":"5 米以內","pr_k":"服務流程","pr_h":"從量尺到驗收，一個團隊負責","p1":"預約量尺","p1d":"WhatsApp 發地址和窗戶照片，約時間上門測量，免費。","p2":"方案報價","p2d":"按樓層、朝向和用途推薦系列、玻璃和開啟方式，報價逐樘列明。","p3":"確認下單","p3d":"確認尺寸、顏色和配置後下單，工廠按尺寸生產。","p4":"專業安裝","p4d":"拆舊、安裝、打膠、除錯，安裝完成後清理現場。","p5":"驗收交付","p5d":"逐樘檢查開關、鎖閉、密封和排水，沒問題再簽收。","end_h":"想知道你家的窗該怎麼換？","end_p":"發窗戶照片和樓層給我們，先給你建議系列和大概做法；上門量尺不收費。","end_cta":"WhatsApp 諮詢系統門窗","foot_note":"頁面產品圖為型材結構示意，顏色、尺寸以實際訂單為準。效能等級為廠家模擬計算結果。","__names":{"鸣镝60":"鳴鏑60","鸣镝90":"鳴鏑90","鸣镝98":"鳴鏑98","星链102":"星鏈102","鲲龙120":"鯤龍120","梦舟120":"夢舟120","东方红一号":"東方紅一號","北斗四号 118":"北斗四號 118","揽月望舒 126":"攬月望舒 126","天枢 3548":"天樞 3548","夔龙 4516":"夔龍 4516","梦天 100":"夢天 100","探索昆仑 120":"探索崑崙 120","哈勃苍穹 128":"哈勃蒼穹 128","隐境 X135":"隱境 X135","绝影三号 68":"絕影三號 68"}},"ms":{"title":"Tingkap & Pintu Sistem Aluminium | HOUZY HOME","kicker":"HOUZY HOME · Tingkap & Pintu Sistem Aluminium","h1":"Tingkap yang baik menghalang<br><em>hujan, bunyi bising dan panas petang<\/em>","lead":"Aluminium pemecah haba, kaca berganda terbaja, pengedap berlapis dan kunci berbilang titik, direka dan diuji sebagai satu sistem. Tingkap kasmen dan gelangsar, pintu angkat-gelangsar, lipat dan panorama: 25 siri, dipadankan dengan tingkat, arah dan kegunaan rumah anda.","cta":"Tempah ukuran percuma melalui WhatsApp","cta2":"Lihat semua siri","f1":"gred rintangan angin tertinggi","f2":"gred kedap udara tertinggi","f3":"gred kedap air tertinggi","f4":"siri tingkap dan pintu","why_k":"KENAPA TINGKAP SISTEM","why_h":"Bezanya pada bahagian yang tidak kelihatan","why_p":"Tingkap sistem bukan sekadar satu komponen yang lebih baik. Profil, kaca, pengedap, perkakasan dan saliran direka dan diuji pada satu piawai, jadi seluruh tingkap berfungsi seperti yang dinyatakan.","cmp_item":"","cmp_a":"Tingkap aluminium biasa","cmp_b":"Tingkap sistem HOUZY","c1":"Profil","c1a":"Dinding lebih nipis, biasanya satu ruang","c1b":"6060-T66 / 6063-T5, dinding utama 1.4–2.0mm, berbilang ruang","c2":"Haba","c2a":"Aluminium padu dari luar ke dalam; bingkai panas di bawah matahari","c2b":"Pemecah haba berganda menghalang haba luar masuk","c3":"Kaca","c3a":"Kaca tunggal 5mm","c3b":"Kaca berganda terbaja Xinyi, rongga sehingga 27mm; pilihan Low-E dan berlamina","c4":"Pengedap","c4a":"Kebanyakan jalur berus; angin dan habuk masuk","c4b":"Beberapa lapis getah EPDM, sambungan sudut disuntik gam","c5":"Saliran","c5a":"Air bertakung di ambang dan melimpah masuk ketika hujan lebat","c5b":"Saliran tekanan seimbang dengan penutup sikat menghalang serangga dan bunyi siulan angin","c6":"Kunci","c6a":"Selak bulan sabit tunggal","c6b":"Kunci berbilang titik (sehingga 6), tahan umpil","ana_k":"ANATOMI","ana_h":"Sembilan bahagian sebuah tingkap sistem","ana_p":"Buka setiap satu untuk melihat bahan dan piawainya.","a1":"Profil aluminium","a1d":"Aloi seni bina 6060-T66 / 6063-T5, dirawat haba; dinding utama 1.4–2.0mm, daun tingkap sehingga 2.5mm.","a2":"Salutan serbuk","a2d":"Diletup pasir untuk membuang oksida, minyak dan serpihan, kemudian disalut serbuk elektrostatik dan dibakar, menggunakan serbuk Tiger (Austria) atau AkzoNobel mengikut siri. Lebih melekat dan tahan karat berbanding cat.","a3":"Pemecah haba","a3d":"Pemecah haba berganda berbilang ruang pada satu satah, menyekat haba melalui logam dan mengurangkan pemindahan bunyi.","a4":"Kaca berganda terbaja","a4d":"Kaca Xinyi, dibaja untuk kekuatan hentaman beberapa kali ganda kaca biasa. Unit standard seperti 5+20A+5, rongga sehingga 27mm; pilihan Low-E, bersalut, berwarna dan berlamina.","a5":"Pengatur jarak tepi hangat + penyerap lembapan","a5d":"Pengatur jarak tepi hangat menggantikan bar aluminium antara kaca untuk mengurangkan haba di tepi. Penyerap lembapan di dalam menghalang rongga berkabus.","a6":"Pengedap EPDM","a6d":"Getah EPDM kekal anjal dari -40℃ hingga 160℃, tahan ozon dan penuaan, dan kembali ke bentuk asal selepas bertahun-tahun ditekan.","a7":"Perkakasan & engsel","a7d":"Perkakasan berjenama CMECH, Kinlong dan lain-lain mengikut siri; engsel keluli tahan karat 304 yang tidak berkarat atau melendut; kunci padu satu keping sehingga 6 titik.","a8":"Saliran tekanan seimbang","a8d":"Tekanan udara yang sama di dalam dan luar daun tingkap menghalang hujan tersedut masuk. Saluran keluar dengan penutup sikat menghalang serangga dan bunyi siulan angin.","a9":"Jaring & gril keselamatan","a9d":"Jaring berlian keluli tahan karat 304 sebagai standard; pilihan jaring hitam jelas, jaring tebal atau jaring gulung. Gril tetap atau boleh dibuka memudahkan servis penghawa dingin.","ser_k":"SIRI","ser_h":"25 siri, mengikut cara bukaan","ser_p":"Gred di bawah dari helaian data teknikal setiap siri. Saiz dan kaca mempengaruhi prestasi sebenar, jadi kami sahkan untuk rumah anda selepas pengukuran.","t_case":"Kasmen","t_slide":"Gelangsar · Selari · Angkat","t_door":"Pintu gelangsar & lipat","l_alloy":"Aloi","l_wall":"Dinding utama","l_glass":"Kaca","l_open":"Bukaan","nb":"Tanpa pemecah haba","g_thermal":"Haba","g_acoustic":"Bunyi","g_water":"Air","g_air":"Udara","g_wind":"Angin","lv":"","o_out":"Buka ke luar","o_in":"Buka ke dalam","o_tt":"Condong & pusing","o_top":"Gantung atas","o_slide":"Gelangsar","o_lift":"Angkat & gelangsar","o_drift":"Gelangsar selari","o_elec":"Angkat bermotor","o_hang":"Gantung bingkai nipis","o_smart":"Gelangsar pintar","o_fold":"Lipat","o_pano":"Panorama","gr_k":"MEMAHAMI GRED","gr_h":"Apa maksud gred ini","gr_p":"Prestasi tingkap digredkan mengikut piawaian kebangsaan China (GB/T 7106 dan berkaitan); semakin tinggi semakin baik. Jadual menunjukkan nilai bagi gred tertinggi.","gr_c1":"Prestasi","gr_c2":"Apa yang diukur","gr_c3":"Gred tertinggi","gr_c4":"Terbaik dalam rangkaian","gw":"Tidak bengkok atau rosak dalam angin kuat","gw2":"Gred 9: ≥ 5.0 kPa","gwa1":"Tidak bocor dalam hujan berangin","gwa2":"Gred 6: ≥ 700 Pa","ga1":"Udara yang bocor masuk ketika tingkap ditutup","ga2":"Gred 8: ≤ 0.5 m³/(m·j)","gs1":"Keupayaan menyekat bunyi luar","gs2":"Gred 6: ≥ 45 dB; gred 5: 40–45 dB","gt1":"Nilai U seluruh tingkap; lebih rendah lebih menebat haba","gt2":"Gred 10: U < 1.1; gred 9: 1.1–1.3 W/(m²·K)","gnote":"Angka ialah hasil simulasi pengilang mengikut piawaian, bukan ujian tapak projek anda. Jika projek memerlukan laporan ujian, maklumkan sebelum membuat pesanan.","opt_k":"PILIHAN","opt_h":"Pilih kaca, jaring, warna dan ciri pintar","og1":"Kaca","og1d":"<li>Kaca berganda terbaja: 5+20A+5, 6+18A+6, 8+20A+8, 10+18A+10, 12+20A+12 dan lain-lain<\/li><li>Kaca Low-E menyekat kebanyakan haba inframerah, sesuai untuk bilik menghadap barat<\/li><li>Kaca keselamatan berlamina 5+1.14PVB+5 tidak berselerak jika pecah<\/li><li>Berwarna, bersalut, berdawai atau kabur (bilik air)<\/li><li>Bidai di dalam kaca, magnet atau bermotor, tidak berhabuk<\/li>","og2":"Jaring","og2d":"<li>Jaring berlian keluli tahan karat 304 (standard)<\/li><li>Jaring hitam jelas<\/li><li>Jaring berlian tebal: nyamuk, cakaran kucing, keselamatan<\/li><li>Jaring gulung yang boleh disimpan<\/li>","og3":"Pintar","og3d":"<li>Pembuka tingkap bermotor dan tingkap angkat bermotor (kawalan suara, sensor anti-sepit)<\/li><li>Pengawal pintar dengan sensor angin dan hujan solar, tingkap tutup sendiri bila hujan<\/li><li>Pintu gelangsar pintar: sensor gelombang mikro, kawalan aplikasi<\/li><li>Kunci pengecaman wajah dan cap jari (pintu terpilih)<\/li>","og4":"Keselamatan","og4d":"<li>Kunci berbilang titik, tahan umpil<\/li><li>Gril keselamatan tetap atau boleh dibuka<\/li><li>Kunci kanak-kanak dan penghad bukaan<\/li><li>Kaca lebih tebal dan daun diperkukuh untuk tingkat tinggi<\/li>","col_h":"Warna standard","col_p":"Ini warna stok; warna lain boleh ditempah (keluasan minimum dikenakan). Warna skrin mungkin berbeza, sila rujuk sampel.","col1":"Kristal hitam","col2":"Kopi gelap","col3":"Hitam seramik","col4":"Kelabu logam","col5":"Putih elegan","col6":"Putih gading","my_k":"UNTUK RUMAH DI MALAYSIA","my_h":"Dipadankan dengan tingkat, arah dan kegunaan","m1":"Kondo tinggi: utamakan rintangan angin","m1d":"Tekanan angin meningkat dengan ketinggian. Pilih siri angin gred 9 dan kaca lebih tebal, dan kecilkan lebar panel gelangsar besar di tingkat tinggi.","m2":"Hujan monsun: utamakan kedap air","m2d":"Untuk balkoni dan dinding menghadap angin, pilih kedap air gred 6 dengan saliran tekanan seimbang, ambang bertingkat, pengedap di luar dan buih di dalam.","m3":"Bilik menghadap barat: utamakan penebat haba","m3d":"Bingkai pemecah haba dengan kaca berganda Low-E kekal sejuk disentuh di bawah matahari dan menjimatkan bil penghawa dingin.","m4":"Jalan sibuk: utamakan kedap bunyi","m4d":"Pilih siri bunyi gred 5 dengan kaca tidak sama tebal (cth. 6+18A+5) atau kaca berlamina.","lift_h":"Pintu angkat-gelangsar: panduan lebar panel","lift_p":"Panel patut lebih sempit di tingkat yang lebih tinggi. Berat panel maksimum 450kg.","lf":"Tingkat","lw":"Lebar dicadangkan","lf1":"Tingkat 1–3","lf2":"Tingkat 4–8","lf3":"Tingkat 9–16","lf4":"Tingkat 17–25","lf5":"Melebihi 25","lw1":"Sehingga 5 m","pr_k":"PROSES","pr_h":"Satu pasukan dari ukuran hingga serahan","p1":"Ukur","p1d":"Hantar alamat dan gambar tingkap melalui WhatsApp; kami tempah lawatan ukuran percuma.","p2":"Cadangan & sebut harga","p2d":"Kami cadangkan siri, kaca dan bukaan bagi setiap tingkap, dengan sebut harga terperinci.","p3":"Pesanan","p3d":"Selepas saiz, warna dan pilihan disahkan, kilang membuat setiap tingkap mengikut saiz.","p4":"Pemasangan","p4d":"Buang bingkai lama, pasang, kedap, laras dan bersihkan.","p5":"Serahan","p5d":"Kami periksa setiap tingkap untuk bukaan, kunci, kedap dan saliran sebelum anda menandatangani.","end_h":"Ingin tahu cara menukar tingkap rumah anda?","end_p":"Hantar gambar tingkap dan tingkat rumah. Kami cadangkan siri dan cara dahulu; pengukuran percuma.","end_cta":"Tanya tentang tingkap sistem di WhatsApp","foot_note":"Gambar produk menunjukkan struktur profil; warna dan saiz mengikut pesanan. Gred prestasi ialah hasil simulasi pengilang."},"th":{"title":"หน้าต่างและประตูระบบอะลูมิเนียม | HOUZY HOME","kicker":"HOUZY HOME · หน้าต่างและประตูระบบอะลูมิเนียม","h1":"หน้าต่างที่ดีกันได้ทั้ง<br><em>ฝน เสียงรบกวน และแดดบ่าย<\/em>","lead":"อะลูมิเนียมตัดความร้อน กระจกนิรภัยสองชั้น ยางกันซึมหลายชั้น และล็อกหลายจุด ออกแบบและทดสอบเป็นระบบเดียวกัน มีทั้งหน้าต่างบานเปิด บานเลื่อน ประตูยกเลื่อน ประตูพับ และประตูพาโนรามา รวม 25 ซีรีส์ เลือกให้เหมาะกับชั้น ทิศ และการใช้งานของบ้านคุณ","cta":"นัดวัดหน้างานฟรีทาง WhatsApp","cta2":"ดูทุกซีรีส์","f1":"ระดับต้านแรงลมสูงสุด","f2":"ระดับกันอากาศรั่วสูงสุด","f3":"ระดับกันน้ำซึมสูงสุด","f4":"ซีรีส์หน้าต่างและประตู","why_k":"ทำไมต้องหน้าต่างระบบ","why_h":"ความต่างอยู่ในส่วนที่มองไม่เห็น","why_p":"หน้าต่างระบบไม่ใช่แค่ชิ้นส่วนใดชิ้นหนึ่งดีกว่า แต่โปรไฟล์ กระจก ยาง อุปกรณ์ และการระบายน้ำ ถูกออกแบบและทดสอบตามมาตรฐานเดียวกัน หน้าต่างทั้งบานจึงได้ประสิทธิภาพตามที่ระบุ","cmp_item":"","cmp_a":"หน้าต่างอะลูมิเนียมทั่วไป","cmp_b":"หน้าต่างระบบ HOUZY","c1":"โปรไฟล์","c1a":"ผนังบางกว่า ส่วนใหญ่เป็นช่องเดียว","c1b":"6060-T66 / 6063-T5 ผนังหลัก 1.4–2.0 มม. หลายช่อง","c2":"ความร้อน","c2a":"อะลูมิเนียมต่อเนื่องจากนอกถึงใน กรอบร้อนเมื่อโดนแดด","c2b":"ตัวตัดความร้อนสองชั้น กันความร้อนจากภายนอกเข้ามา","c3":"กระจก","c3a":"กระจกชั้นเดียว 5 มม.","c3b":"กระจกนิรภัยสองชั้น Xinyi ช่องว่างสูงสุด 27 มม. เลือก Low-E หรือกระจกลามิเนตได้","c4":"การซีล","c4a":"ส่วนใหญ่เป็นขนแปรง ลมและฝุ่นเข้าได้","c4b":"ยาง EPDM หลายชั้น มุมฉีดกาว","c5":"การระบายน้ำ","c5a":"น้ำขังที่ธรณีและไหลย้อนเมื่อฝนตกหนัก","c5b":"ระบายน้ำแบบปรับสมดุลแรงดัน ฝาครอบกันแมลงและเสียงลมหวีด","c6":"การล็อก","c6a":"กลอนพระจันทร์จุดเดียว","c6b":"ล็อกหลายจุด (สูงสุด 6 จุด) กันงัด","ana_k":"โครงสร้าง","ana_h":"หน้าต่างระบบประกอบด้วย 9 ส่วน","ana_p":"เปิดดูแต่ละส่วนเพื่อดูวัสดุและมาตรฐาน","a1":"โปรไฟล์อะลูมิเนียม","a1d":"อัลลอยเกรดสถาปัตย์ 6060-T66 / 6063-T5 ผ่านการอบชุบ ผนังหลัก 1.4–2.0 มม. บานหนาสูงสุด 2.5 มม.","a2":"การพ่นสีฝุ่น","a2d":"พ่นทรายขจัดออกไซด์ คราบน้ำมัน และเสี้ยน แล้วพ่นสีฝุ่นไฟฟ้าสถิตและอบให้แข็งตัว ใช้สีฝุ่น Tiger (ออสเตรีย) หรือ AkzoNobel ตามซีรีส์ ยึดเกาะและทนการกัดกร่อนดีกว่าสีพ่นทั่วไป","a3":"ตัวตัดความร้อน","a3d":"ตัวตัดความร้อนสองชั้นหลายช่อง อยู่ในระนาบเดียวกัน กั้นความร้อนผ่านโลหะและลดการส่งผ่านเสียง","a4":"กระจกนิรภัยสองชั้น","a4d":"กระจก Xinyi ผ่านการเทมเปอร์ แข็งแรงกว่ากระจกทั่วไปหลายเท่า ชุดมาตรฐานเช่น 5+20A+5 ช่องว่างสูงสุด 27 มม. เลือก Low-E เคลือบ สี หรือลามิเนตได้","a5":"เวิร์มเอดจ์ + สารดูดความชื้น","a5d":"ใช้ตัวคั่นแบบเวิร์มเอดจ์แทนเส้นอะลูมิเนียม ลดความร้อนที่ขอบกระจก ภายในบรรจุโมเลกุลาร์ซีฟดูดความชื้น กันฝ้าในช่องกระจก","a6":"ยาง EPDM","a6d":"ยาง EPDM ยืดหยุ่นได้ตั้งแต่ -40℃ ถึง 160℃ ทนโอโซนและการเสื่อมสภาพ คืนตัวได้แม้ถูกกดทับเป็นเวลาหลายปี","a7":"อุปกรณ์และบานพับ","a7d":"อุปกรณ์แบรนด์ CMECH, Kinlong และอื่นๆ ตามซีรีส์ บานพับสแตนเลส 304 ไม่เป็นสนิม ไม่ตก ตัวรับล็อกตันชิ้นเดียว ล็อกได้สูงสุด 6 จุด","a8":"ระบายน้ำแบบปรับสมดุลแรงดัน","a8d":"แรงดันอากาศในและนอกบานเท่ากัน น้ำฝนจึงไม่ถูกดูดเข้า ช่องระบายพร้อมฝาครอบกันแมลงและเสียงลมหวีด","a9":"มุ้งลวดและเหล็กดัด","a9d":"มุ้งลวดสแตนเลส 304 เป็นมาตรฐาน เลือกมุ้งดำโปร่ง มุ้งหนา หรือมุ้งม้วนได้ เหล็กดัดแบบยึดตายหรือเปิดได้ ช่วยให้ซ่อมแอร์ง่าย","ser_k":"ซีรีส์","ser_h":"25 ซีรีส์ แบ่งตามวิธีเปิด","ser_p":"ระดับด้านล่างมาจากเอกสารข้อมูลทางเทคนิคของแต่ละซีรีส์ ขนาดและกระจกมีผลต่อประสิทธิภาพจริง เราจะยืนยันให้หลังวัดหน้างาน","t_case":"บานเปิด","t_slide":"บานเลื่อน · เลื่อนขนาน · ยก","t_door":"ประตูเลื่อนและประตูพับ","l_alloy":"อัลลอย","l_wall":"ผนังหลัก","l_glass":"กระจก","l_open":"การเปิด","nb":"ไม่ตัดความร้อน","g_thermal":"ความร้อน","g_acoustic":"เสียง","g_water":"น้ำ","g_air":"อากาศ","g_wind":"ลม","lv":"","o_out":"เปิดออก","o_in":"เปิดเข้า","o_tt":"เปิดเข้า-เปิดพับ","o_top":"บานกระทุ้ง","o_slide":"บานเลื่อน","o_lift":"ยกเลื่อน","o_drift":"เลื่อนขนาน","o_elec":"ยกด้วยมอเตอร์","o_hang":"แขวนกรอบบาง","o_smart":"เลื่อนอัจฉริยะ","o_fold":"บานพับ","o_pano":"พาโนรามา","gr_k":"อ่านระดับ","gr_h":"ระดับเหล่านี้หมายความว่าอะไร","gr_p":"ประสิทธิภาพหน้าต่างจัดระดับตามมาตรฐานแห่งชาติจีน (GB/T 7106 และที่เกี่ยวข้อง) ตัวเลขยิ่งสูงยิ่งดี ตารางแสดงค่าของระดับสูงสุด","gr_c1":"ประสิทธิภาพ","gr_c2":"วัดอะไร","gr_c3":"ระดับสูงสุด","gr_c4":"สูงสุดในรุ่น","gw":"ไม่โก่งหรือเสียหายเมื่อลมแรง","gw2":"ระดับ 9: ≥ 5.0 kPa","gwa1":"ไม่รั่วซึมเมื่อมีฝนและลม","gwa2":"ระดับ 6: ≥ 700 Pa","ga1":"ปริมาณอากาศที่รั่วเข้าเมื่อปิดหน้าต่าง","ga2":"ระดับ 8: ≤ 0.5 m³/(m·h)","gs1":"ความสามารถกันเสียงจากภายนอก","gs2":"ระดับ 6: ≥ 45 dB; ระดับ 5: 40–45 dB","gt1":"ค่า U ของหน้าต่างทั้งบาน ยิ่งต่ำยิ่งกันร้อน","gt2":"ระดับ 10: U < 1.1; ระดับ 9: 1.1–1.3 W/(m²·K)","gnote":"ตัวเลขเป็นผลการจำลองของผู้ผลิตตามมาตรฐาน ไม่ใช่ผลทดสอบหน้างานของโครงการคุณ หากโครงการต้องการรายงานทดสอบ กรุณาแจ้งก่อนสั่งซื้อ","opt_k":"ตัวเลือก","opt_h":"เลือกกระจก มุ้ง สี และระบบอัจฉริยะได้","og1":"กระจก","og1d":"<li>กระจกนิรภัยสองชั้น: 5+20A+5, 6+18A+6, 8+20A+8, 10+18A+10, 12+20A+12 และอื่นๆ<\/li><li>กระจก Low-E กันรังสีอินฟราเรดส่วนใหญ่ เหมาะกับห้องทิศตะวันตก<\/li><li>กระจกลามิเนต 5+1.14PVB+5 แตกแล้วไม่ร่วง<\/li><li>กระจกสี เคลือบ ลวด หรือฝ้า (ห้องน้ำ)<\/li><li>มู่ลี่ในกระจก แบบแม่เหล็กหรือมอเตอร์ ไม่มีฝุ่น<\/li>","og2":"มุ้งลวด","og2d":"<li>มุ้งลวดสแตนเลส 304 (มาตรฐาน)<\/li><li>มุ้งดำโปร่งตา<\/li><li>มุ้งหนาพิเศษ กันยุง กันแมวข่วน และปลอดภัยขึ้น<\/li><li>มุ้งม้วนเก็บได้<\/li>","og3":"อัจฉริยะ","og3d":"<li>ตัวเปิดหน้าต่างไฟฟ้า และหน้าต่างยกด้วยมอเตอร์ (สั่งด้วยเสียง เซนเซอร์กันหนีบ)<\/li><li>ตัวควบคุมอัจฉริยะพร้อมเซนเซอร์ลมฝนพลังแสงอาทิตย์ ปิดหน้าต่างเองเมื่อฝนตก<\/li><li>ประตูเลื่อนอัจฉริยะ: เซนเซอร์ไมโครเวฟ ควบคุมผ่านแอป<\/li><li>ล็อกสแกนใบหน้าและลายนิ้วมือ (ประตูบางรุ่น)<\/li>","og4":"ความปลอดภัย","og4d":"<li>ล็อกหลายจุด กันงัด<\/li><li>เหล็กดัดแบบยึดตายหรือเปิดได้<\/li><li>ล็อกกันเด็กและตัวจำกัดการเปิด<\/li><li>กระจกหนาขึ้นและบานเสริมแรงสำหรับชั้นสูง<\/li>","col_h":"สีมาตรฐาน","col_p":"เป็นสีที่มีในสต็อก สีอื่นสั่งทำได้ (มีพื้นที่สั่งขั้นต่ำ) สีบนหน้าจออาจต่างจากจริง โปรดดูตัวอย่าง","col1":"คริสตัลดำ","col2":"กาแฟเข้ม","col3":"ดำเซรามิก","col4":"เทาเมทัล","col5":"ขาวเอลิแกนต์","col6":"ขาวงาช้าง","my_k":"สำหรับบ้านในมาเลเซีย","my_h":"เลือกตามชั้น ทิศ และการใช้งาน","m1":"คอนโดชั้นสูง: ดูแรงลมก่อน","m1d":"ยิ่งสูงแรงลมยิ่งมาก เลือกซีรีส์ต้านลมระดับ 9 และกระจกหนาขึ้น บานเลื่อนใหญ่ควรแคบลงในชั้นสูง","m2":"ฝนมรสุม: ดูการกันน้ำก่อน","m2d":"ระเบียงและผนังรับลม เลือกกันน้ำระดับ 6 พร้อมระบายน้ำแบบปรับสมดุลแรงดัน ธรณีสูงต่ำ ยาแนวด้านนอก โฟมด้านใน","m3":"ห้องทิศตะวันตก: ดูการกันร้อนก่อน","m3d":"กรอบตัดความร้อนกับกระจกสองชั้น Low-E จับแล้วไม่ร้อนแม้โดนแดดตรง ช่วยประหยัดค่าแอร์","m4":"ติดถนนใหญ่: ดูการกันเสียงก่อน","m4d":"เลือกซีรีส์กันเสียงระดับ 5 ใช้กระจกหนาไม่เท่ากัน (เช่น 6+18A+5) หรือกระจกลามิเนต","lift_h":"ประตูยกเลื่อน: แนวทางความกว้างบาน","lift_p":"ยิ่งชั้นสูงบานยิ่งควรแคบ น้ำหนักบานสูงสุด 450 กก.","lf":"ชั้น","lw":"ความกว้างแนะนำ","lf1":"ชั้น 1–3","lf2":"ชั้น 4–8","lf3":"ชั้น 9–16","lf4":"ชั้น 17–25","lf5":"สูงกว่า 25","lw1":"ไม่เกิน 5 ม.","pr_k":"ขั้นตอน","pr_h":"ทีมเดียวดูแลตั้งแต่วัดจนส่งมอบ","p1":"วัดหน้างาน","p1d":"ส่งที่อยู่และรูปหน้าต่างทาง WhatsApp เรานัดวัดฟรี","p2":"แบบและใบเสนอราคา","p2d":"แนะนำซีรีส์ กระจก และการเปิดของแต่ละบาน พร้อมใบเสนอราคาแยกรายการ","p3":"สั่งผลิต","p3d":"ยืนยันขนาด สี และตัวเลือกแล้ว โรงงานผลิตตามขนาดจริง","p4":"ติดตั้ง","p4d":"รื้อของเดิม ติดตั้ง ยาแนว ปรับตั้ง และทำความสะอาด","p5":"ส่งมอบ","p5d":"ตรวจทุกบานทั้งการเปิด ล็อก ซีล และระบายน้ำ ก่อนให้คุณเซ็นรับ","end_h":"อยากรู้ว่าควรเปลี่ยนหน้าต่างบ้านอย่างไร?","end_p":"ส่งรูปหน้าต่างและชั้นของบ้านมาให้เรา เราจะแนะนำซีรีส์และวิธีทำก่อน วัดหน้างานฟรี","end_cta":"สอบถามหน้าต่างระบบทาง WhatsApp","foot_note":"รูปสินค้าแสดงโครงสร้างโปรไฟล์ สีและขนาดตามคำสั่งซื้อจริง ระดับประสิทธิภาพเป็นผลจำลองของผู้ผลิต"}}</script>
+  <script>
+  {
+    const T=JSON.parse(document.getElementById('i18n').textContent);
+    const BACK={'zh-CN':'返回首页','zh-TW':'返回首頁',en:'Home',ms:'Laman utama',th:'หน้าแรก'};
+    /* Series data from the product technical sheets. gr = [thermal, acoustic, water, air, wind] grades; null = not listed. */
+    const S={
+      case:[
+        {n:'星盾70',e:'Xingdun 70',i:7,al:'6063-T5',w:'1.4',g:'5+20A+5 ~ 10+18A+10',o:['out','in','tt','top'],gr:[7,5,6,8,9]},
+        {n:'鸣镝60',e:'Mingdi 60',i:8,al:'6060-T66',w:'1.8',g:'5+18A+5 ~ 10+18A+10',o:['out','in','tt','top'],gr:[8,5,6,8,9]},
+        {n:'鸣镝90',e:'Mingdi 90',i:9,al:'6060-T66',w:'2.0',g:'5+18A+5 ~ 12+15A+12',o:['out','in','tt','top'],gr:[7,4,6,8,9]},
+        {n:'鸣镝98',e:'Mingdi 98',i:10,al:'6060-T66',w:'2.0',g:'5+27A+5 ~ 12+20A+12',o:['out','in','tt','top'],gr:[9,5,6,8,9]},
+        {n:'悟空100',e:'Wukong 100',i:11,al:'6060-T66',w:'1.8',g:'5+20A+5 ~ 12+22A+12',o:['in','tt'],gr:[7,4,6,8,9]},
+        {n:'星链102',e:'Xinglian 102',i:13,al:'6060-T66',w:'1.8',g:'5+20A+5 ~ 12+18A+12',o:['out','in','tt','top'],gr:[6,4,6,8,9]},
+        {n:'玉兔112',e:'Yutu 112',i:12,al:'6060-T66',w:'2.0',g:'5+27A+5 ~ 12+15A+12',o:['in','tt'],gr:[7,4,6,8,9]},
+        {n:'祝融112',e:'Zhurong 112',i:14,al:'6060-T66',w:'1.8',g:'5+20A+5 ~ 12+18A+12',o:['out','tt','top'],gr:[6,4,6,8,9]},
+        {n:'鲲龙120',e:'Kunlong 120',i:15,al:'6060-T66',w:'1.8',g:'5+27A+5 ~ 12+24A+12',o:['out','tt','top'],gr:[8,4,6,8,9]},
+        {n:'梦舟120',e:'Mengzhou 120',i:16,al:'6060-T66',w:'2.0',g:'5+27A+5 ~ 12+15A+12',o:['out','in','tt','top'],gr:[8,5,6,8,9]}
+      ],
+      slide:[
+        {n:'东方红一号',e:'Dongfanghong-1',i:17,al:'6063-T5',w:'1.8',g:'5+27A+5 ~ 10+18A+10',o:['drift'],gr:[6,4,5,7,9]},
+        {n:'北斗四号 118',e:'Beidou 4 · 118',i:18,al:'6063-T5',w:'1.8',g:'5+12A+5',o:['slide'],gr:[6,null,4,5,7]},
+        {n:'北斗魁首 125',e:'Beidou Kuishou 125',i:19,al:'6063-T5',w:'1.5 – 2.8',g:'5+15A+5 / 5+20A+5',o:['slide'],gr:[6,null,4,5,7]},
+        {n:'北斗瞭望 126',e:'Beidou Liaowang 126',i:20,al:'6063-T6',w:'2.0',g:'5+15A+5 / 5+20A+5',o:['lift'],gr:[6,null,6,5,9]},
+        {n:'揽月望舒 126',e:'Lanyue Wangshu 126',i:21,al:'6063-T5',w:'1.8',g:'5+22A+5',o:['drift'],gr:[7,null,5,8,9]},
+        {n:'羲和',e:'Xihe',i:22,al:'6063-T5',w:'2.0',g:'—',o:['elec'],gr:[null,null,5,8,9]}
+      ],
+      door:[
+        {n:'天枢 3548',e:'Tianshu 3548',i:23,al:'6063-T5',w:'—',g:'—',o:['slide'],nb:1,gr:[null,null,null,null,null]},
+        {n:'星舟 4010',e:'Xingzhou 4010',i:24,al:'6063-T5',w:'1.0 – 3.5',g:'—',o:['hang'],gr:[null,null,null,null,null]},
+        {n:'完美 4013',e:'Wanmei 4013',i:25,al:'6063-T5',w:'1.2 – 2.0',g:'—',o:['hang'],gr:[null,null,null,null,null]},
+        {n:'夔龙 4516',e:'Kuilong 4516',i:26,al:'6063-T5',w:'2.0 – 2.5',g:'—',o:['smart'],gr:[null,null,4,4,7]},
+        {n:'梦天 100',e:'Mengtian 100',i:27,al:'6063-T5',w:'1.8',g:'—',o:['slide'],nb:1,gr:[5,null,4,4,7]},
+        {n:'探索昆仑 120',e:'Tansuo Kunlun 120',i:28,al:'6063-T5',w:'2.0',g:'5+20A+5',o:['slide'],gr:[5,null,4,4,7]},
+        {n:'哈勃苍穹 128',e:'Hubble Cangqiong 128',i:29,al:'6063-T5',w:'2.0',g:'6+27A+6',o:['lift'],gr:[7,null,5,8,9]},
+        {n:'隐境 X135',e:'Yinjing X135',i:30,al:'6063-T5',w:'2.0',g:'6+24A+6',o:['pano'],gr:[7,null,5,6,9]},
+        {n:'绝影三号 68',e:'Jueying 3 · 68',i:31,al:'6063-T5',w:'2.0',g:'5+20A+5',o:['fold'],gr:[6,null,6,8,9]}
+      ]
+    };
+    const MAX=[10,6,6,8,9], GK=['g_thermal','g_acoustic','g_water','g_air','g_wind'];
+    const CMP=[1,2,3,4,5,6], PARTS=[1,2,3,4,5,6,7,8,9];
+    const pageLang=c=>T[c]?c:'en';
+    let lang=pageLang(houzyLang()), cat='case';
+    const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const name=s=>lang==='zh-TW'&&T['zh-TW'].__names&&T['zh-TW'].__names[s.n]||s.n;
+    function grid(){
+      const L=T[lang];
+      document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.cat===cat)));
+      document.getElementById('grid').innerHTML=S[cat].map(s=>{
+        const bars=s.gr.map((v,k)=>v==null?'':`<div class="bar-row"><span>${esc(L[GK[k]])}</span><i><b style="width:${(v/MAX[k]*100).toFixed(0)}%"></b></i><span>${v}${esc(L.lv)}</span></div>`).join('');
+        const tags=s.o.map(o=>`<span>${esc(L['o_'+o])}</span>`).join('')+(s.nb?`<span class="nb">${esc(L.nb)}</span>`:'');
+        return `<article class="card"><div class="pic"><img src="/images/windows/p${String(s.i).padStart(2,'0')}.webp" alt="${esc(name(s))}" loading="lazy"></div>
+          <h3>${esc(name(s))}</h3><p class="en">${esc(s.e)}</p><div class="tags">${tags}</div>
+          <dl class="spec"><dt>${esc(L.l_alloy)}</dt><dd>${s.al}</dd><dt>${esc(L.l_wall)}</dt><dd>${s.w==='—'?'—':s.w+' mm'}</dd><dt>${esc(L.l_glass)}</dt><dd>${s.g}</dd></dl>
+          ${bars?`<div class="bars">${bars}</div>`:''}</article>`;
+      }).join('');
+    }
+    function render(){
+      const L=T[lang];
+      document.documentElement.lang=lang; document.title=L.title;
+      document.querySelectorAll('[data-t]').forEach(e=>{e.textContent=e.dataset.t==='back'?BACK[lang]:(L[e.dataset.t]??'')});
+      document.querySelectorAll('[data-h]').forEach(e=>e.innerHTML=L[e.dataset.h]);
+      document.getElementById('cmpBody').innerHTML=CMP.map(n=>`<tr><th>${esc(L['c'+n])}</th><td data-l="${esc(L.cmp_a)}">${esc(L['c'+n+'a'])}</td><td data-l="${esc(L.cmp_b)}">${esc(L['c'+n+'b'])}</td></tr>`).join('');
+      const open=[...document.querySelectorAll('#parts details')].map(d=>d.open);
+      document.getElementById('parts').innerHTML=PARTS.map((n,k)=>`<details${open[k]||(!open.length&&k===0)?' open':''}><summary>${esc(L['a'+n])}</summary><p>${esc(L['a'+n+'d'])}</p></details>`).join('');
+      grid();
+    }
+    document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;cat=b.dataset.cat;grid()});
+    window.houzySetLang=c=>{lang=pageLang(c);render()};
+    render();
+  }
+  </script>
+<script src="/site-chrome.js" defer></script>
+<script src="/mascot.js" defer></script>
+</body>
+</html>
