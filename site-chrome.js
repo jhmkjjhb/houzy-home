@@ -4,23 +4,23 @@
 (function () {
   var WA = 'https://wa.me/60105898786';
   var T = {
-    'zh-CN': { home: '返回首页', shop: '商城', portal: '客户中心', book: '预约', menu: '菜单', close: '关闭', styles: '风格系列', craft: '精工工艺', windows: '系统门窗',
+    'zh-CN': { home: '返回首页', shop: '商城', portal: '客户中心', book: '预约', menu: '菜单', close: '关闭', styles: '风格系列', craft: '精工工艺', windows: '系统门窗', kitchen: '铝合金橱柜',
           packages: '整装套餐', store: '线上商城', story: '品牌故事', more: '更多', follow: '关注', contact: '联系',
           hours: '每天 10:00 – 19:30', careers: '企业招聘', partner: '合作伙伴', brand: '品牌手册', staff: '员工入口',
           copy: '© 2026 HOUZY HOME SDN. BHD. · 中国合屋整装控股广州有限公司 版权所有' },
-    en: { home: 'Back to home', shop: 'Shop', portal: 'Customer Portal', book: 'Book', menu: 'Menu', close: 'Close', styles: 'Styles', craft: 'Craftsmanship', windows: 'System Windows',
+    en: { home: 'Back to home', shop: 'Shop', portal: 'Customer Portal', book: 'Book', menu: 'Menu', close: 'Close', styles: 'Styles', craft: 'Craftsmanship', windows: 'System Windows', kitchen: 'Aluminium Kitchens',
           packages: 'Renovation Packages', store: 'Online Shop', story: 'Our Story', more: 'More', follow: 'Follow', contact: 'Contact',
           hours: 'Daily 10:00 – 19:30', careers: 'Careers', partner: 'Partner with HOUZY', brand: 'Brand & Identity', staff: 'Staff',
           copy: '© 2026 HOUZY HOME SDN. BHD. · 中国合屋整装控股广州有限公司 All rights reserved.' },
-    'zh-TW': { home: '返回首頁', shop: '商城', portal: '客戶中心', book: '預約', menu: '選單', close: '關閉', styles: '風格系列', craft: '精工工藝', windows: '系統門窗',
+    'zh-TW': { home: '返回首頁', shop: '商城', portal: '客戶中心', book: '預約', menu: '選單', close: '關閉', styles: '風格系列', craft: '精工工藝', windows: '系統門窗', kitchen: '鋁合金櫥櫃',
           packages: '整裝套餐', store: '線上商城', story: '品牌故事', more: '更多', follow: '關注', contact: '聯絡',
           hours: '每天 10:00 – 19:30', careers: '企業招聘', partner: '合作夥伴', brand: '品牌手冊', staff: '員工入口',
           copy: '© 2026 HOUZY HOME SDN. BHD. · 中国合屋整装控股广州有限公司 版權所有', lang: '語言' },
-    ms: { home: 'Kembali ke laman utama', shop: 'Kedai', portal: 'Portal Pelanggan', book: 'Tempah', menu: 'Menu', close: 'Tutup', styles: 'Gaya', craft: 'Ketukangan', windows: 'Tingkap Sistem',
+    ms: { home: 'Kembali ke laman utama', shop: 'Kedai', portal: 'Portal Pelanggan', book: 'Tempah', menu: 'Menu', close: 'Tutup', styles: 'Gaya', craft: 'Ketukangan', windows: 'Tingkap Sistem', kitchen: 'Kabinet Dapur Aluminium',
           packages: 'Pakej Renovasi', store: 'Kedai Dalam Talian', story: 'Kisah Kami', more: 'Lagi', follow: 'Ikuti', contact: 'Hubungi',
           hours: 'Setiap hari 10:00 – 19:30', careers: 'Kerjaya', partner: 'Jadi rakan HOUZY', brand: 'Jenama & Visual', staff: 'Staf',
           copy: '© 2026 HOUZY HOME SDN. BHD. · 中国合屋整装控股广州有限公司 Hak cipta terpelihara.', lang: 'Bahasa' },
-    th: { home: 'กลับหน้าแรก', shop: 'ร้านค้า', portal: 'พอร์ทัลลูกค้า', book: 'จอง', menu: 'เมนู', close: 'ปิด', styles: 'สไตล์', craft: 'งานฝีมือ', windows: 'หน้าต่างระบบ',
+    th: { home: 'กลับหน้าแรก', shop: 'ร้านค้า', portal: 'พอร์ทัลลูกค้า', book: 'จอง', menu: 'เมนู', close: 'ปิด', styles: 'สไตล์', craft: 'งานฝีมือ', windows: 'หน้าต่างระบบ', kitchen: 'ตู้ครัวอะลูมิเนียม',
           packages: 'แพ็กเกจรีโนเวท', store: 'ร้านค้าออนไลน์', story: 'เรื่องราวของเรา', more: 'เพิ่มเติม', follow: 'ติดตาม', contact: 'ติดต่อ',
           hours: 'ทุกวัน 10:00 – 19:30', careers: 'ร่วมงานกับเรา', partner: 'ร่วมงานกับ HOUZY', brand: 'แบรนด์ & ภาพ', staff: 'พนักงาน',
           copy: '© 2026 HOUZY HOME SDN. BHD. · 中国合屋整装控股广州有限公司 สงวนลิขสิทธิ์', lang: 'ภาษา' }
@@ -74,6 +74,7 @@
     '<a class="hz-portal" href="/portal/login.html">' + k('portal') + '</a>' +
     '<a class="hz-h" href="/collections.html">' + k('styles') + '</a><a class="hz-h" href="/craft.html">' + k('craft') + '</a>' +
     '<a class="hz-h" href="/windows.html">' + k('windows') + '</a>' +
+    '<a class="hz-h" href="/kitchen.html">' + k('kitchen') + '</a>' +
     '<a class="hz-h" href="/#packages">' + k('packages') + '</a><a class="hz-h" href="https://houzyhomestore.com"' + ext + '>' + k('store') + '</a>' +
     '<a class="hz-h" href="/#about">' + k('story') + '</a>' +
     '<p class="hz-row"><a href="' + WA + '"' + ext + '>WhatsApp</a><a href="/#contact">' + k('book') + '</a></p>';

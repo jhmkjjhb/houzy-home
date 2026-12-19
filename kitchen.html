@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>铝合金橱柜 | HOUZY HOME</title>
+  <meta name="description" content="HOUZY HOME 铝合金橱柜：柜体泡水不发胀、白蚁啃不动，适合马来西亚潮湿天气。奶油、原木、法式、灰调、深色、大理石多种风格，新山免费上门量尺。">
+  <link rel="icon" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400&family=Noto+Sans+SC:wght@300;400&family=Noto+Sans+Thai:wght@300;400&family=Noto+Serif+SC:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;font:16px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+    a{color:inherit}
+    img{max-width:100%;display:block}
+    .wrap{max-width:1240px;margin:0 auto;padding:0 clamp(18px,4vw,56px)}
+    .bar{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:20px clamp(18px,4vw,56px);background:var(--bg);border-bottom:1px solid var(--rule);transition:background-color 1.4s ease}
+    .bar-r{display:flex;align-items:center;gap:16px}
+    .bar .back{font-size:12px;letter-spacing:.18em;text-transform:uppercase;text-decoration:none}
+    .k{font:400 12px var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--soft);margin:0 0 14px}
+    h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:.04em;margin:0}
+    h2{font-size:clamp(26px,3vw,40px);line-height:1.4}
+    .sub{color:var(--soft);max-width:720px;margin:16px 0 0}
+    section{padding:clamp(64px,9vw,120px) 0;border-top:1px solid var(--rule)}
+    .btns{display:flex;flex-wrap:wrap;gap:12px}
+    .cta{display:inline-block;background:var(--ink);color:var(--bg);border:1px solid var(--ink);font:400 12px var(--sans);letter-spacing:.16em;text-transform:uppercase;padding:15px 24px;text-decoration:none;transition:background .2s,color .2s}
+    .cta:hover{background:transparent;color:var(--ink)}
+    .cta.ghost{background:transparent;color:var(--ink)}
+    .cta.ghost:hover{background:var(--ink);color:var(--bg)}
+
+    /* hero: text left, picture bleeds to the right edge */
+    .kh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:calc(100vh - 70px);padding:0;border-top:0}
+    .kh .txt{align-self:center;padding:clamp(40px,6vw,96px) clamp(24px,5vw,80px) clamp(40px,6vw,96px) max(clamp(18px,4vw,56px),calc((100vw - 1240px)/2 + 56px))}
+    .kh h1{font-size:clamp(30px,3.6vw,52px);line-height:1.25;margin:6px 0 22px}
+    .kh h1 em{font-style:normal;color:var(--soft)}
+    .kh .lead{color:var(--soft);max-width:520px;margin:0 0 30px}
+    .kh figure{margin:0;position:relative;min-height:420px}
+    .kh figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%}
+
+    /* why */
+    .why{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(18px,2.5vw,36px);margin-top:44px;counter-reset:w}
+    .why div{border-top:1px solid var(--ink);padding-top:18px}
+    .why div::before{counter-increment:w;content:counter(w,decimal-leading-zero);font:300 28px "Outfit",sans-serif;display:block;margin-bottom:10px}
+    .why h3{font-size:20px;margin-bottom:8px}
+    .why p{margin:0;color:var(--soft);font-size:15px}
+
+    /* styles: masonry */
+    .mas{column-count:3;column-gap:20px;margin-top:44px}
+    .mas figure{break-inside:avoid;margin:0 0 30px;cursor:zoom-in}
+    .mas img{width:100%;height:auto;transition:opacity .3s}
+    .mas figure:hover img{opacity:.88}
+    .mas figcaption{padding-top:12px}
+    .mas figcaption b{display:block;font:400 19px var(--serif);letter-spacing:.04em}
+    .mas figcaption span{display:block;color:var(--soft);font-size:14px;margin-top:4px}
+
+    /* storage */
+    .sto{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(28px,5vw,80px);align-items:start;margin-top:44px}
+    .sto figure{margin:0;position:sticky;top:96px}
+    .sto figure img{width:100%;height:auto;max-height:80vh;object-fit:cover}
+    .sto ol{list-style:none;margin:0;padding:0;counter-reset:t}
+    .sto li{border-bottom:1px solid var(--rule);padding:22px 0}
+    .sto li:first-child{padding-top:0}
+    .sto li h3{font-size:20px;margin-bottom:6px}
+    .sto li h3::before{counter-increment:t;content:counter(t,decimal-leading-zero);font:300 13px "Outfit",sans-serif;color:var(--soft);margin-right:14px}
+    .sto li p{margin:0 0 0 34px;color:var(--soft)}
+
+    /* options */
+    .opts{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(16px,2vw,28px);margin-top:44px}
+    .opts h3{font-size:19px;padding-bottom:12px;border-bottom:1px solid var(--ink);margin-bottom:12px}
+    .opts p{margin:0;color:var(--soft);font-size:14px}
+
+    /* process */
+    .steps{list-style:none;margin:40px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(14px,2vw,28px);counter-reset:s}
+    .steps li{border-top:1px solid var(--ink);padding-top:16px}
+    .steps li::before{counter-increment:s;content:counter(s,decimal-leading-zero);font:300 28px "Outfit",sans-serif;display:block;margin-bottom:8px}
+    .steps h3{font-size:18px;margin-bottom:8px}
+    .steps p{margin:0;color:var(--soft);font-size:14px}
+    .end{text-align:center}
+    .end h2{margin-bottom:14px}
+    .end p{color:var(--soft);max-width:560px;margin:0 auto 28px}
+    .fnote{font-size:12px;color:var(--soft);text-align:center;padding:0 0 40px}
+
+    /* lightbox */
+    .lb{border:0;padding:0;background:transparent;max-width:94vw;max-height:94vh}
+    .lb::backdrop{background:rgba(12,10,8,.88)}
+    .lb img{max-width:94vw;max-height:88vh;width:auto;height:auto;margin:0 auto}
+    .lb p{color:#eee;text-align:center;margin:12px 0 0;font-size:14px;letter-spacing:.06em}
+    .lb button{position:fixed;top:14px;right:18px;background:none;border:0;color:#fff;font:300 34px/1 "Outfit",sans-serif;cursor:pointer}
+
+    @media (max-width:900px){
+      .kh{grid-template-columns:1fr;min-height:0}
+      .kh figure{order:-1;min-height:0;height:62vh}
+      .kh .txt{padding:36px clamp(18px,4vw,56px) 56px}
+      .why{grid-template-columns:repeat(2,1fr)}
+      .mas{column-count:2}
+      .sto{grid-template-columns:1fr}
+      .sto figure{position:static}
+      .sto figure img{max-height:520px}
+      .opts{grid-template-columns:repeat(2,1fr)}
+      .steps{grid-template-columns:repeat(2,1fr)}
+    }
+    @media (max-width:600px){
+      .why,.opts,.steps{grid-template-columns:1fr}
+      .mas{column-count:1}
+    }
+    @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+  <link rel="stylesheet" href="/site.css">
+  <script src="/site-lang.js"></script>
+  <script src="/site-time.js"></script>
+    <!-- Google Ads：统计从广告进来的客户点击 WhatsApp 咨询。只算门店号码，招聘号码不算 -->
+    <script>
+      // 在 Google Ads 建好「WhatsApp Click」转化后，把 AW- 编号和转化标签填在这里；留空就不加载任何跟踪代码
+      window.HOUZY_ADS = { id: 'AW-18514639316', whatsappLabel: 'AgCTCM7I_aIdENTzu_xE' };
+      window.HOUZY_WA_NUMBERS = ['60105898786'];  // 门店号
+      (function () {
+        var cfg = window.HOUZY_ADS;
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+        if (cfg.id) {
+          var s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(cfg.id);
+          document.head.appendChild(s);
+          gtag('js', new Date());
+          gtag('config', cfg.id);
+        }
+        // wa.me/号码、api.whatsapp.com/send?phone=号码、web.whatsapp.com/send?phone=号码 三种写法都识别
+        function waNumber(href) {
+          var m = /(?:wa\.me\/|(?:api|web)\.whatsapp\.com\/send\/?\?(?:[^#]*&)?phone=)\+?(\d+)/.exec(href || '');
+          return m ? m[1] : '';
+        }
+        // 捕获阶段监听，按钮以后改样式或加别的点击处理也照样统计
+        document.addEventListener('click', function (e) {
+          var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+          if (!a) return;
+          var number = waNumber(a.href);
+          if (!number || window.HOUZY_WA_NUMBERS.indexOf(number) < 0) return;
+          var c = window.HOUZY_ADS;
+          if (!c.id || !c.whatsappLabel) return;
+          window.gtag('event', 'conversion', { send_to: c.id + '/' + c.whatsappLabel, transport_type: 'beacon' });
+        }, true);
+      })();
+    </script>
+</head>
+<body>
+  <div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt=""><span><strong>HOUZY HOME</strong><small>HOME SOLUTIONS</small></span></a><span class="bar-r"><a class="back" href="/" data-t="back">返回首页</a><span class="lang"></span></span></div>
+
+  <main>
+    <section class="kh">
+      <div class="txt">
+        <p class="k" data-t="kicker"></p>
+        <h1 data-h="h1"></h1>
+        <p class="lead" data-t="lead"></p>
+        <div class="btns"><a class="cta" href="https://wa.me/60105898786" target="_blank" rel="noopener" data-t="cta"></a><a class="cta ghost" href="#styles" data-t="cta2"></a></div>
+      </div>
+      <figure><img src="/images/kitchen/k-french.webp" alt="" width="1080" height="1440" fetchpriority="high"></figure>
+    </section>
+
+    <section id="why"><div class="wrap">
+      <p class="k" data-t="why_k"></p>
+      <h2 data-t="why_h"></h2>
+      <div class="why">
+        <div><h3 data-t="w1"></h3><p data-t="w1d"></p></div>
+        <div><h3 data-t="w2"></h3><p data-t="w2d"></p></div>
+        <div><h3 data-t="w3"></h3><p data-t="w3d"></p></div>
+        <div><h3 data-t="w4"></h3><p data-t="w4d"></p></div>
+      </div>
+    </div></section>
+
+    <section id="styles"><div class="wrap">
+      <p class="k" data-t="sty_k"></p>
+      <h2 data-t="sty_h"></h2>
+      <p class="sub" data-t="sty_p"></p>
+      <div class="mas" id="mas"></div>
+    </div></section>
+
+    <section id="storage"><div class="wrap">
+      <p class="k" data-t="sto_k"></p>
+      <h2 data-t="sto_h"></h2>
+      <p class="sub" data-t="sto_p"></p>
+      <div class="sto">
+        <figure><img src="/images/kitchen/k-drawer.webp" alt="" width="1080" height="1637" loading="lazy"></figure>
+        <ol>
+          <li><h3 data-t="t1"></h3><p data-t="t1d"></p></li>
+          <li><h3 data-t="t2"></h3><p data-t="t2d"></p></li>
+          <li><h3 data-t="t3"></h3><p data-t="t3d"></p></li>
+          <li><h3 data-t="t4"></h3><p data-t="t4d"></p></li>
+        </ol>
+      </div>
+    </div></section>
+
+    <section id="options"><div class="wrap">
+      <p class="k" data-t="opt_k"></p>
+      <h2 data-t="opt_h"></h2>
+      <p class="sub" data-t="opt_p"></p>
+      <div class="opts">
+        <div><h3 data-t="o1"></h3><p data-t="o1d"></p></div>
+        <div><h3 data-t="o2"></h3><p data-t="o2d"></p></div>
+        <div><h3 data-t="o3"></h3><p data-t="o3d"></p></div>
+        <div><h3 data-t="o4"></h3><p data-t="o4d"></p></div>
+        <div><h3 data-t="o5"></h3><p data-t="o5d"></p></div>
+      </div>
+    </div></section>
+
+    <section id="process"><div class="wrap">
+      <p class="k" data-t="pr_k"></p>
+      <h2 data-t="pr_h"></h2>
+      <ol class="steps">
+        <li><h3 data-t="p1"></h3><p data-t="p1d"></p></li>
+        <li><h3 data-t="p2"></h3><p data-t="p2d"></p></li>
+        <li><h3 data-t="p3"></h3><p data-t="p3d"></p></li>
+        <li><h3 data-t="p4"></h3><p data-t="p4d"></p></li>
+        <li><h3 data-t="p5"></h3><p data-t="p5d"></p></li>
+      </ol>
+    </div></section>
+
+    <section class="end"><div class="wrap">
+      <h2 data-t="end_h"></h2>
+      <p data-t="end_p"></p>
+      <a class="cta" href="https://wa.me/60105898786" target="_blank" rel="noopener" data-t="end_cta"></a>
+    </div></section>
+    <p class="fnote wrap" data-t="foot"></p>
+  </main>
+
+  <dialog class="lb" id="lb"><button type="button" aria-label="Close" id="lbX">×</button><img alt="" id="lbImg"><p id="lbCap"></p></dialog>
+
+  <script type="application/json" id="i18n">{"zh-CN":{"title":"铝合金橱柜 | HOUZY HOME","kicker":"HOUZY HOME · 铝合金橱柜","h1":"不怕水、不怕白蚁，<br><em>也可以很好看的厨房<\/em>","lead":"柜体用铝合金，泡水不发胀、白蚁啃不动，适合马来西亚潮湿的天气。门板颜色、台面和五金按你喜欢的风格搭配，新山免费上门量尺。","cta":"WhatsApp 预约免费上门量尺","cta2":"看风格","why_k":"为什么选铝合金","why_h":"厨房最怕的几件事，铝合金都不怕","w1":"不怕水","w1d":"铝材不吸水，柜体不会像木板那样泡水发胀、起皮、散架，水槽下面最见差别。","w2":"不怕白蚁","w2d":"金属柜体白蚁啃不动，不用担心几年后柜子从里面被蛀空。","w3":"不怕潮湿发霉","w3d":"马来西亚一年到头都潮湿，铝材不霉不烂，柜子里不会有霉味。","w4":"好打理","w4d":"柜体结实不变形，油烟和水渍擦一擦就干净。","sty_k":"风格参考","sty_h":"七种风格，先挑一个喜欢的","sty_p":"下面是风格效果图，门板颜色、台面和灯光都可以换。点图片看大图。","s_cream":"奶油极简","s_cream_d":"白色平板门配石纹台面，灯带藏在吊柜下，干净耐看。","s_warm":"原木温暖","s_warm_d":"奶白高柜配原木色岛台，开放式厨房最有温度。","s_french":"法式奶油","s_french_d":"圆角岛台、竖纹柜身、金色龙头，适合宽敞的开放式厨房。","s_oak":"原木法式","s_oak_d":"木纹线框门配大理石纹台面，岛台的瀑布边一直包到地面。","s_taupe":"灰调现代","s_taupe_d":"暖灰柜体配茶色玻璃展示柜，电器全部嵌入，整齐利落。","s_dark":"深色现代","s_dark_d":"深木纹地柜配黑色吊柜，有质感，也比浅色耐脏。","s_marble":"大理石轻奢","s_marble_d":"整块大理石纹岛台配深木纹高柜，适合有景观的高层单位。","sto_k":"收纳","sto_h":"好用的厨房，收纳要先规划","sto_p":"量尺时我们会先问你怎么做饭、平时放什么，再决定哪里做抽屉、哪里做高柜。","t1":"地柜多做大抽屉","t1d":"拉开就看到全部东西，不用蹲下去翻柜子深处。","t2":"抽屉里加分隔","t2d":"刀叉、调料、保鲜袋各有位置，不会乱成一团。","t3":"锅具放深抽屉","t3d":"大锅和电饭煲放在灶台旁边的深抽屉，顺手就拿到。","t4":"高柜嵌入电器","t4d":"烤箱、蒸箱、冰箱嵌进高柜，台面空出来做事。","opt_k":"配置","opt_h":"每一样都可以选","opt_p":"报价时逐项写清楚，你知道钱花在哪里。","o1":"柜体","o1d":"铝合金型材柜身，地柜、吊柜、高柜都可以做。","o2":"门板","o2d":"纯色、木纹、石纹或玻璃，平板门或线框门。","o3":"台面","o3d":"石英石台面，颜色和纹路按样板挑。","o4":"五金","o4d":"铰链、抽屉滑轨和拉手，按你的预算和习惯选。","o5":"灯光","o5d":"吊柜底灯带、展示柜层板灯，晚上做饭也看得清。","pr_k":"服务流程","pr_h":"从量尺到装好，五个步骤","p1":"免费量尺","p1d":"上门量厨房尺寸，看水电位置，聊你的做饭习惯。","p2":"出方案","p2d":"按尺寸排好柜子，配上你选的风格和颜色。","p3":"确认报价","p3d":"柜体、门板、台面、五金逐项列明，确认后下单。","p4":"工厂生产","p4d":"按确认的图纸订做。","p5":"上门安装","p5d":"装好后一起检查门板、抽屉和台面。","end_h":"想看你家厨房做出来的样子？","end_p":"WhatsApp 发户型图或厨房照片给我们，先帮你看看适合哪种风格。","end_cta":"WhatsApp 咨询","foot":"页面图片为风格效果图，仅作参考；实际效果以确认的方案图纸为准。"},"en":{"title":"Aluminium Kitchen Cabinets | HOUZY HOME","kicker":"HOUZY HOME · Aluminium Kitchens","h1":"Waterproof, termite-proof,<br><em>and still beautiful<\/em>","lead":"Aluminium carcasses don't swell when wet and termites can't eat them, which suits Malaysia's humid weather. Door colours, worktops and hardware are matched to the style you like. Free site measure in Johor Bahru.","cta":"Book a free measure on WhatsApp","cta2":"See styles","why_k":"WHY ALUMINIUM","why_h":"What kitchens fear most, aluminium doesn't","w1":"Water","w1d":"Aluminium doesn't absorb water, so cabinets won't swell, peel or fall apart like board can. You see it most under the sink.","w2":"Termites","w2d":"Termites can't chew through metal, so there's no worry about cabinets hollowed out from inside years later.","w3":"Damp & mould","w3d":"Malaysia is humid all year. Aluminium doesn't rot or grow mould, so cabinets don't smell musty.","w4":"Easy care","w4d":"The carcass stays rigid and true, and grease or water marks wipe straight off.","sty_k":"STYLES","sty_h":"Seven styles: start with one you like","sty_p":"These are style renderings. Door colours, worktops and lighting can all be changed. Tap a picture to enlarge.","s_cream":"Cream minimal","s_cream_d":"White flat doors, stone-look worktop and lighting hidden under the wall units. Clean and timeless.","s_warm":"Warm oak","s_warm_d":"Cream tall units with a natural-oak island: the warmest choice for an open kitchen.","s_french":"French cream","s_french_d":"Rounded island, fluted base and brass tap, made for a spacious open kitchen.","s_oak":"Oak classic","s_oak_d":"Framed wood-grain doors with marble-look worktops, the island wrapped in a waterfall edge to the floor.","s_taupe":"Taupe modern","s_taupe_d":"Warm grey cabinets, smoked-glass display units and fully built-in appliances. Neat and sharp.","s_dark":"Dark modern","s_dark_d":"Dark wood-grain base units with black wall units: rich, and more forgiving than light colours.","s_marble":"Marble statement","s_marble_d":"A marble-look island with dark wood-grain tall units, made for a high-rise unit with a view.","sto_k":"STORAGE","sto_h":"A kitchen that works starts with planned storage","sto_p":"When we measure, we first ask how you cook and what you keep, then decide where drawers and tall units go.","t1":"More wide drawers","t1d":"Pull one out and see everything, with no kneeling to dig at the back of a cupboard.","t2":"Dividers inside drawers","t2d":"Cutlery, spices and bags each get a place instead of a jumble.","t3":"Pots in deep drawers","t3d":"Big pots and the rice cooker sit in deep drawers next to the hob, right where you need them.","t4":"Appliances in tall units","t4d":"Oven, steam oven and fridge built into tall units keep the worktop free.","opt_k":"OPTIONS","opt_h":"Every part is your choice","opt_p":"Each item is listed in the quote, so you know where your money goes.","o1":"Carcass","o1d":"Aluminium-profile carcasses for base, wall and tall units.","o2":"Doors","o2d":"Solid colour, wood grain, stone look or glass; flat or framed.","o3":"Worktop","o3d":"Quartz worktops, with colour and pattern chosen from samples.","o4":"Hardware","o4d":"Hinges, drawer runners and handles to suit your budget and habits.","o5":"Lighting","o5d":"Strip lights under wall units and shelf lights in display units, so you can see clearly at night.","pr_k":"PROCESS","pr_h":"From measuring to installation in five steps","p1":"Free measure","p1d":"We measure the kitchen, check plumbing and power points, and talk about how you cook.","p2":"Design","p2d":"We lay out the cabinets to size in the style and colours you chose.","p3":"Quote","p3d":"Carcass, doors, worktop and hardware listed line by line; order once confirmed.","p4":"Production","p4d":"Made to the confirmed drawings.","p5":"Installation","p5d":"After installing we check doors, drawers and worktop together with you.","end_h":"Want to see your kitchen done this way?","end_p":"WhatsApp us your floor plan or kitchen photos and we'll suggest a style that fits.","end_cta":"Ask on WhatsApp","foot":"Pictures on this page are style renderings for reference only; the final result follows the confirmed drawings."},"zh-TW":{"title":"鋁合金櫥櫃 | HOUZY HOME","kicker":"HOUZY HOME · 鋁合金櫥櫃","h1":"不怕水、不怕白蟻，<br><em>也可以很好看的廚房<\/em>","lead":"櫃體用鋁合金，泡水不發脹、白蟻啃不動，適合馬來西亞潮溼的天氣。門板顏色、檯面和五金按你喜歡的風格搭配，新山免費上門量尺。","cta":"WhatsApp 預約免費上門量尺","cta2":"看風格","why_k":"為什麼選鋁合金","why_h":"廚房最怕的幾件事，鋁合金都不怕","w1":"不怕水","w1d":"鋁材不吸水，櫃體不會像木板那樣泡水發脹、起皮、散架，水槽下面最見差別。","w2":"不怕白蟻","w2d":"金屬櫃體白蟻啃不動，不用擔心幾年後櫃子從裡面被蛀空。","w3":"不怕潮溼發黴","w3d":"馬來西亞一年到頭都潮溼，鋁材不黴不爛，櫃子裡不會有黴味。","w4":"好打理","w4d":"櫃體結實不變形，油煙和水漬擦一擦就乾淨。","sty_k":"風格參考","sty_h":"七種風格，先挑一個喜歡的","sty_p":"下面是風格效果圖，門板顏色、檯面和燈光都可以換。點圖片看大圖。","s_cream":"奶油極簡","s_cream_d":"白色平板門配石紋檯面，燈帶藏在吊櫃下，乾淨耐看。","s_warm":"原木溫暖","s_warm_d":"奶白高櫃配原木色島臺，開放式廚房最有溫度。","s_french":"法式奶油","s_french_d":"圓角島臺、豎紋櫃身、金色龍頭，適合寬敞的開放式廚房。","s_oak":"原木法式","s_oak_d":"木紋線框門配大理石紋檯面，島臺的瀑布邊一直包到地面。","s_taupe":"灰調現代","s_taupe_d":"暖灰櫃體配茶色玻璃展示櫃，電器全部嵌入，整齊利落。","s_dark":"深色現代","s_dark_d":"深木紋地櫃配黑色吊櫃，有質感，也比淺色耐髒。","s_marble":"大理石輕奢","s_marble_d":"整塊大理石紋島臺配深木紋高櫃，適合有景觀的高層單位。","sto_k":"收納","sto_h":"好用的廚房，收納要先規劃","sto_p":"量尺時我們會先問你怎麼做飯、平時放什麼，再決定哪裡做抽屜、哪裡做高櫃。","t1":"地櫃多做大抽屜","t1d":"拉開就看到全部東西，不用蹲下去翻櫃子深處。","t2":"抽屜裡加分隔","t2d":"刀叉、調料、保鮮袋各有位置，不會亂成一團。","t3":"鍋具放深抽屜","t3d":"大鍋和電飯煲放在灶臺旁邊的深抽屜，順手就拿到。","t4":"高櫃嵌入電器","t4d":"烤箱、蒸箱、冰箱嵌進高櫃，檯面空出來做事。","opt_k":"配置","opt_h":"每一樣都可以選","opt_p":"報價時逐項寫清楚，你知道錢花在哪裡。","o1":"櫃體","o1d":"鋁合金型材櫃身，地櫃、吊櫃、高櫃都可以做。","o2":"門板","o2d":"純色、木紋、石紋或玻璃，平板門或線框門。","o3":"檯面","o3d":"石英石臺面，顏色和紋路按樣板挑。","o4":"五金","o4d":"鉸鏈、抽屜滑軌和拉手，按你的預算和習慣選。","o5":"燈光","o5d":"吊櫃底燈帶、展示櫃層板燈，晚上做飯也看得清。","pr_k":"服務流程","pr_h":"從量尺到裝好，五個步驟","p1":"免費量尺","p1d":"上門量廚房尺寸，看水電位置，聊你的做飯習慣。","p2":"出方案","p2d":"按尺寸排好櫃子，配上你選的風格和顏色。","p3":"確認報價","p3d":"櫃體、門板、檯面、五金逐項列明，確認後下單。","p4":"工廠生產","p4d":"按確認的圖紙訂做。","p5":"上門安裝","p5d":"裝好後一起檢查門板、抽屜和檯面。","end_h":"想看你家廚房做出來的樣子？","end_p":"WhatsApp 發戶型圖或廚房照片給我們，先幫你看看適合哪種風格。","end_cta":"WhatsApp 諮詢","foot":"頁面圖片為風格效果圖，僅作參考；實際效果以確認的方案圖紙為準。"},"ms":{"title":"Kabinet Dapur Aluminium | HOUZY HOME","kicker":"HOUZY HOME · Kabinet Dapur Aluminium","h1":"Kalis air, kalis anai-anai,<br><em>dan tetap cantik<\/em>","lead":"Badan kabinet aluminium tidak kembang apabila basah dan anai-anai tidak boleh memakannya, sesuai dengan cuaca lembap Malaysia. Warna pintu, permukaan kerja dan perkakasan dipadankan dengan gaya pilihan anda. Ukuran percuma di Johor Bahru.","cta":"Tempah ukuran percuma melalui WhatsApp","cta2":"Lihat gaya","why_k":"KENAPA ALUMINIUM","why_h":"Perkara yang paling ditakuti dapur, aluminium tidak takut","w1":"Air","w1d":"Aluminium tidak menyerap air, jadi kabinet tidak kembang, mengelupas atau rosak seperti papan. Paling ketara di bawah sinki.","w2":"Anai-anai","w2d":"Anai-anai tidak dapat memakan logam, jadi tidak perlu risau kabinet berlubang dari dalam selepas beberapa tahun.","w3":"Lembap & kulat","w3d":"Malaysia lembap sepanjang tahun. Aluminium tidak reput atau berkulat, jadi kabinet tidak berbau hapak.","w4":"Mudah dijaga","w4d":"Badan kabinet kukuh dan tidak meleding, kesan minyak dan air mudah dilap.","sty_k":"GAYA","sty_h":"Tujuh gaya: mulakan dengan yang anda suka","sty_p":"Ini ialah gambar janaan gaya. Warna pintu, permukaan kerja dan lampu boleh ditukar. Klik gambar untuk besarkan.","s_cream":"Krim minimalis","s_cream_d":"Pintu rata putih, permukaan corak batu dan lampu tersembunyi di bawah kabinet atas. Bersih dan tahan zaman.","s_warm":"Kayu oak hangat","s_warm_d":"Kabinet tinggi krim dengan pulau warna kayu oak, pilihan paling hangat untuk dapur terbuka.","s_french":"Krim Perancis","s_french_d":"Pulau bucu bulat, badan beralur dan pili tembaga, sesuai untuk dapur terbuka yang luas.","s_oak":"Kayu klasik","s_oak_d":"Pintu berbingkai corak kayu dengan permukaan corak marmar, pulau dibalut tepi air terjun hingga ke lantai.","s_taupe":"Moden kelabu","s_taupe_d":"Kabinet kelabu hangat, almari pameran kaca gelap dan perkakas terbina dalam. Kemas dan tersusun.","s_dark":"Moden gelap","s_dark_d":"Kabinet bawah corak kayu gelap dengan kabinet atas hitam: mewah, dan lebih tahan kotor berbanding warna cerah.","s_marble":"Marmar mewah","s_marble_d":"Pulau corak marmar dengan kabinet tinggi corak kayu gelap, sesuai untuk unit tinggi berpemandangan.","sto_k":"PENYIMPANAN","sto_h":"Dapur yang mudah digunakan bermula dengan penyimpanan yang dirancang","sto_p":"Semasa mengukur, kami tanya dahulu cara anda memasak dan barang yang disimpan, kemudian tentukan di mana laci dan kabinet tinggi diletakkan.","t1":"Lebih banyak laci lebar","t1d":"Tarik keluar dan nampak semua barang, tidak perlu mencangkung mencari di belakang almari.","t2":"Pembahagi dalam laci","t2d":"Sudu garpu, rempah dan beg plastik ada tempat masing-masing, tidak bercampur.","t3":"Periuk dalam laci dalam","t3d":"Periuk besar dan periuk nasi di laci dalam sebelah dapur, mudah dicapai.","t4":"Perkakas dalam kabinet tinggi","t4d":"Ketuhar, ketuhar wap dan peti sejuk dalam kabinet tinggi, permukaan kerja kekal lapang.","opt_k":"PILIHAN","opt_h":"Setiap bahagian boleh dipilih","opt_p":"Setiap item disenaraikan dalam sebut harga, jadi anda tahu ke mana wang anda pergi.","o1":"Badan kabinet","o1d":"Badan kabinet profil aluminium untuk kabinet bawah, atas dan tinggi.","o2":"Pintu","o2d":"Warna padu, corak kayu, corak batu atau kaca; rata atau berbingkai.","o3":"Permukaan kerja","o3d":"Permukaan kuarza, warna dan corak dipilih daripada sampel.","o4":"Perkakasan","o4d":"Engsel, landasan laci dan pemegang mengikut bajet dan kebiasaan anda.","o5":"Lampu","o5d":"Lampu jalur di bawah kabinet atas dan lampu rak dalam almari pameran, jelas walaupun memasak waktu malam.","pr_k":"PROSES","pr_h":"Dari ukuran hingga pemasangan dalam lima langkah","p1":"Ukuran percuma","p1d":"Kami ukur dapur, semak paip dan soket elektrik, dan bincang cara anda memasak.","p2":"Reka bentuk","p2d":"Kami susun kabinet mengikut saiz dengan gaya dan warna pilihan anda.","p3":"Sebut harga","p3d":"Badan kabinet, pintu, permukaan dan perkakasan disenaraikan satu demi satu; pesan selepas disahkan.","p4":"Pengeluaran","p4d":"Dibuat mengikut lukisan yang disahkan.","p5":"Pemasangan","p5d":"Selepas dipasang, kami semak pintu, laci dan permukaan bersama anda.","end_h":"Mahu lihat dapur anda siap seperti ini?","end_p":"WhatsApp pelan rumah atau gambar dapur anda, kami cadangkan gaya yang sesuai.","end_cta":"Tanya melalui WhatsApp","foot":"Gambar di halaman ini ialah gambar janaan gaya untuk rujukan sahaja; hasil sebenar mengikut lukisan yang disahkan."},"th":{"title":"ตู้ครัวอะลูมิเนียม | HOUZY HOME","kicker":"HOUZY HOME · ตู้ครัวอะลูมิเนียม","h1":"กันน้ำ กันปลวก<br><em>และยังสวยได้<\/em>","lead":"โครงตู้อะลูมิเนียมโดนน้ำไม่บวม ปลวกกินไม่ได้ เหมาะกับอากาศชื้นของมาเลเซีย สีหน้าบาน ท็อป และอุปกรณ์ จับคู่ตามสไตล์ที่คุณชอบ วัดหน้างานฟรีในยะโฮร์บาห์รู","cta":"นัดวัดหน้างานฟรีทาง WhatsApp","cta2":"ดูสไตล์","why_k":"ทำไมต้องอะลูมิเนียม","why_h":"สิ่งที่ครัวกลัวที่สุด อะลูมิเนียมไม่กลัว","w1":"น้ำ","w1d":"อะลูมิเนียมไม่ดูดน้ำ ตู้จึงไม่บวม ไม่ลอก ไม่พังเหมือนไม้อัด เห็นชัดที่สุดใต้ซิงก์","w2":"ปลวก","w2d":"ปลวกกัดโลหะไม่ได้ ไม่ต้องกังวลว่าตู้จะผุกลวงจากข้างในในอีกไม่กี่ปี","w3":"ความชื้นและเชื้อรา","w3d":"มาเลเซียชื้นทั้งปี อะลูมิเนียมไม่ผุไม่ขึ้นรา ในตู้จึงไม่มีกลิ่นอับ","w4":"ดูแลง่าย","w4d":"โครงตู้แข็งแรงไม่บิดงอ คราบมันและคราบน้ำเช็ดออกง่าย","sty_k":"สไตล์","sty_h":"เจ็ดสไตล์ เลือกที่ชอบก่อน","sty_p":"ด้านล่างเป็นภาพเรนเดอร์สไตล์ เปลี่ยนสีหน้าบาน ท็อป และไฟได้ทั้งหมด แตะภาพเพื่อดูภาพใหญ่","s_cream":"ครีมมินิมอล","s_cream_d":"บานเรียบสีขาว ท็อปลายหิน ไฟซ่อนใต้ตู้แขวน สะอาดตาและดูดีได้นาน","s_warm":"ไม้โอ๊กอบอุ่น","s_warm_d":"ตู้สูงสีครีมคู่กับไอส์แลนด์สีไม้โอ๊ก อบอุ่นที่สุดสำหรับครัวเปิด","s_french":"เฟรนช์ครีม","s_french_d":"ไอส์แลนด์มุมโค้ง ตัวตู้ร่องแนวตั้ง ก๊อกสีทองเหลือง เหมาะกับครัวเปิดขนาดใหญ่","s_oak":"ไม้คลาสสิก","s_oak_d":"บานกรอบลายไม้กับท็อปลายหินอ่อน ไอส์แลนด์ขอบน้ำตกลงถึงพื้น","s_taupe":"โมเดิร์นโทนเทา","s_taupe_d":"ตู้สีเทาอุ่น ตู้โชว์กระจกชา เครื่องใช้ไฟฟ้าบิวท์อินทั้งหมด เรียบร้อยลงตัว","s_dark":"โมเดิร์นโทนเข้ม","s_dark_d":"ตู้ล่างลายไม้เข้มกับตู้แขวนสีดำ ดูหรู และเลอะยากกว่าสีอ่อน","s_marble":"หินอ่อนหรูหรา","s_marble_d":"ไอส์แลนด์ลายหินอ่อนกับตู้สูงลายไม้เข้ม เหมาะกับคอนโดชั้นสูงที่มีวิว","sto_k":"การจัดเก็บ","sto_h":"ครัวที่ใช้งานง่าย เริ่มจากวางแผนการจัดเก็บ","sto_p":"ตอนวัดหน้างาน เราจะถามก่อนว่าคุณทำอาหารแบบไหน เก็บอะไรบ้าง แล้วค่อยกำหนดว่าตรงไหนเป็นลิ้นชัก ตรงไหนเป็นตู้สูง","t1":"ตู้ล่างทำลิ้นชักกว้างมากขึ้น","t1d":"ดึงออกมาเห็นของทั้งหมด ไม่ต้องก้มคุ้ยหลังตู้","t2":"ช่องแบ่งในลิ้นชัก","t2d":"ช้อนส้อม เครื่องปรุง ถุงซิป มีที่ของตัวเอง ไม่ปนกัน","t3":"หม้อไว้ในลิ้นชักลึก","t3d":"หม้อใหญ่และหม้อหุงข้าวอยู่ในลิ้นชักลึกข้างเตา หยิบได้ทันที","t4":"เครื่องใช้ไฟฟ้าในตู้สูง","t4d":"เตาอบ เตานึ่ง ตู้เย็น บิวท์อินในตู้สูง ท็อปโล่งไว้ทำงาน","opt_k":"ตัวเลือก","opt_h":"ทุกส่วนเลือกได้","opt_p":"ใบเสนอราคาแยกทุกรายการ คุณรู้ว่าจ่ายเงินไปกับอะไร","o1":"โครงตู้","o1d":"โครงตู้โปรไฟล์อะลูมิเนียม ทำได้ทั้งตู้ล่าง ตู้แขวน และตู้สูง","o2":"หน้าบาน","o2d":"สีพื้น ลายไม้ ลายหิน หรือกระจก แบบเรียบหรือแบบกรอบ","o3":"ท็อป","o3d":"ท็อปควอตซ์ เลือกสีและลายจากตัวอย่าง","o4":"อุปกรณ์","o4d":"บานพับ รางลิ้นชัก และมือจับ ตามงบและการใช้งานของคุณ","o5":"ไฟ","o5d":"ไฟเส้นใต้ตู้แขวน ไฟชั้นในตู้โชว์ ทำอาหารตอนกลางคืนก็มองเห็นชัด","pr_k":"ขั้นตอนบริการ","pr_h":"ตั้งแต่วัดจนติดตั้งเสร็จ ห้าขั้นตอน","p1":"วัดหน้างานฟรี","p1d":"เข้าไปวัดขนาดครัว ดูตำแหน่งน้ำและไฟ คุยเรื่องการทำอาหารของคุณ","p2":"ออกแบบ","p2d":"จัดวางตู้ตามขนาด ตามสไตล์และสีที่คุณเลือก","p3":"ยืนยันราคา","p3d":"โครงตู้ หน้าบาน ท็อป อุปกรณ์ แยกรายการชัดเจน ยืนยันแล้วจึงสั่งผลิต","p4":"ผลิตที่โรงงาน","p4d":"ผลิตตามแบบที่ยืนยันแล้ว","p5":"ติดตั้ง","p5d":"ติดตั้งเสร็จแล้วตรวจหน้าบาน ลิ้นชัก และท็อปพร้อมกับคุณ","end_h":"อยากเห็นครัวบ้านคุณทำออกมาแบบนี้ไหม?","end_p":"ส่งแปลนบ้านหรือรูปครัวมาทาง WhatsApp เราช่วยดูว่าสไตล์ไหนเหมาะ","end_cta":"สอบถามทาง WhatsApp","foot":"ภาพในหน้านี้เป็นภาพเรนเดอร์สไตล์เพื่อใช้อ้างอิงเท่านั้น ผลงานจริงเป็นไปตามแบบที่ยืนยันแล้ว"}}</script>
+  <script>
+  {
+    const T=JSON.parse(document.getElementById('i18n').textContent);
+    const BACK={'zh-CN':'返回首页','zh-TW':'返回首頁',en:'Home',ms:'Laman utama',th:'หน้าแรก'};
+    /* gallery order; s = style key, d = show the style's description */
+    const G=[
+      {f:'k-cream',w:1080,h:1440,s:'cream',d:1},
+      {f:'k-taupe-1',w:1080,h:719,s:'taupe',d:1},
+      {f:'k-oak-top',w:960,h:1280,s:'oak',d:1},
+      {f:'k-warm',w:1080,h:1440,s:'warm',d:1},
+      {f:'k-dark-1',w:1080,h:719,s:'dark',d:1},
+      {f:'k-marble',w:1080,h:1440,s:'marble',d:1},
+      {f:'k-french',w:1080,h:1440,s:'french',d:1},
+      {f:'k-taupe-2',w:1080,h:719,s:'taupe'},
+      {f:'k-oak',w:960,h:1280,s:'oak'},
+      {f:'k-dark-2',w:1080,h:719,s:'dark'}
+    ];
+    const pageLang=c=>T[c]?c:'en';
+    let lang=pageLang(houzyLang());
+    const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const mas=document.getElementById('mas'), lb=document.getElementById('lb');
+    function render(){
+      const L=T[lang];
+      document.documentElement.lang=lang; document.title=L.title;
+      document.querySelectorAll('[data-t]').forEach(e=>{e.textContent=e.dataset.t==='back'?BACK[lang]:(L[e.dataset.t]??'')});
+      document.querySelectorAll('[data-h]').forEach(e=>e.innerHTML=L[e.dataset.h]);
+      mas.innerHTML=G.map((g,i)=>`<figure data-i="${i}"><img src="/images/kitchen/${g.f}.webp" alt="${esc(L['s_'+g.s])}" width="${g.w}" height="${g.h}" loading="lazy"><figcaption><b>${esc(L['s_'+g.s])}</b>${g.d?`<span>${esc(L['s_'+g.s+'_d'])}</span>`:''}</figcaption></figure>`).join('');
+    }
+    mas.addEventListener('click',e=>{const f=e.target.closest('figure');if(!f)return;const g=G[+f.dataset.i];
+      document.getElementById('lbImg').src=`/images/kitchen/${g.f}.webp`;document.getElementById('lbCap').textContent=T[lang]['s_'+g.s];lb.showModal()});
+    lb.addEventListener('click',()=>lb.close());
+    window.houzySetLang=c=>{lang=pageLang(c);render()};
+    render();
+  }
+  </script>
+<script src="/site-chrome.js" defer></script>
+<script src="/mascot.js" defer></script>
+</body>
+</html>
