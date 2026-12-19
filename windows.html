@@ -26,12 +26,18 @@
     section{padding:clamp(64px,9vw,120px) 0;border-top:1px solid var(--rule)}
 
     /* hero */
-    .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,64px);align-items:center;padding:clamp(40px,6vw,80px) 0 clamp(48px,7vw,96px)}
-    .hero h1{font-size:clamp(30px,3.6vw,50px);line-height:1.25;margin:6px 0 22px}
-    .hero h1 em{font-style:normal;color:var(--soft)}
-    .hero .lead{color:var(--soft);max-width:540px;margin:0 0 30px}
-    .hero figure{margin:0;position:relative}
-    .hero figure img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:60% 50%}
+    .band{position:relative;display:flex;align-items:center;min-height:clamp(460px,40vw,640px);background:#08121B url(/images/windows/hero-band.webp) left center/cover no-repeat;color:#fff}
+    .band::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,12,20,0) 20%,rgba(5,12,20,.55) 50%,rgba(5,12,20,.8) 100%)}
+    .band .wrap{position:relative;width:100%;display:flex;justify-content:flex-end}
+    .band .txt{max-width:560px;padding:56px 0}
+    .band h1{font-size:clamp(30px,3.6vw,50px);line-height:1.25;margin:6px 0 22px;color:#fff}
+    .band h1 em{font-style:normal;color:rgba(255,255,255,.72)}
+    .band .k{color:rgba(255,255,255,.7)}
+    .band .lead{color:rgba(255,255,255,.82);margin:0 0 30px}
+    .band .cta{background:#fff;color:#111;border-color:#fff}
+    .band .cta:hover{background:transparent;color:#fff}
+    .band .cta.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.7)}
+    .band .cta.ghost:hover{background:#fff;color:#111}
     .btns{display:flex;flex-wrap:wrap;gap:12px}
     .cta{display:inline-block;background:var(--ink);color:var(--bg);border:1px solid var(--ink);font:400 12px var(--sans);letter-spacing:.16em;text-transform:uppercase;padding:15px 24px;text-decoration:none;transition:background .2s,color .2s}
     .cta:hover{background:transparent;color:var(--ink)}
@@ -138,8 +144,7 @@
     .fnote{font-size:12px;color:var(--soft);text-align:center;padding:0 0 40px}
 
     @media (max-width:900px){
-      .hero,.ana,.lift{grid-template-columns:1fr}
-      .hero figure{order:-1}
+      .ana,.lift{grid-template-columns:1fr}
       .ana figure{position:static}
       .ana figure img{max-height:420px}
       .opts{grid-template-columns:repeat(2,1fr)}
@@ -158,6 +163,12 @@
       .opts,.steps{grid-template-columns:1fr}
       .tbl{font-size:13px}
       .tbl th,.tbl td{padding:12px 6px}
+    }
+    @media (max-width:1180px){
+      .band{display:block;min-height:0;padding-top:clamp(280px,36vw,380px);background-size:auto clamp(340px,44vw,460px);background-position:0 0}
+      .band::before{background:linear-gradient(180deg,rgba(8,18,27,0) 55%,#08121B 100%);height:clamp(340px,44vw,460px);bottom:auto}
+      .band .wrap{justify-content:flex-start}
+      .band .txt{max-width:680px;padding:0 0 52px}
     }
     @media (prefers-reduced-motion:reduce){*{transition:none!important}}
   </style>
@@ -203,16 +214,17 @@
   <div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt=""><span><strong>HOUZY HOME</strong><small>HOME SOLUTIONS</small></span></a><span class="bar-r"><a class="back" href="/" data-t="back">返回首页</a><span class="lang"></span></span></div>
 
   <main>
-    <div class="wrap">
-      <div class="hero">
-        <div>
+    <section class="band">
+      <div class="wrap">
+        <div class="txt">
           <p class="k" data-t="kicker"></p>
           <h1 data-h="h1"></h1>
           <p class="lead" data-t="lead"></p>
           <div class="btns"><a class="cta" href="https://wa.me/60105898786" target="_blank" rel="noopener" data-t="cta"></a><a class="cta ghost" href="#series" data-t="cta2"></a></div>
         </div>
-        <figure><img src="/images/windows/hero.webp" alt="" width="1544" height="1600" fetchpriority="high"></figure>
       </div>
+    </section>
+    <div class="wrap">
       <div class="facts">
         <div><b>9<small data-t="lv"></small></b><span data-t="f1"></span></div>
         <div><b>8<small data-t="lv"></small></b><span data-t="f2"></span></div>
