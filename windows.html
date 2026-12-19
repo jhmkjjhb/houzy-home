@@ -26,18 +26,14 @@
     section{padding:clamp(64px,9vw,120px) 0;border-top:1px solid var(--rule)}
 
     /* hero */
-    .band{position:relative;display:flex;align-items:center;min-height:clamp(460px,40vw,640px);background:#08121B url(/images/windows/hero-band.webp) left center/cover no-repeat;color:#fff}
-    .band::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,12,20,0) 20%,rgba(5,12,20,.55) 50%,rgba(5,12,20,.8) 100%)}
-    .band .wrap{position:relative;width:100%;display:flex;justify-content:flex-end}
-    .band .txt{max-width:560px;padding:56px 0}
-    .band h1{font-size:clamp(30px,3.6vw,50px);line-height:1.25;margin:6px 0 22px;color:#fff}
-    .band h1 em{font-style:normal;color:rgba(255,255,255,.72)}
-    .band .k{color:rgba(255,255,255,.7)}
-    .band .lead{color:rgba(255,255,255,.82);margin:0 0 30px}
-    .band .cta{background:#fff;color:#111;border-color:#fff}
-    .band .cta:hover{background:transparent;color:#fff}
-    .band .cta.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.7)}
-    .band .cta.ghost:hover{background:#fff;color:#111}
+    .whero{--H:clamp(260px,27vw,420px);position:relative;padding:0;border-top:0}
+    .whero .art{position:absolute;left:0;right:0;top:0;height:var(--H);background:#08121B url(/images/windows/hero-band.webp) center/cover no-repeat}
+    .whero .hb{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,6vw,96px);align-items:start}
+    .whero .prof{width:calc(var(--H)*.4);height:auto;margin-top:calc(var(--H)*.14);filter:drop-shadow(0 22px 28px rgba(0,0,0,.28))}
+    .whero .txt{max-width:640px;padding:calc(var(--H) + clamp(20px,2.6vw,40px)) 0 24px}
+    .whero h1{font-size:clamp(28px,3.4vw,48px);line-height:1.25;margin:6px 0 22px}
+    .whero h1 em{font-style:normal;color:var(--soft)}
+    .whero .lead{color:var(--soft);margin:0 0 30px}
     .btns{display:flex;flex-wrap:wrap;gap:12px}
     .cta{display:inline-block;background:var(--ink);color:var(--bg);border:1px solid var(--ink);font:400 12px var(--sans);letter-spacing:.16em;text-transform:uppercase;padding:15px 24px;text-decoration:none;transition:background .2s,color .2s}
     .cta:hover{background:transparent;color:var(--ink)}
@@ -164,11 +160,11 @@
       .tbl{font-size:13px}
       .tbl th,.tbl td{padding:12px 6px}
     }
-    @media (max-width:1180px){
-      .band{display:block;min-height:0;padding-top:clamp(280px,36vw,380px);background-size:auto clamp(340px,44vw,460px);background-position:0 0}
-      .band::before{background:linear-gradient(180deg,rgba(8,18,27,0) 55%,#08121B 100%);height:clamp(340px,44vw,460px);bottom:auto}
-      .band .wrap{justify-content:flex-start}
-      .band .txt{max-width:680px;padding:0 0 52px}
+    @media (max-width:700px){
+      .whero{--H:230px}
+      .whero .hb{gap:18px}
+      .whero .prof{width:calc(var(--H)*.38);margin-top:calc(var(--H)*.12)}
+      .whero .txt{padding-top:calc(var(--H) + 22px)}
     }
     @media (prefers-reduced-motion:reduce){*{transition:none!important}}
   </style>
@@ -214,8 +210,10 @@
   <div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt=""><span><strong>HOUZY HOME</strong><small>HOME SOLUTIONS</small></span></a><span class="bar-r"><a class="back" href="/" data-t="back">返回首页</a><span class="lang"></span></span></div>
 
   <main>
-    <section class="band">
-      <div class="wrap">
+    <section class="whero">
+      <div class="art"></div>
+      <div class="wrap hb">
+        <img class="prof" src="/images/windows/hero-prof.webp" alt="" width="415" height="2000" fetchpriority="high">
         <div class="txt">
           <p class="k" data-t="kicker"></p>
           <h1 data-h="h1"></h1>
