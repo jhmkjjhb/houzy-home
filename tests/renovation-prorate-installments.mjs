@@ -58,6 +58,8 @@ await signAddition(before);
 await db.exec('RESET ROLE');
 const migration=fs.readFileSync('supabase/renovation_prorate_installments_migration.sql','utf8');
 await db.exec(migration);await db.exec(migration);checks++;
+const skipPaid=fs.readFileSync('supabase/renovation_prorate_skip_paid_migration.sql','utf8');
+await db.exec(skipPaid);await db.exec(skipPaid);checks++;
 let billing=(await db.query('SELECT _reno_billing_plan($1) value',[id])).rows[0].value;
 ok(Number(billing[4].amount)===500&&billing[4].merged===false,'an addition signed before the change keeps its own RM 500 payment node');
 await pay(id,5,500);
@@ -109,22 +111,23 @@ await signDeduction(dd);
 ok(JSON.stringify(await amounts())===JSON.stringify([30000,30000,31759,10585.76]),'signed amounts match what the customer saw');
 ok(sum(await amounts())+500===await total(),'adds up to the cent');
 
-// Installment 3 is paid RM 31,000 of 31,759; a RM 4,000 deduction cannot push it below RM 31,000.
+// Installment 3 is paid RM 31,000 of 31,759. Anything already paid on is left alone (12-19 rule),
+// so a RM 4,000 deduction comes only off installment 4, which has nothing paid yet.
 await pay(id,3,31000);
 dd=await deduct('12');
-ok(dd.v.terms.payment_plan[2].after===31000&&dd.v.terms.payment_plan[3].after===7344.76,'a part-paid installment stops at what was paid; the rest comes off the last');
+ok(dd.v.terms.payment_plan[2].after===31759&&dd.v.terms.payment_plan[3].after===6585.76,'a part-paid installment does not take the change; the untouched last installment does');
 await signDeduction(dd);
-ok(JSON.stringify(await amounts())===JSON.stringify([30000,30000,31000,7344.76])&&sum(await amounts())+500===await total(),'signed and still adds up');
+ok(JSON.stringify(await amounts())===JSON.stringify([30000,30000,31759,6585.76])&&sum(await amounts())+500===await total(),'signed and still adds up');
 
 // Statement for installment 3 shows the contract amount next to the current one.
 const tk=await token();await actor('','anon');
 const st=(await db.query('SELECT renovation_customer_installment_statement($1,3) value',[tk])).rows[0].value;
-ok(Number(st.amount)===31000&&Number(st.contract_amount)===30000,'installment statement carries the contract amount');
+ok(Number(st.amount)===31759&&Number(st.contract_amount)===30000,'installment statement carries the contract amount');
 await db.exec('RESET ROLE');
 await actor(staff);
 const view=(await db.query('SELECT renovation_payment_view($1) value',[id])).rows[0].value;
 const third=view.installments[2];
-ok(Number(third.contract_amount)===30000&&Number(third.percentage)===30&&Number(third.amount)===31000,'staff view: contract 30% · was RM 30,000 · now RM 31,000');
+ok(Number(third.contract_amount)===30000&&Number(third.percentage)===30&&Number(third.amount)===31759,'staff view: contract 30% · was RM 30,000 · now RM 31,759');
 ok(view.installments.find(s=>s.merged)?.merged===true,'staff view flags merged addition rows so they are hidden');
 await db.exec('RESET ROLE');
 
@@ -149,7 +152,7 @@ ok(Number(billing[4].amount)===1200&&billing[4].merged===false&&(await plan(full
 await db.exec('RESET ROLE');
 await reject(()=>deduct('13',8000),/超过项目总额/);
 await db.exec('RESET ROLE');
-ok(JSON.stringify(await amounts())===JSON.stringify([30000,30000,31000,7344.76]),'refused deduction leaves the installments unchanged');
+ok(JSON.stringify(await amounts())===JSON.stringify([30000,30000,31759,6585.76]),'refused deduction leaves the installments unchanged');
 
 // 增项显示打折：店员手填原价 + 折后单价；金额按折后算，客户签署内容里带原价；没填原价的旧链接不受影响
 await db.exec('RESET ROLE');await actor('','anon');const linkHash=async a=>(await db.query('SELECT renovation_signing_link_view($1,$2) value',[a.id,a.signing_token])).rows[0].value;
@@ -169,4 +172,33 @@ await reject(()=>db.query('SELECT renovation_addition_list_rate($1,$2)',[tile.id
 const v2=await signAddition(tile);ok(Number(v2.terms.list_rate)===3250,'the signed record keeps the original price');
 ok(Number((await db.query('SELECT amount FROM renovation_additions WHERE id=$1',[tile.id])).rows[0].amount)===2860,'receivable counts the discounted amount, not the original price');
 await actor(staff);await reject(()=>db.query('SELECT renovation_addition_list_rate($1,$2)',[tile.id,3500]),/待客户签署/);await db.exec('RESET ROLE');
+
+// 12-19: installment 1 paid exactly its contract RM 30,000 (the screenshot case). A RM 8,000
+// addition must go to installments 2–4 only (30:30:10), never back onto the paid installment 1.
+await db.exec('RESET ROLE');
+const shot='30000000-0000-4000-8000-000000000003';await project(shot,'TEST-PAID-FIRST');
+await pay(shot,1,30000);
+await actor(staff);
+const sa=await addition(crypto.randomUUID(),{category:'material',name:'岛台',qty:1,rate:8000,unit:'lot',group_name:'厨房',payment_node:'增项确认后'},'add',shot);
+const sav=await signAddition(sa,shot);
+ok(sav.terms.payment_plan[0].after===30000,'customer sees the paid installment 1 unchanged before signing');
+ok(JSON.stringify(await amounts(shot))===JSON.stringify([30000,33428,33428,11144]),'addition goes to the three unpaid installments by 30:30:10, cents on the last');
+ok(sum(await amounts(shot))===await total(shot),'installments add up to the project total');
+
+// A plan signed under the old rule (installment 1 raised to 32,400 although 30,000 was paid) is
+// corrected by the migration: back to 30,000, the RM 2,400 moves to 2–4. Running it again is a no-op.
+await db.query(`UPDATE renovation_projects SET adjusted_payments=(SELECT jsonb_agg(s||jsonb_build_object('amount',x.a) ORDER BY o)
+ FROM jsonb_array_elements(adjusted_payments) WITH ORDINALITY e(s,o) JOIN (VALUES(1,32400),(2,32400),(3,32400),(4,10800)) x(n,a) ON x.n=o) WHERE id=$1`,[shot]);
+await db.exec(skipPaid);
+ok(JSON.stringify(await amounts(shot))===JSON.stringify([30000,33428,33428,11144]),'old-rule plan corrected: paid installment back to its contract amount, the rest spread to 2–4');
+await db.exec(skipPaid);
+ok(JSON.stringify(await amounts(shot))===JSON.stringify([30000,33428,33428,11144])&&sum(await amounts(shot))===await total(shot),'running the correction again changes nothing and totals still match');
+
+// Every installment has something paid but none is settled: only then do part-paid ones share it.
+const allPart='30000000-0000-4000-8000-000000000004';await project(allPart,'TEST-ALL-PART');
+for(const n of [1,2,3,4])await pay(allPart,n,100);
+await actor(staff);
+const pa=await addition(crypto.randomUUID(),{category:'work',name:'补做',qty:1,rate:1000,unit:'lot',group_name:'补做',payment_node:'增项确认后'},'add',allPart);
+await signAddition(pa,allPart);
+ok(JSON.stringify(await amounts(allPart))===JSON.stringify([30300,30300,30300,10100]),'with no untouched installment, part-paid installments share the addition by ratio');
 console.log(`PASS ${checks} installment proration checks`);
