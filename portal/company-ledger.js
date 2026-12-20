@@ -124,11 +124,12 @@
  }
  async function attachSave(x,d){if(d.asset){const {data,error}=await sb.rpc('finance_asset_create',{p_data:{ledger_id:x.id,store_id:d.store_id,name:d.name,months:d.months,fx_rate:d.fx_rate,note:d.note}});if(error)throw error;return data;}const ot=d.otype;delete d.otype;const {data,error}=await sb.rpc('company_ledger_to_expense',{p_entry:x.id,p_data:d});if(error)throw error;if(ot&&data?.expense_id){const r=await sb.rpc('expense_set_overhead_type',{p_id:data.expense_id,p_type:ot.type,p_staff:ot.staff,p_month:ot.type==='salary'||ot.type==='statutory'?ot.month:''});if(r.error)throw r.error;}return data;}
  // 进账的来由：哪张整装单 / 订单，或写明
+ const looksInterest=x=>x.direction==='in'&&/interest|利息/i.test(`${x.description||''} ${x.category||''}`);
  function makeSource(x,host){
-  const st={kind:'project',q:'',hits:[],sel:null,note:'',err:''};
+  const st={kind:looksInterest(x)?'interest':'project',q:'',hits:[],sel:null,note:'',err:''};
   const draw=()=>{host.innerHTML=`<div style="border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--soft)"><b style="font-size:14px">这笔钱从哪来（营业收入必须写）</b>
-   <div class="row-actions" style="margin:8px 0 10px">${[['project','整装单的客户付款'],['order','普通订单的客户付款'],['other','其他（写明）']].map(([k,n])=>`<button type="button" class="btn ${st.kind===k?'':'secondary'}" data-sk="${k}">${n}</button>`).join('')}</div>
-   ${st.kind==='other'?`<label style="display:block"><span>来由</span><input data-s="note" value="${esc(st.note)}" placeholder="例：银行利息 / 卖废料 / 平台返现" style="width:100%"></label>`
+   <div class="row-actions" style="margin:8px 0 10px">${[['project','整装单的客户付款'],['order','普通订单的客户付款'],['interest','银行利息'],['other','其他（写明）']].map(([k,n])=>`<button type="button" class="btn ${st.kind===k?'':'secondary'}" data-sk="${k}">${n}</button>`).join('')}</div>
+   ${st.kind==='interest'?'<p class="sub" style="margin:0">记成「银行利息」，不用选单子。</p>':st.kind==='other'?`<label style="display:block"><span>来由</span><input data-s="note" value="${esc(st.note)}" placeholder="例：卖废料 / 平台返现" style="width:100%"></label>`
     :st.sel?`<div style="padding:9px 11px;border:2px solid var(--green);border-radius:10px;background:var(--surface)"><b>${esc(st.sel.no)}</b> · ${esc(st.sel.customer_name||'')} <button type="button" class="btn secondary" data-sclear style="float:right;padding:2px 10px;min-height:0">换一张</button></div><p class="sub" style="margin:6px 0 0">客户付款也要让门店在整装单 / 订单里登记收款，每期收款进度才对得上。</p>`
     :`<label style="display:block;margin-bottom:6px"><span>搜${st.kind==='project'?'合同号 / 业主 / 地址':'订单号 / 客户'}</span><input data-s="q" value="${esc(st.q)}" placeholder="至少 2 个字" autocomplete="off" style="width:100%"></label>
      <div>${st.hits.filter(h=>h.kind===st.kind).map((h,i)=>`<button type="button" class="btn secondary" data-shit="${i}" style="display:block;width:100%;text-align:left;margin:0 0 6px"><b>${esc(h.no)}</b> · ${esc(h.customer_name||'')}</button>`).join('')||(st.q.trim().length>=2?'<p class="sub">没找到。</p>':'')}</div>`}
@@ -139,7 +140,7 @@
   host.addEventListener('click',e=>{const t=e.target;const k=t.closest('[data-sk]');if(k){st.kind=k.dataset.sk;st.sel=null;st.hits=[];st.q='';st.err='';return draw();}
    const h=t.closest('[data-shit]');if(h){st.sel=st.hits.filter(y=>y.kind===st.kind)[Number(h.dataset.shit)];return draw();}if(t.closest('[data-sclear]')){st.sel=null;return draw();}});
   draw();
-  return {payload(){if(st.kind==='other')return st.note.trim()?{d:{note:st.note.trim()}}:{err:'来由：请写明这笔钱从哪来'};if(!st.sel)return {err:'来由：请搜出并点选是哪张单'};return {d:{[st.kind==='project'?'project_id':'order_id']:st.sel.id}};},fail(m){st.err=m;draw();}};
+  return {payload(){if(st.kind==='interest')return {d:{note:'银行利息'}};if(st.kind==='other')return st.note.trim()?{d:{note:st.note.trim()}}:{err:'来由：请写明这笔钱从哪来'};if(!st.sel)return {err:'来由：请搜出并点选是哪张单'};return {d:{[st.kind==='project'?'project_id':'order_id']:st.sel.id}};},fail(m){st.err=m;draw();}};
  }
  // 还没归的：支出没归处、进账没来由、人和配对没写
  const PERSON=['capital','owner_advance','owner_repayment','shareholder_loan'],PAIR=['fx_exchange','transfer','intercompany'];
@@ -243,7 +244,7 @@
   let at=null,so=null;
   const setup=()=>{const k=kindSel.value,host=dlg.querySelector('#b-host');host.innerHTML='';at=null;so=null;
    if(k==='operating_expense'&&outs.length){at=makeAttach(rep,host,false);}
-   else if(k==='income'&&ins.length){so=makeSource(ins[0],host);}
+   else if(k==='income'&&ins.length){so=makeSource(ins.every(looksInterest)?ins[0]:{},host);}
    dlg.querySelector('#b-person-l').style.display=PERSON.includes(k)||PAIR.includes(k)?'block':'none';};
   kindSel.onchange=setup;setup();
   dlg.addEventListener('click',async e=>{if(e.target.closest('[data-cancel]'))return dlg.close();const ok=e.target.closest('[data-ok]');if(!ok)return;

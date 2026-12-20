@@ -777,10 +777,11 @@ function moveDraw() {
    <p class="msg err" data-mv-msg style="margin:4px 0">${E(mv.err || '')}</p>
    <div class="acts" style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn sec" data-mv-cancel>取消</button><button type="button" class="btn" data-mv-ok>${mv.bank ? '确认，记成已付款' : '确认改过去'}</button></div></div>`;
 }
+// 金额差不多、还没点「已付」的请款：可能就是这笔，提醒别重复记
+const stmtDups = l => (stmt?.unpaid || []).filter(x => Math.abs(Number(x.amount) - l.out) <= Math.max(1, l.out * 0.02) && x.spent_on <= l.d && dayDiff(l.d, x.spent_on) <= 60 && !stmt.pairs.some(p => p.x.id === x.id));
 function bankAssignOpen(l) {
   if (!l) return;
-  const dups = (stmt?.unpaid || []).filter(x => Math.abs(Number(x.amount) - l.out) <= Math.max(1, l.out * 0.02) && x.spent_on <= l.d && dayDiff(l.d, x.spent_on) <= 60 && !stmt.pairs.some(p => p.x.id === x.id));
-  moveOpen(null, { id: null, bank: l, dups, payee: l.cp || l.purpose || '', amount: l.out, currency: 'MYR', status: 'paid', category: 'material' });
+  moveOpen(null, { id: null, bank: l, dups: stmtDups(l), payee: l.cp || l.purpose || '', amount: l.out, currency: 'MYR', status: 'paid', category: 'material' });
 }
 function moveOpen(id, pseudo) {
   const x = pseudo || MOVE_ITEMS[id]; if (!x) return;
@@ -971,10 +972,81 @@ async function runStatement(file) {
   const doneMap = Object.fromEntries((done || []).map(x => [x.key, x.where]));
   lines.forEach(l => { if (doneMap[l.key]) l.assigned = doneMap[l.key]; });
   const open = lines.filter(l => !l.assigned);
+  // 公司总账里已经有的（之前整份导入过）：标出来，免得再记一次
+  const hits = open.length ? await rpc('finance_bank_ledger_hits', { p_lines: open.map(l => ({ key: l.key, d: l.d, side: l.out ? 'out' : 'in', amount: l.out || l.inn })) }).catch(() => []) : [];
+  const hitMap = Object.fromEntries((hits || []).map(x => [x.key, x])); open.forEach(l => { l.hit = hitMap[l.key] || null; });
   const pairs = [...pairUp(open, recs, 'out'), ...pairUp(open, recs, 'in')];
   const usedL = new Set(pairs.map(p => p.l.i)), usedX = new Set(pairs.map(p => p.x.key));
   rpc('finance_statement_log', { p_account: 'UOB 马币', p_from: from, p_to: to, p_file: file.name, p_lines: lines.length }).then(() => { lists.stmt = null; }).catch(() => {});
   stmt = { name: file.name, from, to, lines, pairs, unpaid, bankOnly: open.filter(l => !usedL.has(l.i)), sysOnly: recs.filter(x => x.kind !== 'unpaid' && !usedX.has(x.key) && x.d >= from && x.d <= to) };
+}
+// ---------- 流水 AI 判定：利息按描述直接认；其余交给 AI 出建议，财务勾选后才记 ----------
+let stmtAiBusy = false;
+const isInterest = l => l.inn > 0 && /\binterest\b|\bint\.?\s*(cr|credit|earned)\b|利息/i.test(l.desc);
+const KINDN = { capital: '股东投资', owner_advance: '个人垫付', owner_repayment: '归还垫付', shareholder_loan: '股东借款', fx_exchange: '换汇', transfer: '户口间转账', intercompany: '公司间往来' };
+// 能直接记的才给勾选框；其他只写建议，留给人工
+function stmtPlan(l) {
+  const a = l.ai; if (!a) return null;
+  if (l.inn) {
+    if (a.kind === 'income' && a.dest === 'income_other' && /利息|interest/i.test(a.source_note)) return { act: 'interest', text: '银行利息 → 公司总账' };
+    if (l.hit) return { text: '' };
+    if (a.dest === 'income_project') return { text: `像是整装 ${a.contract_no} 的客户付款：请让门店在整装单里登记收款` };
+  } else {
+    if (l.hit) return { text: '' };
+    const where = a.dest === 'project' ? `整装 ${a.contract_no} · ${a.work_order || '整单公共'} · ${CAT[a.category] || '材料'}` : a.dest === 'store' ? `${a.store} · 门店 / 公司日常开销` : a.dest === 'asset' ? `${a.store} · 门店资产（分摊 36 个月）` : '';
+    if (a.kind === 'operating_expense' && where) return stmtDups(l).length ? { text: `${where}。但有金额差不多、还没付的请款，请点「归到…」核对，别重复记` } : { act: a.dest, text: where };
+  }
+  return { text: KINDN[a.kind] ? `${KINDN[a.kind]}${a.person ? ' · ' + a.person : ''}：请到公司总账里记` : a.source_note ? `来由：${a.source_note}：请到公司总账里记` : '判断不了，请人工看' };
+}
+const stmtPicks = () => stmt.bankOnly.filter(l => !l.assigned && l.pick && stmtPlan(l)?.act);
+const stmtAiBar = () => { const left = stmt.bankOnly.filter(l => !l.assigned); if (!left.length) return '';
+  const n = stmtPicks().length, wait = left.filter(l => !l.ai && (!l.hit || isInterest(l))).length;
+  return `<div class="acts" style="margin:0 0 8px">${wait ? `<button type="button" class="btn${n ? ' sec' : ''}" data-stmt-ai ${stmtAiBusy ? 'disabled' : ''}>${stmtAiBusy ? 'AI 正在判断…' : `✨ AI 判定（${wait} 笔）`}</button>` : ''}${left.some(l => stmtPlan(l)?.act) ? `<button type="button" class="btn" data-stmt-ai-apply ${n && !stmtAiBusy ? '' : 'disabled'}>按建议记入勾选的（${n} 笔）</button>` : ''}</div>
+   <p class="hint" style="margin:0 0 8px">AI 只给建议，你勾选确认后才记。把握 80% 以上的默认勾上，其余请人工看。点「AI 判定」会把这些流水的日期、金额和描述发给 AI 服务，整份文件不上传。</p>`; };
+function stmtAiLine(l) {
+  const hit = l.hit ? `<br><small style="color:#85682e">⚠ 公司总账里已有同一天同金额的一笔${l.hit.where ? `（${E(l.hit.where)}）` : l.hit.status === 'review' ? '（还没归，请到公司总账里归）' : ''}，不要再记一次${isInterest(l) ? '；是利息可以点「银行利息」，会对上那一笔' : ''}</small>` : '';
+  const p = stmtPlan(l); if (!p || !p.text) return hit;
+  const c = Math.round((l.ai.confidence || 0) * 100), ok = p.act && c >= 80;
+  return `${hit}<div style="margin-top:6px;padding:8px 10px;border-radius:8px;background:${ok ? '#eef7f0' : '#fff8e6'};color:#22362e"><label style="display:flex;gap:8px;align-items:flex-start;margin:0;color:inherit${p.act ? ';cursor:pointer' : ''}">${p.act ? `<input type="checkbox" data-stmt-ai-pick="${l.i}" ${l.pick ? 'checked' : ''} style="width:18px;height:18px;margin-top:2px;flex:0 0 auto">` : ''}<span><b>AI 建议：${E(p.text)}</b><br><small>把握 ${c}% · ${E(l.ai.reason || '')}</small></span></label></div>`;
+}
+async function stmtAiRun() {
+  const S = stmt, todo = S.bankOnly.filter(l => !l.assigned && !l.ai && (!l.hit || isInterest(l))); let engine = '';
+  const set = (l, a) => { l.ai = a; l.pick = !!stmtPlan(l)?.act && a.confidence >= 0.8; };
+  todo.filter(isInterest).forEach(l => set(l, { kind: 'income', dest: 'income_other', source_note: '银行利息', confidence: 1, reason: '描述写明是利息' }));
+  const ask = todo.filter(l => !l.ai);
+  stmtAiBusy = true; await VIEWS.bankout();
+  try {
+    for (let i = 0; i < ask.length; i += 40) {
+      say(`AI 正在判断… ${Math.min(i + 40, ask.length)}/${ask.length}（每批约 30–60 秒）`);
+      const { data, error } = await sb.functions.invoke('ledger-classify-ai', { body: { items: ask.slice(i, i + 40).map(l => ({ id: 'L' + l.i, date: l.d, direction: l.out ? 'out' : 'in', amount: l.out || l.inn, currency: 'MYR', description: l.desc, counterparty: l.cp, category: '' })) } });
+      if (error || data?.error) { let m = data?.error || ''; try { m = m || (await error.context.json()).error; } catch (e) {} throw new Error(m || 'AI 判定没成功，请稍后再试'); }
+      engine = data.engine || 'AI';
+      for (const a of data.items || []) { const l = ask.find(x => 'L' + x.i === a.id); if (l) set(l, a); }
+    }
+    say(`AI 判定好了${engine ? `（${engine}）` : ''}：${todo.filter(l => l.ai).length} 笔有建议，默认勾上 ${stmtPicks().length} 笔有把握的。请看一眼再记入。`);
+  } finally { stmtAiBusy = false; if (stmt === S && tab === 'bankout') await VIEWS.bankout(); }
+}
+async function stmtInterest(l) {
+  let r;
+  try { r = await rpc('finance_bank_interest', { p_data: { bank_key: l.key, amount: l.inn, paid_on: l.d, description: l.desc } }); }
+  catch (e) { if (/schema cache|could not find the function/i.test(e.message || '')) throw new Error('银行利息还没开通：需要先在数据库运行 finance_bank_interest_migration.sql'); throw e; }
+  l.assigned = r.where + (r.linked ? '（总账里原来就有，已对上）' : ''); return r;
+}
+async function stmtAiApply(btn) {
+  const picks = stmtPicks(), fail = []; let n = 0; stmtAiBusy = true; btn.disabled = true;
+  try {
+    for (const l of picks) {
+      const a = l.ai, p = stmtPlan(l);
+      try {
+        if (p.act === 'interest') await stmtInterest(l);
+        else if (p.act === 'asset') l.assigned = (await rpc('finance_asset_create', { p_data: { bank_key: l.key, amount: l.out, paid_on: l.d, description: l.desc, store_id: a.store_id, name: l.purpose || l.cp || '', months: 36, note: 'AI 建议，财务勾选确认' } })).where;
+        else { await rpc('renovation_expense_from_bank', { p_data: { ...(p.act === 'project' ? { project_id: a.project_id, work_order_id: a.work_order_id || undefined, category: CAT[a.category] && a.category !== 'overhead' ? a.category : 'material' } : { store_id: a.store_id }), payee: l.cp || l.purpose || '', amount: l.out, paid_on: l.d, description: l.desc, bank_key: l.key, note: 'AI 建议，财务勾选确认' } }); l.assigned = p.text; }
+        n++; btn.textContent = `正在记入… ${n}/${picks.length}`;
+      } catch (e) { l.pick = false; fail.push(`${l.d} ${RM(l.out || l.inn)}：${errText(e)}`); }
+    }
+  } finally { stmtAiBusy = false; }
+  OV = null; ASSETS = null; say(`已记入 ${n} 笔。${fail.length ? `${fail.length} 笔没成功，留给人工：${fail.slice(0, 3).join('；')}` : ''}`, fail.length > 0);
+  await refreshCounts(); tabs(); await VIEWS.bankout();
 }
 function stmtHTML() {
   const ss = lists.stmt || {}, sLine = ss.missing?.length ? `<p class="hint" style="color:var(--red);margin:0 0 8px"><b>还没导：${E(ss.missing.join('、'))}</b>。每个月导一次。</p>` : ss.last ? `<p class="hint" style="color:var(--ok);margin:0 0 8px">✓ 已导到 ${E(String(ss.last.to || ''))}。每个月导一次。</p>` : '';
@@ -987,17 +1059,24 @@ function stmtHTML() {
      <span style="flex:1"><b>${amt(p.l)}</b> · 银行：${L(p.l)}<br><small>系统：${E(p.x.title)} · ${E(p.x.d)} · 参考号 ${E(p.x.ref || '（没填）')} · ${E(p.x.sub)}</small>${p.refOk ? ' <span class="fx-pill p-ok">参考号对上</span>' : ' <span class="fx-pill p-wait">只按金额和日期</span>'}${p.x.kind === 'unpaid' ? (p.x.status === 'approved' ? '<br><small style="color:#85682e">⚠ 系统里这笔请款还没点「已付」：勾选后会按银行日期标为已付，并对上银行（不会重复记）</small>' : '<br><small style="color:var(--red)">⚠ 系统里这笔请款还在等店长批准：先让店长批准，再回来标已付。不要用「归到…」重复记</small>') : ''}</span></label>`).join('') || '<p class="hint">没有配上的。</p>'}
    ${stmt.pairs.length ? `<div class="acts"><button type="button" class="btn" data-stmt-apply>把勾选的标为「对上了」</button></div>` : ''}
    <h3 style="font-size:14px;margin:16px 0 6px;color:var(--red)">银行有、系统没有（${stmt.bankOnly.filter(l => !l.assigned).length}）<small style="color:var(--muted);font-weight:400">　钱进出了银行，但系统里没登记：手续费、现金存款、漏登的付款等，要补登或查清楚</small></h3>
-   ${stmt.bankOnly.filter(l => !l.assigned).map(l => `<div class="item"><b>${amt(l)}</b> · ${L(l)}${l.out ? `<div class="acts" style="margin-top:6px"><button type="button" class="btn" data-stmt-assign="${l.i}" style="min-height:36px;padding:6px 14px">归到…</button><small style="color:var(--muted);align-self:center">选用在哪张单 / 门店，直接记成已付款</small></div>` : '<br><small style="color:var(--muted)">存入的钱：客户付款请让门店在整装单里登记收款</small>'}</div>`).join('') || '<p class="hint">没有。</p>'}
+   ${stmtAiBar()}
+   ${stmt.bankOnly.filter(l => !l.assigned).map(l => `<div class="item"><b>${amt(l)}</b> · ${L(l)}${stmtAiLine(l)}${l.out ? `<div class="acts" style="margin-top:6px"><button type="button" class="btn" data-stmt-assign="${l.i}" style="min-height:36px;padding:6px 14px">归到…</button><small style="color:var(--muted);align-self:center">选用在哪张单 / 门店，直接记成已付款</small></div>` : `<div class="acts" style="margin-top:6px"><button type="button" class="btn" data-stmt-interest="${l.i}" style="min-height:36px;padding:6px 14px">银行利息</button><small style="color:var(--muted);align-self:center">是利息就点这里，记进公司总账；客户付款请让门店在整装单里登记收款</small></div>`}</div>`).join('') || '<p class="hint">没有。</p>'}
    ${stmt.lines.some(l => l.assigned) ? `<h3 style="font-size:14px;margin:16px 0 6px;color:var(--ok)">已从流水归属（${stmt.lines.filter(l => l.assigned).length}）</h3>${stmt.lines.filter(l => l.assigned).map(l => `<div class="item"><b>${amt(l)}</b> · ${L(l)}<br><small style="color:var(--ok)">→ ${E(l.assigned)}</small></div>`).join('')}` : ''}
    <h3 style="font-size:14px;margin:16px 0 6px;color:#85682e">系统有、银行没有（${stmt.sysOnly.length}）<small style="color:var(--muted);font-weight:400">　在这段日期里登记了，但这份流水里找不到：可能走了别的账户、金额或日期记错了</small></h3>
    ${stmt.sysOnly.map(x => `<div class="item"><b>${x.side === 'out' ? '− ' : '+ '}${RM(x.amount)}</b> · ${E(x.title)} · ${E(x.d)} · 参考号 ${E(x.ref || '（没填）')}<br><small>${E(x.sub)}</small></div>`).join('') || '<p class="hint">没有。</p>'}
    <div class="acts"><button type="button" class="btn sec" data-stmt-clear>换一份流水</button></div></div>`;
 }
+$('view').addEventListener('change', e => { if (tab === 'bankout' && e.target.matches('[data-stmt-ai-pick]')) { stmt.lines[Number(e.target.dataset.stmtAiPick)].pick = e.target.checked; const b = document.querySelector('[data-stmt-ai-apply]'), n = stmtPicks().length; if (b) { b.disabled = !n; b.textContent = `按建议记入勾选的（${n} 笔）`; } } });
 $('view').addEventListener('change', e => { if (tab === 'bankout' && e.target.matches('[data-stmt-file]') && e.target.files[0]) guarded(async () => { say('正在读流水…'); await runStatement(e.target.files[0]); say(''); await VIEWS.bankout(); }); });
 $('view').addEventListener('click', e => {
   if (tab !== 'bankout') return;
   if (e.target.closest('[data-stmt-clear]')) { stmt = null; guarded(VIEWS.bankout); return; }
   const as = e.target.closest('[data-stmt-assign]'); if (as) { bankAssignOpen(stmt.lines[Number(as.dataset.stmtAssign)]); return; }
+  if (e.target.closest('[data-stmt-ai]')) { if (!stmtAiBusy) guarded(stmtAiRun); return; }
+  const ap = e.target.closest('[data-stmt-ai-apply]'); if (ap) { if (!stmtAiBusy) guarded(() => stmtAiApply(ap)); return; }
+  const it = e.target.closest('[data-stmt-interest]');
+  if (it) { const l = stmt.lines[Number(it.dataset.stmtInterest)]; if (stmtAiBusy || !confirm(`把 ${l.d} 存入的 ${RM(l.inn)} 记成银行利息？`)) return;
+    guarded(async () => { it.disabled = true; try { await stmtInterest(l); } catch (err) { it.disabled = false; throw err; } OV = null; say(`已记成银行利息：${RM(l.inn)} → ${l.assigned}`); await refreshCounts(); await VIEWS.bankout(); }); return; }
   const b = e.target.closest('[data-stmt-apply]'); if (!b) return;
   const picks = [...document.querySelectorAll('[data-stmt-pick]:checked')].map(c => stmt.pairs[Number(c.dataset.stmtPick)]);
   if (!picks.length) return say('没有勾选', true);
