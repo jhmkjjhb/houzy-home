@@ -18,7 +18,7 @@
 <body>
 <div><b>HOUZY HOME</b><p id="m" role="status">正在打开项目确认单… / Opening your confirmation…</p></div>
 <script>
-// 增减项签署短链接：/s/?<10 位短码>，查到对应的单后跳到原签署页
+// 签署短链接：/s/?<10 位短码>，查到对应的单后跳到原签署页
 (async function () {
   var m = document.getElementById('m'), code = (location.search.slice(1).match(/^[A-Za-z0-9]{10}(?![A-Za-z0-9])/) || [])[0];
   var bad = '链接无效或已撤销，请联系门店重新提供。 / This link is invalid. Please contact the store.';
@@ -30,8 +30,9 @@
     if (!r.ok) throw new Error(r.status);
     var d = await r.json();
     if (!d) { m.textContent = bad; return; }
-    var to = new URL(d.kind === 'addition' ? '/portal/renovation-sign.html' : '/portal/renovation-deduction-sign.html', location.href);
-    to.searchParams.set(d.kind, d.id); to.searchParams.set('sign', d.sign);
+    var page = { addition: ['renovation-sign', 'addition'], deduction: ['renovation-deduction-sign', 'deduction'], contract: ['renovation-contract-sign', 'contract'], custom: ['renovation-custom-sign', 'confirmation'], party: ['renovation-party-sign', 'signoff'] }[d.kind];
+    var to = new URL('/portal/' + page[0] + '.html', location.href);
+    to.searchParams.set(page[1], d.id); to.searchParams.set('sign', d.sign);
     location.replace(to.href);
   } catch (e) {
     m.textContent = '网络不稳定，没有打开。 / Connection problem. ';

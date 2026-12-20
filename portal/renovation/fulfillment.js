@@ -6,7 +6,8 @@ window.RenoFulfillment=(()=>{
  const BUCKET='renovation-fulfillment';
  // 图纸 / 附件：载入时就签好链接，按钮是真正的链接，手机和微信点了直接打开（不靠弹窗）
  let fileUrls={},fileUrlsAt=0;
- const soMessage=btn=>{const url=new URL('renovation-party-sign.html',location.href);url.searchParams.set('signoff',btn.dataset.id);url.searchParams.set('sign',btn.dataset.token);return url.href;}; // 只复制链接；清单在链接页面里看
+ let tracked=null; // 最近一次读到的确认单和签字单，复制签署说明时用
+ const signText=(kind,id,token,project)=>RenoSignMessage.text({kind,project,entry:((kind==='custom'?tracked?.confirmations:tracked?.signoffs)||[]).find(x=>x.id===id)||{id,signing_token:token}});
  const fileBtn=(path,label)=>{const u=fileUrls[path];return u?`<a class="fx-file-link" href="${E(u)}" target="_blank" rel="noopener" data-act="view_file" data-path="${E(path)}">${label}</a>`:`<button type="button" class="secondary" data-act="view_file" data-path="${E(path)}">${label}</button>`;};
  const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kuala_Lumpur'});
  const stageNames={custom:{pending:'待业主签名',confirmed:'已签名待下单',ordered:'已下单',arrived:'已到货',done:'已安装'},stock:{pending:'待下单',confirmed:'待下单',ordered:'已下单',arrived:'已到货',done:'已安装'},work:{pending:'待排期',scheduled:'已排期',working:'施工中',done:'已完工'},gift:{pending:'待交付',done:'已交付'}};
@@ -297,8 +298,8 @@ window.RenoFulfillment=(()=>{
    const go=e.target.closest('[data-fxgo],[data-fxcopy]');
    if(go&&el.contains(go)){
     e.preventDefault();e.stopPropagation();const card=go.closest('details.work');
-    if(go.dataset.fxcopy){const [cid,tok]=go.dataset.fxcopy.split(':');const url=new URL('renovation-custom-sign.html',location.href);url.searchParams.set('confirmation',cid);url.searchParams.set('sign',tok);
-     try{await navigator.clipboard.writeText(url.href);ctx.message('业主签名链接已复制，发给业主即可。业主要输入登记手机号后四位才能查看。');}catch(err){ctx.message('浏览器不让自动复制，请打开子单后点「复制签名链接」。',true);}return;}
+    if(go.dataset.fxcopy){const [cid,tok]=go.dataset.fxcopy.split(':');
+     try{await navigator.clipboard.writeText(signText('custom',cid,tok,ctx.project()));ctx.message('说明和业主签名链接已复制，到 WhatsApp 直接粘贴发给业主即可。业主要输入登记手机号后四位才能查看。');}catch(err){ctx.message('浏览器不让自动复制，请打开子单后点「复制签名链接」。',true);}return;}
     card.open=true;window.RenoWorkView?.fill?.(card);const now=card.querySelector('.fx-st.now')||card.querySelector('.fulfillment');
     if(now){now.scrollIntoView({block:'center',behavior:'smooth'});now.classList.remove('fx-flash');void now.offsetWidth;now.classList.add('fx-flash');const f=now.querySelector('input:not([type=checkbox]):not([disabled]),button:not([disabled])');if(f)f.focus({preventScroll:true});}
     return;
@@ -322,7 +323,7 @@ window.RenoFulfillment=(()=>{
    const project=ctx.project(),act=btn.dataset.act;
    const send=async(action,data)=>{const {error}=await ctx.sb.rpc('renovation_fulfillment_command',{p_id:project.id,p_revision:project.revision,p_action:action,p_data:data});if(error)throw error;await ctx.onChange();const again=document.querySelector(`[data-wo="${root.dataset.wo}"]`);if(again)again.closest('details').open=true;ctx.message('已保存');};
    try{
-    if(act==='copy_link'){const url=new URL('renovation-custom-sign.html',location.href);url.searchParams.set('confirmation',btn.dataset.id);url.searchParams.set('sign',btn.dataset.token);await navigator.clipboard.writeText(url.href);feedback.textContent='已复制，请发给业主。业主须输入登记手机号后四位才能查看和签名。';}
+    if(act==='copy_link'){await navigator.clipboard.writeText(signText('custom',btn.dataset.id,btn.dataset.token,project));feedback.textContent='说明和链接已复制，请发给业主。业主须输入登记手机号后四位才能查看和签名。';}
     else if(act==='signoff_create'){
      if(!v('party').trim()){input('party')?.focus();throw new Error('请先填写「签字方」：工厂名称或负责人名字');}
      const docInput=input('so_doc'),f=picked1(docInput)?await upload(ctx.sb,project.id,docInput,'附件'):null;
@@ -330,8 +331,8 @@ window.RenoFulfillment=(()=>{
      if(error)throw v('purpose')==='schedule'&&/签字用途|purpose_check/.test(error.message||'')?new Error('转发排期要先在 Supabase 运行 renovation_signoff_schedule_migration.sql'):error;
      await ctx.onChange();const again=document.querySelector(`[data-wo="${root.dataset.wo}"]`);if(again)again.closest('details').open=true;
      const cb=document.querySelector(`[data-act="signoff_copy_link"][data-id="${data.id}"]`);let copied=false;
-     if(cb){try{await navigator.clipboard.writeText(soMessage(cb));copied=true;}catch(e){}}
-     const fb=document.querySelector(`[data-wo="${root.dataset.wo}"] [data-feedback]`);if(fb)fb.textContent=copied?`签字链接已复制。验证码 ${data.code} 请另外单独发给对方。`:`签字链接已生成。请点「复制链接」，验证码 ${data.code} 另外单独发。`;
+     if(cb){try{await navigator.clipboard.writeText(signText('party',data.id,data.token,ctx.project()));copied=true;}catch(e){}}
+     const fb=document.querySelector(`[data-wo="${root.dataset.wo}"] [data-feedback]`);if(fb)fb.textContent=copied?`说明和签字链接已复制。验证码 ${data.code} 请另外单独发给对方。`:`签字链接已生成。请点「复制链接」，验证码 ${data.code} 另外单独发。`;
      ctx.message('已生成签字链接');
     }
     else if(act==='kind_stock'||act==='kind_custom'){
@@ -345,7 +346,7 @@ window.RenoFulfillment=(()=>{
      if(btn.dataset.end){const {error}=await ctx.sb.rpc('renovation_schedule_save',{p_id:project.id,p_plans:[{work_order_id:root.dataset.wo,start:btn.dataset.on,end:btn.dataset.end}]});if(error)ctx.message('排期已确认，但计划完工日没存上：'+error.message,true);else await ctx.onChange();}}
     else if(act==='so_arrive')await send('arrive',{work_order_id:root.dataset.wo,line_ids:btn.dataset.lines.split(','),on:btn.dataset.on});
     else if(act==='so_finish'){const needs=!!input('proof');const f=needs?await upload(ctx.sb,project.id,input('proof'),'完工照片或文件'):null;await send('finish',{work_order_id:root.dataset.wo,line_ids:btn.dataset.lines.split(','),on:btn.dataset.on,proof_path:f?.path});}
-    else if(act==='signoff_copy_link'){await navigator.clipboard.writeText(soMessage(btn));feedback.textContent='链接已复制。对方打开链接、输入验证码后就能看到清单和图纸。验证码请另外单独发。';}
+    else if(act==='signoff_copy_link'){await navigator.clipboard.writeText(signText('party',btn.dataset.id,btn.dataset.token,project));feedback.textContent='说明和链接已复制。对方打开链接、输入验证码后就能看到清单和图纸。验证码请另外单独发。';}
     else if(act==='signoff_copy_code'){await navigator.clipboard.writeText(btn.dataset.code);feedback.textContent=`验证码 ${btn.dataset.code} 已复制。`;}
     else if(act==='signoff_void'){const {error}=await ctx.sb.rpc('renovation_signoff_command',{p_id:project.id,p_action:'void',p_data:{signoff_id:btn.dataset.id,reason:v('reason')}});if(error)throw error;await ctx.onChange();ctx.message('已撤销');}
     else if(act==='view_file'){const tab=window.open('about:blank','_blank');const {data,error}=await ctx.sb.storage.from(BUCKET).createSignedUrl(btn.dataset.path,300);if(error){tab?.close();throw error;}if(tab){tab.opener=null;tab.location.replace(data.signedUrl);}else location.href=data.signedUrl;feedback.textContent='';}
@@ -373,7 +374,7 @@ window.RenoFulfillment=(()=>{
   // 四张表同时读，不排队
   const [so,...r]=await Promise.all(['renovation_party_signoffs','renovation_work_items','renovation_custom_confirmations','renovation_purchase_batches'].map(t=>sb.from(t).select('*').eq('project_id',projectId)));
   for(const x of r)if(x.error)throw x.error;
-  const t={items:r[0].data||[],confirmations:r[1].data||[],batches:r[2].data||[],signoffs:so.error?null:(so.data||[])};
+  const t=tracked={items:r[0].data||[],confirmations:r[1].data||[],batches:r[2].data||[],signoffs:so.error?null:(so.data||[])};
   const paths=[...new Set([...t.confirmations.flatMap(c=>[c.document_path,c.paper_path]),...(t.signoffs||[]).map(x=>x.document_path)].filter(Boolean))];
   // 图纸链接在后台签，不挡页面显示；签好后把按钮换成真正的链接
   fileUrls={};

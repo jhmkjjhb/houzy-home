@@ -22,6 +22,7 @@ const lines=[{id:'C1',name:'主卧衣柜',spec:'白色 2.4m',qty:1,rate:8800,kin
 await db.query(`INSERT INTO renovation_projects(id,store_id,created_by,contract_no,customer_name,customer_phone,address,state,snapshot) VALUES($1,$2,$3,'HZ-E2E','Owner','60101234567','Jalan Test','executing',$4::jsonb)`,[id,store,staff,JSON.stringify({net:14300,discount:0,payments:[{name:'全款',amount:14300}],lines,warnings:[],source_text:''})]);
 await db.query(`INSERT INTO renovation_work_orders(project_id,group_name,line_ids) VALUES($1,'全屋定制','["C1","C2","S1"]'::jsonb),($1,'泥水','["W1"]'::jsonb)`,[id]);
 await db.exec(fs.readFileSync('supabase/renovation_party_signoffs_migration.sql','utf8'));await db.exec(fs.readFileSync('supabase/renovation_signoff_owner_proof_migration.sql','utf8'));await db.exec(fs.readFileSync('supabase/renovation_signoff_schedule_migration.sql','utf8'));await db.exec(fs.readFileSync('supabase/renovation_schedule_migration.sql','utf8'));
+await db.exec(fs.readFileSync('supabase/renovation_sign_code_migration.sql','utf8'));await db.exec(fs.readFileSync('supabase/renovation_sign_code_more_migration.sql','utf8'));
 // Every browser request runs one at a time as the logged-in person, under row-level security.
 let queue=Promise.resolve();const files=new Map();
 const argTypes=async fn=>{await db.exec('RESET ROLE');const r=(await db.query(`SELECT proargnames n,(SELECT array_agg(format_type(t,NULL) ORDER BY o) FROM unnest(proargtypes::oid[]) WITH ORDINALITY u(t,o)) t FROM pg_proc WHERE proname=$1 AND pronamespace='public'::regnamespace`,[fn])).rows[0];if(!r)throw new Error('函数不存在 '+fn);return r;};
@@ -36,7 +37,7 @@ async function handle(user,req){
  if(req.kind==='download'){await asUser(user);const allowed=user?true:(await db.query('SELECT public._reno_custom_doc_readable($1) OR public._reno_signoff_doc_readable($1) v',[req.path])).rows[0].v;if(!allowed)throw new Error('无权读取文件');return files.get(req.path);}
  throw new Error('unknown');
 }
-const server=http.createServer((q,s)=>{const p=path.join(process.cwd(),decodeURIComponent(new URL(q.url,'http://x').pathname));fs.readFile(p,(e,b)=>{if(e){s.writeHead(404);s.end();return;}s.writeHead(200,{'content-type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':p.endsWith('.png')?'image/png':'application/octet-stream'});s.end(b);});});
+const server=http.createServer((q,s)=>{const p=path.join(process.cwd(),decodeURIComponent(new URL(q.url,'http://x').pathname).replace(/\/$/,'/index.html'));fs.readFile(p,(e,b)=>{if(e){s.writeHead(404);s.end();return;}s.writeHead(200,{'content-type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':p.endsWith('.png')?'image/png':'application/octet-stream'});s.end(b);});});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${server.address().port}`;
 const stub=`window.supabase={createClient:(u,k,o)=>{const call=async r=>{const x=JSON.parse(await window.__db(JSON.stringify(r)));return x;};
  const b64=async f=>{const a=new Uint8Array(await f.arrayBuffer());let s='';for(const c of a)s+=String.fromCharCode(c);return btoa(s);};
@@ -47,7 +48,7 @@ const browser=await chromium.launch({channel:'chrome',headless:true});const erro
 const open=async(user,url,viewport={width:1280,height:1000})=>{const c=await browser.newContext({viewport});await c.grantPermissions(['clipboard-read','clipboard-write'],{origin:base});const page=await c.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await c.exposeFunction('__db',r=>{const req=JSON.parse(r);const job=queue.then(()=>handle(user,req)).then(data=>JSON.stringify({data,error:null}),e=>JSON.stringify({data:null,error:{message:e.message}}));queue=job.catch(()=>{});return job;});
  await c.addInitScript(`window.__signedIn=${!!user}`);
- await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname==='127.0.0.1')return r.continue();if(u.pathname.endsWith('supabase.min.js'))return r.fulfill({contentType:'application/javascript',body:stub});return r.abort();});
+ await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname==='127.0.0.1')return r.continue();if(u.pathname.endsWith('/rpc/renovation_sign_code_resolve'))return (async()=>{if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});const v=await sys('SELECT renovation_sign_code_resolve($1) v',[r.request().postDataJSON().p_code]);return r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(v[0].v)});})();if(u.pathname.endsWith('supabase.min.js'))return r.fulfill({contentType:'application/javascript',body:stub});return r.abort();});
  await page.goto(base+url);return page;};
 const sys=async(sql,a=[])=>{const j=queue.then(async()=>{await db.exec('RESET ROLE');return (await db.query(sql,a)).rows;});queue=j.catch(()=>{});return j;};
 const stages=async()=>Object.fromEntries((await sys('SELECT line_id,stage FROM renovation_work_items WHERE project_id=$1',[id])).map(r=>[r.line_id,r.stage]));
@@ -60,7 +61,7 @@ try{
  await card.locator('[data-f="document"]').first().setInputFiles({name:'draw.png',mimeType:'image/png',buffer:png});
  await card.locator('[data-act="request_signature"]').click();await card.locator('[data-act="copy_link"]').waitFor();
  await card.locator('[data-act="copy_link"]').click();await page.waitForFunction(()=>[...document.querySelectorAll('[data-wo] [data-feedback]')].some(e=>e.textContent.includes('已复制')));
- const ownerLink=await page.evaluate(()=>navigator.clipboard.readText());
+ const ownerMsg=await page.evaluate(()=>navigator.clipboard.readText()),ownerLink=ownerMsg.match(/https?:\/\/\S+/)[0];assert(/\/s\/\?[A-Za-z0-9]{10}$/.test(ownerLink)&&ownerMsg.includes('HZ-E2E · Jalan Test')&&ownerMsg.includes('主卧衣柜 × 1')&&!/8,?800|60101234567|Owner\b(?!,)/.test(ownerMsg),'owner message names project and items, no money or contact: '+ownerMsg);
  const owner=await open(null,ownerLink.replace(base,''),{width:390,height:844});
  await owner.locator('[data-last4]').fill('4567');await owner.locator('[data-verify]').click();await owner.locator('[data-signature]').waitFor();
  const draw=async(p,sel)=>{await p.locator(sel).scrollIntoViewIfNeeded();const b=await p.locator(sel).boundingBox();await p.mouse.move(b.x+20,b.y+30);await p.mouse.down();for(let i=1;i<25;i++)await p.mouse.move(b.x+20+i*12,b.y+30+(i%5)*20);await p.mouse.up();};
@@ -102,10 +103,10 @@ try{
  await form.locator('[data-f="so_doc"]').setInputFiles({name:'spec.png',mimeType:'image/png',buffer:png});
  await form.locator('[data-act="signoff_create"]').click();
  await page.waitForFunction(()=>[...document.querySelectorAll('[data-wo] [data-feedback]')].some(e=>e.textContent.includes('验证码')));
- const msg=await page.evaluate(()=>navigator.clipboard.readText()),link=msg.match(/https?:\/\/\S+/)[0];assert(link.includes('renovation-party-sign.html'),'link copied: '+msg);
- // 只复制链接本身（粘贴到浏览器或聊天里都能直接打开）；清单在链接页面里看
- assert.equal(msg.trim(),link,'only the link is copied: '+msg);
+ const msg=await page.evaluate(()=>navigator.clipboard.readText()),link=msg.match(/https?:\/\/\S+/)[0];assert(/\/s\/\?[A-Za-z0-9]{10}$/.test(link),'short link copied: '+msg);
  const row=(await sys('SELECT access_code FROM renovation_party_signoffs'))[0];
+ // 说明写清用途、项目和子单；清单仍在链接页面里看，验证码必须另外发
+ assert(msg.includes('下单内容确认')&&msg.includes('HZ-E2E · Jalan Test')&&msg.includes('全屋定制'),'says what it is about: '+msg);assert(!msg.includes('主卧衣柜')&&!msg.replace(link,'').includes(row.access_code),'no item list, no access code: '+msg);
  card=await openCard(page,'全屋定制');const pend=await card.innerText();
  assert(pend.includes('已转发，等工厂签字')&&pend.includes(row.access_code)&&pend.includes('广州工厂'),'pending link shows code for staff');
  assert(pend.includes('工厂确认下单内容 · 全屋定制 · 广州工厂'),'pending link names the sub-order');

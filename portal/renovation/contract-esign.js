@@ -37,8 +37,8 @@ window.RenoContractEsign=(()=>{
    const {data:blob,error:e}=await sb.storage.from('renovation-contracts').download(project.snapshot.contract_path);if(e)throw e;
    await send('request',{contract_sha256:await RenoContractPdf.sha256(await blob.arrayBuffer())});
   }));
-  el.querySelector('[data-copy]')?.addEventListener('click',async()=>{const url=new URL('renovation-contract-sign.html',location.href);url.searchParams.set('contract',record.id);url.searchParams.set('sign',record.signing_token);
-   try{await navigator.clipboard.writeText(url.href);feedback.textContent='已复制合同签署链接，请发给业主本人；业主须输入登记手机号后四位才能查看和签署。';}catch{feedback.replaceChildren();const t=document.createElement('textarea');t.readOnly=true;t.value=url.href;feedback.append(t);t.focus();t.select();}});
+  el.querySelector('[data-copy]')?.addEventListener('click',async()=>{const text=RenoSignMessage.text({kind:'contract',entry:record,project});
+   try{await navigator.clipboard.writeText(text);feedback.textContent='已复制说明和合同签署链接，到 WhatsApp 直接粘贴，请发给业主本人；业主须输入登记手机号后四位才能查看和签署。';}catch{feedback.replaceChildren();const t=document.createElement('textarea');t.readOnly=true;t.value=text;feedback.append(t);t.focus();t.select();}});
   el.querySelector('[data-void]')?.addEventListener('click',guard(async()=>{const reason=prompt('请填写作废原因（作废后需重新发起签署）。');if(reason?.trim())await send('void',{reason:reason.trim()});}));
   canvas=el.querySelector('[data-cs-pad]');
   if(canvas){paint();pad();el.querySelector('[data-clear]').onclick=()=>{strokes=[];paint();};}

@@ -106,4 +106,11 @@ ok((await command(manager,B,'void',{reason:'改合同'})).status==='voided','man
 const C='30000000-0000-4000-8000-00000000000c';await project(C);await db.exec('RESET ROLE');await db.query(`UPDATE renovation_projects SET snapshot=snapshot||'{"signed_on":"2026-10-01"}' WHERE id=$1`,[C]);
 await as(manager);await db.query(`SELECT renovation_command($1,$2,'confirm','{"signed":true,"reviewed":true}'::jsonb)`,[C,await rev(C)]);
 ok((await row(C)).state==='confirmed','paper contract flow unchanged');
+await db.exec(`RESET ROLE;ALTER TABLE profiles ADD COLUMN IF NOT EXISTS name text DEFAULT '';ALTER TABLE profiles ADD COLUMN IF NOT EXISTS phone text;
+CREATE FUNCTION public._dash_kpi_period(date,date,integer,uuid,text) RETURNS text LANGUAGE plpgsql AS $f$BEGIN RETURN 'SELECT p.id, p.created_by, p.current_total';END$f$;
+CREATE FUNCTION public.get_store_performance(date,date,uuid,boolean) RETURNS text LANGUAGE plpgsql AS $f$BEGIN RETURN 'OR p.created_by=a.id';END$f$;`);for(const n of ['renovation_fulfillment','renovation_party_signoffs','renovation_sign_code','renovation_sign_code_more','renovation_sign_code_more'])await db.exec(fs.readFileSync(`supabase/${n}_migration.sql`,'utf8'));
+// Contracts are signed while the project is still a draft, so their short code must work in draft.
+{const e=(await db.query(`SELECT e.id,e.signing_token,e.sign_code FROM renovation_contract_esigns e JOIN renovation_projects p ON p.id=e.project_id WHERE p.state='draft' LIMIT 1`)).rows[0];ok(e,'a draft project with a signing link');
+ await as('','anon');const v=async c=>(await db.query('SELECT renovation_sign_code_resolve($1) v',[c])).rows[0].v;
+ assert.deepEqual(await v(e.sign_code),{kind:'contract',id:e.id,sign:e.signing_token});checks++;ok(await v('AAAAAAAAAA')===null,'unknown contract code');await db.exec('RESET ROLE');}
 console.log('PASS',checks,'contract e-sign checks');await db.close();

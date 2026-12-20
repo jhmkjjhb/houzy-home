@@ -26,10 +26,17 @@ try{
  const ded=await copy('[data-copy="d1"]');console.log(ded+'\n');ok(ded.includes('减项确认')&&ded.includes('玄关鞋柜（取消')&&ded.includes('/s/?Zb3kP9xQ2m'),'deduction says what is cancelled');
  const part=await copy('[data-copy="d2"]');ok(part.includes('部分减少')&&part.includes('已签署')&&!part.includes('并签名确认'),'partial and signed sheets are worded correctly');
  for(const t of [one,many,old,ded,part])ok(!/777|2,?331|RM/.test(t)&&!t.includes('60101234567')&&!t.includes('客户名'),'no money, name or phone in the message');
+ // Contract: the real staff panel, message for the owner only, manual copy box when the clipboard is blocked.
+ await page.addScriptTag({url:base+'/portal/renovation/contract-esign.js'});
+ await page.evaluate(async({U,K})=>{const d=document.createElement('div');d.id='contract-esign';document.body.append(d);
+  await RenoContractEsign.render({project:{id:'p',state:'draft',contract_no:'TEST-1',address:'12 Jalan Test',snapshot:{net:777}},sb:{rpc:async()=>({data:{id:U,status:'pending',signing_token:K,sign_code:'Cb3kP9xQ2m',created_at:'2026-12-01T00:00:00Z',terms:{net:777}}})},isDirty:()=>false,onChange(){}});},{U,K});
+ const con=await copy('#contract-esign [data-copy]');console.log(con+'\n');ok(con.includes('装修合同签署')&&con.includes('业主本人')&&con.includes('/s/?Cb3kP9xQ2m')&&con.includes('TEST-1 · 12 Jalan Test')&&!con.includes('777'),'contract message');
+ for(const [kind,entry] of [['custom',{terms:{lines:[{name:'主卧衣柜',qty:1,unit:'套'}]}}],['party',{purpose:'install',terms:{group_name:'增项-'+U+' · 泥水',lines:[{name:'x'}]}}]])console.log(await page.evaluate(a=>RenoSignMessage.text(a),{kind,entry:{id:U,signing_token:K,sign_code:'Db3kP9xQ2m',...entry},project:{contract_no:'TEST-1',address:'12 Jalan Test'}})+'\n');
+ ok(await page.evaluate(({U,K})=>['custom','party'].every(kind=>{const t=RenoSignMessage.text({kind,entry:{id:U,signing_token:K},project:{contract_no:'T'}});return t.includes(U)&&t.includes(K)&&!/undefined|null|NaN/.test(t);}),{U,K}),'without a loaded record the long link still works');
  await page.evaluate(()=>{window.__deny=true;document.querySelector('[data-copy-sign="a1"]').click();});await page.waitForTimeout(30);ok(await page.locator('#project-additions textarea').last().inputValue()===one,'manual copy box holds the full message');
 
  const code=base+'/s/?Ab3kP9xQ2m';
- for(const [kind,path] of [['addition','renovation-sign'],['deduction','renovation-deduction-sign']]){reply={status:200,body:JSON.stringify({kind,id:U,sign:K})};await page.goto(code);await page.waitForURL(`**/portal/${path}.html?${kind}=${U}&sign=${K}`);checks++;}
+ for(const [kind,path,param=kind] of [['addition','renovation-sign'],['deduction','renovation-deduction-sign'],['contract','renovation-contract-sign'],['custom','renovation-custom-sign','confirmation'],['party','renovation-party-sign','signoff']]){reply={status:200,body:JSON.stringify({kind,id:U,sign:K})};await page.goto(code);await page.waitForURL(`**/portal/${path}.html?${param}=${U}&sign=${K}`);checks++;}
  reply={status:200,body:'null'};await page.goto(code);await page.waitForFunction(()=>document.body.innerText.includes('链接无效'));checks++;
  await page.goto(base+'/s/');await page.waitForFunction(()=>document.body.innerText.includes('链接无效'));checks++;
  reply={status:503,body:'{}'};await page.goto(code);await page.getByText('再试一次').waitFor();checks++;
