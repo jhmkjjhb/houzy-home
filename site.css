@@ -10,10 +10,10 @@
 body{background:var(--bg)!important;color:var(--ink)!important;font-family:var(--sans)!important;font-weight:300;letter-spacing:.06em;transition:background-color 1.4s ease,color 1.4s ease}
 .brand{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--ink)}
 /* Primary horizontal lockup from brand.html page 07, outlined (manual minimum: 160px wide) */
-.lockup{display:block;width:191px;height:42px;margin:-4px 0;background:url(/images/logo/houzy-logo.svg) left center/contain no-repeat}
+.lockup{display:block;width:196px;height:29px;background:url(/images/logo/houzy-logo.svg) left center/contain no-repeat}
 [data-time="night"] .lockup{background-image:url(/images/logo/houzy-logo-night.svg)}
-@media (max-width:700px){.lockup{width:164px;height:36px}}
-@media (max-width:360px){.lockup{width:160px;height:35px}}
+@media (max-width:700px){.lockup{width:175px;height:26px}}
+@media (max-width:360px){.lockup{width:160px;height:24px}}
 :focus-visible{outline:1px solid var(--ink)!important;outline-offset:3px}
 @media (prefers-reduced-motion:reduce){body{transition:none}}
 
