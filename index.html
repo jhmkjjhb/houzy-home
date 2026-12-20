@@ -34,7 +34,7 @@
    The background follows the time of day in Johor Bahru. */
 :root{
   --sans:"Outfit","Noto Sans SC",system-ui,sans-serif; --serif:"Noto Serif SC",serif;
-  --gap:10px; --side:260px; --hd:80px; --pad:30px;
+  --gap:10px; --side:212px; --hd:80px; --pad:30px;
   --bg:#ECEEE8; --tile:#E1E4DC; --ink:#1B1E1B; --soft:#5F645E; --rule:rgba(27,30,27,.14);
 }
 [data-time="afternoon"]{--bg:#F4F0E6; --tile:#E9E3D6; --ink:#1C1C1A; --soft:#69655C; --rule:rgba(28,28,26,.14)}
@@ -71,10 +71,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;letter
 .layout{display:grid;grid-template-columns:var(--side) minmax(0,1fr);gap:0 40px;padding:0 var(--pad)}
 .side{position:sticky;top:var(--hd);align-self:start;max-height:calc(100vh - var(--hd));overflow:auto;padding:20px 0 40px;scrollbar-width:none}
 .side::-webkit-scrollbar{display:none}
-.side section{margin-bottom:34px}
-.side p{font-size:12px;letter-spacing:.14em;line-height:1.5;color:var(--soft);margin-bottom:8px}
-.side section a{display:block;font:400 15px/1.5 var(--serif);letter-spacing:.16em;padding:6px 0}
-.side .cta{display:block;border:1px solid var(--ink);padding:12px 16px;text-align:center;font:400 15px/1.5 var(--serif);letter-spacing:.16em}
+.side section{margin-bottom:26px}
+.side p{font-size:12px;letter-spacing:.1em;line-height:1.5;color:var(--soft);margin-bottom:4px}
+.side section a{display:block;font:400 15px/1.5 var(--serif);letter-spacing:.1em;padding:4px 0}
+html:not([lang^="zh"]) .side section a{letter-spacing:.03em}
+.side .cta{display:block;width:196px;border:1px solid var(--ink);padding:9px 12px;text-align:center;font:400 15px/1.5 var(--serif);letter-spacing:.16em}
 .side .note{display:block;font-size:12px;letter-spacing:.06em;color:var(--soft);line-height:1.7;margin-top:12px}
 
 .field{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--gap);padding-bottom:var(--gap);min-width:0}
