@@ -53,6 +53,15 @@ try{
  const p2=await browser.newPage();const er2=[];p2.on('pageerror',e=>er2.push(e.message));p2.setDefaultTimeout(8000);await p2.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname==='127.0.0.1')return r.continue();return r.fulfill({contentType:'application/javascript',body:u.pathname.includes('supabase')?led:''});});
  await p2.goto(base+'/portal/company-ledger.html');await p2.locator('#rows tr').first().waitFor();await p2.locator('#rows input[type=checkbox]').first().check();await p2.locator('[data-batch-go]').click();
  ok(/记成「银行利息」/.test(await p2.locator('#b-host').innerText()),'interest is preselected for an interest entry');await p2.locator('dialog [data-ok]').click();
- await p2.waitForFunction(()=>__calls.some(c=>c.rpc==='company_ledger_set_source'));ok((await p2.evaluate(()=>__calls.find(c=>c.rpc==='company_ledger_set_source').args.p_data.note))==='银行利息','saved without typing');ok(!er2.length,er2.join('|'));
+ await p2.waitForFunction(()=>__calls.some(c=>c.rpc==='company_ledger_set_source'));ok((await p2.evaluate(()=>__calls.find(c=>c.rpc==='company_ledger_set_source').args.p_data.note))==='银行利息','saved without typing');// 「账务性质」下拉里直接有「银行利息」：单笔和批量都不用再选来由；支出没有这个选项
+ await p2.reload();await p2.locator('#rows tr').first().waitFor();await p2.locator('#rows tr').first().getByRole('button',{name:'核对并确认'}).click();
+ ok(await p2.locator('#r-kind option[value=bank_interest]').innerText()==='银行利息','single dialog lists bank interest');
+ await p2.locator('#r-kind').selectOption('bank_interest');await p2.locator('#r-source').waitFor({state:'hidden'});checks++;await p2.click('#confirm-review');
+ await p2.waitForFunction(()=>__calls.some(c=>c.rpc==='company_ledger_set_status'));
+ const one=await p2.evaluate(()=>({o:__calls.map(c=>c.rpc).filter(n=>/set_/.test(n)),s:__calls.find(c=>c.rpc==='company_ledger_set_source').args,t:__calls.find(c=>c.rpc==='company_ledger_set_status').args}));
+ ok(one.o[0]==='company_ledger_set_source'&&one.s.p_data.note==='银行利息'&&one.t.p_kind==='income'&&one.t.p_category==='利息'&&one.t.p_status==='confirmed','saved as income with the interest reason first: '+JSON.stringify(one));
+ await p2.reload();await p2.locator('#rows input[type=checkbox]').first().check();await p2.locator('[data-batch-go]').click();await p2.locator('#b-kind').selectOption('bank_interest');await p2.locator('dialog [data-ok]').click();
+ await p2.waitForFunction(()=>__calls.some(c=>c.rpc==='company_ledger_set_status'));ok(await p2.evaluate(()=>__calls.find(c=>c.rpc==='company_ledger_set_status').args.p_kind==='income'&&__calls.find(c=>c.rpc==='company_ledger_set_source').args.p_data.note==='银行利息'),'batch works the same');
+ ok(!er2.length,er2.join('|'));
  console.log('finance bank AI + interest: '+checks+' checks passed');
 }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exit(1);});
