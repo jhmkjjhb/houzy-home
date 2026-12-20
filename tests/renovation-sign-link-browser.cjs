@@ -15,7 +15,7 @@ function fixture(){
 (async()=>{
  // Staff copy the new page with only the addition id and its signing token.
  const additions=fs.readFileSync('portal/renovation/additions.js','utf8'),copy=additions.slice(additions.indexOf('data-copy-sign]'),additions.indexOf('catch(e){feedback.replaceChildren()'));
- assert.match(copy,/renovation-sign\.html/);assert.doesNotMatch(copy,/customer_token|url\.hash/,'copied signing link must not carry the project token');
+ const builder=fs.readFileSync('portal/renovation/sign-message.js','utf8');assert.match(copy,/RenoSignMessage\.text/);assert.match(builder,/renovation-sign\.html/);assert.doesNotMatch(copy+builder,/customer_token|url\.hash/,'copied signing link must not carry the project token');
  const page_=fs.readFileSync('portal/renovation-sign.html','utf8');assert.doesNotMatch(page_,/customer\.js|core\.js|finance-staff/,'signing page loads no project views');
 
  const browser=await chromium.launch();const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:false});
