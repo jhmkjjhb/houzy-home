@@ -47,7 +47,9 @@ body{background:var(--bg)!important;color:var(--ink)!important;font-family:var(-
   .hz-menu a{color:var(--ink);text-decoration:none}
   .hz-mx{position:absolute;top:10px;right:6px;width:44px;height:44px;border:0;background:none;color:var(--ink);font:300 26px var(--sans)}
   .hz-portal{display:block;margin:0 0 26px;padding:14px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);font:400 17px/1 var(--serif);letter-spacing:.16em}
-  .hz-h{display:block;font:400 17px/1 var(--serif);letter-spacing:.16em;margin-bottom:26px}
+  .hz-g{margin:0 0 6px;font-size:12px;letter-spacing:.14em;color:var(--soft)}
+  .hz-h{display:block;font:400 17px/1.4 var(--serif);letter-spacing:.16em;padding:9px 0}
+  .hz-h + .hz-g{margin-top:22px}
   .hz-row{display:flex;gap:28px;margin:10px 0 0;padding-top:20px;border-top:1px solid var(--rule);font-size:12px;letter-spacing:.18em;text-transform:uppercase}
   .hz-ft{grid-template-columns:1fr 1fr;padding-top:60px}
 }
