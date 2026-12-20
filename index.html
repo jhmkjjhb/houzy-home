@@ -54,8 +54,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;letter
 .soft{color:var(--soft)}
 
 .hd{position:sticky;top:0;z-index:20;height:var(--hd);display:flex;align-items:center;padding:0 var(--pad);background:var(--bg);transition:background-color 1.4s ease}
-.mark{display:flex;align-items:center;gap:14px;font:300 17px/1 var(--sans);letter-spacing:.32em}
-.mark img{width:26px;height:26px;border-radius:4px}
+.lockup{display:block;width:271px;height:34px;background:url(/images/logo/houzy-logo.svg) left center/contain no-repeat}
+[data-time="night"] .lockup{background-image:url(/images/logo/houzy-logo-night.svg)}
+@media (max-width:700px){.lockup{width:180px;height:22px;background-image:url(/images/logo/houzy-logo-s.svg)}[data-time="night"] .lockup{background-image:url(/images/logo/houzy-logo-s-night.svg)}}
+@media (max-width:360px){.lockup{width:155px;height:19px}}
 .hr{margin-left:auto;display:flex;align-items:center;gap:28px}
 .hr a:hover,.side a:hover,.ft a:hover,.more:hover,.lang>button:hover{opacity:.55}
 .lang{position:relative}
@@ -281,7 +283,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;letter
 <body>
 
 <header class="hd">
-  <a class="mark" href="/"><img src="/favicon.svg" alt="" width="26" height="26">HOUZY HOME</a>
+  <a class="mark" href="/" aria-label="HOUZY HOME"><span class="lockup"></span></a>
   <nav class="hr s" aria-label="Main">
     <div class="lang" id="lang-picker">
       <button type="button" onclick="toggleLangMenu()" aria-haspopup="true"><span id="lang-label">EN</span> ▾</button>

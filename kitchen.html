@@ -148,10 +148,10 @@
     @media (max-width:600px){.wt,.wt-m{grid-template-columns:1fr}.wt .big{grid-row:auto}.wt .big img{flex:none;height:auto;aspect-ratio:4/3}}
 
     /* hardware */
-    .brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 22px;margin:56px 0 0;padding-top:18px;border-top:1px solid var(--ink)}
-    .brand h3{font:400 24px "Outfit",var(--sans);letter-spacing:.12em}
-    .brand h3 span{font:400 15px var(--serif);letter-spacing:.06em;color:var(--soft);margin-left:8px}
-    .brand p{margin:0;color:var(--soft);font-size:15px;max-width:640px}
+    #hardware .brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 22px;margin:56px 0 0;padding-top:18px;border-top:1px solid var(--ink)}
+    #hardware .brand h3{font:400 24px "Outfit",var(--sans);letter-spacing:.12em}
+    #hardware .brand h3 span{font:400 15px var(--serif);letter-spacing:.06em;color:var(--soft);margin-left:8px}
+    #hardware .brand p{margin:0;color:var(--soft);font-size:15px;max-width:640px}
     .hg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:24px}
     .hg figure{margin:0}
     .hg figure.big{grid-column:span 2;grid-row:span 2}
@@ -220,7 +220,7 @@
     }
     @media (prefers-reduced-motion:reduce){*{transition:none!important}}
   </style>
-  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/site.css?v=logo-20261220">
   <script src="/site-lang.js"></script>
   <script src="/site-time.js"></script>
     <!-- Google Ads：统计从广告进来的客户点击 WhatsApp 咨询。只算门店号码，招聘号码不算 -->
@@ -259,7 +259,7 @@
     </script>
 </head>
 <body>
-  <div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt=""><span><strong>HOUZY HOME</strong><small>HOME SOLUTIONS</small></span></a><span class="bar-r"><a class="back" href="/" data-t="back">返回首页</a><span class="lang"></span></span></div>
+  <div class="bar"><a class="brand" href="/" aria-label="HOUZY HOME"><span class="lockup"></span></a><span class="bar-r"><a class="back" href="/" data-t="back">返回首页</a><span class="lang"></span></span></div>
 
   <main>
     <section class="kh">
