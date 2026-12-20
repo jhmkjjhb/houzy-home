@@ -107,10 +107,11 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
 .dots button::before{content:"";position:absolute;left:4px;right:4px;top:14px;height:2px;background:rgba(255,255,255,.5)}
 .dots button[aria-current=true]::before{background:#fff;height:3px}
 
-.intro{grid-column:1/-1;display:grid;grid-template-columns:2fr 1fr 1fr;gap:var(--gap) 40px;padding:56px 0 60px;border-bottom:1px solid var(--rule);margin-bottom:var(--gap)}
-.intro p.lead{font:400 21px/1.8 var(--serif);letter-spacing:.12em}
+.intro{grid-column:1/-1;display:grid;grid-template-columns:2fr 1fr 1fr;gap:var(--gap) 40px;align-items:center;padding:84px 48px;margin-bottom:var(--gap);background:#153927 url(/images/leaves.svg) right center/cover;color:#f4efe4}
+.intro p,.intro li{color:inherit;font-weight:400}
+.intro p.lead{font:400 clamp(22px,2.1vw,30px)/1.7 var(--serif);letter-spacing:.12em}
 .intro ul li{line-height:2.2}
-.intro ul li::before{content:"—";margin-right:10px;color:var(--soft)}
+.intro ul li::before{content:"—";margin-right:10px;color:#c8a96e}
 
 .craft{color:var(--ink)}
 .craft .lab{text-shadow:none}
@@ -227,8 +228,8 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
   .t4{aspect-ratio:3/4}
   .t2{grid-column:1/-1;aspect-ratio:4/3}
   .hero .foot{grid-template-columns:1fr auto;gap:2px 12px;margin-top:14px;letter-spacing:.08em}.hero .cap{bottom:14px}.hero .foot #tagLine{grid-column:1/-1}.hero .foot #status{text-align:left;order:2}.hero .dots{order:3}
-  .intro{grid-template-columns:1fr;padding:36px 0 40px}
-  .intro p.lead,.ab .lead{font-size:18px}
+  .intro{grid-template-columns:1fr;padding:52px 24px 56px}
+  .intro p.lead{font-size:22px}.ab .lead{font-size:18px}
   .goods{grid-template-columns:1fr 1fr}
   .pk,.ab,.ct{grid-template-columns:1fr}
   .block{padding-top:56px;margin-top:30px}
