@@ -36,7 +36,7 @@
   if (!right) return;
   var nav = document.createElement('span');
   nav.className = 'hz-nav';
-  nav.innerHTML = '<a href="https://houzyhomestore.com"' + ext + '>' + k('shop') + '</a><a class="hz-wa" href="' + WA + '"' + ext + ' aria-label="WhatsApp" title="WhatsApp">' + WA_ICON + '</a>' +
+  nav.innerHTML = '<a href="https://houzyhomestore.com"' + ext + '>' + k('shop') + '</a><a class="hz-wa" href="' + WA + '"' + ext + '>' + WA_ICON + 'WhatsApp</a>' +
     '<a href="/portal/login.html">' + k('portal') + '</a><a class="hz-wb" href="' + WA + WA_BOOK + '"' + ext + '>' + k('book') + WA_ICON + '</a>';
   var lang = document.createElement('div');
   lang.className = 'hz-lang';
@@ -78,7 +78,7 @@
     '<a class="hz-h" href="/windows.html">' + k('windows') + '</a><a class="hz-h" href="https://houzyhomestore.com"' + ext + '>' + k('store') + '</a>' +
     '<p class="hz-g">' + k('g2') + '</p><a class="hz-h" href="/collections.html">' + k('styles') + '</a><a class="hz-h" href="/craft.html">' + k('craft') + '</a>' +
     '<p class="hz-g">' + k('g3') + '</p><a class="hz-h" href="/#about">' + k('story') + '</a><a class="hz-h" href="/partner.html">' + k('partners') + '</a>' +
-    '<p class="hz-row"><a class="hz-wa" href="' + WA + '"' + ext + ' aria-label="WhatsApp" title="WhatsApp">' + WA_ICON + '</a><a class="hz-wb" href="' + WA + WA_BOOK + '"' + ext + '>' + k('book') + WA_ICON + '</a></p>';
+    '<p class="hz-row"><a class="hz-wa" href="' + WA + '"' + ext + '>' + WA_ICON + 'WhatsApp</a><a class="hz-wb" href="' + WA + WA_BOOK + '"' + ext + '>' + k('book') + WA_ICON + '</a></p>';
   document.body.appendChild(menu);
   function setMenu(open) {
     menu.classList.toggle('open', open); burger.setAttribute('aria-expanded', String(open));
