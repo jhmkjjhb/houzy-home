@@ -108,9 +108,10 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
 .dots button[aria-current=true]::before{background:#fff;height:3px}
 
 /* Brand-green panel with leaves cut out of it: the page's own colour shows through the leaf shapes. */
-.intro{grid-column:1/-1;position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:28px 32px;min-height:440px;padding:56px 50% 56px 48px;margin-bottom:var(--gap);color:#f4efe4}
-.intro::before{content:"";position:absolute;inset:0;z-index:-1;background:#153927;-webkit-mask:url(/images/leaves.svg) right center/auto 100% no-repeat,linear-gradient(#000,#000);-webkit-mask-composite:xor;mask:url(/images/leaves.svg) right center/auto 100% no-repeat,linear-gradient(#000,#000);mask-composite:exclude}
+.intro{grid-column:1/-1;position:relative;isolation:isolate;display:grid;grid-template-columns:auto auto;justify-content:start;align-content:center;gap:26px 56px;min-height:400px;padding:48px 410px 48px 48px;margin-bottom:var(--gap);color:#f4efe4;--leaf:400px}
+.intro::before{content:"";position:absolute;inset:0;z-index:-1;background:#153927;-webkit-mask:url(/images/leaves.svg) right bottom/auto var(--leaf) no-repeat,linear-gradient(#000,#000);-webkit-mask-composite:xor;mask:url(/images/leaves.svg) right bottom/auto var(--leaf) no-repeat,linear-gradient(#000,#000);mask-composite:exclude}
 .intro p,.intro li{color:inherit;font-weight:400}
+.intro p.soft{max-width:30em}
 .intro p.lead{grid-column:1/-1;font:400 clamp(22px,2.1vw,30px)/1.7 var(--serif);letter-spacing:.12em}
 .intro ul li{line-height:2.2}
 .intro ul li::before{content:"—";margin-right:10px;color:#c8a96e}
@@ -217,7 +218,7 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
 .ft .copy{grid-column:1/-1;font-size:11px}
 
 .mbar,.mnav{display:none}
-@media (max-width:1180px){.intro{grid-template-columns:1fr;gap:18px;min-height:0;padding-bottom:350px}.intro::before{-webkit-mask-position:right bottom,0 0;-webkit-mask-size:auto min(58vw,330px),auto;mask-position:right bottom,0 0;mask-size:auto min(58vw,330px),auto}}
+@media (max-width:1280px){.intro{grid-template-columns:1fr;gap:16px;min-height:360px;padding:40px 300px 40px 40px;--leaf:350px}}
 @media (max-width:1100px){.hr{gap:20px}}
 @media (max-width:899px){
   :root{--hd:64px;--pad:16px;--gap:8px}
@@ -231,7 +232,6 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
   .t4{aspect-ratio:3/4}
   .t2{grid-column:1/-1;aspect-ratio:4/3}
   .hero .foot{grid-template-columns:1fr auto;gap:2px 12px;margin-top:14px;letter-spacing:.08em}.hero .cap{bottom:14px}.hero .foot #tagLine{grid-column:1/-1}.hero .foot #status{text-align:left;order:2}.hero .dots{order:3}
-  .intro{padding:44px 24px min(62vw,350px)}
   .intro p.lead{font-size:22px}.ab .lead{font-size:18px}
   .goods{grid-template-columns:1fr 1fr}
   .pk,.ab,.ct{grid-template-columns:1fr}
@@ -255,6 +255,7 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
   .mnav .note{display:block;font-size:13px;color:var(--soft);line-height:1.7;margin:12px 0 22px}
   .mlang{display:flex;gap:18px;border-top:1px solid var(--rule);padding-top:18px}
 }
+@media (max-width:640px){.intro{min-height:0;padding:40px 24px 190px;--leaf:210px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
     <!-- Google Ads：统计从广告进来的客户点击 WhatsApp 咨询。只算门店号码，招聘号码不算 -->
@@ -953,14 +954,14 @@ function applyTime() {
 const BANNER = {
   morning: [['05', 42], ['07', 55], ['11', 60], ['21', 62]],
   afternoon: [['21', 62], ['06', 60], ['12', 70], ['05', 42]],
-  evening: [['19', 40], ['21', 62], ['07', 55], ['14', 72]],
+  evening: [['1558', 42], ['1556', 72], ['1557', 62], ['1559', 45]],
   night: [['18', 50], ['14', 72], ['19', 40], ['21', 62]]
 };
 let slide = 0, slideTimer = 0, slideReq = 0;
 function startBanner(k) {
   $('dots').innerHTML = BANNER[k].map((_, i) => `<button type="button" aria-label="${i + 1} / ${BANNER[k].length}"></button>`).join('');
   [...$('dots').children].forEach((b, i) => b.onclick = () => showSlide(i));
-  showSlide(0);
+  showSlide(k === 'evening' ? Math.floor(Math.random() * BANNER[k].length) : 0); // the evening set is one home, so any photo can open it
 }
 function showSlide(i) {
   const set = BANNER[shownTime], [f, x] = set[slide = i % set.length], req = ++slideReq;

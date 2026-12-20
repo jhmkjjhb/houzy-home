@@ -66,5 +66,11 @@
     document.body.appendChild(box);
     requestAnimationFrame(function () { requestAnimationFrame(function () { box.classList.add('in'); }); });
   }
-  setTimeout(build, DELAY);
+  // On the homepage, wait until the full-screen banner has been scrolled past so the cat never covers its text.
+  function start() {
+    var hero = document.getElementById('hero');
+    if (!hero || hero.getBoundingClientRect().bottom < innerHeight * .4) { removeEventListener('scroll', start); build(); }
+    else addEventListener('scroll', start, { passive: true });
+  }
+  setTimeout(start, DELAY);
 })();
