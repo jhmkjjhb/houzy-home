@@ -63,9 +63,9 @@
     .boards dt{color:var(--soft)}
     .boards dd{margin:0}
 
-    /* styles: masonry */
-    .mas{column-count:3;column-gap:20px;margin-top:44px}
-    .mas figure{break-inside:avoid;margin:0 0 30px;cursor:zoom-in}
+    /* styles: 3 portraits, 3 landscapes, 3 portraits, so every row lines up uncropped */
+    .mas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 20px;margin-top:44px}
+    .mas figure{margin:0;cursor:zoom-in}
     .mas img{width:100%;height:auto;transition:opacity .3s}
     .mas figure:hover img{opacity:.88}
     .mas figcaption{padding-top:12px}
@@ -143,7 +143,9 @@
       .acc{grid-template-columns:repeat(2,minmax(0,1fr))}
       .hg{grid-template-columns:repeat(2,minmax(0,1fr))}
       .bl{grid-template-columns:repeat(2,minmax(0,1fr))}
-      .mas{column-count:2}
+      .mas{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .mas figure.w{order:1}
+      .mas figure.w:nth-child(6){grid-column:1/-1}
       .sto{grid-template-columns:1fr}
       .sto figure{position:static}
       .sto figure img{max-height:520px}
@@ -155,7 +157,8 @@
       .hg{grid-template-columns:1fr}
       .hg figure.big{grid-column:auto;grid-row:auto}
       .hg figure.big img{height:auto;min-height:0;aspect-ratio:3/2}
-      .mas{column-count:1}
+      .mas{grid-template-columns:1fr}
+      .mas figure.w{order:0}
     }
     @media (prefers-reduced-motion:reduce){*{transition:none!important}}
   </style>
@@ -338,15 +341,14 @@
     /* gallery order; s = style key, d = show the style's description */
     const G=[
       {f:'k-cream',w:1080,h:1440,s:'cream',d:1},
-      {f:'k-taupe-1',w:1080,h:719,s:'taupe',d:1},
       {f:'k-oak-top',w:960,h:1280,s:'oak',d:1},
       {f:'k-warm',w:1080,h:1440,s:'warm',d:1},
+      {f:'k-taupe-1',w:1080,h:719,s:'taupe',d:1},
       {f:'k-dark-1',w:1080,h:719,s:'dark',d:1},
+      {f:'k-taupe-2',w:1080,h:719,s:'taupe'},
       {f:'k-marble',w:1080,h:1440,s:'marble',d:1},
       {f:'k-french',w:1080,h:1440,s:'french',d:1},
-      {f:'k-taupe-2',w:1080,h:719,s:'taupe'},
-      {f:'k-oak',w:960,h:1280,s:'oak'},
-      {f:'k-dark-2',w:1080,h:719,s:'dark'}
+      {f:'k-oak',w:960,h:1280,s:'oak'}
     ];
     const pageLang=c=>T[c]?c:'en';
     let lang=pageLang(houzyLang());
@@ -357,7 +359,7 @@
       document.documentElement.lang=lang; document.title=L.title;
       document.querySelectorAll('[data-t]').forEach(e=>{e.textContent=e.dataset.t==='back'?BACK[lang]:(L[e.dataset.t]??'')});
       document.querySelectorAll('[data-h]').forEach(e=>e.innerHTML=L[e.dataset.h]);
-      mas.innerHTML=G.map((g,i)=>`<figure data-i="${i}"><img src="/images/kitchen/${g.f}.webp" alt="${esc(L['s_'+g.s])}" width="${g.w}" height="${g.h}" loading="lazy"><figcaption><b>${esc(L['s_'+g.s])}</b>${g.d?`<span>${esc(L['s_'+g.s+'_d'])}</span>`:''}</figcaption></figure>`).join('');
+      mas.innerHTML=G.map((g,i)=>`<figure data-i="${i}"${g.w>g.h?' class="w"':''}><img src="/images/kitchen/${g.f}.webp" alt="${esc(L['s_'+g.s])}" width="${g.w}" height="${g.h}" loading="lazy"><figcaption><b>${esc(L['s_'+g.s])}</b>${g.d?`<span>${esc(L['s_'+g.s+'_d'])}</span>`:''}</figcaption></figure>`).join('');
     }
     mas.addEventListener('click',e=>{const f=e.target.closest('figure');if(!f)return;const g=G[+f.dataset.i];
       document.getElementById('lbImg').src=`/images/kitchen/${g.f}.webp`;document.getElementById('lbCap').textContent=T[lang]['s_'+g.s];lb.showModal()});
