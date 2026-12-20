@@ -107,9 +107,11 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
 .dots button::before{content:"";position:absolute;left:4px;right:4px;top:14px;height:2px;background:rgba(255,255,255,.5)}
 .dots button[aria-current=true]::before{background:#fff;height:3px}
 
-.intro{grid-column:1/-1;display:grid;grid-template-columns:2fr 1fr 1fr;gap:var(--gap) 40px;align-items:center;padding:84px 48px;margin-bottom:var(--gap);background:#153927 url(/images/leaves.svg) right center/cover;color:#f4efe4}
+/* Brand-green panel with leaves cut out of it: the page's own colour shows through the leaf shapes. */
+.intro{grid-column:1/-1;position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:28px 32px;min-height:440px;padding:56px 50% 56px 48px;margin-bottom:var(--gap);color:#f4efe4}
+.intro::before{content:"";position:absolute;inset:0;z-index:-1;background:#153927;-webkit-mask:url(/images/leaves.svg) right center/auto 100% no-repeat,linear-gradient(#000,#000);-webkit-mask-composite:xor;mask:url(/images/leaves.svg) right center/auto 100% no-repeat,linear-gradient(#000,#000);mask-composite:exclude}
 .intro p,.intro li{color:inherit;font-weight:400}
-.intro p.lead{font:400 clamp(22px,2.1vw,30px)/1.7 var(--serif);letter-spacing:.12em}
+.intro p.lead{grid-column:1/-1;font:400 clamp(22px,2.1vw,30px)/1.7 var(--serif);letter-spacing:.12em}
 .intro ul li{line-height:2.2}
 .intro ul li::before{content:"—";margin-right:10px;color:#c8a96e}
 
@@ -215,7 +217,8 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
 .ft .copy{grid-column:1/-1;font-size:11px}
 
 .mbar,.mnav{display:none}
-@media (max-width:1100px){.intro{grid-template-columns:1fr 1fr}.intro p.lead{grid-column:1/-1}.hr{gap:20px}}
+@media (max-width:1180px){.intro{grid-template-columns:1fr;gap:18px;min-height:0;padding-bottom:350px}.intro::before{-webkit-mask-position:right bottom,0 0;-webkit-mask-size:auto min(58vw,330px),auto;mask-position:right bottom,0 0;mask-size:auto min(58vw,330px),auto}}
+@media (max-width:1100px){.hr{gap:20px}}
 @media (max-width:899px){
   :root{--hd:64px;--pad:16px;--gap:8px}
   body{font-size:15px}
@@ -228,7 +231,7 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
   .t4{aspect-ratio:3/4}
   .t2{grid-column:1/-1;aspect-ratio:4/3}
   .hero .foot{grid-template-columns:1fr auto;gap:2px 12px;margin-top:14px;letter-spacing:.08em}.hero .cap{bottom:14px}.hero .foot #tagLine{grid-column:1/-1}.hero .foot #status{text-align:left;order:2}.hero .dots{order:3}
-  .intro{grid-template-columns:1fr;padding:52px 24px 56px}
+  .intro{padding:44px 24px min(62vw,350px)}
   .intro p.lead{font-size:22px}.ab .lead{font-size:18px}
   .goods{grid-template-columns:1fr 1fr}
   .pk,.ab,.ct{grid-template-columns:1fr}
