@@ -11,3 +11,7 @@ supabase/private/
 # 本地备份（用户手动备份的 .bak 文件已存在，但不该进 Git）
 *.bak
 *.bak-*
+
+# 内部资料 — 仓库和网站都是公开的，不要放进来
+reports/
+tests/fixtures/renovation-15jr-spans.json

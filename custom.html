@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400&family=Noto+Sans+SC:wght@300;400&family=Noto+Sans+Thai:wght@300;400&family=Noto+Serif+SC:wght@400;700&display=swap" rel="stylesheet">
   <script src="/site-lang.js"></script>
   <script src="/site-time.js"></script>
-  <link rel="stylesheet" href="/site.css?v=menu-20261220f">
+  <link rel="stylesheet" href="/site.css?v=menu-20261220g">
   <style>
     *{box-sizing:border-box} html{scroll-behavior:smooth;scroll-padding-top:90px} body{margin:0;font:300 16px/1.8 var(--sans)} a{color:inherit}
     .bar{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:20px clamp(18px,4vw,56px);background:var(--bg);border-bottom:1px solid var(--rule)} .bar-r{display:flex;align-items:center;gap:16px}
@@ -160,6 +160,7 @@
       const io=new IntersectionObserver(e=>{clearInterval(t);if(e[0].isIntersecting&&!matchMedia('(prefers-reduced-motion:reduce)').matches)t=setInterval(()=>show((k+1)%3),2800)},{threshold:.4});io.observe(g.querySelector('.gv'))});
     addEventListener('scroll',walk,{passive:true});addEventListener('resize',walk);walk();
   </script>
-  <script src="/site-chrome.js?v=menu-20261220f" defer></script>
+  <script src="/site-chrome.js?v=menu-20261220g" defer></script>
+  <script src="/photo-guard.js" defer></script>
 </body>
 </html>
