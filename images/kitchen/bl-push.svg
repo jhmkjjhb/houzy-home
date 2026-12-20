@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" stroke-linejoin="round" stroke-linecap="round">
+<defs><marker id="a" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1l7 4-7 4" fill="none" stroke="#b08b3e" stroke-width="2"/></marker></defs>
+<rect width="600" height="400" fill="#e9e4d6"/>
+<rect x="60" y="40" width="480" height="18" rx="0" fill="#f6f3ea" stroke="#3b3a34" stroke-width="1.6" />
+<rect x="70" y="58" width="460" height="300" rx="0" fill="#57524a" stroke="#3b3a34" stroke-width="1.6" />
+<rect x="84" y="358" width="432" height="20" rx="0" fill="#3a362f" stroke="#3b3a34" stroke-width="1.6" />
+<rect x="76" y="64" width="146" height="288" rx="0" fill="#c3ab87" stroke="#3b3a34" stroke-width="1.6" />
+<rect x="378" y="64" width="146" height="288" rx="0" fill="#c3ab87" stroke="#3b3a34" stroke-width="1.6" />
+<rect x="227" y="64" width="146" height="288" rx="0" fill="#2f2c27" stroke="#3b3a34" stroke-width="1.6" />
+<rect x="240" y="78" width="120" height="260" rx="0" fill="#8a7a62" stroke="#3b3a34" stroke-width="1.6" />
+<rect x="240" y="196" width="120" height="8" rx="0" fill="#f6f3ea" stroke="#3b3a34" stroke-width="1.6" />
+<rect x="254" y="150" width="24" height="46" rx="3" fill="#f6f3ea" stroke="#3b3a34" stroke-width="1.6" />
+<rect x="286" y="150" width="24" height="46" rx="3" fill="#d9c9a6" stroke="#3b3a34" stroke-width="1.6" />
+<rect x="318" y="150" width="24" height="46" rx="3" fill="#d8d1bf" stroke="#3b3a34" stroke-width="1.6" />
+<path d="M262 310h34l-4 28h-26z" fill="#f6f3ea" stroke="#3b3a34" stroke-width="1.5"/>
+<path d="M312 310h34l-4 28h-26z" fill="#f6f3ea" stroke="#3b3a34" stroke-width="1.5"/>
+<polygon points="227.0,64.0 309.7,96.0 309.7,384.0 227.0,352.0" fill="#c3ab87" stroke="#3b3a34" stroke-width="1.6"/>
+<polygon points="309.7,96.0 316.7,93.0 316.7,381.0 309.7,384.0" fill="#f6f3ea" stroke="#3b3a34" stroke-width="1.6"/>
+<circle cx="278" cy="222" r="12" fill="none" stroke="#b08b3e" stroke-width="3"/>
+<circle cx="278" cy="222" r="24" fill="none" stroke="#b08b3e" stroke-width="2"/>
+<circle cx="278" cy="222" r="37" fill="none" stroke="#b08b3e" stroke-width="1.2"/>
+<circle cx="278" cy="222" r="5" fill="#b08b3e" stroke="#b08b3e" stroke-width="1"/>
+<path d="M330 372C352 366 366 352 372 334" fill="none" stroke="#b08b3e" stroke-width="3" marker-end="url(#a)"/>
+</svg>

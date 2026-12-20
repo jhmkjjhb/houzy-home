@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" stroke-linejoin="round" stroke-linecap="round">
+<defs><marker id="a" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1l7 4-7 4" fill="none" stroke="#b08b3e" stroke-width="2"/></marker></defs>
+<rect width="600" height="400" fill="#e9e4d6"/>
+<rect x="176" y="34" width="368" height="18" rx="0" fill="#f6f3ea" stroke="#3b3a34" stroke-width="1.6" />
+<rect x="190" y="52" width="340" height="330" rx="0" fill="#57524a" stroke="#3b3a34" stroke-width="1.6" />
+<rect x="200" y="60" width="320" height="74" rx="0" fill="#c3ab87" stroke="#3b3a34" stroke-width="1.6" />
+<rect x="200" y="286" width="320" height="90" rx="0" fill="#c3ab87" stroke="#3b3a34" stroke-width="1.6" />
+<rect x="200" y="142" width="320" height="136" rx="0" fill="#2f2c27" stroke="#3b3a34" stroke-width="1.6" />
+<polygon points="210.0,262.0 510.0,262.0 435.0,344.5 135.0,344.5" fill="#f6f3ea" stroke="#3b3a34" stroke-width="1.6"/>
+<polygon points="210.0,190.0 210.0,262.0 135.0,344.5 135.0,272.5" fill="#8d9190" stroke="#3b3a34" stroke-width="1.6"/>
+<rect x="210" y="190" width="300" height="72" rx="0" fill="#cfd1cf" stroke="#3b3a34" stroke-width="1.6" />
+<path d="M220 250v30a30 11 0 0 0 60 0v-30" fill="#f6f3ea" stroke="#3b3a34" stroke-width="1.6"/>
+<ellipse cx="250" cy="250" rx="30" ry="11" fill="#d8d1bf" stroke="#3b3a34" stroke-width="1.6"/>
+<path d="M304 250v30a30 11 0 0 0 60 0v-30" fill="#d9c9a6" stroke="#3b3a34" stroke-width="1.6"/>
+<ellipse cx="334" cy="250" rx="30" ry="11" fill="#d8d1bf" stroke="#3b3a34" stroke-width="1.6"/>
+<path d="M388 250v30a30 11 0 0 0 60 0v-30" fill="#f6f3ea" stroke="#3b3a34" stroke-width="1.6"/>
+<ellipse cx="418" cy="250" rx="30" ry="11" fill="#d8d1bf" stroke="#3b3a34" stroke-width="1.6"/>
+<polygon points="510.0,190.0 510.0,262.0 435.0,344.5 435.0,272.5" fill="#b9bcbb" stroke="#3b3a34" stroke-width="1.6"/>
+<polygon points="510.0,190.0 435.0,272.5 442.0,272.5 517.0,190.0" fill="#e6e8e7" stroke="#3b3a34" stroke-width="1.6"/>
+<rect x="125" y="254.5" width="320" height="112" rx="0" fill="#c3ab87" stroke="#3b3a34" stroke-width="1.6" />
+<path d="M125.0 254.5l7 -5h320l-7 5" fill="#f6f3ea" stroke="#3b3a34" stroke-width="1.6"/>
+<path d="M445.0 254.5l7 -5v112l-7 5" fill="#a98f69" stroke="#3b3a34" stroke-width="1.6"/>
+<path d="M98 232L52 284" fill="none" stroke="#b08b3e" stroke-width="3" marker-end="url(#a)"/>
+</svg>

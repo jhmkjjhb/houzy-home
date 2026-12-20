@@ -106,7 +106,9 @@
     .hg b{display:block;font:400 18px var(--serif);letter-spacing:.04em}
     .hg span{display:block;color:var(--soft);font-size:14px;margin-top:2px}
     .bl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:24px}
-    .bl div{background:var(--tile);padding:22px 20px 24px;transition:background-color 1.4s ease}
+    .bl div{display:grid;grid-template-rows:subgrid;grid-row:span 4;row-gap:0;background:var(--tile);padding:0 0 24px;transition:background-color 1.4s ease}
+    .bl img{width:100%;height:auto;display:block;margin-bottom:20px}
+    .bl div>:not(img){padding-left:20px;padding-right:20px}
     .bl small{display:block;font:400 11px "Outfit",sans-serif;letter-spacing:.14em;color:var(--soft);margin-bottom:10px}
     .bl h4{font:400 19px var(--serif);letter-spacing:.04em;margin:0 0 8px}
     .bl p{margin:0;color:var(--soft);font-size:14px}
@@ -291,10 +293,10 @@
       </div>
       <div class="brand"><h3>Blum <span data-t="bl_n"></span></h3><p data-t="bl_p"></p></div>
       <div class="bl">
-        <div><small>CLIP top BLUMOTION</small><h4 data-t="b1t"></h4><p data-t="b1d"></p></div>
-        <div><small>LEGRABOX · MERIVOBOX · TANDEMBOX</small><h4 data-t="b2t"></h4><p data-t="b2d"></p></div>
-        <div><small>AVENTOS</small><h4 data-t="b3t"></h4><p data-t="b3d"></p></div>
-        <div><small>TIP-ON · SERVO-DRIVE</small><h4 data-t="b4t"></h4><p data-t="b4d"></p></div>
+        <div><img src="/images/kitchen/bl-hinge.svg" alt="" width="600" height="400" loading="lazy"><small>CLIP top BLUMOTION</small><h4 data-t="b1t"></h4><p data-t="b1d"></p></div>
+        <div><img src="/images/kitchen/bl-drawer.svg" alt="" width="600" height="400" loading="lazy"><small>LEGRABOX · MERIVOBOX · TANDEMBOX</small><h4 data-t="b2t"></h4><p data-t="b2d"></p></div>
+        <div><img src="/images/kitchen/bl-lift.svg" alt="" width="600" height="400" loading="lazy"><small>AVENTOS</small><h4 data-t="b3t"></h4><p data-t="b3d"></p></div>
+        <div><img src="/images/kitchen/bl-push.svg" alt="" width="600" height="400" loading="lazy"><small>TIP-ON · SERVO-DRIVE</small><h4 data-t="b4t"></h4><p data-t="b4d"></p></div>
       </div>
     </div></section>
 
