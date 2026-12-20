@@ -1,0 +1,50 @@
+// 门店开销小类可以自己加：财务和店长能加，店员、厂家不能；加了才能用；用过的不能删；原来的小类和规则不变。
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const { PGlite } = await import(process.env.PGLITE_MODULE || '@electric-sql/pglite');
+const db = new PGlite();
+const U = { fin: '11111111-1111-4111-8111-111111111111', mgr: '22222222-2222-4222-8222-222222222222', sup: '33333333-3333-4333-8333-333333333333', staff: '44444444-4444-4444-8444-444444444444', st: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' };
+await db.exec(`
+ CREATE ROLE authenticated; CREATE ROLE anon;
+ CREATE SCHEMA auth; GRANT USAGE ON SCHEMA auth TO authenticated, anon;
+ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+ GRANT USAGE ON SCHEMA public TO authenticated;
+ CREATE TABLE stores(id uuid PRIMARY KEY, name text); INSERT INTO stores VALUES ('${U.st}','Austin');
+ CREATE TABLE profiles(id uuid PRIMARY KEY, role text, store_id uuid, active boolean DEFAULT true);
+ INSERT INTO profiles VALUES ('${U.fin}','finance',NULL),('${U.mgr}','store_manager','${U.st}'),('${U.sup}','supplier',NULL),('${U.staff}','staff','${U.st}');
+ CREATE FUNCTION public._is_finance() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER AS $$ SELECT EXISTS(SELECT 1 FROM profiles WHERE id=auth.uid() AND role IN ('finance','general_manager','admin','superadmin')) $$;
+ CREATE FUNCTION public._expense_manager(s uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER AS $$ SELECT EXISTS(SELECT 1 FROM profiles WHERE id=auth.uid() AND role='store_manager' AND store_id=s) $$;
+ GRANT EXECUTE ON FUNCTION public._is_finance(), public._expense_manager(uuid) TO authenticated;
+ CREATE TABLE renovation_expenses(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), store_id uuid, category text, payee text NOT NULL DEFAULT '', note text NOT NULL DEFAULT '', status text DEFAULT 'paid', created_by uuid, amount numeric DEFAULT 100, spent_on date DEFAULT current_date, currency text DEFAULT 'MYR'); GRANT SELECT ON renovation_expenses TO authenticated;
+`);
+for (const f of ['expense_overhead_type', 'store_budget']) await db.exec(await readFile(new URL(`../supabase/${f}_migration.sql`, import.meta.url), 'utf8'));
+const sql = await readFile(new URL('../supabase/expense_custom_types_migration.sql', import.meta.url), 'utf8');
+await db.exec(sql); await db.exec(sql);
+const as = who => db.exec(`RESET ROLE; SET ROLE authenticated; SET request.jwt.claim.sub = '${who}';`);
+const val = async (q, p) => Object.values((await db.query(q, p)).rows[0])[0];
+let checks = 0; const ok = (v, m) => { assert.ok(v, m); checks++; }, no = async (p, re) => { await assert.rejects(p, re); checks++; };
+const add = n => val('SELECT expense_custom_type_add($1)', [n]), list = () => val('SELECT expense_custom_type_list()'), set = (id, t, w = '') => db.query('SELECT expense_set_overhead_type($1,$2,$3)', [id, t, w]);
+await db.exec(`INSERT INTO renovation_expenses(store_id,category,payee) VALUES ('${U.st}','overhead','XPACE'),('${U.st}','material','Tiles')`);
+const id = await val(`SELECT id FROM renovation_expenses WHERE payee='XPACE'`), tile = await val(`SELECT id FROM renovation_expenses WHERE payee='Tiles'`);
+
+await as(U.fin);
+await no(set(id, '维修保养'), /小类不对/);
+ok(await add('  维修  保养 ') === '维修 保养' && await add('维修 保养') === '维修 保养' && (await list()).length === 1, 'spaces are tidied and the same name is not added twice');
+await set(id, '维修 保养'); ok(await val('SELECT overhead_type FROM renovation_expenses WHERE id=$1', [id]) === '维修 保养', 'an added type can be used');
+ok((await val('SELECT finance_overhead_breakdown()')).some(r => r.type === '维修 保养' && Number(r.amount) === 100), 'the report lists it by name');
+await no(val('SELECT expense_custom_type_remove($1)', ['维修 保养']), /已经用在 1 笔/);
+await no(add('房租'), /已经有了/); await no(add('   '), /1 到 20/); await no(add('a'.repeat(21)), /1 到 20/); await no(add('<b>x'), /符号/); await no(add('a\\b'), /符号/);
+await no(set(tile, '维修 保养'), /才分小类/); await no(set(id, 'salary'), /哪个员工/);
+await set(id, 'salary', 'Ali'); await set(id, 'ads'); checks++;
+
+await as(U.mgr); ok(await add('Event 活动') === 'Event 活动' && await add('event 活动') === 'Event 活动', 'a store manager can add, case does not make a duplicate');
+await no(val('SELECT expense_custom_type_remove($1)', ['维修 保养']), /只有财务或加这个小类的人/);
+await db.query('SELECT expense_custom_type_remove($1)', ['Event 活动']); ok(!(await list()).includes('Event 活动'), 'whoever added it can remove it while unused');
+await as(U.staff); await no(add('乱加'), /只有财务和店长/); ok((await list()).length === 1, 'staff can see the list');
+await as(U.sup); await no(add('乱加'), /只有财务和店长/); ok((await list()).length === 0, 'suppliers cannot see it');
+await no(db.query('SELECT * FROM expense_custom_types'), /permission denied/); await no(db.query(`INSERT INTO expense_custom_types(name) VALUES ('x')`), /permission denied/);
+await db.exec('RESET ROLE; SET ROLE anon'); await no(add('x'), /permission denied/); await no(list(), /permission denied/);
+await db.exec('RESET ROLE'); await db.query(`UPDATE renovation_expenses SET overhead_type='维修 保养' WHERE id=$1`, [id]); await db.query(`UPDATE renovation_expenses SET category='material' WHERE id=$1`, [id]);
+ok(await val('SELECT overhead_type FROM renovation_expenses WHERE id=$1', [id]) === null, 'moving the expense to another category still clears the type');
+await db.exec(sql); checks++;
+console.log(`PASS ${checks} custom expense type checks`);
