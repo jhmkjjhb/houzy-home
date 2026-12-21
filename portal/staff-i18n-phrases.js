@@ -15,6 +15,9 @@
     '门店业绩暂时无法读取，请刷新重试。': ['門店業績暫時無法讀取，請刷新重試。', 'Store performance is unavailable right now. Please refresh and try again.', 'Prestasi kedai tidak dapat dibaca buat masa ini. Sila muat semula.', 'ไม่สามารถอ่านผลงานสาขาได้ในขณะนี้ กรุณารีเฟรชแล้วลองใหม่'],
   };
   const WORDS = {
+    '1月': ['1月', 'Jan', 'Jan', 'ม.ค.'], '2月': ['2月', 'Feb', 'Feb', 'ก.พ.'], '3月': ['3月', 'Mar', 'Mac', 'มี.ค.'], '4月': ['4月', 'Apr', 'Apr', 'เม.ย.'], '5月': ['5月', 'May', 'Mei', 'พ.ค.'], '6月': ['6月', 'Jun', 'Jun', 'มิ.ย.'], '7月': ['7月', 'Jul', 'Jul', 'ก.ค.'], '8月': ['8月', 'Aug', 'Ogo', 'ส.ค.'], '9月': ['9月', 'Sep', 'Sep', 'ก.ย.'], '10月': ['10月', 'Oct', 'Okt', 'ต.ค.'], '11月': ['11月', 'Nov', 'Nov', 'พ.ย.'], '12月': ['12月', 'Dec', 'Dis', 'ธ.ค.'],
+    // 日历表头只写一个字
+    '一': ['一', 'Mon', 'Isn', 'จ.'], '二': ['二', 'Tue', 'Sel', 'อ.'], '三': ['三', 'Wed', 'Rab', 'พ.'], '四': ['四', 'Thu', 'Kha', 'พฤ.'], '五': ['五', 'Fri', 'Jum', 'ศ.'], '六': ['六', 'Sat', 'Sab', 'ส.'], '日': ['日', 'Sun', 'Ahd', 'อา.'],
     '周一': ['週一', 'Mon', 'Isn', 'จ.'], '周二': ['週二', 'Tue', 'Sel', 'อ.'], '周三': ['週三', 'Wed', 'Rab', 'พ.'], '周四': ['週四', 'Thu', 'Kha', 'พฤ.'], '周五': ['週五', 'Fri', 'Jum', 'ศ.'], '周六': ['週六', 'Sat', 'Sab', 'ส.'], '周日': ['週日', 'Sun', 'Ahd', 'อา.'],
     // 侧边栏
     '主面板': ['主面板', 'Main', 'Utama', 'หน้าหลัก'],
@@ -700,7 +703,8 @@
   // 带 {} 的句式：{} 处是数字、名字等数据，按位置填回译文里的 {1}{2}…（固定字多的句式先匹配）
   // 补充翻译在 staff-i18n-more.js（要先于本文件加载）
   for (const k in (window.STAFF_PHRASE_EXTRA || {})) if (!EXACT[k]) EXACT[k] = window.STAFF_PHRASE_EXTRA[k];
-  const PATTERNS = Object.keys(window.STAFF_PHRASE_PATTERNS || {}).map(k => [
+  (window.STAFF_PHRASE_PATTERNS ||= {})['{} 折'] = ['{1} 折', '{1}/10 of the price', '{1}/10 daripada harga', '{1}/10 ของราคา'];
+  const PATTERNS = Object.keys(window.STAFF_PHRASE_PATTERNS).map(k => [
     new RegExp('^' + k.split('{}').map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('([\\s\\S]*?)') + '$'),
     window.STAFF_PHRASE_PATTERNS[k], k.replace(/\{\}/g, '').length]).sort((x, y) => y[2] - x[2]);
   const PUNCT = { '，': ', ', '、': ', ', '；': '; ', '：': ': ', '（': ' (', '）': ')', '。': '. ', '「': '"', '」': '"' };
@@ -710,13 +714,19 @@
   const wordRe = new RegExp(`(?<![${CJK}])(${wordKeys.join('|')})(?![${CJK}])`, 'g');
   const SKIP = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE']);
   // 保持原文：正式文件（PDF）和发给工厂的消息
-  const KEEP = '[translate="no"], .html2pdf__overlay, .hz-contract, .reno-statement, .order-statement, [data-fac-msg], [data-fac-code]';
+  const KEEP = '[translate="no"], .html2pdf__overlay, .hz-contract, .reno-statement, .order-statement, .pdf-export-page, [id^="reply-"], [data-fac-msg], [data-fac-code]';
   const original = new WeakMap();
   let lang = 'zh-CN';
 
   function translate(text) {
     const col = LANG_COL[lang];
     if (col === undefined || !/[一-鿿]/.test(text)) return text;
+    // 中文日期(2026年10月20日 / 10月20日)改成日/月/年,免得"年""月"被当成单字翻译
+    if (lang !== 'zh-TW') text = text
+      .replace(/(\d{4})年(\d{1,2})月(\d{1,2})日/g, '$3/$2/$1')
+      .replace(/(\d{1,2})月(\d{1,2})日/g, '$2/$1');
+    text = text.replace(/周[一二三四五六日]/g, d => WORDS[d][col]);
+    if (!/[一-鿿]/.test(text)) return text;
     const trimmed = text.trim();
     if (EXACT[trimmed]) return text.replace(trimmed, EXACT[trimmed][col]);
     if (WORDS[trimmed]) return text.replace(trimmed, WORDS[trimmed][col]);
@@ -734,10 +744,6 @@
     if (trimmed.includes(' · ')) return text.replace(trimmed, () => trimmed.split(' · ').map(translate).join(' · '));
     // 几句话写在同一段、中间换行的说明：按行分开逐句翻译
     if (/\n/.test(trimmed)) return text.replace(trimmed, trimmed.split(/\s*\n\s*/).map(translate).join(lang === 'zh-TW' ? '' : ' '));
-    // 中文日期(2026年10月20日 / 10月20日)改成日/月/年,免得"年""月"被当成单字翻译
-    if (lang !== 'zh-TW') text = text
-      .replace(/(\d{4})年(\d{1,2})月(\d{1,2})日/g, '$3/$2/$1')
-      .replace(/(\d{1,2})月(\d{1,2})日/g, '$2/$1');
     text = text.replace(wordRe, w => WORDS[w][col]);
     // 中文标点换成西文标点(繁体保留)
     if (lang !== 'zh-TW') text = text.replace(/[，、；：（）。「」]/g, c => PUNCT[c]);

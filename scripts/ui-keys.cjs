@@ -4,8 +4,9 @@
 // 已经有人工翻译的（staff-i18n-*.js）不进清单；合同、付款单、工资单这些正式文件的文字也不进。
 const fs=require('fs'),path=require('path'),P=path.join(__dirname,'../portal');
 const acorn=require('./vendor/acorn.js');
-const PAGES=['staff','finance','renovation','renovation-site','work-calendar','site-feed','payroll','me','budget','company-ledger'];
-const SKIP=/^(quote-|staff-i18n|ui-lang|html2pdf|product-book|client-lang|order-pdf|contract-gen|installment-statement|verified-contract|payroll-calc)/;
+const PAGES=['staff','finance','renovation','renovation-site','work-calendar','site-feed','payroll','me','budget','company-ledger',
+  'login','warehouse','supplier','logistics','product-lookup','customer','academy','lead-radar','supplier-price-quote','quote-v2'];
+const SKIP=/^(quote-v2-i18n|staff-i18n|ui-lang|html2pdf|product-book|client-lang|order-pdf|contract-gen|installment-statement|verified-contract|payroll-calc)/;
 const HAN=/[\u4e00-\u9fff]/,HOLE='\u0001',SPLIT='\u0002',cond=[],keys=new Map();
 const ent=s=>s.replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&');
 // 人工翻译过的句子
@@ -30,13 +31,13 @@ function markup(s,from){if(!/<[a-zA-Z\/!]/.test(s)){add(s,from);return}
   const rest=s.slice(at);if(!/^[^<]*<[a-zA-Z]/.test(rest))add(rest,from);else add(rest.slice(0,rest.search(/<[a-zA-Z]/)),from)}
 function flat(n){if(n.type==='Literal')return typeof n.value==='string'?n.value:typeof n.value==='number'?String(n.value):HOLE;
   if(n.type==='TemplateLiteral')return n.quasis.map((q,i)=>(q.value.cooked??'')+(i<n.expressions.length?flat(n.expressions[i]).replace(/^(?![\s\S]*)$/,HOLE):'')).join('');
-  if(n.type==='BinaryExpression'&&n.operator==='+')return flat(n.left)+flat(n.right);
+  if(n.type==='BinaryExpression'&&n.operator==='+')return !/['"`]/.test(SRC.slice(n.start,n.end))?HOLE: flat(n.left)+flat(n.right);
   if(n.type==='LogicalExpression'&&/<[a-z]/i.test(SRC.slice(n.start,n.end))||n.type==='ConditionalExpression'&&/<[a-z]/i.test(SRC.slice(n.consequent.start,n.end)))return SPLIT;
   if(n.type==='ConditionalExpression'){const b=[n.consequent,n.alternate].map(flat);cond.push(b);return '\u0003'+(cond.length-1)+'\u0003'}return HOLE}
 let SRC=''
 function code(src,from){let ast;SRC=src;try{ast=acorn.parse(src,{ecmaVersion:'latest',sourceType:'module',allowReturnOutsideFunction:true,allowAwaitOutsideFunction:true})}catch(e){try{ast=acorn.parse(src,{ecmaVersion:'latest',sourceType:'script',allowReturnOutsideFunction:true,allowAwaitOutsideFunction:true})}catch(e){throw Error(from+': '+e.message)}}
   (function walk(n,inside){if(!n||typeof n.type!=='string')return;
-    if(n.type==='VariableDeclarator'&&/^(STAFF_I18N|LANG_LABELS)$/.test(n.id.name||'')||n.type==='CallExpression'&&n.callee.object?.name==='console')return;
+    if(n.type==='VariableDeclarator'&&/^(STAFF_I18N|LANG_LABELS|LANG_SHORT|[A-Z0-9]+_I18N|CI18N|ITX)$/.test(n.id.name||'')||n.type==='CallExpression'&&n.callee.object?.name==='console')return;
     const text=n.type==='TemplateLiteral'||n.type==='BinaryExpression'&&n.operator==='+'||n.type==='Literal'&&typeof n.value==='string';
     if(text&&!inside){const s=flat(n);if(HAN.test(s)||s.includes("\u0003"))markup(s,from)}
     const deep=text&&(n.type==='TemplateLiteral'||n.type==='BinaryExpression');
@@ -46,8 +47,8 @@ function code(src,from){let ast;SRC=src;try{ast=acorn.parse(src,{ecmaVersion:'la
 const seen=new Set;
 function js(f){if(seen.has(f))return;seen.add(f);code(fs.readFileSync(path.join(P,f),'utf8'),f)}
 for(const p of PAGES){const f=p+'.html',h=fs.readFileSync(path.join(P,f),'utf8');
-  let page=h.replace(/<style[\s\S]*?<\/style>/gi,'').replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi,(m,a,s)=>{const u=a.match(/src="([^"?]+)/);
-    if(u){if(!/^https?:/.test(u[1])&&!SKIP.test(path.basename(u[1]))){const q=path.normalize(u[1]);if(fs.existsSync(path.join(P,q)))js(q)}}else if(!/type="(application|text\/template)/.test(a))code(s,f);return ' '});
+  let page=h.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi,(m,a,s)=>{const u=a.match(/src="([^"?]+)/);
+    if(u){if(!/^https?:/.test(u[1])&&!SKIP.test(path.basename(u[1]))){const q=path.normalize(u[1]);if(fs.existsSync(path.join(P,q)))js(q)}}else if(!/type="(application|text\/template)/.test(a))code(s,f);return ' '}).replace(/<style[\s\S]*?<\/style>/gi,'');
   markup(page,f)}
 const out=[...keys.keys()].sort();
 if(process.argv.includes('--stat')){const by={};for(const v of keys.values())by[v]=(by[v]||0)+1;console.log(by)}

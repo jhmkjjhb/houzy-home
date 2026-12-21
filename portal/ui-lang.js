@@ -4,7 +4,8 @@
 // 只有 ui-keys.json 清单里的界面文字会发出去；姓名、电话、地址、备注不在清单里，永远保持原样。
 (function () {
   const BASE = 'https://csabbxiijzghooppayae.supabase.co', KEY = 'sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH';
-  const PHRASES = ['staff-i18n-more.js?v=20261130', 'staff-i18n-phrases.js?v=ai-20261221'];
+  const PHRASES = ['staff-i18n-more.js?v=20261130', 'staff-i18n-phrases.js?v=ai-20261221b'];
+  let own = {};   // 页面自带词典（中文 → 当前语言），比 AI 的优先
   const LANGS = { 'zh-CN': '简体中文', 'zh-TW': '繁體中文', en: 'English', ms: 'Bahasa Melayu', th: 'ภาษาไทย' };
   const STORE = 'houzy-ui-pack', HAN = /[\u4e00-\u9fff]/, HANS = /[\u4e00-\u9fff]/g;
   const norm = s => s.replace(/\s+/g, ' ').trim();
@@ -36,11 +37,12 @@
   const loose = (p, vals) => p.fixed < 4 && vals.some(v => HAN.test(v));
 
   function lookup(text, translate) {
-    if (!ready) return null;
     const s = norm(text);
+    if (lang === 'zh-CN') return null;
+    if (!ready) return own[s] || null;
     if (memo.has(s)) return memo.get(s);
     memo.set(s, null);
-    let out = rows[s] || null;
+    let out = own[s] || rows[s] || null;
     if (!out) for (const p of index.pats) {
       const h = holes(p, s); if (!h) continue;
       const vals = h.map(v => v && HAN.test(v) ? translate(v) : v);
@@ -124,18 +126,18 @@
       ? msg.split('\n').map(x => window.StaffPhrases.translate(x)).join('\n') : msg, ...rest);
   }
 
-  window.HouzyUiLang = { load, lookup };
-
-  // ---------- 语言选择（店员后台自己有，其他页面加在标题栏） ----------
-  if (document.getElementById('lang-label')) return;
+  // ---------- 语言选择（自己有切换按钮的页面在 setLang 里调用 HouzyUiLang.set，其他页面加在标题栏） ----------
   let loading = null;
   const engine = () => loading ||= PHRASES.reduce((p, src) => p.then(() => new Promise((ok, no) => {
     const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s);
   })), Promise.resolve()).catch(() => { loading = null; });
-  async function set(next) {
+  async function set(next, dict) {
+    if (dict) { const zh = dict['zh-CN'], to = dict[next] || {}; own = {}; for (const k in zh) if (typeof zh[k] === 'string' && typeof to[k] === 'string') own[norm(zh[k])] = to[k]; memo.clear(); }
     if (next !== 'zh-CN' || window.StaffPhrases) await engine();
     window.StaffPhrases?.apply(next);
   }
+  window.HouzyUiLang = { load, lookup, set };
+  if (document.getElementById('lang-label') || document.documentElement.hasAttribute('data-own-lang')) return;
   const saved = localStorage.getItem('houzy-lang') || 'zh-CN';
   const box = document.createElement('label');
   box.className = 'ui-lang'; box.setAttribute('translate', 'no');
@@ -143,15 +145,18 @@
   const css = document.createElement('style');
   css.textContent = `.ui-lang{position:relative;display:inline-flex;flex:none;align-items:center;gap:5px;margin:0;padding:0 11px;height:30px;border:1px solid currentColor;border-radius:99px;font:500 12.5px/1 system-ui,sans-serif;letter-spacing:0;width:max-content;box-sizing:border-box;cursor:pointer}
 .ui-lang svg{flex:none}.ui-lang select{position:absolute;inset:-7px 0;width:100%;height:44px;margin:0;padding:0;border:0;opacity:0;cursor:pointer;font-size:16px}.ui-lang:focus-within{outline:2px solid #c9a96a;outline-offset:2px}
-header:not(.workspace-topbar)>.ui-lang{position:absolute;right:16px;top:10px}header:has(>.theme-pref)>.ui-lang{top:calc(48px + env(safe-area-inset-top))}@media(min-width:900px){header:has(>.theme-pref)>.ui-lang{position:relative;right:auto;top:auto}}.ui-lang-bar{display:flex;justify-content:flex-end;padding:8px 14px}`;
+header:not(.workspace-topbar)>.ui-lang{position:absolute;right:16px;top:10px}header:has(>.theme-pref)>.ui-lang{top:calc(48px + env(safe-area-inset-top))}@media(min-width:900px){header:has(>.theme-pref)>.ui-lang{position:relative;right:auto;top:auto}}header>.ui-lang.ui-lang-in,.ui-lang-in{position:relative;right:auto;top:auto;margin-left:auto;vertical-align:middle;color:inherit}.ui-lang-bar{display:flex;justify-content:flex-end;padding:8px 14px}`;
   document.head.append(css);
-  const top = document.querySelector('header.workspace-topbar'), head = document.querySelector('body>header');
-  if (top) top.insertBefore(box, top.querySelector('.mobile-return'));
+  const slot = document.querySelector('[data-ui-lang-slot]'), top = document.querySelector('header.workspace-topbar'), head = document.querySelector('body>header');
+  if (slot) { box.classList.add('ui-lang-in'); slot.replaceWith(box); }
+  else if (top) top.insertBefore(box, top.querySelector('.mobile-return'));
   else if (head) { if (getComputedStyle(head).position === 'static') head.style.position = 'relative'; head.append(box); }
   else { const bar = document.createElement('div'); bar.className = 'ui-lang-bar'; bar.append(box); document.body.prepend(bar); }
-  const inHead = (top || head)?.querySelector('h1,a'); if (inHead) box.style.color = getComputedStyle(inHead).color;
+  const inHead = slot ? null : (top || head)?.querySelector('h1,a'); if (inHead) box.style.color = getComputedStyle(inHead).color;
   const SHORT = { 'zh-CN': '简体', 'zh-TW': '繁體', en: 'EN', ms: 'BM', th: 'ไทย' }, short = k => { box.querySelector('span').textContent = SHORT[k] || k; };
   short(saved);
-  box.querySelector('select').onchange = e => { localStorage.setItem('houzy-lang', e.target.value); short(e.target.value); set(e.target.value); };
-  if (saved !== 'zh-CN') set(saved);
+  box.querySelector('select').onchange = e => { localStorage.setItem('houzy-lang', e.target.value); short(e.target.value); change(e.target.value); };
+  // 报价器另有「中文 / EN」（也决定导出的报价单），跟着一起切
+  const change = k => { document.dispatchEvent(new CustomEvent('houzy-ui-lang', { detail: k })); return set(k); };
+  if (saved !== 'zh-CN') change(saved);
 })();
