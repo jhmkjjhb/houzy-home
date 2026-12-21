@@ -602,10 +602,6 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
             <button type="button" onclick="openAiOrder()"
                     class="text-xs font-semibold px-2.5 py-1 rounded-full" data-i18n="ao_btn"
                     style="background:var(--st-gold);color:#fff">🤖 AI 开单</button>
-            <button type="button" onclick="document.getElementById('reno-quote-upload').click()"
-                    class="text-xs font-semibold px-2.5 py-1 rounded-full" data-i18n="oi_import_reno"
-                    style="background:#fff;color:var(--st-g);border:1px solid var(--st-gold)">📋 导入整装报价单</button>
-            <input type="file" id="reno-quote-upload" accept=".xlsx,.xls" class="hidden" onchange="importRenovationQuote(this)">
             <button type="button" onclick="openScanModal()"
                     class="text-xs font-semibold px-2.5 py-1 rounded-full" data-i18n="oi_scan"
                     style="background:#fff;color:var(--st-g);border:1px solid var(--st-gold)">📷 扫码加货</button>
@@ -1243,7 +1239,6 @@ const STAFF_I18N = {
     oi_title:'2. 商品明细',
     oi_add_cabinet:'+ 橱柜（全套模块）', oi_add_wardrobe:'+ 衣柜（全套模块）', oi_add_window:'+ 铝合金门窗',
     ao_btn:'🤖 AI 开单', ao_hint:'上传报价截图、照片，或粘贴文字，AI 读出每一项，你核对后再放进订单。', ao_pick:'📷 选图片（最多 4 张）', ao_ph:'或者把报价文字粘贴到这里（电脑上也可以直接粘贴截图）', ao_read:'开始识别', ao_busy:'AI 正在识别…（约 10–30 秒）', ao_check:'请逐项核对，AI 可能读错。有错直接改，不要的按 × 删掉。', ao_name:'名称', ao_spec:'规格', ao_qty:'数量', ao_price:'单价', ao_sum:'明细合计', ao_total:'图上总计', ao_ok:'对得上', ao_diff:'对不上，相差', ao_line:'图上这项写的是', ao_miss:'没写数量或单价，请补上', ao_fill:'填进订单（{n} 项）', ao_again:'重新识别', ao_none:'没读到商品，请换一张更清楚的图，或粘贴文字。', ao_cur:'图上的币种是 {c}，订单是 {o}，请确认。', ao_tax:'图上另列税额 {x}，没有放进商品里，请在下面的税务选项自己选。', ao_cust:'客户资料（只填还空着的格子）', ao_long:'这张图太长，字会看不清，请分开截图或改用粘贴文字。', ao_fail:'AI 识别失败，请再试一次，或手动填写。', ao_off:'AI 开单还没开通，请先手动填写。', ao_net:'连不上 AI 服务，请检查网络后再试。', ao_img:'图片读不出来，请换一张。',
-    oi_import_reno:'📋 导入整装报价单', reno_imported:'已导入 {n} 项材料，合计 RM {rm}',
     oi_add_single:'单个商品', oi_scan:'📷 扫码加货',
     oi_hint:'点「橱柜/衣柜（全套模块）」一次带出整套模块行，逐项填数量单价、用不到的按 × 删掉；散卖单品用「单个商品」',
     oi_items_total:'商品合计（原价）',
@@ -1351,7 +1346,6 @@ const STAFF_I18N = {
     oi_title:'2. 商品明細',
     oi_add_cabinet:'+ 櫥櫃（全套模組）', oi_add_wardrobe:'+ 衣櫃（全套模組）', oi_add_window:'+ 鋁合金門窗',
     ao_btn:'🤖 AI 開單', ao_hint:'上傳報價截圖、照片，或貼上文字，AI 讀出每一項，你核對後再放進訂單。', ao_pick:'📷 選圖片（最多 4 張）', ao_ph:'或者把報價文字貼到這裡（電腦上也可以直接貼上截圖）', ao_read:'開始識別', ao_busy:'AI 正在識別…（約 10–30 秒）', ao_check:'請逐項核對，AI 可能讀錯。有錯直接改，不要的按 × 刪掉。', ao_name:'名稱', ao_spec:'規格', ao_qty:'數量', ao_price:'單價', ao_sum:'明細合計', ao_total:'圖上總計', ao_ok:'對得上', ao_diff:'對不上，相差', ao_line:'圖上這項寫的是', ao_miss:'沒寫數量或單價，請補上', ao_fill:'填進訂單（{n} 項）', ao_again:'重新識別', ao_none:'沒讀到商品，請換一張更清楚的圖，或貼上文字。', ao_cur:'圖上的幣種是 {c}，訂單是 {o}，請確認。', ao_tax:'圖上另列稅額 {x}，沒有放進商品裡，請在下面的稅務選項自己選。', ao_cust:'客戶資料（只填還空著的格子）', ao_long:'這張圖太長，字會看不清，請分開截圖或改用貼上文字。', ao_fail:'AI 識別失敗，請再試一次，或手動填寫。', ao_off:'AI 開單還沒開通，請先手動填寫。', ao_net:'連不上 AI 服務，請檢查網路後再試。', ao_img:'圖片讀不出來，請換一張。',
-    oi_import_reno:'📋 匯入整裝報價單', reno_imported:'已匯入 {n} 項材料，合計 RM {rm}',
     oi_add_single:'單個商品', oi_scan:'📷 掃碼加貨',
     oi_hint:'點「櫥櫃/衣櫃（全套模組）」一次帶出整套模組行，逐項填數量單價、用不到的按 × 刪掉；散賣單品用「單個商品」',
     oi_items_total:'商品合計（原價）',
@@ -1459,7 +1453,6 @@ const STAFF_I18N = {
     oi_title:'2. Order Items',
     oi_add_cabinet:'+ Kitchen Cabinet (Full Modules)', oi_add_wardrobe:'+ Wardrobe (Full Modules)', oi_add_window:'+ Aluminium Doors & Windows',
     ao_btn:'🤖 AI Order', ao_hint:'Upload a quote screenshot or photo, or paste the text. AI reads each item; you check it before it goes into the order.', ao_pick:'📷 Choose images (max 4)', ao_ph:'Or paste the quote text here (on a computer you can also paste a screenshot)', ao_read:'Read it', ao_busy:'AI is reading… (about 10–30 seconds)', ao_check:'Check every item, AI can misread. Edit directly, or press × to remove.', ao_name:'Name', ao_spec:'Spec', ao_qty:'Qty', ao_price:'Unit price', ao_sum:'Items total', ao_total:'Total on quote', ao_ok:'Matches', ao_diff:'Does not match, difference', ao_line:'The quote shows', ao_miss:'Quantity or price missing, please fill in', ao_fill:'Put into order ({n} items)', ao_again:'Start again', ao_none:'No items found. Try a clearer image or paste the text.', ao_cur:'The quote is in {c} but the order is in {o}. Please check.', ao_tax:'The quote lists tax of {x} separately. It is not added as an item; choose the tax option below yourself.', ao_cust:'Customer details (only empty boxes are filled)', ao_long:'This image is too long to read clearly. Use several screenshots or paste the text.', ao_fail:'AI could not read it. Try again or fill in by hand.', ao_off:'AI Order is not switched on yet. Please fill in by hand.', ao_net:'Cannot reach the AI service. Check your connection and try again.', ao_img:'Cannot open this image. Please choose another.',
-    oi_import_reno:'📋 Import Reno Quote', reno_imported:'Imported {n} material items, total RM {rm}',
     oi_add_single:'Single Item', oi_scan:'📷 Scan to Add',
     oi_hint:'Click "Kitchen Cabinet / Wardrobe (Full Modules)" to load the full set of module lines at once; fill in quantity and unit price for each, and press × to delete the ones you don\'t need. Use "Single Item" for individual products.',
     oi_items_total:'Items Total (List Price)',
@@ -1567,7 +1560,6 @@ const STAFF_I18N = {
     oi_title:'2. Butiran Item',
     oi_add_cabinet:'+ Kabinet Dapur (Set Penuh)', oi_add_wardrobe:'+ Almari (Set Penuh)', oi_add_window:'+ Pintu & Tingkap Aluminium',
     ao_btn:'🤖 Pesanan AI', ao_hint:'Muat naik tangkapan skrin atau gambar sebut harga, atau tampal teks. AI membaca setiap item; semak dahulu sebelum dimasukkan ke pesanan.', ao_pick:'📷 Pilih gambar (maks 4)', ao_ph:'Atau tampal teks sebut harga di sini (di komputer boleh juga tampal tangkapan skrin)', ao_read:'Mula baca', ao_busy:'AI sedang membaca… (kira-kira 10–30 saat)', ao_check:'Semak setiap item, AI mungkin tersilap. Ubah terus, atau tekan × untuk buang.', ao_name:'Nama', ao_spec:'Spesifikasi', ao_qty:'Kuantiti', ao_price:'Harga seunit', ao_sum:'Jumlah item', ao_total:'Jumlah pada sebut harga', ao_ok:'Sepadan', ao_diff:'Tidak sepadan, beza', ao_line:'Sebut harga menunjukkan', ao_miss:'Kuantiti atau harga tiada, sila isi', ao_fill:'Masukkan ke pesanan ({n} item)', ao_again:'Mula semula', ao_none:'Tiada item dijumpai. Cuba gambar yang lebih jelas atau tampal teks.', ao_cur:'Sebut harga dalam {c} tetapi pesanan dalam {o}. Sila semak.', ao_tax:'Sebut harga menyenaraikan cukai {x} secara berasingan. Ia tidak dimasukkan sebagai item; pilih pilihan cukai di bawah.', ao_cust:'Maklumat pelanggan (hanya ruang kosong diisi)', ao_long:'Gambar ini terlalu panjang untuk dibaca. Guna beberapa tangkapan skrin atau tampal teks.', ao_fail:'AI gagal membaca. Cuba lagi atau isi sendiri.', ao_off:'Pesanan AI belum diaktifkan. Sila isi sendiri.', ao_net:'Tidak dapat menghubungi perkhidmatan AI. Semak rangkaian dan cuba lagi.', ao_img:'Gambar tidak dapat dibuka. Sila pilih yang lain.',
-    oi_import_reno:'📋 Import Sebut Harga', reno_imported:'Diimport {n} item bahan, jumlah RM {rm}',
     oi_add_single:'Item Tunggal', oi_scan:'📷 Imbas untuk Tambah',
     oi_hint:'Klik "Kabinet Dapur / Almari (Set Penuh)" untuk memunculkan semua baris modul sekali gus; isi kuantiti dan harga seunit bagi setiap satu, dan tekan × untuk padam yang tidak diperlukan. Gunakan "Item Tunggal" untuk produk berasingan.',
     oi_items_total:'Jumlah Item (Harga Senarai)',
@@ -1675,7 +1667,6 @@ const STAFF_I18N = {
     oi_title:'2. รายการสินค้า',
     oi_add_cabinet:'+ ตู้ครัว (ชุดเต็มโมดูล)', oi_add_wardrobe:'+ ตู้เสื้อผ้า (ชุดเต็มโมดูล)', oi_add_window:'+ ประตู&หน้าต่างอะลูมิเนียม',
     ao_btn:'🤖 เปิดออเดอร์ด้วย AI', ao_hint:'อัปโหลดภาพหน้าจอหรือรูปใบเสนอราคา หรือวางข้อความ AI จะอ่านทีละรายการ แล้วให้คุณตรวจก่อนใส่ในออเดอร์', ao_pick:'📷 เลือกรูป (สูงสุด 4 รูป)', ao_ph:'หรือวางข้อความใบเสนอราคาที่นี่ (บนคอมพิวเตอร์วางภาพหน้าจอได้เลย)', ao_read:'เริ่มอ่าน', ao_busy:'AI กำลังอ่าน… (ประมาณ 10–30 วินาที)', ao_check:'โปรดตรวจทุกรายการ AI อาจอ่านผิด แก้ไขได้เลย หรือกด × เพื่อลบ', ao_name:'ชื่อ', ao_spec:'สเปก', ao_qty:'จำนวน', ao_price:'ราคาต่อหน่วย', ao_sum:'รวมรายการ', ao_total:'ยอดรวมในใบเสนอราคา', ao_ok:'ตรงกัน', ao_diff:'ไม่ตรงกัน ต่างกัน', ao_line:'ในใบเสนอราคาเขียนว่า', ao_miss:'ไม่มีจำนวนหรือราคา โปรดกรอก', ao_fill:'ใส่ในออเดอร์ ({n} รายการ)', ao_again:'เริ่มใหม่', ao_none:'ไม่พบรายการ ลองใช้รูปที่ชัดกว่าหรือวางข้อความ', ao_cur:'ใบเสนอราคาเป็น {c} แต่ออเดอร์เป็น {o} โปรดตรวจสอบ', ao_tax:'ใบเสนอราคาแยกภาษี {x} ไว้ ไม่ได้ใส่เป็นรายการ โปรดเลือกตัวเลือกภาษีด้านล่างเอง', ao_cust:'ข้อมูลลูกค้า (กรอกเฉพาะช่องที่ว่าง)', ao_long:'รูปนี้ยาวเกินไป อ่านไม่ชัด โปรดแบ่งเป็นหลายรูปหรือวางข้อความ', ao_fail:'AI อ่านไม่สำเร็จ ลองใหม่หรือกรอกเอง', ao_off:'ยังไม่ได้เปิดใช้ AI โปรดกรอกเอง', ao_net:'เชื่อมต่อบริการ AI ไม่ได้ โปรดตรวจสอบเครือข่าย', ao_img:'เปิดรูปนี้ไม่ได้ โปรดเลือกรูปอื่น',
-    oi_import_reno:'📋 นำเข้าใบเสนอราคา', reno_imported:'นำเข้า {n} รายการวัสดุ รวม RM {rm}',
     oi_add_single:'สินค้ารายชิ้น', oi_scan:'📷 สแกนเพื่อเพิ่ม',
     oi_hint:'คลิก "ตู้ครัว/ตู้เสื้อผ้า (ชุดเต็มโมดูล)" เพื่อดึงรายการโมดูลทั้งชุดในครั้งเดียว กรอกจำนวนและราคาต่อหน่วยทีละรายการ แล้วกด × เพื่อลบรายการที่ไม่ใช้ ใช้ "สินค้ารายชิ้น" สำหรับสินค้าแยกชิ้น',
     oi_items_total:'รวมสินค้า (ราคาตั้ง)',
@@ -3847,84 +3838,6 @@ function addBundle(kind) {
     });
   });
   calcItemsTotal();
-}
-
-// ── 整装报价单一键导入（只读「材料报价单」页；硬装不进 OMS）────────────────
-// 报价单列：1序号 2分类 3项目 4数量 5单位 6规格 7单价 8单价单位 9备注 10金额
-// 自动跳过 硬装页 + 分类标题/小计/合计/折扣行；定制/现货按品类自动打标；
-// 末尾补一条「整装优惠调整」对账行，使订单总额对齐报价单材料款（含 12%/88折/9折）。
-function renoItemFT(cat, name) {
-  const c = cat || '', n = name || '';
-  if (/卫浴|sanitary/i.test(c)) {
-    if (/马桶|花洒|toilet|shower set/i.test(n)) return 'stock';   // 成品洁具=现货
-    return 'custom';                                            // 浴室柜/淋浴隔断=定制
-  }
-  if (/瓷砖|tile|踏步|tread/i.test(c)) return 'stock';           // 瓷砖/楼梯砖=现货
-  return 'custom';                                              // 橱柜/全屋定制=定制
-}
-function renoItemSection(cat) {
-  const c = cat || '';
-  if (/卫浴|sanitary/i.test(c)) return '卫浴洁具';
-  if (/楼梯|tread/i.test(c)) return '楼梯踏步砖';
-  if (/瓷砖|tile/i.test(c)) return '瓷砖';
-  if (/全屋定制|custom cabinetry/i.test(c)) return '全屋定制';
-  if (/厨房|kitchen|洗衣|laundry/i.test(c)) return '厨房橱柜';
-  return '其他';
-}
-async function importRenovationQuote(input) {
-  const file = input.files && input.files[0];
-  input.value = '';
-  if (!file) return;
-  if (!(await needLib('xlsx'))) return;
-  let wb;
-  try { wb = XLSX.read(await file.arrayBuffer(), { type: 'array' }); }
-  catch (e) { alert((t('reno_read_fail') || '报价单读取失败') + '：' + e.message); return; }
-  const sheetName = wb.SheetNames.find(n => /材料/.test(n)) || wb.SheetNames[0];
-  const aoa = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
-  const num = v => { const x = parseFloat(v); return isFinite(x) ? x : null; };
-  const parsed = []; let lineSum = 0, target = null;
-  aoa.forEach(r => {
-    const a0   = String(r[0] || '');
-    const cat  = String(r[1] || '').trim();
-    const name = String(r[2] || '').trim();
-    const amt  = num(r[9]);
-    if (/材料与施工|材料.*合计/.test(a0 + name) && amt != null) target = amt;  // 材料款总额=对账目标
-    if (!name || !cat) return;                          // 分类标题行(无分类列)→跳
-    if (/小计|合计|subtotal|total/i.test(name)) return; // 小计/合计→跳
-    if (/折扣|discount/i.test(name)) return;            // 折扣由对账行统一体现→跳
-    if (amt == null) return;
-    parsed.push({
-      product_name:     name,
-      model_spec:       String(r[5] || '').trim() || null,
-      quantity:         num(r[3]) || 1,
-      unit:             String(r[4] || '').trim() || '套',
-      unit_price:       num(r[6]) || 0,
-      total_price:      amt,
-      fulfillment_type: renoItemFT(cat, name),
-      section:          renoItemSection(cat),
-    });
-    lineSum += amt;
-  });
-  if (!parsed.length) { alert(t('reno_no_item') || '未在「材料报价单」中解析到可导入的产品行'); return; }
-  // 清空现有明细行，逐条带入
-  const list = document.getElementById('items-list');
-  if (list) { list.innerHTML = ''; itemRowCount = 0; }
-  parsed.forEach(d => addItemRow(d));
-  // 对账行：使订单总额对齐报价单材料款（吸收 A 12% / D 88折 / E 9折 等整体优惠）
-  let adjNote = '';
-  if (target != null) {
-    const adj = +(target - lineSum).toFixed(2);
-    if (Math.abs(adj) >= 0.01) {
-      addItemRow({ product_name: '整装优惠调整 Package Discount Adjustment',
-                   quantity: 1, unit: '项', unit_price: adj, total_price: adj,
-                   fulfillment_type: 'custom', section: '其他' });
-      adjNote = '；优惠调整 RM ' + adj.toFixed(2);
-    }
-  }
-  calcItemsTotal();
-  const finalTotal = target != null ? target : lineSum;
-  alert((t('reno_imported') || '已导入 {n} 项材料，合计 RM {rm}')
-          .replace('{n}', parsed.length).replace('{rm}', finalTotal.toFixed(2)) + adjNote);
 }
 
 // ── AI 开单：截图 / 照片 / 粘贴文字 → AI 读出商品行 → 店员核对 → 放进商品明细（不会自动提交订单）──

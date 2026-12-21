@@ -606,7 +606,6 @@
     '单个商品': ['單個商品', 'Single item', 'Item tunggal', 'สินค้าชิ้นเดียว'],
     '全套模块': ['全套模組', 'full module set', 'set modul penuh', 'ชุดโมดูลครบ'],
     '扫码加货': ['掃碼加貨', 'Scan to add', 'Imbas untuk tambah', 'สแกนเพิ่มสินค้า'],
-    '导入整装报价单': ['匯入整裝報價單', 'Import renovation quote', 'Import sebut harga ubah suai', 'นำเข้าใบเสนอราคารีโนเวท'],
     '已导入': ['已匯入', 'Imported', 'Diimport', 'นำเข้าแล้ว'],
     '项材料': ['項材料', 'material items', 'item bahan', 'รายการวัสดุ'],
     '材料': ['材料', 'Material', 'Bahan', 'วัสดุ'],
