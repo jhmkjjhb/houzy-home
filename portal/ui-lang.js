@@ -4,7 +4,7 @@
 // 只有 ui-keys.json 清单里的界面文字会发出去；姓名、电话、地址、备注不在清单里，永远保持原样。
 (function () {
   const BASE = 'https://csabbxiijzghooppayae.supabase.co', KEY = 'sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH';
-  const PHRASES = ['staff-i18n-more.js?v=20261130', 'staff-i18n-phrases.js?v=ai-20261221b'];
+  const PHRASES = ['staff-i18n-more.js?v=20261130', 'staff-i18n-phrases.js?v=ai-20261221c'];
   let own = {};   // 页面自带词典（中文 → 当前语言），比 AI 的优先
   const LANGS = { 'zh-CN': '简体中文', 'zh-TW': '繁體中文', en: 'English', ms: 'Bahasa Melayu', th: 'ภาษาไทย' };
   const STORE = 'houzy-ui-pack', HAN = /[\u4e00-\u9fff]/, HANS = /[\u4e00-\u9fff]/g;
@@ -14,13 +14,18 @@
 
   // 带 {} 的句子：固定的字按顺序对上，中间的就是数据
   function compile(list) {
-    const exact = new Set(), pats = [];
+    const exact = new Set(), alias = new Map(), pats = [];
     for (const k of list) {
       if (!k.includes('{}')) { exact.add(k); continue; }
-      const parts = k.split('{}'), fixed = (parts.join('').match(HANS) || []).length;
-      pats.push({ k, parts, fixed, longest: parts.reduce((a, b) => b.length > a.length ? b : a, '') });
+      // 开头的 {} 常是图标：没有它的时候也要认得
+      if (/^\{\} ./.test(k)) { const rest = k.slice(3); if (rest.includes('{}')) pats.push(pat(k, rest, true)); else if (!exact.has(rest)) alias.set(rest, k); }
+      pats.push(pat(k, k, false));
     }
-    return { exact, pats: pats.sort((a, b) => b.fixed - a.fixed || b.k.length - a.k.length) };
+    return { exact, alias, pats: pats.sort((a, b) => b.fixed - a.fixed || b.k.length - a.k.length) };
+  }
+  function pat(k, src, lead) {
+      const parts = src.split('{}'), fixed = (parts.join('').match(HANS) || []).length;
+      return { k, lead, parts, fixed, longest: parts.reduce((a, b) => b.length > a.length ? b : a, '') };
   }
   function holes(p, s) {
     const n = p.parts.length - 1, first = p.parts[0], last = p.parts[n], end = s.length - last.length;
@@ -43,11 +48,13 @@
     if (memo.has(s)) return memo.get(s);
     memo.set(s, null);
     let out = own[s] || rows[s] || null;
+    if (!out && index.alias.has(s)) out = rows[index.alias.get(s)].replace('{1}', '').trim();
     if (!out) for (const p of index.pats) {
       const h = holes(p, s); if (!h) continue;
       const vals = h.map(v => v && HAN.test(v) ? translate(v) : v);
       if (loose(p, vals)) continue;
-      out = rows[p.k].replace(/\{(\d+)\}/g, (_, i) => vals[i - 1] ?? ''); break;
+      if (p.lead) vals.unshift('');
+      out = rows[p.k].replace(/\{(\d+)\}/g, (_, i) => vals[i - 1] ?? '').trim(); break;
     }
     memo.set(s, out);
     if (!out) miss(s);
@@ -65,7 +72,7 @@
     if (!keys) await loadKeys();
     const want = [];
     for (const s of misses) {
-      const k = keys.exact.has(s) ? s : keys.pats.find(p => { const h = holes(p, s); return h && !loose(p, h); })?.k;
+      const k = keys.exact.has(s) ? s : keys.alias.get(s) || keys.pats.find(p => { const h = holes(p, s); return h && !loose(p, h); })?.k;
       if (k && !rows[k] && !asked.has(k)) { asked.add(k); want.push(k); }
     }
     misses.clear();

@@ -734,6 +734,7 @@ function setLang(lang) {
   document.body.style.fontFamily = lang === 'th' ? "'Noto Sans Thai',sans-serif" : "'Noto Sans SC',sans-serif";
   // 让 HTML lang 属性也同步（无障碍/SEO）
   document.documentElement.lang = lang;
+  window.HouzyUiLang?.set(lang, LOGIN_I18N);   // 词典里没有的字：用存好的 AI 翻译补上
 }
 // 启动时应用一次
 window.addEventListener('DOMContentLoaded', () => setLang(currentLang));
@@ -1043,5 +1044,6 @@ async function submitReg() {
     </div>`;
 }
 </script>
+<script src="ui-lang.js?v=20261221c"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="quote-v2-price.js?v=20261127ledlab"></script><script src="quote-v2-market-20261116.js?v=2"></script><script src="quote-v2-tile-products.js?v=1"></script><script src="quote-v2-pricebook.js?v=20261126onelay"></script><script src="quote-v2-rules.js?v=20261127reno"></script><script src="quote-supplier-trades.js?v=20261123-material-work"></script>
 </head>
-<body><main class="shell"><header class="mast"><div class="mark">H</div><div><b>HOUZY HOME</b><small>SUPPLIER COST DESK · 供应商成本询价</small></div></header><section class="hero"><div><div class="eyebrow">Trade pricing · Internal cost only</div><h1 id="title">供应商工程报价</h1><p id="intro">按 HOUZY 现有价目表逐项填写成本报价。同一询价可邀请多家供应商，项目、单位与规格保持一致。</p></div><div class="stamp">CONFIDENTIAL · 成本资料</div></section><div id="app"><div class="panel">正在载入询价单…</div></div></main>
+<body><main class="shell"><header class="mast"><div class="mark">H</div><div><b>HOUZY HOME</b><small>SUPPLIER COST DESK · 供应商成本询价</small></div><i data-ui-lang-slot></i></header><section class="hero"><div><div class="eyebrow">Trade pricing · Internal cost only</div><h1 id="title">供应商工程报价</h1><p id="intro">按 HOUZY 现有价目表逐项填写成本报价。同一询价可邀请多家供应商，项目、单位与规格保持一致。</p></div><div class="stamp">CONFIDENTIAL · 成本资料</div></section><div id="app"><div class="panel">正在载入询价单…</div></div></main>
 <script>
 (() => {
   const SB_URL='https://csabbxiijzghooppayae.supabase.co', SB_KEY='sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH', ENDPOINT=SB_URL+'/functions/v1/supplier-price-quote';
@@ -106,4 +106,5 @@
   }
   if(params.get('preview'))previewView();else if(token)supplierView();else adminView();
 })();
-</script></body></html>
+</script><script src="ui-lang.js?v=20261221c"></script>
+</body></html>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" translate="no" class="notranslate">
+<html lang="zh-CN" translate="no" class="notranslate" data-own-lang>
 <head>
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
@@ -537,7 +537,7 @@
     <input class="cust" data-info="phone" type="tel" placeholder="联系电话 *" aria-label="联系电话" aria-required="true" required>
     <input class="cust" data-info="address" placeholder="住宅地址 *" aria-label="住宅地址" aria-required="true" required>
     <button type="button" class="btn" data-save-client>保存到云端客户档案</button><span class="hint" data-client-save-status role="status" aria-live="polite" style="margin:0"></span>
-    <div class="lang-switch" role="group" aria-label="Language / 语言"><button type="button" data-lang="zh" aria-pressed="true">中文</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
+    <div class="lang-switch" role="group" aria-label="Language / 语言"><button type="button" data-lang="zh" aria-pressed="true">中文</button><button type="button" data-lang="en" aria-pressed="false">EN</button><button type="button" data-lang="zh-TW" aria-pressed="false">繁</button><button type="button" data-lang="ms" aria-pressed="false">BM</button><button type="button" data-lang="th" aria-pressed="false">ไทย</button></div>
     <button class="btn pri demoBtn" data-demo="open"><span id="playIc"></span> 演示给客户</button>
     <span class="headInfo" id="headInfo"></span>
     <div class="sum"><small>报价总额</small><b class="mono" id="grand">RM 0</b></div>
@@ -570,11 +570,14 @@
 (function () {
   const Q = window.QV2, { ROOMS, PACKS, GROUPS, HOUSES, HOUSE_ITEMS, PRICE, STAGES, num, r2 } = Q;
   const STORE = 'houzy-quote-v2';
-  let uiLang = localStorage.getItem('houzy-quote-v2-lang') === 'en' ? 'en' : 'zh';
+  // uiPick：界面显示的语言；uiLang：报价单 / PDF / Excel 用的语言（只有中文和英文，繁、马、泰界面导出仍是中文）
+  let uiPick = localStorage.getItem('houzy-quote-v2-ui') || localStorage.getItem('houzy-quote-v2-lang') || (localStorage.getItem('houzy-lang') || 'zh').replace('zh-CN', 'zh');
+  let uiLang = uiPick === 'en' ? 'en' : 'zh';
+  const uiOverlay = () => window.HouzyUiLang?.set(uiPick === 'zh' ? 'zh-CN' : uiPick);
   const applyLanguage = () => {
     document.documentElement.lang = uiLang === 'en' ? 'en' : 'zh-CN';
     document.title = uiLang === 'en' ? 'HOUZY HOME · Quote Studio' : 'HOUZY HOME · 报价器';
-    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === uiLang)));
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === uiPick)));
     window.HOUZY_QUOTE_I18N.apply(document.querySelectorAll('.top,#app,#demo,#viewer,#cloud-dialog,[data-cloud-status]'), uiLang);
     const clientPlaceholders = uiLang === 'en'
       ? { name: 'Client name *', phone: 'Phone number *', address: 'Home address *' }
@@ -3246,7 +3249,7 @@
       saveClientToCloud(b);
       return;
     }
-    if (ds.lang) { uiLang = ds.lang; localStorage.setItem('houzy-quote-v2-lang', uiLang); render(); return; }
+    if (ds.lang) { uiPick = ds.lang; uiLang = uiPick === 'en' ? 'en' : 'zh'; localStorage.setItem('houzy-quote-v2-lang', uiLang); localStorage.setItem('houzy-quote-v2-ui', uiPick); uiOverlay(); render(); return; }
     if (b.hasAttribute('data-issue-prev')) { issueCursor = Math.max(0, issueCursor - 1); render(); return; }
     if (b.hasAttribute('data-issue-next')) { issueCursor++; render(); return; }
     if (ds.issueSpecSave) {
@@ -3510,8 +3513,10 @@
       requestAnimationFrame(() => { window.scrollTo(0, back.y || 0); const i = back.code && document.querySelector(`input[data-qunit="${back.code}"]`); if (i) { i.classList.add('issue-target'); setTimeout(() => i.classList.remove('issue-target'), 3000); } });
     }
   } catch (error) {}
+  document.addEventListener('DOMContentLoaded', uiOverlay);   // ui-lang.js 在后面才加载
   window.__qv2 = { get: () => P, compute, discRows };
 })();
 </script>
+<script src="ui-lang.js?v=20261221c"></script>
 </body>
 </html>

@@ -737,11 +737,25 @@
     // 没有人工翻译的：用数据库里存好的 AI 翻译（ui-lang.js）；还没有的会自动去翻，翻好再换上
     const ai = window.HouzyUiLang?.lookup(trimmed, translate);
     if (ai) return text.replace(trimmed, () => ai);
-    // 句尾多了逗号、点：去掉再找一次
-    const bare = trimmed.replace(/^[·，、\s]+|[·，、：\s]+$/g, '');
-    if (bare !== trimmed && window.HouzyUiLang?.lookup(bare, translate)) return translate(text.replace(bare, () => window.HouzyUiLang.lookup(bare, translate)));
+    // 前面有「A.」「1.」、两头有逗号、点或括号：去掉再找一次
+    const head = trimmed.replace(/^(?:[·，、（×＋+\s]+|(?:[A-Z]|\d+)\.\s+)/, '');
+    for (const bare of [head, head.replace(/[·，、：）\s]+$/, '')]) {
+      const hit = bare !== trimmed && window.HouzyUiLang?.lookup(bare, translate);
+      if (hit) return translate(text.replace(bare, () => hit));
+    }
     // 用「 · 」连起来的几段，逐段翻
     if (trimmed.includes(' · ')) return text.replace(trimmed, () => trimmed.split(' · ').map(translate).join(' · '));
+    // 用顿号、加号、斜杠连起来的几个词：每个都翻得出来才换，免得把客户写的话翻成半中半外
+    if (/、| \+ |[^/]\/[^/]/.test(trimmed)) {
+      const bits = trimmed.split(/(、| \+ |\/)/).map((x, i) => i % 2 ? (x === '、' && lang !== 'zh-TW' ? ', ' : x) : translate(x));
+      if (lang === 'zh-TW' || !/[一-鿿]/.test(bits.join(''))) return text.replace(trimmed, () => bits.join(''));
+    }
+    // 「签约定金（30%）」：括号前后分开翻，两边都翻得出来才换
+    const paren = trimmed.match(/^([^（）]+)（([^（）]+)）$/);
+    if (paren) {
+      const [a, b] = [translate(paren[1]), translate(paren[2])];
+      if (lang === 'zh-TW' || !/[一-鿿]/.test(a + b)) return text.replace(trimmed, () => lang === 'zh-TW' ? `${a}（${b}）` : `${a} (${b})`);
+    }
     // 几句话写在同一段、中间换行的说明：按行分开逐句翻译
     if (/\n/.test(trimmed)) return text.replace(trimmed, trimmed.split(/\s*\n\s*/).map(translate).join(lang === 'zh-TW' ? '' : ' '));
     text = text.replace(wordRe, w => WORDS[w][col]);

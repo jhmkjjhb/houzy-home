@@ -220,6 +220,7 @@ function setLang(lang) {
     document.getElementById('p-cat').textContent = catLabel(p.category) || p.category || '—';
     document.getElementById('p-unit').textContent = p.unit || t('default_unit');
   }
+  window.HouzyUiLang?.set(lang, PL_I18N);   // 词典里没有的字：用存好的 AI 翻译补上
 }
 window.addEventListener('DOMContentLoaded', () => setLang(currentLang));
 document.addEventListener('click', (e) => {
@@ -317,5 +318,6 @@ function showError(msg) {
   document.getElementById('error-msg').textContent = msg;
 }
 </script>
+<script src="ui-lang.js?v=20261221c"></script>
 </body>
 </html>

@@ -257,6 +257,7 @@ function setCLang(l){
   // 重渲染当前可见动态屏
   if(!document.getElementById('s-detail').classList.contains('hidden') && _lastDetailId){ openDetail(_lastDetailId); }
   else if(!document.getElementById('s-orders').classList.contains('hidden')){ renderOrders(); }
+  window.HouzyUiLang?.set(l, CI18N);   // 词典里没有的字：用存好的 AI 翻译补上
 }
 function applyStaticI18n(){
   document.querySelectorAll('[data-i18n]').forEach(el=>{ el.textContent = ct(el.getAttribute('data-i18n')); });
@@ -1142,5 +1143,6 @@ function showCardOverlay(url, orderNo) {
 })();
 </script>
 <script src="renovation/phone-lookup.js?v=phone-direct-20261024"></script>
+<script src="ui-lang.js?v=20261221c"></script>
 </body>
 </html>

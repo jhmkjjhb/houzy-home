@@ -391,6 +391,7 @@ function setLang(lang) {
   // 重渲列表 + 详情(如已加载)
   if (typeof renderOrders === 'function') renderOrders();
   if (window.__lastDetailId && typeof openDetail === 'function') openDetail(window.__lastDetailId);
+  window.HouzyUiLang?.set(lang, SUP_I18N);   // 词典里没有的字：用存好的 AI 翻译补上
 }
 window.addEventListener('DOMContentLoaded', () => setLang(currentLang));
 document.addEventListener('click', (e) => {
@@ -1282,5 +1283,6 @@ async function logout() {
 
 init();
 </script>
+<script src="ui-lang.js?v=20261221c"></script>
 </body>
 </html>
