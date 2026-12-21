@@ -1,0 +1,31 @@
+// 界面翻译表：谁都能读界面文字，产品名只给在职员工；网页端不能写；每天有上限；人工改过的要能重新读到。
+import assert from 'node:assert/strict';import { readFile } from 'node:fs/promises';
+const { PGlite } = await import(process.env.PGLITE_MODULE || '@electric-sql/pglite');
+const db = new PGlite(), S='11111111-1111-4111-8111-111111111111', F='22222222-2222-4222-8222-222222222222';
+await db.exec(`CREATE ROLE authenticated;CREATE ROLE anon;CREATE ROLE service_role BYPASSRLS;CREATE SCHEMA auth;GRANT USAGE ON SCHEMA auth,public TO authenticated,anon,service_role;
+ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+ CREATE FUNCTION public._is_active_staff(int) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER AS $$ SELECT auth.uid()='${S}' $$;
+ REVOKE ALL ON FUNCTION public._is_active_staff(int) FROM PUBLIC;GRANT EXECUTE ON FUNCTION public._is_active_staff(int) TO authenticated;
+ CREATE TABLE products(id int,name text,specs text,category text,unit text);INSERT INTO products VALUES(1,'岩板  餐桌','1.8米','家具','张'),(2,'Sink A','','HW','pcs');`);
+const mig=await readFile(new URL('../supabase/ui_translation_migration.sql',import.meta.url),'utf8');await db.exec(mig);await db.exec(mig);
+let n=0;const ok=(v,m)=>{assert.ok(v,m);n++;};
+const as=(role,id='')=>db.exec(`RESET ROLE;SET ROLE ${role};SET request.jwt.claim.sub='${id}'`);
+const pack=async(l='en',s=null)=>(await db.query('SELECT ui_translation_pack($1,$2) r',[l,s])).rows[0].r;
+await as('service_role');
+const pend=(await db.query('SELECT ui_translation_pending_products(20) s')).rows.map(r=>r.s);
+ok(pend.length===4&&pend.includes('岩板 餐桌'),'pending products: only Chinese, spaces normalised');
+await db.exec(`INSERT INTO ui_translations VALUES('保存','ui','儲存','Save','Simpan','บันทึก'),('岩板 餐桌','product','岩板餐桌','Sintered stone table','Meja','โต๊ะ')`);
+ok((await db.query('SELECT * FROM ui_translation_find($1)',[['保存','没有']])).rows.length===1,'find');
+ok((await db.query('SELECT ui_translation_reserve(6000) r')).rows[0].r===true,'reserve');
+for(let i=0;i<24;i++)await db.query('SELECT ui_translation_reserve(6000)');
+ok((await db.query('SELECT ui_translation_reserve(1) r')).rows[0].r===false,'daily limit stops');
+await as('anon');let p=await pack();ok(p.rows['保存']==='Save'&&!p.rows['岩板 餐桌']&&p.pending_products===0,'anon reads interface text only');
+await as('authenticated',F);p=await pack('ms');ok(p.rows['保存']==='Simpan'&&!p.rows['岩板 餐桌']&&p.pending_products===0,'factory login cannot read products');
+await as('authenticated',S);p=await pack('zh-TW');ok(p.rows['岩板 餐桌']==='岩板餐桌'&&p.pending_products===1,'staff read products and see that some wait');
+for(const r of [['anon',''],['authenticated',S]]){await as(...r);
+ for(const q of [`INSERT INTO ui_translations VALUES('x','ui','a','b','c','d')`,`UPDATE ui_translations SET en='hacked'`,`DELETE FROM ui_translations`,`SELECT ui_translation_reserve(5)`,`SELECT ui_translation_pending_products(5)`,`SELECT * FROM ui_translation_find(ARRAY['保存'])`,`SELECT * FROM ui_translation_usage`]){await assert.rejects(db.query(q),/permission denied/);n++;}}
+await assert.rejects(pack('xx'),/不支持/);n++;
+await db.exec(`RESET ROLE;UPDATE ui_translations SET updated_at=now()`);const at=(await pack()).at;
+await db.exec(`ALTER TABLE ui_translations DISABLE TRIGGER ui_translation_touch;UPDATE ui_translations SET updated_at=now()-interval '1 day';ALTER TABLE ui_translations ENABLE TRIGGER ui_translation_touch;UPDATE ui_translations SET en='Save it' WHERE source='保存'`);
+p=await pack('en',at);ok(p.rows['保存']==='Save it'&&Object.keys(p.rows).length===1,'only the corrected one is sent again');
+console.log(n+' checks ok');process.exit(0);

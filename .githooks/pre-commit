@@ -6,6 +6,11 @@ set -e
 ROOT_DIR="$(git rev-parse --show-toplevel)"
 SW="$ROOT_DIR/sw.js"
 
+# 页面文字改了就重新生成自动翻译的文字清单(portal/ui-keys.json)
+if command -v node >/dev/null 2>&1 && git diff --cached --name-only | grep -qE '^portal/.*\.(html|js)$'; then
+  node "$ROOT_DIR/scripts/ui-keys.cjs" && git add "$ROOT_DIR/portal/ui-keys.json" || echo "[ui-keys] 文字清单没有更新成功，新加的文字暂时不会自动翻译"
+fi
+
 [ -f "$SW" ] || exit 0  # 没有 sw.js 就跳过
 
 # 取上一次 commit 的 hash + 当前时间戳(秒)
