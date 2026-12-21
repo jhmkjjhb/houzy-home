@@ -1,0 +1,157 @@
+'use strict';
+// 界面语言：语言选择 + 自动补翻译（2026-12-21）
+// 人工翻译在 staff-i18n-*.js；缺的字用数据库 ui_translations 里存好的 AI 翻译，再没有才请云端函数 ui-translate 翻一次并存起来。
+// 只有 ui-keys.json 清单里的界面文字会发出去；姓名、电话、地址、备注不在清单里，永远保持原样。
+(function () {
+  const BASE = 'https://csabbxiijzghooppayae.supabase.co', KEY = 'sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH';
+  const PHRASES = ['staff-i18n-more.js?v=20261130', 'staff-i18n-phrases.js?v=ai-20261221'];
+  const LANGS = { 'zh-CN': '简体中文', 'zh-TW': '繁體中文', en: 'English', ms: 'Bahasa Melayu', th: 'ภาษาไทย' };
+  const STORE = 'houzy-ui-pack', HAN = /[\u4e00-\u9fff]/, HANS = /[\u4e00-\u9fff]/g;
+  const norm = s => s.replace(/\s+/g, ' ').trim();
+  let lang = 'zh-CN', ready = false, rows = {}, at = null, memo = new Map(), index = null;
+  let keys = null, keysLoading = null, misses = new Set(), asked = new Set(), busy = 0, timer = 0, stopped = false;
+
+  // 带 {} 的句子：固定的字按顺序对上，中间的就是数据
+  function compile(list) {
+    const exact = new Set(), pats = [];
+    for (const k of list) {
+      if (!k.includes('{}')) { exact.add(k); continue; }
+      const parts = k.split('{}'), fixed = (parts.join('').match(HANS) || []).length;
+      pats.push({ k, parts, fixed, longest: parts.reduce((a, b) => b.length > a.length ? b : a, '') });
+    }
+    return { exact, pats: pats.sort((a, b) => b.fixed - a.fixed || b.k.length - a.k.length) };
+  }
+  function holes(p, s) {
+    const n = p.parts.length - 1, first = p.parts[0], last = p.parts[n], end = s.length - last.length;
+    if (!s.includes(p.longest) || !s.startsWith(first) || !s.endsWith(last) || end < first.length) return null;
+    const out = []; let pos = first.length;
+    for (let i = 1; i < n; i++) {
+      const j = s.indexOf(p.parts[i], pos); if (j < 0 || j + p.parts[i].length > end) return null;
+      out.push(s.slice(pos, j)); pos = j + p.parts[i].length;
+    }
+    out.push(s.slice(pos, end));
+    return out;
+  }
+  // 固定字太少的句式容易碰上客户写的话：空位里还有中文就不当成界面文字
+  const loose = (p, vals) => p.fixed < 4 && vals.some(v => HAN.test(v));
+
+  function lookup(text, translate) {
+    if (!ready) return null;
+    const s = norm(text);
+    if (memo.has(s)) return memo.get(s);
+    memo.set(s, null);
+    let out = rows[s] || null;
+    if (!out) for (const p of index.pats) {
+      const h = holes(p, s); if (!h) continue;
+      const vals = h.map(v => v && HAN.test(v) ? translate(v) : v);
+      if (loose(p, vals)) continue;
+      out = rows[p.k].replace(/\{(\d+)\}/g, (_, i) => vals[i - 1] ?? ''); break;
+    }
+    memo.set(s, out);
+    if (!out) miss(s);
+    return out;
+  }
+
+  function miss(s) {
+    if (stopped || misses.has(s)) return;
+    misses.add(s); clearTimeout(timer); timer = setTimeout(fill, 250);
+  }
+  function loadKeys() {
+    return keysLoading ||= fetch('ui-keys.json').then(r => r.ok ? r.json() : []).catch(() => []).then(l => { keys = compile(l); });
+  }
+  async function fill() {
+    if (!keys) await loadKeys();
+    const want = [];
+    for (const s of misses) {
+      const k = keys.exact.has(s) ? s : keys.pats.find(p => { const h = holes(p, s); return h && !loose(p, h); })?.k;
+      if (k && !rows[k] && !asked.has(k)) { asked.add(k); want.push(k); }
+    }
+    misses.clear();
+    const batches = []; let size = 0;
+    for (const k of want) {
+      if (!batches.length || batches.at(-1).length >= 20 || size + k.length > 900) { batches.push([]); size = 0; }
+      batches.at(-1).push(k); size += k.length;
+    }
+    while (batches.length && !stopped) await Promise.all(batches.splice(0, 3).map(ask));
+  }
+  async function ask(texts) {
+    const forLang = lang;
+    try {
+      const r = await fetch(BASE + '/functions/v1/ui-translate', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY }, body: JSON.stringify({ texts }) });
+      if (r.status === 429 || r.status === 503 || r.status === 404) stopped = true;   // 到了每天上限或还没开通：先显示中文
+      if (!r.ok) return;
+      const got = (await r.json()).rows || {};
+      if (forLang !== lang) return;
+      merge(Object.fromEntries(Object.entries(got).map(([k, v]) => [k, v[lang]]).filter(x => x[1]))); redraw();
+    } catch { /* 网络不通：保持中文 */ }
+  }
+
+  function merge(more) {
+    Object.assign(rows, more); index = compile(Object.keys(rows)); memo.clear();
+  }
+  const redraw = () => window.StaffPhrases?.apply(lang);
+
+  function jwt() {
+    try { const t = JSON.parse(localStorage.getItem('sb-csabbxiijzghooppayae-auth-token')); return t.expires_at * 1000 > Date.now() + 5000 ? t.access_token : ''; } catch { return ''; }
+  }
+  async function load(next) {
+    if (next === lang) return;
+    lang = next; ready = false; rows = {}; at = null; asked.clear(); misses.clear(); memo.clear();
+    document.documentElement.lang = lang;
+    if (lang === 'zh-CN') return;
+    try { const c = JSON.parse(localStorage.getItem(STORE)); if (c?.lang === lang) { at = c.at; merge(c.rows); ready = true; } } catch { /* 没有存过 */ }
+    index ||= compile([]);
+    const mine = lang, t = jwt();
+    try {
+      const r = await fetch(BASE + '/rest/v1/rpc/ui_translation_pack', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, ...(t && { Authorization: 'Bearer ' + t }) }, body: JSON.stringify({ p_lang: lang, p_since: at }) });
+      if (mine !== lang) return;
+      if (r.ok) {
+        const d = await r.json(), n = Object.keys(d.rows || {}).length;
+        if (n) merge(d.rows);
+        at = d.at || at;
+        if (n) try { localStorage.setItem(STORE, JSON.stringify({ lang, at, rows })); } catch { /* 手机空间不够就每次重新读 */ }
+        if (d.pending_products > 0 && !sessionStorage.getItem('houzy-ui-products')) { sessionStorage.setItem('houzy-ui-products', '1'); fetch(BASE + '/functions/v1/ui-translate', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY }, body: '{"products":true}' }).catch(() => {}); }
+      }
+    } catch { /* 网络不通：用上次存的 */ }
+    if (mine !== lang) return;
+    ready = true; redraw();
+  }
+
+  // 弹窗里的字也翻
+  for (const f of ['alert', 'confirm', 'prompt']) {
+    const native = window[f].bind(window);
+    window[f] = (msg, ...rest) => native(typeof msg === 'string' && lang !== 'zh-CN' && window.StaffPhrases
+      ? msg.split('\n').map(x => window.StaffPhrases.translate(x)).join('\n') : msg, ...rest);
+  }
+
+  window.HouzyUiLang = { load, lookup };
+
+  // ---------- 语言选择（店员后台自己有，其他页面加在标题栏） ----------
+  if (document.getElementById('lang-label')) return;
+  let loading = null;
+  const engine = () => loading ||= PHRASES.reduce((p, src) => p.then(() => new Promise((ok, no) => {
+    const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s);
+  })), Promise.resolve()).catch(() => { loading = null; });
+  async function set(next) {
+    if (next !== 'zh-CN' || window.StaffPhrases) await engine();
+    window.StaffPhrases?.apply(next);
+  }
+  const saved = localStorage.getItem('houzy-lang') || 'zh-CN';
+  const box = document.createElement('label');
+  box.className = 'ui-lang'; box.setAttribute('translate', 'no');
+  box.innerHTML = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span></span><select aria-label="Language">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}"${k === saved ? ' selected' : ''}>${v}</option>`).join('')}</select>`;
+  const css = document.createElement('style');
+  css.textContent = `.ui-lang{position:relative;display:inline-flex;flex:none;align-items:center;gap:5px;margin:0;padding:0 11px;height:30px;border:1px solid currentColor;border-radius:99px;font:500 12.5px/1 system-ui,sans-serif;letter-spacing:0;width:max-content;box-sizing:border-box;cursor:pointer}
+.ui-lang svg{flex:none}.ui-lang select{position:absolute;inset:-7px 0;width:100%;height:44px;margin:0;padding:0;border:0;opacity:0;cursor:pointer;font-size:16px}.ui-lang:focus-within{outline:2px solid #c9a96a;outline-offset:2px}
+header:not(.workspace-topbar)>.ui-lang{position:absolute;right:16px;top:10px}header:has(>.theme-pref)>.ui-lang{top:calc(48px + env(safe-area-inset-top))}@media(min-width:900px){header:has(>.theme-pref)>.ui-lang{position:relative;right:auto;top:auto}}.ui-lang-bar{display:flex;justify-content:flex-end;padding:8px 14px}`;
+  document.head.append(css);
+  const top = document.querySelector('header.workspace-topbar'), head = document.querySelector('body>header');
+  if (top) top.insertBefore(box, top.querySelector('.mobile-return'));
+  else if (head) { if (getComputedStyle(head).position === 'static') head.style.position = 'relative'; head.append(box); }
+  else { const bar = document.createElement('div'); bar.className = 'ui-lang-bar'; bar.append(box); document.body.prepend(bar); }
+  const inHead = (top || head)?.querySelector('h1,a'); if (inHead) box.style.color = getComputedStyle(inHead).color;
+  const SHORT = { 'zh-CN': '简体', 'zh-TW': '繁體', en: 'EN', ms: 'BM', th: 'ไทย' }, short = k => { box.querySelector('span').textContent = SHORT[k] || k; };
+  short(saved);
+  box.querySelector('select').onchange = e => { localStorage.setItem('houzy-lang', e.target.value); short(e.target.value); set(e.target.value); };
+  if (saved !== 'zh-CN') set(saved);
+})();

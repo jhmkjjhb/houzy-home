@@ -15,6 +15,7 @@
     '门店业绩暂时无法读取，请刷新重试。': ['門店業績暫時無法讀取，請刷新重試。', 'Store performance is unavailable right now. Please refresh and try again.', 'Prestasi kedai tidak dapat dibaca buat masa ini. Sila muat semula.', 'ไม่สามารถอ่านผลงานสาขาได้ในขณะนี้ กรุณารีเฟรชแล้วลองใหม่'],
   };
   const WORDS = {
+    '周一': ['週一', 'Mon', 'Isn', 'จ.'], '周二': ['週二', 'Tue', 'Sel', 'อ.'], '周三': ['週三', 'Wed', 'Rab', 'พ.'], '周四': ['週四', 'Thu', 'Kha', 'พฤ.'], '周五': ['週五', 'Fri', 'Jum', 'ศ.'], '周六': ['週六', 'Sat', 'Sab', 'ส.'], '周日': ['週日', 'Sun', 'Ahd', 'อา.'],
     // 侧边栏
     '主面板': ['主面板', 'Main', 'Utama', 'หน้าหลัก'],
     '总览': ['總覽', 'Overview', 'Ringkasan', 'ภาพรวม'],
@@ -708,6 +709,8 @@
   const wordKeys = Object.keys(WORDS).sort((a, b) => b.length - a.length);
   const wordRe = new RegExp(`(?<![${CJK}])(${wordKeys.join('|')})(?![${CJK}])`, 'g');
   const SKIP = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE']);
+  // 保持原文：正式文件（PDF）和发给工厂的消息
+  const KEEP = '[translate="no"], .html2pdf__overlay, .hz-contract, .reno-statement, [data-fac-msg], [data-fac-code]';
   const original = new WeakMap();
   let lang = 'zh-CN';
 
@@ -716,10 +719,19 @@
     if (col === undefined || !/[一-鿿]/.test(text)) return text;
     const trimmed = text.trim();
     if (EXACT[trimmed]) return text.replace(trimmed, EXACT[trimmed][col]);
+    if (WORDS[trimmed]) return text.replace(trimmed, WORDS[trimmed][col]);
     for (const [re, row] of PATTERNS) {
       const m = trimmed.match(re);
       if (m) return text.replace(trimmed, row[col].replace(/\{(\d)\}/g, (_, i) => m[+i] ? translate(m[+i]) : ''));
     }
+    // 没有人工翻译的：用数据库里存好的 AI 翻译（ui-lang.js）；还没有的会自动去翻，翻好再换上
+    const ai = window.HouzyUiLang?.lookup(trimmed, translate);
+    if (ai) return text.replace(trimmed, () => ai);
+    // 句尾多了逗号、点：去掉再找一次
+    const bare = trimmed.replace(/^[·，、\s]+|[·，、：\s]+$/g, '');
+    if (bare !== trimmed && window.HouzyUiLang?.lookup(bare, translate)) return translate(text.replace(bare, () => window.HouzyUiLang.lookup(bare, translate)));
+    // 用「 · 」连起来的几段，逐段翻
+    if (trimmed.includes(' · ')) return text.replace(trimmed, () => trimmed.split(' · ').map(translate).join(' · '));
     // 几句话写在同一段、中间换行的说明：按行分开逐句翻译
     if (/\n/.test(trimmed)) return text.replace(trimmed, trimmed.split(/\s*\n\s*/).map(translate).join(lang === 'zh-TW' ? '' : ' '));
     // 中文日期(2026年10月20日 / 10月20日)改成日/月/年,免得"年""月"被当成单字翻译
@@ -734,7 +746,7 @@
 
   function skipped(el) {
     for (let e = el; e && e !== document.body; e = e.parentElement) {
-      if (SKIP.has(e.tagName) || e.getAttribute('translate') === 'no' || e.isContentEditable) return true;
+      if (SKIP.has(e.tagName) || e.matches(KEEP) || e.isContentEditable) return true;
     }
     return false;
   }
@@ -744,6 +756,9 @@
 
   function doText(node) {
     if (!node.parentElement || node.parentElement.tagName === 'TEXTAREA' || skipped(node.parentElement)) return;
+    // 没写 value 的选项，存进去的就是显示的字；先把中文原值固定住再翻译
+    const opt = node.parentElement;
+    if (opt.tagName === 'OPTION' && !opt.hasAttribute('value')) opt.setAttribute('value', opt.text);
     if (!original.has(node) || written.get(node) !== node.nodeValue) original.set(node, node.nodeValue);
     const next = translate(original.get(node));
     if (node.nodeValue !== next) node.nodeValue = next;
@@ -751,9 +766,9 @@
   }
 
   function doAttrs(el) {
-    for (const attr of ['placeholder', 'title']) {
+    for (const attr of ['placeholder', 'title', 'aria-label']) {
       if (!el.hasAttribute(attr)) continue;
-      const key = 'i18nOrig' + attr, seen = 'i18nSeen' + attr;
+      const key = 'i18nOrig' + attr.replace('-', ''), seen = 'i18nSeen' + attr.replace('-', '');
       if (el.dataset[key] === undefined || el.dataset[seen] !== el.getAttribute(attr)) el.dataset[key] = el.getAttribute(attr);
       const next = translate(el.dataset[key]);
       if (el.getAttribute(attr) !== next) el.setAttribute(attr, next);
@@ -766,7 +781,7 @@
     if (node.nodeType !== 1 || skipped(node)) return;
     doAttrs(node);
     const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
-      acceptNode: n => n.nodeType === 1 && (SKIP.has(n.tagName) || n.getAttribute('translate') === 'no')
+      acceptNode: n => n.nodeType === 1 && (SKIP.has(n.tagName) || n.matches(KEEP))
         ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
     });
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
@@ -786,10 +801,12 @@
   window.StaffPhrases = {
     apply(next) {
       lang = next || 'zh-CN';
+      window.HouzyUiLang?.load(lang);
       doNode(document.body);
       observer.takeRecords();
       observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     },
     translate: text => translate(text),
+    keys: () => [...Object.keys(EXACT), ...Object.keys(WORDS), ...Object.keys(window.STAFF_PHRASE_PATTERNS || {})],
   };
 })();
