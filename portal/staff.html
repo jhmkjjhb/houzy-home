@@ -6929,10 +6929,15 @@ function renderPaymentPanel(o, payments) {
     }
   }
 
+  // 每期四舍五入到分，最后一期收剩下的（和付款链接的服务器算法一致），各期加起来才等于订单金额
+  const cents = v => Math.round(v * 100 + 1e-6) / 100;
+  let recordedSoFar = 0;
   const rows = Array.from({ length: n }, (_, i) => {
     const seq     = i + 1;
     const pct     = splits[i] ?? Math.floor(100 / n);
-    const instAmt = o.amount * pct / 100;
+    const rec     = payments?.find(p => p.seq === seq);
+    const instAmt = rec?.amount != null ? Number(rec.amount) : i === n - 1 ? cents(o.amount - recordedSoFar) : cents(o.amount * pct / 100);
+    recordedSoFar += instAmt;
     const paid    = payments?.find(p => p.seq === seq);
     const divider = i < n - 1 ? 'border-b border-gray-100' : '';
 
@@ -7009,8 +7014,78 @@ function renderPaymentPanel(o, payments) {
     </div>
     ${collectionBanner}
     ${rows}
+    ${canRec && paidCnt === 0 && payStatus === 'unpaid' && o.status === 'pending_payment' ? renderSplitEditor(o, splits) : ''}
     ${hitpayBlock}
   </div>`;
+}
+
+// 开单后改分期：只限待付款、还没有任何收款记录的订单
+function renderSplitEditor(o, splits) {
+  const cur = splits.length;
+  return `<div class="mt-2 pt-3 border-t border-gray-100">
+    <button type="button" onclick="document.getElementById('split-edit').classList.toggle('hidden')" class="text-sm underline text-hg">改分期（客户分几次付）</button>
+    <div id="split-edit" class="hidden mt-3">
+      <select id="split-edit-n" onchange="fillSplitEditor(${Number(o.amount)},'${escHtml(o.currency || 'MYR')}')" class="input text-sm mb-2">
+        ${[1, 2, 3].map(k => `<option value="${k}" ${k === cur ? 'selected' : ''}>${k === 1 ? '全款一次付清' : `分 ${k} 期`}</option>`).join('')}
+      </select>
+      <div id="split-edit-rows">${splitEditorRows(cur, splits, Number(o.amount), o.currency || 'MYR')}</div>
+      <button type="button" id="split-edit-save" onclick="saveOrderSplits('${o.id}')" class="btn-primary w-full text-sm py-2 mt-2">保存分期</button>
+    </div>
+  </div>`;
+}
+
+// 预览金额：最后一期 = 剩下的，和保存后显示的一致
+function splitPreview(amount, pcts) {
+  const amts = pcts.map(p => Math.round(amount * p + 1e-6) / 100);
+  if (pcts.reduce((a, b) => a + b, 0) === 100) amts[amts.length - 1] = amount - amts.slice(0, -1).reduce((a, b) => a + b, 0);
+  return amts;
+}
+
+function splitEditorRows(n, splits, amount, currency) {
+  if (n === 1) return '';
+  const amts = splitPreview(amount, splits);
+  return splits.map((pct, i) => `<div class="flex items-center gap-2 mb-2 text-sm">
+      <span class="w-14 flex-shrink-0">第${i + 1}期</span>
+      <input type="number" inputmode="numeric" min="1" max="99" step="1" value="${pct}" aria-label="第${i + 1}期百分比" oninput="updateSplitEditorAmounts(${amount},'${escHtml(currency)}')" class="split-edit-pct input text-sm py-1.5" style="width:84px">
+      <span>%</span><span class="split-edit-amt text-xs text-gray-400 ml-auto">${fmtAmt(amts[i], currency)}</span>
+    </div>`).join('');
+}
+
+function fillSplitEditor(amount, currency) {
+  const n = Number(document.getElementById('split-edit-n').value);
+  document.getElementById('split-edit-rows').innerHTML = splitEditorRows(n, n === 2 ? [50, 50] : [50, 40, 10], amount, currency);
+}
+
+function updateSplitEditorAmounts(amount, currency) {
+  const amts = splitPreview(amount, [...document.querySelectorAll('.split-edit-pct')].map(el => Number(el.value) || 0));
+  document.querySelectorAll('.split-edit-amt').forEach((el, i) => { el.textContent = fmtAmt(amts[i], currency); });
+}
+
+async function saveOrderSplits(orderId) {
+  if (!canDo(FIELD_MIN_LEVEL.edit_payment)) { alert('只有店长及以上可以改分期'); return; }
+  const n = Number(document.getElementById('split-edit-n').value);
+  const splits = n === 1 ? [100] : [...document.querySelectorAll('.split-edit-pct')].map(el => Number(el.value));
+  if (splits.some(p => !Number.isInteger(p) || p < 1) || splits.reduce((a, b) => a + b, 0) !== 100) {
+    alert('每期都要填整数，加起来要等于 100%'); return;
+  }
+  const label = n === 1 ? '全款一次付清' : `${n} 期：${splits.join('% / ')}%`;
+  if (!confirm(`把付款方式改成「${label}」？\n\n之前发给客户的付款链接还是旧金额，改完请重新复制链接再发。`)) return;
+  // 保存前重新查一次，避免别人刚好记了收款
+  const { data: pays, error: payErr } = await sb.from('order_payments').select('id').eq('order_id', orderId).limit(1);
+  if (payErr) { alert('保存失败：' + payErr.message); return; }
+  if (pays.length) { alert('这张单已有收款记录，不能再改分期。'); await openDetail(orderId); return; }
+  const { data: saved, error } = await sb.from('orders').update({ installments: n, pay_splits: splits, updated_at: new Date().toISOString() })
+    .eq('id', orderId).eq('status', 'pending_payment').eq('payment_status', 'unpaid').select('id');
+  if (error) { alert('保存失败：' + error.message); return; }
+  if (!saved?.length) { alert('没有保存：订单状态已变或权限不足，请刷新后再看。'); return; }
+  const { error: logErr } = await sb.from('order_logs').insert({
+    order_id: orderId, status: '',
+    operator_id: profile.id, operator_role: profile.role, operator_name: profile.name,
+    notes: `改分期：${label}`,
+  });
+  if (logErr) alert('分期已改好，但操作日志没写进去：' + logErr.message);
+  await loadOrders();
+  openDetail(orderId);
 }
 
 // 只刷新详情页的付款卡片，避免实时订单更新导致整页跳动。
