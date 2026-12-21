@@ -7129,7 +7129,7 @@ function renderPaymentPanel(o, payments) {
     ${o.status === 'draft' ? '内部草稿：尚未确认正式订单，不能收款或生成付款链接。' : '正在关闭旧付款链接：暂时不能收款。'}
   </div>`;
   const hitpayPaid = ['completed', 'paid', 'succeeded', 'success'].includes(String(o.hitpay_status || '').toLowerCase());
-  const payStatus = (o.payment_status === 'paid' || hitpayPaid || o.status === 'paid') ? 'paid' : (o.payment_status || 'unpaid');
+  const payStatus = (o.payment_status === 'paid' || (o.payment_status !== 'partial' && (hitpayPaid || o.status === 'paid'))) ? 'paid' : (o.payment_status || 'unpaid');
   const currency  = String(o.currency || 'MYR').toUpperCase();
   const pmLabel   = { cash:'💵 现金', transfer:'🏦 银行转账', ewallet:'📱 电子钱包', card:'💳 刷卡' };
   const paidCnt   = payments?.length || 0;
@@ -7174,7 +7174,9 @@ function renderPaymentPanel(o, payments) {
   // 每期四舍五入到分，最后一期收剩下的（和付款链接的服务器算法一致），各期加起来才等于订单金额
   const cents = v => Math.round(v * 100 + 1e-6) / 100;
   const stages   = Array.isArray(o.pay_stages) && o.pay_stages.length === n ? o.pay_stages : defaultPayStages(n);
-  const canStage = canRec && !['draft', 'cancelled', 'closed', 'completed', 'after_sales'].includes(o.status) && payStatus !== 'paid';
+  // 开单时分期没存进去的旧单：只有首期收款记录，没有后面几期
+  const planMissing = paidCnt > 0 && totalPaidPct < 100 && (o.installments || 1) === 1 && !(o.pay_splits?.length > 1);
+  const canStage = canRec && !planMissing && !['draft', 'cancelled', 'closed', 'completed', 'after_sales'].includes(o.status) && payStatus !== 'paid';
   const unpaid   = [];
   let recordedSoFar = 0;
   const rows = Array.from({ length: n }, (_, i) => {
@@ -7259,14 +7261,26 @@ function renderPaymentPanel(o, payments) {
 
   const collectionBanner = payStatus === 'paid' ? '' : renderStageBanner(o, unpaid, currency, n);
 
+  // 没存过收款阶段的单，数据库不会挡；下面选单显示的只是建议值，要确认过才算
+  const openPlan = canRec && canDo(2) && !['draft', 'cancelled', 'closed', 'completed', 'after_sales'].includes(o.status);
+  const stageUnset = planMissing && openPlan
+    ? `<div id="stage-unset" class="mb-3 rounded-lg px-3 py-2.5 text-sm" style="background:#fee2e2;color:#991b1b">
+         这张单开单时分期没有存进去，<b>客户没付第 2 期也不会挡</b>。请在下面「改分期」重新设好（第 1 期已收，要保持 ${splits[0]}%）。
+       </div>` : canStage && canDo(2) && n > 1 && unpaid.length && !Array.isArray(o.pay_stages)
+    ? `<div id="stage-unset" class="mb-3 rounded-lg px-3 py-2.5 text-sm" style="background:#fee2e2;color:#991b1b">
+         这张单还没设定收款阶段，<b>客户没付也不会挡</b>。请看下面每期「什么时候收」，对的话按确认。
+         <div><button type="button" onclick="savePayStage('${o.id}')" class="mt-2 px-4 py-1.5 bg-hg text-white text-sm font-semibold rounded-lg">确认收款阶段</button></div>
+       </div>` : '';
+
   return `<div class="card p-5 mb-4">
     <div class="flex items-center justify-between mb-3">
       <h3 class="font-semibold text-gray-800">付款进度</h3>
       ${badge}
     </div>
     ${collectionBanner}
+    ${stageUnset}
     ${rows}
-    ${canRec && paidCnt === 0 && payStatus === 'unpaid' && o.status === 'pending_payment' ? renderSplitEditor(o, splits) : ''}
+    ${(planMissing && openPlan) || (canRec && paidCnt === 0 && payStatus === 'unpaid' && o.status === 'pending_payment') ? renderSplitEditor(o, splits) : ''}
     ${hitpayBlock}
   </div>`;
 }
@@ -7302,9 +7316,9 @@ async function savePayStage(orderId, seq) {
   if (readErr) { alert('读取失败：' + readErr.message); return; }
   let splits = Array.isArray(o.pay_splits) && o.pay_splits.length ? o.pay_splits : null;
   if (!splits) { const k = o.installments || 1; splits = Array(k).fill(Math.floor(100 / k)); splits[k - 1] += 100 - splits.reduce((a, b) => a + b, 0); }
-  if (splits.length < seq) { alert('这张旧单没有存分期资料，不能选收款阶段。'); await refreshPaymentFold(orderId); return; }
+  if (splits.length < (seq || 2)) { alert('这张旧单没有存分期资料，不能选收款阶段。'); await refreshPaymentFold(orderId); return; }
   const stages = Array.isArray(o.pay_stages) && o.pay_stages.length === splits.length ? o.pay_stages.slice() : defaultPayStages(splits.length);
-  stages[seq - 1] = document.getElementById(`pay-stage-${seq}`).value;
+  stages.forEach((k, i) => { const el = i && document.getElementById(`pay-stage-${i + 1}`); if (el) stages[i] = el.value; });
   if (!payStagesInOrder(stages)) { alert('后一期不能比前一期更早收，请先改另一期。'); await refreshPaymentFold(orderId); return; }
   const { error } = await sb.rpc('order_set_pay_plan', { p_order: orderId, p_splits: splits, p_stages: stages });
   if (error) alert('没有保存：' + error.message);
