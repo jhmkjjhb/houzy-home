@@ -1183,7 +1183,7 @@ const STAFF_I18N = {
     nav_suppliers:'供应商管理', sup_add:'添加供应商', sup_add_btn:'添加', no_suppliers:'暂无供应商',
     lbl_sup_tier:'级别', sup_active:'活跃', sup_inactive:'已禁用', sup_disable:'禁用', sup_enable:'启用',
     pay_method:'支付方式', pay_cash:'💵 现金', pay_transfer:'🏦 银行转账', pay_ewallet:'📱 电子钱包', pay_card:'💳 刷卡',
-    overdue:'已逾期', overdue_banner:'个订单已逾期', paid_stuck_banner:'个已付款订单超120分钟未推进', lbl_deadline:'截止时间', sla_default:'默认', lbl_sla_days:'预计天数',
+    overdue:'已逾期', overdue_banner:'个订单已逾期', paid_stuck_banner:'个已付款订单超24小时未派单', lbl_deadline:'截止时间', sla_default:'默认', lbl_sla_days:'预计天数',
     status_draft:'销售草稿', status_pending_payment:'待付款', status_paid:'已付款', status_assigned:'已分配', status_accepted:'已接单',
     status_in_production:'生产中', status_production_complete:'生产完成', status_shipped:'已发货',
     status_in_transit:'运输中', status_arrived:'已到货', status_installing:'安装中',
@@ -1291,7 +1291,7 @@ const STAFF_I18N = {
     nav_suppliers:'供應商管理', sup_add:'添加供應商', sup_add_btn:'添加', no_suppliers:'暫無供應商',
     lbl_sup_tier:'級別', sup_active:'活躍', sup_inactive:'已禁用', sup_disable:'禁用', sup_enable:'啟用',
     pay_method:'支付方式', pay_cash:'💵 現金', pay_transfer:'🏦 銀行轉賬', pay_ewallet:'📱 電子錢包', pay_card:'💳 刷卡',
-    overdue:'已逾期', overdue_banner:'個訂單已逾期', paid_stuck_banner:'個已付款訂單超120分鐘未推進', lbl_deadline:'截止時間', sla_default:'預設', lbl_sla_days:'預計天數',
+    overdue:'已逾期', overdue_banner:'個訂單已逾期', paid_stuck_banner:'個已付款訂單超24小時未派單', lbl_deadline:'截止時間', sla_default:'預設', lbl_sla_days:'預計天數',
     status_draft:'銷售草稿', status_pending_payment:'待付款', status_paid:'已付款', status_assigned:'已分配', status_accepted:'已接單',
     status_in_production:'生產中', status_production_complete:'生產完成', status_shipped:'已發貨',
     status_in_transit:'運輸中', status_arrived:'已到貨', status_installing:'安裝中',
@@ -1399,7 +1399,7 @@ const STAFF_I18N = {
     nav_suppliers:'Supplier Management', sup_add:'Add Supplier', sup_add_btn:'Add', no_suppliers:'No suppliers',
     lbl_sup_tier:'Tier', sup_active:'Active', sup_inactive:'Disabled', sup_disable:'Disable', sup_enable:'Enable',
     pay_method:'Payment Method', pay_cash:'💵 Cash', pay_transfer:'🏦 Bank Transfer', pay_ewallet:'📱 E-Wallet', pay_card:'💳 Card',
-    overdue:'Overdue', overdue_banner:'orders overdue', paid_stuck_banner:'paid orders stuck >120 min', lbl_deadline:'Deadline', sla_default:'default', lbl_sla_days:'Est. Days',
+    overdue:'Overdue', overdue_banner:'orders overdue', paid_stuck_banner:'paid orders not dispatched for 24 h', lbl_deadline:'Deadline', sla_default:'default', lbl_sla_days:'Est. Days',
     status_draft:'Sales Draft', status_pending_payment:'Pending', status_paid:'Paid', status_assigned:'Assigned', status_accepted:'Accepted',
     status_in_production:'In Prod.', status_production_complete:'Prod. Done', status_shipped:'Shipped',
     status_in_transit:'In Transit', status_arrived:'Arrived', status_installing:'Installing',
@@ -1507,7 +1507,7 @@ const STAFF_I18N = {
     nav_suppliers:'Pengurusan Pembekal', sup_add:'Tambah Pembekal', sup_add_btn:'Tambah', no_suppliers:'Tiada pembekal',
     lbl_sup_tier:'Tahap', sup_active:'Aktif', sup_inactive:'Dilumpuhkan', sup_disable:'Lumpuhkan', sup_enable:'Aktifkan',
     pay_method:'Kaedah Pembayaran', pay_cash:'💵 Tunai', pay_transfer:'🏦 Pindahan Bank', pay_ewallet:'📱 E-Dompet', pay_card:'💳 Kad',
-    overdue:'Tertunggak', overdue_banner:'pesanan tertunggak', paid_stuck_banner:'pesanan dibayar tersekat >120 min', lbl_deadline:'Tarikh Akhir', sla_default:'lalai', lbl_sla_days:'Est. Hari',
+    overdue:'Tertunggak', overdue_banner:'pesanan tertunggak', paid_stuck_banner:'pesanan dibayar belum dihantar ke kilang >24 jam', lbl_deadline:'Tarikh Akhir', sla_default:'lalai', lbl_sla_days:'Est. Hari',
     status_draft:'Draf Jualan', status_pending_payment:'Belum Bayar', status_paid:'Dibayar', status_assigned:'Ditetapkan', status_accepted:'Diterima',
     status_in_production:'Pengeluaran', status_production_complete:'Siap Keluar', status_shipped:'Dihantar',
     status_in_transit:'Transit', status_arrived:'Tiba', status_installing:'Pasang',
@@ -1615,7 +1615,7 @@ const STAFF_I18N = {
     nav_suppliers:'จัดการซัพพลายเออร์', sup_add:'เพิ่มซัพพลายเออร์', sup_add_btn:'เพิ่ม', no_suppliers:'ไม่มีซัพพลายเออร์',
     lbl_sup_tier:'ระดับ', sup_active:'ใช้งานอยู่', sup_inactive:'ปิดใช้งาน', sup_disable:'ปิด', sup_enable:'เปิด',
     pay_method:'วิธีชำระเงิน', pay_cash:'💵 เงินสด', pay_transfer:'🏦 โอนธนาคาร', pay_ewallet:'📱 E-Wallet', pay_card:'💳 บัตร',
-    overdue:'เกินกำหนด', overdue_banner:'คำสั่งซื้อเกินกำหนด', paid_stuck_banner:'ออเดอร์ที่ชำระแล้วค้าง >120 นาที', lbl_deadline:'กำหนดเวลา', sla_default:'ค่าเริ่มต้น', lbl_sla_days:'จำนวนวัน',
+    overdue:'เกินกำหนด', overdue_banner:'คำสั่งซื้อเกินกำหนด', paid_stuck_banner:'ออเดอร์ที่ชำระแล้วยังไม่ส่งโรงงานเกิน 24 ชม.', lbl_deadline:'กำหนดเวลา', sla_default:'ค่าเริ่มต้น', lbl_sla_days:'จำนวนวัน',
     status_draft:'ร่างใบสั่งขาย', status_pending_payment:'รอชำระ', status_paid:'ชำระแล้ว', status_assigned:'มอบหมาย', status_accepted:'รับงาน',
     status_in_production:'ผลิต', status_production_complete:'ผลิตเสร็จ', status_shipped:'จัดส่ง',
     status_in_transit:'ขนส่ง', status_arrived:'ถึงแล้ว', status_installing:'ติดตั้ง',
@@ -2328,7 +2328,7 @@ async function toggleDesignerSettled(orderId, currentlySettled) {
 // Default SLA in hours per status (admin can override per-order)
 const STATUS_SLA_HOURS = {
   pending_payment: 0.25,  // 15 min
-  paid:            2,     // 2h to start production
+  paid:            24,    // 24h to dispatch to factory (2026-12-21 起，原 2h；数据库 _set_order_deadline 同步)
   in_production:   600,   // 25 days default (variable)
   shipped:         480,   // 20 days default (variable)
   arrived:         24,    // 24h to book install
@@ -2341,8 +2341,8 @@ const STATUS_VAR_DAYS = {
   shipped:       { max: 30, default: 20 },
 };
 
-// hasCustom: 该订单是否含定制商品。纯现货单(hasCustom===false)「已付款」后不排产，
-// 直接给 1 天发货；定制单维持 2h 排产。其它阶段按 STATUS_SLA_HOURS。
+// hasCustom: 该订单是否含定制商品。「已付款」后定制单给 24 小时派工厂，纯现货单给 1 天发货。
+// 其它阶段按 STATUS_SLA_HOURS。
 function calcDeadline(status, customDays, hasCustom) {
   if (customDays) return new Date(Date.now() + customDays * 86400000).toISOString();
   if (status === 'paid' && hasCustom === false) {
@@ -5243,6 +5243,7 @@ async function openDetail(id, backView) {
     </section>
 
     <div class="ow-layout"><main class="ow-main">
+      ${renderNextStepCard(o, items, supList)}
       ${_itemFold}
 
     <!-- Update status（订单状态栏：上移到信息卡正下方）-->
@@ -6035,6 +6036,39 @@ async function drawingConfirm(orderId, supId) {
   if (!data?.ok) { alert(data?.message||'确认失败'); return; }
   alert(`✅ ${data.party}已确认图纸`);
   openDetail(orderId);
+}
+
+// 首期收齐、订单停在「已付款」时，写清楚下一步该谁做什么（工厂接单后数据库自动变「生产中」）
+function renderNextStepCard(o, items, supList) {
+  if (o.status !== 'paid' || o.draft_pending || !items?.length || !canDo(1)) return '';
+  const pending  = items.filter(i => (i.item_status || 'pending') === 'pending');
+  const noSup    = items.filter(i => !i._fromStock && !i.supplier_id);
+  const waitFac  = pending.filter(i => i.supplier_id);
+  const waitOut  = pending.filter(i => i._fromStock && !i.supplier_id);
+  const waitWh   = items.filter(i => i.item_status === 'awaiting_dispatch');
+  const facNames = [...new Set(waitFac.map(i => (supList || []).find(s => s.id === i.supplier_id)?.name || '工厂'))].join('、');
+  const canPick  = canDo(FIELD_MIN_LEVEL.assign_supplier);
+  const steps = [
+    noSup.length   && `<b>派给工厂</b>：还有 ${noSup.length} 项没选供应商，${canPick ? '选好后点「保存供应商分配」' : '请店长来选'}。`,
+    waitFac.length && `<b>等工厂接单</b>：已派给 ${escHtml(facNames)}，请催对方接单。`,
+    waitOut.length && `<b>现货出库</b>：${waitOut.length} 项现货，点「确认出库」交仓库发货。`,
+    waitWh.length  && `<b>等仓库发货</b>：${waitWh.length} 项现货已交仓库。`,
+  ].filter(Boolean);
+  if (!steps.length) return '';
+  const paidTxt = o.payment_status === 'partial' ? '首期款已收' : '款项已收齐';
+  return `<div id="next-step" class="mb-3 rounded-lg px-4 py-3 text-sm" style="background:#eef6f0;border:1px solid #aed0b8;color:var(--st-g)">
+      <div class="font-semibold">✓ ${paidTxt}，下一步：</div>
+      ${steps.map(s => `<div class="mt-1">${s}</div>`).join('')}
+      ${noSup.length || waitFac.length ? '<div class="text-xs mt-1" style="color:#5b6b60">全部工厂接单后，订单会自动变成「生产中」。</div>' : ''}
+      ${(noSup.length && canPick) || waitOut.length ? `<button type="button" onclick="goItemsFold()" class="mt-2 px-4 py-1.5 bg-hg text-white text-sm font-semibold rounded-lg">${noSup.length && canPick ? '去选工厂' : '去出库'}</button>` : ''}
+    </div>`;
+}
+function goItemsFold() {
+  const f = document.querySelector('[data-fold-key="items"]'); if (!f) return;
+  const body = f.querySelector('.fold-body');
+  if (body?.classList.contains('hidden')) f.querySelector('button').click();
+  const target = [...f.querySelectorAll('.item-sup-sel')].find(s => !s.value) || f;
+  target.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 function renderItemsCard(items, o, supList) {
@@ -7523,7 +7557,8 @@ async function _recalcPaymentStatus(orderId) {
       .select('fulfillment_type').eq('order_id', orderId);
     statusUpd.deadline_at = calcDeadline('paid', null, orderHasCustom(_ft));
   }
-  await sb.from('orders').update(statusUpd).eq('id', orderId);
+  const { data: upd, error } = await sb.from('orders').update(statusUpd).eq('id', orderId).select('id');
+  if (error || !upd?.length) alert('收款已经记下，但订单状态没有更新：' + (error?.message || '没有权限') + '\n请截图给管理员，不要重复收款。');
 }
 
 // 店长核对现金收款（L2 店长及以上）
