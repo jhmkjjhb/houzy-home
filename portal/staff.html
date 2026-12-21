@@ -6065,7 +6065,7 @@ async function drawingConfirm(orderId, supId) {
   openDetail(orderId);
 }
 
-// 首期收齐、订单停在「已付款」时，写清楚下一步该谁做什么（工厂接单后数据库自动变「生产中」）
+// 首期收齐、订单停在「已付款」时，写清楚下一步该谁做什么（选好工厂后数据库自动变「生产中」）
 function renderNextStepCard(o, items, supList) {
   if (o.status !== 'paid' || o.draft_pending || !items?.length || !canDo(1)) return '';
   const pending  = items.filter(i => (i.item_status || 'pending') === 'pending');
@@ -6076,7 +6076,7 @@ function renderNextStepCard(o, items, supList) {
   const facNames = [...new Set(waitFac.map(i => (supList || []).find(s => s.id === i.supplier_id)?.name || '工厂'))].join('、');
   const canPick  = canDo(FIELD_MIN_LEVEL.assign_supplier);
   const steps = [
-    noSup.length   && `<b>派给工厂</b>：还有 ${noSup.length} 项没选供应商，${canPick ? '选好后点「保存供应商分配」' : '请店长来选'}。`,
+    noSup.length   && `<b>派给工厂</b>：还有 ${noSup.length} 项没选供应商，${canPick ? '选好后点「保存供应商分配」，就直接开始生产' : '请店长来选'}。`,
     waitFac.length && `<b>等工厂接单</b>：已派给 ${escHtml(facNames)}，请催对方接单。`,
     waitOut.length && `<b>现货出库</b>：${waitOut.length} 项现货，点「确认出库」交仓库发货。`,
     waitWh.length  && `<b>等仓库发货</b>：${waitWh.length} 项现货已交仓库。`,
@@ -6086,7 +6086,7 @@ function renderNextStepCard(o, items, supList) {
   return `<div id="next-step" class="mb-3 rounded-lg px-4 py-3 text-sm" style="background:#eef6f0;border:1px solid #aed0b8;color:var(--st-g)">
       <div class="font-semibold">✓ ${paidTxt}，下一步：</div>
       ${steps.map(s => `<div class="mt-1">${s}</div>`).join('')}
-      ${noSup.length || waitFac.length ? '<div class="text-xs mt-1" style="color:#5b6b60">全部工厂接单后，订单会自动变成「生产中」。</div>' : ''}
+      ${noSup.length || waitFac.length ? '<div class="text-xs mt-1" style="color:#5b6b60">全部商品都选好工厂后，订单会自动变成「生产中」。</div>' : ''}
       ${(noSup.length && canPick) || waitOut.length ? `<button type="button" onclick="goItemsFold()" class="mt-2 px-4 py-1.5 bg-hg text-white text-sm font-semibold rounded-lg">${noSup.length && canPick ? '去选工厂' : '去出库'}</button>` : ''}
     </div>`;
 }
@@ -6239,7 +6239,7 @@ function renderItemsCard(items, o, supList) {
                           class="px-4 py-1.5 bg-hg text-white text-sm font-semibold rounded-lg hover:bg-green-900 transition">
                      保存供应商分配
                  </button>
-                 <span class="text-[11px] text-gray-400">改派到新厂家 = 接管;原厂家工作会重置回「待接单」</span>
+                 <span class="text-[11px] text-gray-400">保存后直接进入「生产中」；改派到新厂家 = 新厂家从头开始生产</span>
                </div>`
               : `<button disabled
                           class="px-4 py-1.5 bg-gray-200 text-gray-400 text-sm font-semibold rounded-lg cursor-not-allowed">
@@ -6517,8 +6517,8 @@ async function saveItemSuppliers(ev, orderId) {
   const btn = ev?.currentTarget || ev?.target;
   if (btn) { btn.textContent = '保存中…'; btn.disabled = true; }
   const sels = Array.from(document.querySelectorAll('.item-sup-sel'));
-  // 取当前供应商，判断哪些是"改派到不同厂家"——这些要把 item_status 退回 pending，
-  // 新厂家才会在「待接单」收到（多厂家子状态：乙方案 Slice 1）
+  // 取当前供应商，判断哪些是新派或改派——这些先把 item_status 归零，
+  // 数据库 _assign_starts_production 会直接改成「生产中」（未付款的单等首期到账才开始）
   const { data: curItems } = await sb.from('order_items')
     .select('id,supplier_id').eq('order_id', orderId);
   const curMap = {}; (curItems || []).forEach(i => { curMap[i.id] = i.supplier_id || ''; });
@@ -6528,7 +6528,7 @@ async function saveItemSuppliers(ev, orderId) {
     const newSup = sel.value || null;
     const changed = newSup && newSup !== (curMap[itemId] || '');
     const upd = changed
-      ? { supplier_id: newSup, item_status: 'pending' }   // 改派 → 重置给新厂家接单
+      ? { supplier_id: newSup, item_status: 'pending' }   // 新派/改派 → 从头开始
       : { supplier_id: newSup };
     return sb.from('order_items').update(upd).eq('id', itemId);
   }));
@@ -6539,6 +6539,17 @@ async function saveItemSuppliers(ev, orderId) {
           failed.map(r => r.error?.message).join('\n'));
     if (btn) { btn.textContent = '保存供应商分配'; btn.disabled = false; }
     return;
+  }
+  const assigned = sels.filter(s => s.value && s.value !== (curMap[s.dataset.itemId] || ''));
+  if (assigned.length) {
+    const names = [...new Set(assigned.map(s => s.selectedOptions[0].textContent.trim()))].join('、');
+    const { data: cur } = await sb.from('orders').select('status').eq('id', orderId).single();
+    const { error: logErr } = await sb.from('order_logs').insert({
+      order_id: orderId, status: cur?.status || 'paid',
+      operator_id: profile.id, operator_role: profile.role, operator_name: profile.name,
+      notes: `派给工厂：${names}（${assigned.length} 项）${cur?.status === 'pending_payment' ? '，首期到账后开始生产' : '，直接进入生产'}`,
+    });
+    if (logErr) console.warn('[saveItemSuppliers] log insert failed:', logErr.message);
   }
   if (btn) btn.textContent = '已保存 ✓';
   setTimeout(() => openDetail(orderId), 600);
