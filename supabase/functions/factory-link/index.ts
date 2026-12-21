@@ -75,6 +75,12 @@ Deno.serve(async (req: Request) => {
       const d = await rpc('factory_link_login', { p_token: token, p_code: String(b.code || '').slice(0, 8) });
       return d ? json(d) : json({ error: 'LINK_INVALID' }, 404);
     }
+    // 先把照片收完再判断：没收完就回答，大一点的照片会让网页一直卡着
+    let bytes = new Uint8Array();
+    if (action === 'upload') {
+      if (Number(req.headers.get('content-length') || 0) > MAX) return json({ error: 'FILE_TOO_BIG' }, 413);
+      bytes = new Uint8Array(await req.arrayBuffer());
+    }
     // 没输过验证码的手机，什么都不给
     const gate = await rpc('factory_link_check', { p_token: token, p_device: (req.headers.get('x-device') || '').slice(0, 64) });
     if (gate !== 'ok') return json({ error: gate === 'locked' ? 'LOCKED' : gate === 'code' ? 'CODE' : 'LINK_INVALID' }, gate ? 401 : 404);
@@ -83,10 +89,8 @@ Deno.serve(async (req: Request) => {
       events: d.events && await Promise.all(d.events.map(async (e) => ({ ...e, files: await refs(key, e.files) }))) });
 
     if (action === 'upload') {
-      if (Number(req.headers.get('content-length') || 0) > MAX) return json({ error: 'FILE_TOO_BIG' }, 413);
       const folder = await rpc('factory_link_folder', { p_token: token });
       if (!folder) return json({ error: 'STEP_CHANGED' }, 409);
-      const bytes = new Uint8Array(await req.arrayBuffer());
       if (bytes.length > MAX) return json({ error: 'FILE_TOO_BIG' }, 413);
       const kind = sniff(bytes);
       if (!kind) return json({ error: 'FILE_TYPE' }, 415);
