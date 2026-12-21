@@ -49,6 +49,7 @@
     @media(max-width:760px){.top .hh{grid-template-columns:1fr} .top .hh p:last-child{margin:4px 0 0}}
     .end h2{text-wrap:balance!important} html:not([lang^=zh]) dd::first-letter,html:not([lang^=zh]) .taps figcaption::first-letter{text-transform:uppercase}
     html:not([lang^=zh]) .g3 button,html:not([lang^=zh]) .gc button{white-space:normal;line-height:1.35;min-width:0} html:not([lang^=zh]) .gc{grid-template-columns:repeat(5,minmax(0,1fr))} html:not([lang^=zh]) .g4{grid-template-columns:repeat(4,minmax(0,1fr))} html:not([lang^=zh]) .g3{grid-template-columns:repeat(3,minmax(0,1fr))} html:not([lang^=zh]) .gc i,html:not([lang^=zh]) .g3 i{margin-bottom:5px} .duo svg,.mk svg{overflow:visible}
+    html[lang^=zh] .end h2,html[lang^=zh] main figcaption,html[lang^=zh] .cards p,html[lang^=zh] .shapes span{word-break:keep-all;overflow-wrap:anywhere} @media(max-width:899px){.width button,.doors button{min-height:42px}}
   </style>
 </head>
 <body>
@@ -58,7 +59,7 @@
       <div class="hh"><div><p class="k">不锈钢系列</p><h1>柜子和盆，自己配一套</h1></div><p>点一种柜体，换一个颜色，再选台盆和岩板。图上马上变，配好就发给我们报价。</p></div></div>
 
     <div class="wrap lab" id="lab">
-      <div class="view"><canvas id="cv" width="1365" height="1365" role="img" aria-label="浴室柜搭配效果图"></canvas>
+      <div class="view"><canvas id="cv" role="img" aria-label="浴室柜搭配效果图"></canvas>
         <div class="pick"><p aria-live="polite"><b id="say"></b><span>效果示意，颜色和纹路以实物样板为准</span></p><a class="go" id="send" target="_blank" rel="noopener">发给门店报价</a></div></div>
       <div>
         <fieldset class="grp"><legend>柜体</legend><div class="g3" id="bodies"></div></fieldset>
@@ -139,7 +140,7 @@
       ['潘多拉之光',BS+'pandora',2],['雪山银狐',BS+'fox',2],['金蓝玉',BS+'blue',2],['紫罗红',BS+'red',2]],SETS=['常用','宝格丽','稀有花色'];
     const CARDS=[['legs','落地高脚柜','象牙白','60–100','50'],['arch','拱形线条柜','象牙白','60–120','50'],['white','窄身平板柜','白砂纹','50–100','40'],['notch','斜切拉手柜','布鲁灰','60–100','50'],['glow','横拉手抽屉柜','子午灰','60–100','50'],['oak','双层抽屉柜','黄木纹','60–100','50'],['flute','格栅转角柜','黄胡桃','60–100','50'],['smoked','圆拉手抽屉柜','黑胡桃','60–120','50'],['walnut','平板木纹柜','胡桃木纹','60–120','50'],['rail','斜口拉手抽屉柜','雪花灰','80–120','50'],['float','悬浮台面柜','深灰细砂','80–120','50'],['black','线条抽屉柜','黑色砂纹','60–100','50']];
     const $=i=>document.getElementById(i),now={body:0,paint:12,basin:'s',stone:1};
-    const cv=$('cv'),cx=cv.getContext('2d',{willReadFrequently:true}),N=1365,K=N/1365,pics={};
+    const cv=$('cv'),cx=cv.getContext('2d',{willReadFrequently:true}),N=innerWidth<900?1024:1365,K=N/1365,pics={};cv.width=cv.height=N;
     const pic=s=>pics[s]||(pics[s]=new Promise((ok,no)=>{const m=new Image;m.onload=()=>ok(m);m.onerror=()=>{delete pics[s];no(s)};m.src=s}));
     const sheet=()=>{const c=document.createElement('canvas');c.width=c.height=N;return c.getContext('2d',{willReadFrequently:true})};
     let turn=0;
@@ -183,7 +184,7 @@
     fill('stones',STONES,'stone',([t,p])=>`<i style="background-image:url(${p}.webp)"></i>${T(t)}`);
     const label=(id,at,t)=>$(id).querySelectorAll('button')[at].insertAdjacentHTML('beforebegin',`<p class="set">${T(t)}</p>`);
     SETS.forEach((t,g)=>label('stones',STONES.findIndex(v=>v[2]===g),t));label('paints',0,'素色');label('paints',10,'木纹');
-    $('cards').innerHTML=CARDS.map(([f,t,c,w,d],i)=>`<figure><img src="/images/bath/c-${f}.webp" alt="${T('{0}{1}',c,t)}" loading="lazy"><h3>${T(t)}</h3><p>HB-${String(i+1).padStart(2,'0')} · ${T(c)}<br>${T('宽 {0} cm，深 {1} cm',w,d)}</p></figure>`).join('')}
+    $('cards').innerHTML=CARDS.map(([f,t,c,w,d],i)=>`<figure><img src="/images/bath/c-${f}.webp" alt="${T('{0}{1}',c,t)}" loading="lazy"><h3>${T(t)}</h3><p>HB-${String(i+1).padStart(2,'0')} · ${T(c)}<br>${T('宽 {0} cm，深 {1} cm',w,d).replace(/ (?=\d|cm，|cm$)/g,'\u00a0')}</p></figure>`).join('')}
     const fit=()=>document.documentElement.style.setProperty('--bar',document.querySelector('.bar').offsetHeight+'px');fit();addEventListener('load',fit);addEventListener('resize',fit);
     fills();mark();draw();
     // Shower rooms: [photo, code, shape, door, panels fixed/moving, glass mm, width min/max, depth min/max, height min/max, colours, frame]
@@ -286,11 +287,11 @@
         return {c,x0,x1,y0,y1,mv}});
       return {bg,doors,R}}
     function photo(ph,t){const v=$('sv'),im=$('sp'),R=REAL[ph];if(!R||!sh.m||sh.m.ph!==ph||!t||!im.complete||!im.naturalWidth||!im.src.includes(ph+'.')){v.hidden=true;return}
-      const K=cut[ph]||(cut[ph]=cutOut(ph,im)),f=2600,[vx,vy]=R.v||[600,im.naturalHeight*.53];if(v.width!==im.naturalWidth||v.height!==im.naturalHeight){v.width=im.naturalWidth;v.height=im.naturalHeight}const g=v.getContext('2d');g.drawImage(K.bg,0,0);
+      for(const o of Object.keys(cut).filter(o=>o!==ph).slice(0,-1)){[cut[o].bg,...cut[o].doors.map(d=>d.c)].forEach(c=>c.width=0);delete cut[o]}const K=cut[ph]||(cut[ph]=cutOut(ph,im)),f=2600,[vx,vy]=R.v||[600,im.naturalHeight*.53];if(v.width!==im.naturalWidth||v.height!==im.naturalHeight){v.width=im.naturalWidth;v.height=im.naturalHeight}const g=v.getContext('2d');g.drawImage(K.bg,0,0);
       const D=K.doors.map((d,i)=>({...d,go:typeof d.mv!=='number'?t:R.pair?Math.max(0,i?t:-t):Math.abs(t)})).sort((a,b)=>(a.go>0)-(b.go>0));
       for(const d of D){const {x0,x1,y0,y1,mv,go,c}=d,W=x1-x0,H=y1-y0,swing=mv==='L'||mv==='R';let at;
         if(swing){const s=mv==='L'?1:-1,h=s>0?x0:x1,co=Math.cos(go*1.3),si=Math.sin(go*1.3);at=u=>{const r=s>0?u:W-u,k=f/(f-r*si);return [vx+(h+s*r*co-vx)*k,vy+(y0-vy)*k,vy+(y1-vy)*k]};
-          if(go>0){const e=at(s>0?W:0),k=(e[2]-vy)/(y1-vy);g.save();g.filter='blur(7px)';g.strokeStyle=`rgba(40,36,28,${.24*Math.min(1,go*2)})`;g.lineWidth=7;g.beginPath();g.moveTo(h,y1+9);g.lineTo(e[0],vy+(y1+9-vy)*k);g.stroke();g.restore()}}
+          if(go>0){const e=at(s>0?W:0),k=(e[2]-vy)/(y1-vy);g.save();g.lineCap='round';g.strokeStyle=`rgba(40,36,28,${.045*Math.min(1,go*2)})`;for(const q of [26,20,15,10,5]){g.lineWidth=q;g.beginPath();g.moveTo(h,y1+9);g.lineTo(e[0],vy+(y1+9-vy)*k);g.stroke()}g.restore()}}
         else if(mv==='side'){const [a,b,p,q,r,z]=R.to,k=Math.abs(go),mix=(m,n)=>m+(n-m)*k;at=u=>{const s=u/W;return [mix(x0+u,a+(b-a)*s),mix(y0,p+(r-p)*s),mix(y1,q+(z-q)*s)]}}
         else at=u=>[x0+u+mv*go,y0,y1];
         const A=at(0),B=at(W),gl=g.createLinearGradient(A[0],0,B[0],0);gl.addColorStop(0,'rgba(255,255,255,.2)');gl.addColorStop(.5,'rgba(232,240,238,.1)');gl.addColorStop(1,'rgba(255,255,255,.24)');

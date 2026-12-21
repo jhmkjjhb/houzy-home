@@ -44,6 +44,7 @@
     main p,main figcaption,main dd,main h2,main h3{text-wrap:pretty}
     @media(max-width:760px){.top .hh{grid-template-columns:1fr} .top .hh p:last-child{margin:4px 0 0}}
     .end h2{text-wrap:balance!important} html:not([lang^=zh]) dd::first-letter,html:not([lang^=zh]) .taps figcaption::first-letter{text-transform:uppercase}
+    html[lang^=zh] .end h2,html[lang^=zh] main figcaption,html[lang^=zh] .cards p,html[lang^=zh] .shapes span{word-break:keep-all;overflow-wrap:anywhere} @media(max-width:899px){.width button,.doors button{min-height:42px}}
   </style>
 </head>
 <body>
