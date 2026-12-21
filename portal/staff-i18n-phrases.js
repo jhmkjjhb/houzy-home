@@ -714,7 +714,7 @@
   const wordRe = new RegExp(`(?<![${CJK}])(${wordKeys.join('|')})(?![${CJK}])`, 'g');
   const SKIP = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE']);
   // 保持原文：正式文件（PDF）和发给工厂的消息
-  const KEEP = '[translate="no"], .html2pdf__overlay, .hz-contract, .reno-statement, .order-statement, .pdf-export-page, [id^="reply-"], [data-fac-msg], [data-fac-code]';
+  const KEEP = '[translate="no"], .lang-switch, [onclick^="setLang("], [id*="lang-label"], .html2pdf__overlay, .hz-contract, .reno-statement, .order-statement, .pdf-export-page, [id^="reply-"], [data-fac-msg], [data-fac-code]';
   const original = new WeakMap();
   let lang = 'zh-CN';
 

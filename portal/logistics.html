@@ -249,7 +249,7 @@ const LG_I18N = {
 const LANG_LABELS = { 'en':'English', 'zh-CN':'简体中文', 'zh-TW':'繁體中文', 'ms':'Bahasa Melayu', 'th':'ภาษาไทย' };
 let currentLang = localStorage.getItem('houzy-lang') || 'zh-CN';
 if (!LG_I18N[currentLang]) currentLang = 'zh-CN';
-function t(k) { return (LG_I18N[currentLang] || LG_I18N['zh-CN'])[k] || k; }
+function t(k) { return (LG_I18N[currentLang] || LG_I18N['zh-CN'])[k] ?? k; }
 function toggleLangDrop() { document.getElementById('lang-drop').classList.toggle('hidden'); }
 function setLang(lang) {
   currentLang = lang;

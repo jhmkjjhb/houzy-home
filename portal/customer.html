@@ -1140,6 +1140,7 @@ function showCardOverlay(url, orderNo) {
   document.documentElement.lang = CL;
   document.title = 'HOUZY HOME — ' + ct('nav_sub');
   applyStaticI18n();
+  document.addEventListener('DOMContentLoaded', () => window.HouzyUiLang?.set(CL, CI18N));
 })();
 </script>
 <script src="renovation/phone-lookup.js?v=phone-direct-20261024"></script>

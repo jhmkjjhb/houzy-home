@@ -39,7 +39,8 @@
     return out;
   }
   // 固定字太少的句式容易碰上客户写的话：空位里还有中文就不当成界面文字
-  const loose = (p, vals) => p.fixed < 4 && vals.some(v => HAN.test(v));
+  // 「BEDROOM 4、2楼」是两样东西，不能整个塞进「{}楼」
+  const loose = (p, vals) => p.fixed < 4 && vals.some(v => HAN.test(v) || v.includes('、'));
 
   function lookup(text, translate) {
     const s = norm(text);
@@ -52,7 +53,7 @@
     if (!out) for (const p of index.pats) {
       const h = holes(p, s); if (!h) continue;
       const vals = h.map(v => v && HAN.test(v) ? translate(v) : v);
-      if (loose(p, vals)) continue;
+      if (loose(p, vals) || p.fixed < 4 && h.some(v => v.includes('、'))) continue;
       if (p.lead) vals.unshift('');
       out = rows[p.k].replace(/\{(\d+)\}/g, (_, i) => vals[i - 1] ?? '').trim(); break;
     }
@@ -144,7 +145,7 @@
     window.StaffPhrases?.apply(next);
   }
   window.HouzyUiLang = { load, lookup, set };
-  if (document.getElementById('lang-label') || document.documentElement.hasAttribute('data-own-lang')) return;
+  if (document.querySelector('#lang-label, #lang-sel') || document.documentElement.hasAttribute('data-own-lang')) return;
   const saved = localStorage.getItem('houzy-lang') || 'zh-CN';
   const box = document.createElement('label');
   box.className = 'ui-lang'; box.setAttribute('translate', 'no');
