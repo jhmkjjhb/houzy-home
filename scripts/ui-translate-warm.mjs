@@ -9,7 +9,7 @@ const have = (await pack.json()).rows, todo = keys.filter(k => !have[k]), batche
 for (const k of todo) { if (batches.at(-1).length >= 20 || size + k.length > 900) { batches.push([]); size = 0; } batches.at(-1).push(k); size += k.length; }
 const run = batches.filter(b => b.length).slice(0, Number(process.argv[2]) || 9999); let done = 0, fail = 0, stop = '';
 console.log(`共 ${keys.length} 条，缺 ${todo.length} 条，这次 ${run.length} 批`);
-await Promise.all([1, 2, 3, 4].map(async () => { for (let b; !stop && (b = run.shift());) {
+await Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map(async () => { for (let b; !stop && (b = run.shift());) {
   const r = await post('/functions/v1/ui-translate', { texts: b }).catch(() => null);
   if (r?.ok) { const n = Object.keys((await r.json()).rows).length; done += n; fail += b.length - n; } else { fail += b.length; if ([401, 404, 429, 503].includes(r?.status)) stop = String(r.status); }
 } }));
