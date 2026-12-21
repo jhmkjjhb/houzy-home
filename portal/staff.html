@@ -1134,6 +1134,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
 
 <!-- AI 开单：内容由 drawAiOrder() 画 -->
 <style>
+  .fac-in{display:block;width:100%;min-width:0;border:1px solid #d9d5c9;border-radius:8px;padding:8px 10px;background:#fff;font-size:16px;color:#1f2d26;margin-top:3px}
   #ai-order-box .ao-g{display:grid;gap:4px}
   #ai-order-box .input{width:100%;min-width:0;border:1px solid #d9d5c9;border-radius:8px;padding:7px 8px;background:#fff;font-size:16px}
   #ai-order-box .ao-foot{position:sticky;bottom:-16px;margin:0 -16px -16px;padding:10px 16px 16px;background:#fff;border-top:1px solid #eee}
@@ -6011,8 +6012,8 @@ function renderFactoryLink(o, sid, sup, l) {
   const edit = canDo(2), box = 'mt-2 pt-2 border-t border-gray-100', B = 'px-3 py-1.5 text-xs font-semibold rounded-lg ';
   const form = (d) => `
       <label class="flex items-center gap-2 text-sm mb-2"><input type="checkbox" id="fl-dwg-${sid}" ${d?.needs_drawing === false ? '' : 'checked'}> 这批货要先审核图纸（现成产品可以不勾）</label>
-      <label class="block text-xs text-gray-500 mb-2">交货日期<input type="date" id="fl-due-${sid}" class="inp" value="${escHtml(d?.due_on || '')}"></label>
-      <label class="block text-xs text-gray-500 mb-2">给工厂的说明（工厂看得到，不要写价钱和客户资料）<textarea id="fl-note-${sid}" class="inp" rows="2" maxlength="500">${escHtml(d?.note || '')}</textarea></label>`;
+      <label class="block text-xs text-gray-500 mb-2">交货日期<input type="date" id="fl-due-${sid}" class="fac-in" value="${escHtml(d?.due_on || '')}"></label>
+      <label class="block text-xs text-gray-500 mb-2">给工厂的说明（工厂看得到，不要写价钱和客户资料）<textarea id="fl-note-${sid}" class="fac-in" rows="2" maxlength="500">${escHtml(d?.note || '')}</textarea></label>`;
   if (!l) {
     if (['draft', 'pending_payment', 'shipped', 'in_transit', 'arrived', 'installing', 'after_sales'].includes(o.status)) return '';
     return edit ? `<div class="${box}"><div class="text-sm font-semibold mb-2">工厂链接（对方不用登录）</div>${form()}<button type="button" onclick="facSave('${o.id}','${sid}',this)" class="${B}bg-hg text-white">生成工厂链接</button></div>`
@@ -6031,7 +6032,7 @@ function renderFactoryLink(o, sid, sup, l) {
       ${l.state === 'drawing_wait' && !rv ? '<div class="text-xs text-gray-600 mt-1">工厂已确认你给的图纸，请在上面「图纸三方确认」点「店面确认」。</div>' : ''}
       ${rv ? `<div class="mt-2 rounded-lg p-3" style="border:1px solid #e0c98f;background:#fffdf7">
         ${facThumbs(rv.files)}${rv.note ? `<div class="text-sm mt-2">工厂说明：${escHtml(rv.note)}</div>` : ''}${rv.signer ? `<div class="text-xs text-gray-500 mt-2">${escHtml(rv.signer)} 签名${facSign(rv.strokes)}</div>` : ''}
-        ${edit ? `<textarea id="fl-rv-${rv.id}" class="inp mt-2" rows="2" maxlength="500" placeholder="退回时写清楚要改哪里"></textarea>
+        ${edit ? `<textarea id="fl-rv-${rv.id}" class="fac-in mt-2" rows="2" maxlength="500" placeholder="退回时写清楚要改哪里"></textarea>
         <div class="flex gap-2 mt-2"><button type="button" onclick="facReview('${o.id}','${rv.id}',true,this)" class="${B}bg-hg text-white">通过</button><button type="button" onclick="facReview('${o.id}','${rv.id}',false,this)" class="${B}border border-red-300 text-red-600">退回修改</button></div>` : '<div class="text-xs text-gray-500 mt-2">等店长审核。</div>'}
       </div>` : ''}
       ${edit && l.token ? `<div class="flex flex-wrap gap-2 mt-2">
