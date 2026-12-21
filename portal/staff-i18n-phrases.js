@@ -4,6 +4,13 @@
 // WORDS: 纯中文词组,前后不能紧挨其他汉字,所以客户姓名等数据里的单个字不会被误换。
 (function () {
   const EXACT = {
+    // AI 翻不出来的几条，人工补
+    '6. 油漆': ['6. 油漆', '6. Painting', '6. Cat', '6. งานสี'],
+    '施工做法': ['施工做法', 'Construction method', 'Kaedah pembinaan', 'วิธีการก่อสร้าง'],
+    '木作材料、施工步骤、固定与检查。': ['木作材料、施工步驟、固定與檢查。', 'Carpentry materials, work steps, fixing and inspection.', 'Bahan kerja kayu, langkah kerja, pemasangan dan pemeriksaan.', 'วัสดุงานไม้ ขั้นตอนการทำงาน การยึด และการตรวจสอบ'],
+    '基层问题先处理；裂缝、墙体交接和开槽处按工艺加强。': ['基層問題先處理；裂縫、牆體交接和開槽處按工藝加強。', 'Fix substrate problems first; reinforce cracks, wall joints and chased areas to standard.', 'Baiki masalah permukaan asas dahulu; kukuhkan retakan, sambungan dinding dan bahagian alur mengikut piawaian.', 'แก้ปัญหาพื้นผิวเดิมก่อน และเสริมแรงรอยแตก รอยต่อผนัง และแนวที่เซาะร่องตามมาตรฐาน'],
+    '填「9折」或「10%」= 减 10%；填金额 = 优惠后价（RM）。': ['填「9折」或「10%」= 減 10%；填金額 = 優惠後價（RM）。', 'Enter “10%” for 10% off, or enter an amount to set the price after discount (RM).', 'Masukkan “10%” untuk diskaun 10%, atau masukkan amaun sebagai harga selepas diskaun (RM).', 'กรอก “10%” = ลด 10% หรือกรอกจำนวนเงิน = ราคาหลังหักส่วนลด (RM)'],
+    '质保：按系列及施工条件确认｜价格：按桶装/色号询价': ['質保：按系列及施工條件確認｜價格：按桶裝/色號詢價', 'Warranty: depends on series and site conditions | Price: on request by pack size / colour code', 'Waranti: bergantung pada siri dan keadaan tapak | Harga: atas pertanyaan mengikut saiz tong / kod warna', 'การรับประกัน: ขึ้นกับรุ่นและสภาพหน้างาน | ราคา: สอบถามตามขนาดถัง / รหัสสี'],
     '不足1㎡按1㎡': ['不足1㎡按1㎡', 'Min. 1㎡', 'Min. 1㎡', 'ขั้นต่ำ 1㎡'],
     '窗型系列(选阿尔维系列自动带参)': ['窗型系列(選阿爾維系列自動帶參)', 'Window series (Alwei series fill in specs automatically)', 'Siri tingkap (siri Alwei isi spesifikasi automatik)', 'ซีรีส์หน้าต่าง (เลือกซีรีส์ Alwei จะเติมสเปกให้อัตโนมัติ)'],
     '宽 mm': ['寬 mm', 'W mm', 'L mm', 'กว้าง mm'],

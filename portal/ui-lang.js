@@ -96,7 +96,13 @@
     } catch { /* 网络不通：保持中文 */ }
   }
 
+  // 原文本来就是「中文 / English」成对写的：换语言后只留一份，不然会变成 Paid / Paid in Full
+  const PAIR = /^[^/]*[一-鿿][^/]* \/ (?=.*[a-z]{3})[A-Z][^/）一-鿿]*$/, count = s => s.split('{}').length;
   function merge(more) {
+    if (lang !== 'zh-TW') for (const k in more) if (PAIR.test(k)) {
+      const [a, b] = k.split(' / '), out = more[k].split(' / ');
+      if (count(a) >= count(b) && out.length === 2) more[k] = out[0];
+    }
     Object.assign(rows, more); index = compile(Object.keys(rows)); memo.clear();
   }
   const redraw = () => window.StaffPhrases?.apply(lang);
