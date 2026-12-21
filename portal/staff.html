@@ -5032,6 +5032,7 @@ async function openDetail(id, backView) {
           <span>${fmtDate(o.created_at)}</span>
           <span>${o.payment_status==='paid' ? '已结清' : o.payment_status==='partial' ? '部分付款' : o.status==='draft' ? '尚未收款' : '待付款'}</span>
         </div>
+        ${o.status==='cancelled' && o.payment_status==='unpaid' && canDo(1) ? `<button type="button" onclick="reactivateOrder('${o.id}')" class="btn-gold px-4 py-1.5 text-sm mt-3">↺ 重新启用</button>` : ''}
       </div>
       <div class="ow-hero-amount">
         <span>订单金额</span>
@@ -6298,6 +6299,16 @@ async function saveItemSuppliers(ev, orderId) {
   }
   if (btn) btn.textContent = '已保存 ✓';
   setTimeout(() => openDetail(orderId), 600);
+}
+
+// 已取消、未收款的订单 → 回到待付款，付款期限从现在重新给 24 小时（数据库函数做校验+留日志）
+async function reactivateOrder(orderId) {
+  if (!confirm('重新启用这张订单？\n\n订单回到「待付款」，从现在起 24 小时内要付款，过期仍会自动取消。\n旧的付款链接可能已失效，启用后请重新生成发给客户。')) return;
+  const { data, error } = await sb.rpc('reactivate_cancelled_order', { p_order_id: orderId });
+  if (error) { alert('重新启用失败：' + error.message); return; }
+  alert('已重新启用，付款期限到 ' + new Date(data.expires_at).toLocaleString('zh-CN', { hour12: false }));
+  await loadOrders();
+  openDetail(orderId);
 }
 
 async function acceptOrder(orderId) {
