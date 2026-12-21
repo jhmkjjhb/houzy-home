@@ -599,6 +599,9 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
                     style="background:var(--st-g);color:#fff">+ 铝合金门窗</button>
             <button type="button" onclick="addItemRow()"
                     class="text-xs font-semibold px-2.5 py-1 rounded-full" style="background:var(--st-g);color:#fff">+ <span data-i18n="oi_add_single">单个商品</span></button>
+            <button type="button" onclick="openAiOrder()"
+                    class="text-xs font-semibold px-2.5 py-1 rounded-full" data-i18n="ao_btn"
+                    style="background:var(--st-gold);color:#fff">🤖 AI 开单</button>
             <button type="button" onclick="document.getElementById('reno-quote-upload').click()"
                     class="text-xs font-semibold px-2.5 py-1 rounded-full" data-i18n="oi_import_reno"
                     style="background:#fff;color:var(--st-g);border:1px solid var(--st-gold)">📋 导入整装报价单</button>
@@ -1124,6 +1127,16 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
   </div>
 </div>
 
+<!-- AI 开单：内容由 drawAiOrder() 画 -->
+<style>
+  #ai-order-box .ao-g{display:grid;gap:4px}
+  #ai-order-box .input{width:100%;min-width:0;border:1px solid #d9d5c9;border-radius:8px;padding:7px 8px;background:#fff;font-size:16px}
+  #ai-order-box .ao-foot{position:sticky;bottom:-16px;margin:0 -16px -16px;padding:10px 16px 16px;background:#fff;border-top:1px solid #eee}
+</style>
+<div id="ai-order-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3" style="background:rgba(0,0,0,.6)">
+  <div id="ai-order-box" class="bg-white rounded-2xl p-4 w-full max-w-2xl overflow-y-auto" style="max-height:92vh"></div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
 <script src="staff-i18n-more.js?v=20261130"></script><script src="staff-i18n-phrases.js?v=more-20261130"></script>
 <script src="renovation/store-performance.js?v=store-performance-20261025"></script><script src="renovation/order-list.js?v=status-del-20261203"></script>
@@ -1223,6 +1236,7 @@ const STAFF_I18N = {
     err_fill_product_row:'请至少填写一行货品名称',
     oi_title:'2. 商品明细',
     oi_add_cabinet:'+ 橱柜（全套模块）', oi_add_wardrobe:'+ 衣柜（全套模块）', oi_add_window:'+ 铝合金门窗',
+    ao_btn:'🤖 AI 开单', ao_hint:'上传报价截图、照片，或粘贴文字，AI 读出每一项，你核对后再放进订单。', ao_pick:'📷 选图片（最多 4 张）', ao_ph:'或者把报价文字粘贴到这里（电脑上也可以直接粘贴截图）', ao_read:'开始识别', ao_busy:'AI 正在识别…（约 10–30 秒）', ao_check:'请逐项核对，AI 可能读错。有错直接改，不要的按 × 删掉。', ao_name:'名称', ao_spec:'规格', ao_qty:'数量', ao_price:'单价', ao_sum:'明细合计', ao_total:'图上总计', ao_ok:'对得上', ao_diff:'对不上，相差', ao_line:'图上这项写的是', ao_miss:'没写数量或单价，请补上', ao_fill:'填进订单（{n} 项）', ao_again:'重新识别', ao_none:'没读到商品，请换一张更清楚的图，或粘贴文字。', ao_cur:'图上的币种是 {c}，订单是 {o}，请确认。', ao_tax:'图上另列税额 {x}，没有放进商品里，请在下面的税务选项自己选。', ao_cust:'客户资料（只填还空着的格子）', ao_long:'这张图太长，字会看不清，请分开截图或改用粘贴文字。', ao_fail:'AI 识别失败，请再试一次，或手动填写。', ao_off:'AI 开单还没开通，请先手动填写。', ao_net:'连不上 AI 服务，请检查网络后再试。', ao_img:'图片读不出来，请换一张。',
     oi_import_reno:'📋 导入整装报价单', reno_imported:'已导入 {n} 项材料，合计 RM {rm}',
     oi_add_single:'单个商品', oi_scan:'📷 扫码加货',
     oi_hint:'点「橱柜/衣柜（全套模块）」一次带出整套模块行，逐项填数量单价、用不到的按 × 删掉；散卖单品用「单个商品」',
@@ -1330,6 +1344,7 @@ const STAFF_I18N = {
     err_fill_product_row:'請至少填寫一行貨品名稱',
     oi_title:'2. 商品明細',
     oi_add_cabinet:'+ 櫥櫃（全套模組）', oi_add_wardrobe:'+ 衣櫃（全套模組）', oi_add_window:'+ 鋁合金門窗',
+    ao_btn:'🤖 AI 開單', ao_hint:'上傳報價截圖、照片，或貼上文字，AI 讀出每一項，你核對後再放進訂單。', ao_pick:'📷 選圖片（最多 4 張）', ao_ph:'或者把報價文字貼到這裡（電腦上也可以直接貼上截圖）', ao_read:'開始識別', ao_busy:'AI 正在識別…（約 10–30 秒）', ao_check:'請逐項核對，AI 可能讀錯。有錯直接改，不要的按 × 刪掉。', ao_name:'名稱', ao_spec:'規格', ao_qty:'數量', ao_price:'單價', ao_sum:'明細合計', ao_total:'圖上總計', ao_ok:'對得上', ao_diff:'對不上，相差', ao_line:'圖上這項寫的是', ao_miss:'沒寫數量或單價，請補上', ao_fill:'填進訂單（{n} 項）', ao_again:'重新識別', ao_none:'沒讀到商品，請換一張更清楚的圖，或貼上文字。', ao_cur:'圖上的幣種是 {c}，訂單是 {o}，請確認。', ao_tax:'圖上另列稅額 {x}，沒有放進商品裡，請在下面的稅務選項自己選。', ao_cust:'客戶資料（只填還空著的格子）', ao_long:'這張圖太長，字會看不清，請分開截圖或改用貼上文字。', ao_fail:'AI 識別失敗，請再試一次，或手動填寫。', ao_off:'AI 開單還沒開通，請先手動填寫。', ao_net:'連不上 AI 服務，請檢查網路後再試。', ao_img:'圖片讀不出來，請換一張。',
     oi_import_reno:'📋 匯入整裝報價單', reno_imported:'已匯入 {n} 項材料，合計 RM {rm}',
     oi_add_single:'單個商品', oi_scan:'📷 掃碼加貨',
     oi_hint:'點「櫥櫃/衣櫃（全套模組）」一次帶出整套模組行，逐項填數量單價、用不到的按 × 刪掉；散賣單品用「單個商品」',
@@ -1437,6 +1452,7 @@ const STAFF_I18N = {
     err_fill_product_row:'Please fill in at least one product line',
     oi_title:'2. Order Items',
     oi_add_cabinet:'+ Kitchen Cabinet (Full Modules)', oi_add_wardrobe:'+ Wardrobe (Full Modules)', oi_add_window:'+ Aluminium Doors & Windows',
+    ao_btn:'🤖 AI Order', ao_hint:'Upload a quote screenshot or photo, or paste the text. AI reads each item; you check it before it goes into the order.', ao_pick:'📷 Choose images (max 4)', ao_ph:'Or paste the quote text here (on a computer you can also paste a screenshot)', ao_read:'Read it', ao_busy:'AI is reading… (about 10–30 seconds)', ao_check:'Check every item, AI can misread. Edit directly, or press × to remove.', ao_name:'Name', ao_spec:'Spec', ao_qty:'Qty', ao_price:'Unit price', ao_sum:'Items total', ao_total:'Total on quote', ao_ok:'Matches', ao_diff:'Does not match, difference', ao_line:'The quote shows', ao_miss:'Quantity or price missing, please fill in', ao_fill:'Put into order ({n} items)', ao_again:'Start again', ao_none:'No items found. Try a clearer image or paste the text.', ao_cur:'The quote is in {c} but the order is in {o}. Please check.', ao_tax:'The quote lists tax of {x} separately. It is not added as an item; choose the tax option below yourself.', ao_cust:'Customer details (only empty boxes are filled)', ao_long:'This image is too long to read clearly. Use several screenshots or paste the text.', ao_fail:'AI could not read it. Try again or fill in by hand.', ao_off:'AI Order is not switched on yet. Please fill in by hand.', ao_net:'Cannot reach the AI service. Check your connection and try again.', ao_img:'Cannot open this image. Please choose another.',
     oi_import_reno:'📋 Import Reno Quote', reno_imported:'Imported {n} material items, total RM {rm}',
     oi_add_single:'Single Item', oi_scan:'📷 Scan to Add',
     oi_hint:'Click "Kitchen Cabinet / Wardrobe (Full Modules)" to load the full set of module lines at once; fill in quantity and unit price for each, and press × to delete the ones you don\'t need. Use "Single Item" for individual products.',
@@ -1544,6 +1560,7 @@ const STAFF_I18N = {
     err_fill_product_row:'Sila isi sekurang-kurangnya satu baris produk',
     oi_title:'2. Butiran Item',
     oi_add_cabinet:'+ Kabinet Dapur (Set Penuh)', oi_add_wardrobe:'+ Almari (Set Penuh)', oi_add_window:'+ Pintu & Tingkap Aluminium',
+    ao_btn:'🤖 Pesanan AI', ao_hint:'Muat naik tangkapan skrin atau gambar sebut harga, atau tampal teks. AI membaca setiap item; semak dahulu sebelum dimasukkan ke pesanan.', ao_pick:'📷 Pilih gambar (maks 4)', ao_ph:'Atau tampal teks sebut harga di sini (di komputer boleh juga tampal tangkapan skrin)', ao_read:'Mula baca', ao_busy:'AI sedang membaca… (kira-kira 10–30 saat)', ao_check:'Semak setiap item, AI mungkin tersilap. Ubah terus, atau tekan × untuk buang.', ao_name:'Nama', ao_spec:'Spesifikasi', ao_qty:'Kuantiti', ao_price:'Harga seunit', ao_sum:'Jumlah item', ao_total:'Jumlah pada sebut harga', ao_ok:'Sepadan', ao_diff:'Tidak sepadan, beza', ao_line:'Sebut harga menunjukkan', ao_miss:'Kuantiti atau harga tiada, sila isi', ao_fill:'Masukkan ke pesanan ({n} item)', ao_again:'Mula semula', ao_none:'Tiada item dijumpai. Cuba gambar yang lebih jelas atau tampal teks.', ao_cur:'Sebut harga dalam {c} tetapi pesanan dalam {o}. Sila semak.', ao_tax:'Sebut harga menyenaraikan cukai {x} secara berasingan. Ia tidak dimasukkan sebagai item; pilih pilihan cukai di bawah.', ao_cust:'Maklumat pelanggan (hanya ruang kosong diisi)', ao_long:'Gambar ini terlalu panjang untuk dibaca. Guna beberapa tangkapan skrin atau tampal teks.', ao_fail:'AI gagal membaca. Cuba lagi atau isi sendiri.', ao_off:'Pesanan AI belum diaktifkan. Sila isi sendiri.', ao_net:'Tidak dapat menghubungi perkhidmatan AI. Semak rangkaian dan cuba lagi.', ao_img:'Gambar tidak dapat dibuka. Sila pilih yang lain.',
     oi_import_reno:'📋 Import Sebut Harga', reno_imported:'Diimport {n} item bahan, jumlah RM {rm}',
     oi_add_single:'Item Tunggal', oi_scan:'📷 Imbas untuk Tambah',
     oi_hint:'Klik "Kabinet Dapur / Almari (Set Penuh)" untuk memunculkan semua baris modul sekali gus; isi kuantiti dan harga seunit bagi setiap satu, dan tekan × untuk padam yang tidak diperlukan. Gunakan "Item Tunggal" untuk produk berasingan.',
@@ -1651,6 +1668,7 @@ const STAFF_I18N = {
     err_fill_product_row:'กรุณากรอกรายการสินค้าอย่างน้อยหนึ่งบรรทัด',
     oi_title:'2. รายการสินค้า',
     oi_add_cabinet:'+ ตู้ครัว (ชุดเต็มโมดูล)', oi_add_wardrobe:'+ ตู้เสื้อผ้า (ชุดเต็มโมดูล)', oi_add_window:'+ ประตู&หน้าต่างอะลูมิเนียม',
+    ao_btn:'🤖 เปิดออเดอร์ด้วย AI', ao_hint:'อัปโหลดภาพหน้าจอหรือรูปใบเสนอราคา หรือวางข้อความ AI จะอ่านทีละรายการ แล้วให้คุณตรวจก่อนใส่ในออเดอร์', ao_pick:'📷 เลือกรูป (สูงสุด 4 รูป)', ao_ph:'หรือวางข้อความใบเสนอราคาที่นี่ (บนคอมพิวเตอร์วางภาพหน้าจอได้เลย)', ao_read:'เริ่มอ่าน', ao_busy:'AI กำลังอ่าน… (ประมาณ 10–30 วินาที)', ao_check:'โปรดตรวจทุกรายการ AI อาจอ่านผิด แก้ไขได้เลย หรือกด × เพื่อลบ', ao_name:'ชื่อ', ao_spec:'สเปก', ao_qty:'จำนวน', ao_price:'ราคาต่อหน่วย', ao_sum:'รวมรายการ', ao_total:'ยอดรวมในใบเสนอราคา', ao_ok:'ตรงกัน', ao_diff:'ไม่ตรงกัน ต่างกัน', ao_line:'ในใบเสนอราคาเขียนว่า', ao_miss:'ไม่มีจำนวนหรือราคา โปรดกรอก', ao_fill:'ใส่ในออเดอร์ ({n} รายการ)', ao_again:'เริ่มใหม่', ao_none:'ไม่พบรายการ ลองใช้รูปที่ชัดกว่าหรือวางข้อความ', ao_cur:'ใบเสนอราคาเป็น {c} แต่ออเดอร์เป็น {o} โปรดตรวจสอบ', ao_tax:'ใบเสนอราคาแยกภาษี {x} ไว้ ไม่ได้ใส่เป็นรายการ โปรดเลือกตัวเลือกภาษีด้านล่างเอง', ao_cust:'ข้อมูลลูกค้า (กรอกเฉพาะช่องที่ว่าง)', ao_long:'รูปนี้ยาวเกินไป อ่านไม่ชัด โปรดแบ่งเป็นหลายรูปหรือวางข้อความ', ao_fail:'AI อ่านไม่สำเร็จ ลองใหม่หรือกรอกเอง', ao_off:'ยังไม่ได้เปิดใช้ AI โปรดกรอกเอง', ao_net:'เชื่อมต่อบริการ AI ไม่ได้ โปรดตรวจสอบเครือข่าย', ao_img:'เปิดรูปนี้ไม่ได้ โปรดเลือกรูปอื่น',
     oi_import_reno:'📋 นำเข้าใบเสนอราคา', reno_imported:'นำเข้า {n} รายการวัสดุ รวม RM {rm}',
     oi_add_single:'สินค้ารายชิ้น', oi_scan:'📷 สแกนเพื่อเพิ่ม',
     oi_hint:'คลิก "ตู้ครัว/ตู้เสื้อผ้า (ชุดเต็มโมดูล)" เพื่อดึงรายการโมดูลทั้งชุดในครั้งเดียว กรอกจำนวนและราคาต่อหน่วยทีละรายการ แล้วกด × เพื่อลบรายการที่ไม่ใช้ ใช้ "สินค้ารายชิ้น" สำหรับสินค้าแยกชิ้น',
@@ -3901,6 +3919,164 @@ async function importRenovationQuote(input) {
   const finalTotal = target != null ? target : lineSum;
   alert((t('reno_imported') || '已导入 {n} 项材料，合计 RM {rm}')
           .replace('{n}', parsed.length).replace('{rm}', finalTotal.toFixed(2)) + adjNote);
+}
+
+// ── AI 开单：截图 / 照片 / 粘贴文字 → AI 读出商品行 → 店员核对 → 放进商品明细（不会自动提交订单）──
+const AO_UNITS = ['延米','尺','平方尺','米','平方米','套','件','片','个','箱','批','项'], AO_MAX = 4;
+let _ao = null;
+const _aoCents = n => Math.round(Number(n || 0) * 100);
+const _aoLine = r => _aoCents((parseFloat(r.quantity) || 0) * (parseFloat(r.unit_price) || 0));
+const _aoMissing = r => !(parseFloat(r.quantity) > 0) || !Number.isFinite(parseFloat(r.unit_price));
+function openAiOrder() {
+  _ao = { imgs: [], text: '', busy: false, res: null, err: '' };
+  document.getElementById('ai-order-modal').classList.remove('hidden');
+  drawAiOrder();
+}
+function closeAiOrder() { _ao = null; document.getElementById('ai-order-modal').classList.add('hidden'); }
+// 图片缩小成 JPEG；太长的长截图缩小后字会糊，请店员分开截
+async function _aoShrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(t('ao_img'))); i.src = url; });
+    if (im.naturalHeight / im.naturalWidth > 3.2) throw new Error(t('ao_long'));
+    const k = Math.min(1, 2400 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.85);
+  } finally { URL.revokeObjectURL(url); }
+}
+async function aoAddFiles(files) {
+  const s = _ao; if (!s || s.busy) return;
+  s.err = '';
+  for (const f of [...files].filter(f => /^image\//.test(f.type))) {
+    if (s.imgs.length >= AO_MAX) break;
+    try { s.imgs.push(await _aoShrink(f)); } catch (e) { s.err = e.message; }
+  }
+  if (_ao === s) drawAiOrder();
+}
+function aoPaste(ev) {
+  const files = [...(ev.clipboardData?.files || [])].filter(f => /^image\//.test(f.type));
+  if (files.length) { ev.preventDefault(); aoAddFiles(files); }
+}
+async function aoRead() {
+  const s = _ao; if (!s || s.busy || (!s.imgs.length && !s.text.trim())) return;
+  s.busy = true; s.err = ''; drawAiOrder();
+  try {
+    const { data, error } = await sb.functions.invoke('order-draft-ai', { body: { images: s.imgs, text: s.text.trim() } });
+    if (error) {
+      let m = t('ao_fail');
+      if (error.context?.status === 404) m = t('ao_off');
+      else if (error.name === 'FunctionsFetchError') m = t('ao_net');
+      else try { m = (await error.context.json())?.error || m; } catch (e) {}
+      throw new Error(m);
+    }
+    if (!data?.items?.length) throw new Error(t('ao_none'));
+    s.res = { ...data, items: data.items.map(_aoItem) };
+  } catch (e) { s.err = e.message || t('ao_fail'); }
+  s.busy = false;
+  if (_ao === s) drawAiOrder();
+}
+// 只写了金额没写单价：除得尽就算出单价，除不尽按 1 项 × 金额开；单位没有对应的（扇、把…），原文记进规格
+function _aoItem(x) {
+  const r = { ...x };
+  const keep = txt => { r.spec = [r.spec, txt].filter(Boolean).join(' · '); };
+  if (r.unit_price == null && r.amount != null) {
+    const q = r.quantity > 0 ? r.quantity : 1, p = Math.round(r.amount / q * 100) / 100;
+    if (_aoCents(p * q) === _aoCents(r.amount)) { r.quantity = q; r.unit_price = p; }
+    else { keep(`${q} ${r.unit_text || r.unit}`); r.quantity = 1; r.unit = '项'; r.unit_text = ''; r.unit_price = r.amount; }
+  }
+  if (r.unit === '个' && r.unit_text && !/^(个|個|unit|units|biji|pcs?|nos?)\.?$/i.test(r.unit_text)) keep(`${r.quantity ?? ''}${r.unit_text}`);
+  return r;
+}
+function drawAiOrder() {
+  const s = _ao; if (!s) return;
+  const box = document.getElementById('ai-order-box');
+  const head = `<div class="flex items-center justify-between mb-2"><h3 class="font-semibold text-gray-800">${t('ao_btn')}</h3>
+    <button type="button" onclick="closeAiOrder()" class="text-gray-400 hover:text-red-500 text-2xl leading-none">&times;</button></div>`;
+  const err = s.err ? `<p id="ao-err" class="text-sm mt-2" style="color:#b42318">⚠ ${escHtml(s.err)}</p>` : '';
+  if (!s.res) {
+    box.innerHTML = head + `<p class="text-xs text-gray-500 mb-3">${t('ao_hint')}</p>
+      <input type="file" id="ao-file" accept="image/*" multiple class="hidden" onchange="aoAddFiles(this.files)">
+      <button type="button" onclick="document.getElementById('ao-file').click()" ${s.busy || s.imgs.length >= AO_MAX ? 'disabled' : ''}
+              class="w-full py-3 text-sm font-semibold rounded-lg border-2 border-dashed" style="border-color:var(--st-gold);color:var(--st-g)">${t('ao_pick')}</button>
+      ${s.imgs.length ? `<div class="flex gap-2 mt-2 flex-wrap">${s.imgs.map((d, i) => `<div class="relative"><img src="${d}" class="rounded border border-gray-200" style="width:64px;height:84px;object-fit:cover">
+        ${s.busy ? '' : `<button type="button" onclick="_ao.imgs.splice(${i},1);drawAiOrder()" class="absolute bg-white border border-gray-300 rounded-full text-gray-600 leading-none" style="top:-8px;right:-8px;width:24px;height:24px">×</button>`}</div>`).join('')}</div>` : ''}
+      <textarea id="ao-text" rows="6" maxlength="8000" class="input text-sm w-full mt-3" placeholder="${t('ao_ph')}" ${s.busy ? 'disabled' : ''}
+                oninput="_ao.text=this.value;aoReadState()" onpaste="aoPaste(event)">${escHtml(s.text)}</textarea>
+      ${err}
+      <button type="button" id="ao-read" onclick="aoRead()" class="mt-3 w-full py-2.5 text-sm font-semibold rounded-lg" style="background:var(--st-g);color:#fff">${s.busy ? t('ao_busy') : t('ao_read')}</button>`;
+    aoReadState(); return;
+  }
+  const a = s.res, c = a.customer || {}, cust = [c.name, c.phone, c.address].filter(Boolean);
+  const cur = document.getElementById('o-currency')?.value || 'MYR';
+  const warn = m => `<p class="text-xs mt-2 rounded-lg px-3 py-2" style="background:#fff7ed;color:#9a5b00">⚠ ${m}</p>`;
+  box.innerHTML = head + `<p class="text-xs text-gray-500 mb-2">${t('ao_check')}</p>
+    ${a.items.map((r, i) => `<div class="ao-row rounded-lg p-2 mb-2 relative bg-gray-50" style="padding-right:34px">
+      <button type="button" onclick="aoDrop(${i})" class="absolute text-gray-400 hover:text-red-500 text-xl leading-none" style="top:8px;right:6px;width:26px;height:26px">×</button>
+      <div class="ao-g mb-1" style="grid-template-columns:3fr 2fr"><input class="input text-sm" aria-label="${t('ao_name')}" placeholder="${t('ao_name')}" value="${escHtml(r.name)}" oninput="aoSet(${i},'name',this.value)">
+        <input class="input text-sm" aria-label="${t('ao_spec')}" placeholder="${t('ao_spec')}" value="${escHtml(r.spec)}" oninput="aoSet(${i},'spec',this.value)"></div>
+      <div class="ao-g" style="grid-template-columns:1fr 1.2fr 1fr"><input type="number" step="0.01" class="input text-sm" aria-label="${t('ao_qty')}" placeholder="${t('ao_qty')}" value="${r.quantity ?? ''}" oninput="aoSet(${i},'quantity',this.value)">
+        <select class="input text-sm" onchange="aoSet(${i},'unit',this.value)">${AO_UNITS.map(u => `<option value="${u}" ${u === r.unit ? 'selected' : ''}>${t('u_' + u)}</option>`).join('')}</select>
+        <input type="number" step="0.01" class="input text-sm" aria-label="${t('ao_price')}" placeholder="${t('ao_price')}" value="${r.unit_price ?? ''}" oninput="aoSet(${i},'unit_price',this.value)"></div>
+      <div id="ao-line-${i}" class="text-xs mt-1 text-right"></div></div>`).join('')}
+    ${a.currency !== cur ? warn(t('ao_cur').replace('{c}', escHtml(a.currency)).replace('{o}', escHtml(cur))) : ''}
+    ${a.tax ? warn(t('ao_tax').replace('{x}', _aoMoney(_aoCents(a.tax)))) : ''}
+    ${a.notes ? warn(escHtml(a.notes)) : ''}
+    ${cust.length && !_supplementParentId ? `<p class="text-xs text-gray-600 mt-2">${t('ao_cust')}：<b>${escHtml(cust.join(' · '))}</b></p>` : ''}
+    <div class="ao-foot mt-3"><div id="ao-sum" class="rounded-lg px-3 py-2 text-sm"></div>
+    <div class="flex gap-2 mt-2"><button type="button" onclick="_ao.res=null;drawAiOrder()" class="py-2.5 px-4 text-sm rounded-lg border border-gray-300 text-gray-600">${t('ao_again')}</button>
+      <button type="button" id="ao-fill" onclick="aoFill()" class="flex-1 py-2.5 text-sm font-semibold rounded-lg" style="background:var(--st-g);color:#fff"></button></div></div>`;
+  aoTotals();
+}
+function aoReadState() { const b = document.getElementById('ao-read'), s = _ao; if (b) { b.disabled = s.busy || (!s.imgs.length && !s.text.trim()); b.style.opacity = b.disabled ? .5 : 1; } }
+const _aoMoney = c => (c / 100).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function aoSet(i, k, v) { _ao.res.items[i][k] = v; aoTotals(); }
+function aoDrop(i) { _ao.res.items.splice(i, 1); drawAiOrder(); }
+function aoTotals() {
+  const a = _ao.res; let sum = 0;
+  a.items.forEach((r, i) => {
+    const line = _aoLine(r), el = document.getElementById('ao-line-' + i); sum += line;
+    el.innerHTML = _aoMissing(r) ? `<span style="color:#b42318">⚠ ${t('ao_miss')}</span>`
+      : `<b style="color:var(--st-g)">= ${_aoMoney(line)}</b>` + (r.amount != null && _aoCents(r.amount) !== line ? ` <span style="color:#b42318">⚠ ${t('ao_line')} ${_aoMoney(_aoCents(r.amount))}</span>` : '');
+  });
+  const box = document.getElementById('ao-sum'), want = a.total == null ? null : _aoCents(a.total);
+  // 图上总计可能含税也可能不含税，两种都算对得上
+  const ok = want != null && (sum === want || (a.tax && sum + _aoCents(a.tax) === want));
+  box.style.cssText = want == null ? 'background:#f3f4f6' : ok ? 'background:#eef6f0;color:var(--st-g)' : 'background:#fef2f2;color:#b42318';
+  box.innerHTML = `${t('ao_sum')} <b>${_aoMoney(sum)}</b>` + (want == null ? '' : ` · ${t('ao_total')} <b>${_aoMoney(want)}</b> · ${ok ? '✓ ' + t('ao_ok') : `⚠ ${t('ao_diff')} <b>${_aoMoney(Math.abs(want - sum))}</b>`}`);
+  const b = document.getElementById('ao-fill'), n = a.items.filter(r => r.name.trim()).length;
+  b.textContent = t('ao_fill').replace('{n}', n); b.disabled = !n; b.style.opacity = n ? 1 : .5;
+}
+function aoFill() {
+  const a = _ao.res;
+  // 先去掉没填过的空白行，已经填好的商品保留
+  document.querySelectorAll('#items-list .item-row').forEach(r => { if (r.dataset.bundle !== '1' && !_getItemName(r.dataset.rowId)) r.remove(); });
+  a.items.filter(r => r.name.trim()).forEach(r => {
+    addItemRow({ unit: r.unit });
+    const id = itemRowCount, set = (k, v) => { document.getElementById(`item-${k}-${id}`).value = v; };
+    // 文字直接写进格子，不拼进网页代码（名称里可能有引号）
+    set('name', r.name.trim()); set('spec', r.spec.trim()); set('qty', r.quantity ?? ''); set('price', r.unit_price ?? '');
+    autoDetectProductType(id); autoDetectItemFT(id); onProductSelect(id);
+    set('unit', r.unit);   // 名称刚好是目录产品时会带出目录单位，仍以报价上的单位为准
+    calcItemRow(id);
+    if (!_aoMissing(r)) confirmItemRow(id);
+  });
+  updateItemSaveCount();
+  if (!_supplementParentId) _aoFillCustomer(a.customer || {});
+  closeAiOrder();
+  document.getElementById('items-list').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function _aoFillCustomer(c) {
+  const phone = document.getElementById('c-phone'), name = document.getElementById('c-name'), addr = document.getElementById('c-address');
+  if (!name.value.trim() && c.name) name.value = c.name;
+  if (!addr.value.trim() && c.address) addr.value = c.address;
+  if (phone.value.trim() || !c.phone) return;
+  const raw = cleanCustomerPhone(c.phone), sel = document.getElementById('c-country');
+  if (raw.startsWith('+')) {
+    const cc = [...sel.options].map(o => o.value).filter(v => v && raw.slice(1).startsWith(v)).sort((x, y) => y.length - x.length)[0];
+    if (cc) sel.value = cc;
+  }
+  phone.value = c.phone; validatePhone(); debounceSearch();
 }
 
 // ── 铝合金门窗定制模块(行业报价单:位置/系列/玻璃/五金/宽高→面积→单价→合计;平开不足1㎡按1㎡;附加项按件)──
