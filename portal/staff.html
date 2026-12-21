@@ -5125,6 +5125,8 @@ async function openDetail(id, backView) {
   const { data: _drawings } = await sb.rpc('drawing_get_for_order', { p_order_id: id });
   // 各厂家发货流水(按 order×supplier；本厂家只动自己,店面汇总查看)
   const { data: _shipments } = await sb.rpc('supplier_shipments_for_order', { p_order_id: id });
+  // 工厂免登录链接（没开通时返回 null，画面照旧）
+  const { data: _facLinks } = await sb.rpc('factory_link_list', { p_order: id });
 
   // 兜底：进入质保/已完成 但 warranty_info 还没算过(不需安装订单跳过了"安装中"
   // 的自动计算入口,或管理强制跳跃路径) → 第一次有人打开就静默按实际商品算好存进去
@@ -5219,7 +5221,7 @@ async function openDetail(id, backView) {
     !_isDraftWork && orderHasCustom(items) ? _fold('prod','🛠','生产进度',renderProdStagePanel(o),_foldOpen.has('prod')) : '',
     !_isDraftWork ? _fold('check','🔍','验货核对 / 预约安装',renderChecklistPanel(o,items,childOrders),_foldOpen.has('check')) : '',
     !_isDraftWork ? _fold('drawing','📐','图纸三方确认',renderDrawingCard(o,items,supList,_drawings),_foldOpen.has('drawing')) : '',
-    !_isDraftWork ? _fold('suppliers','🏭','各厂家进度',renderSupplierStatusCard(o,items,supList,_shipments),_foldOpen.has('suppliers')) : '',
+    !_isDraftWork ? _fold('suppliers','🏭','各厂家进度',renderSupplierStatusCard(o,items,supList,_shipments,_facLinks),_foldOpen.has('suppliers')) : '',
     !_isDraftWork ? _fold('arrive','📦','物流到货确认',_arriveCard,_foldOpen.has('arrive')) : '',
     _fold('children','📦','补件 / 子订单',renderChildOrdersCard(childOrders),_foldOpen.has('children')),
     _fold('attach','📎','附件 / 图片',renderAttachmentsCard(attachments,o.id),_foldOpen.has('attach')),
@@ -5852,7 +5854,7 @@ function _smartOpenSet(o, hasDrawings, hasShipments) {
 }
 
 // 各厂家进度卡：店面在此一眼看到每个厂家走到哪、物流单号(乙·Phase A)
-function renderSupplierStatusCard(o, items, supList, shipments) {
+function renderSupplierStatusCard(o, items, supList, shipments, facLinks) {
   if (['completed','closed','cancelled'].includes(o.status)) return '';
   const _e = s => String(s==null?'':s).replace(/[&<>"]/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
   const supIds = [...new Set((items||[]).map(i=>i.supplier_id).filter(Boolean))];
@@ -5886,6 +5888,7 @@ function renderSupplierStatusCard(o, items, supList, shipments) {
         ${sh.tracking_no ? `单号：<span class="font-mono text-orange-600">${_e(sh.tracking_no)}</span>` : ''}
         ${sh.ship_time ? `<span class="text-gray-400 ml-1">(${fmtDate(sh.ship_time)})</span>` : ''}
       </div>` : '<div class="text-xs text-gray-400">尚未发货</div>'}
+      ${facLinks ? renderFactoryLink(o, sid, sup, facLinks.find(l => l.supplier_id === sid)) : ''}
       ${ss.label==='已发货' || ss.label==='部分到货' ? `<div class="mt-2 flex gap-2">
         <button onclick="staffMarkSupplierArrived('${o.id}','${sid}')"
           class="px-3 py-1.5 bg-green-600 text-white text-xs font-semibold rounded-lg hover:bg-green-700">✓ 确认本厂家到货</button>
@@ -5975,6 +5978,103 @@ async function staffOverrideShip(orderId, supId) {
 }
 
 // 图纸三方确认卡（按供应商各一份；运营在此上传/确认/看状态）
+// ── 工厂免登录链接：一家工厂一张单一条，页面自己显示当前一步（/f/?<链接码>） ──
+const FAC_STEPS = ['接单', '图纸', '生产', '完工', '发货'];
+const FAC_STATE = {   // [第几步, 现在等谁, 说明, 发给工厂的话]
+  hold:          [0, 'store',   '首期款到账后才能让工厂接单', ''],
+  accept:        [0, 'factory', '等工厂签名接单', '请点链接核对商品并签名接单'],
+  drawing:       [1, 'factory', '等工厂上传图纸', '请点链接上传生产图纸'],
+  drawing_fix:   [1, 'factory', '图纸已退回，等工厂改', '图纸需要修改，原因在链接里，改好请重新上传'],
+  drawing_check: [1, 'factory', '等工厂核对门店给的图纸', '请点链接核对图纸并确认'],
+  drawing_wait:  [1, 'store',   '图纸等你审核', ''],
+  customer_wait: [1, 'client',  '等客户在查单页签名确认图纸', ''],
+  produce:       [2, 'factory', '生产中', '可以生产了，请在链接里上传进度照片，做好后提交成品照片'],
+  finish_wait:   [3, 'store',   '成品等你审核', ''],
+  finish_fix:    [3, 'factory', '成品已退回，等工厂处理', '成品需要处理，原因在链接里，处理好请重新提交'],
+  ship_blocked:  [4, 'store',   '这一期货款没收齐，工厂现在不能发货', ''],
+  ship:          [4, 'factory', '可以发货，等工厂填物流', '成品已通过，可以发货，请在链接里填写物流资料'],
+  shipped:       [5, '',        '工厂已发货', ''],
+};
+const facUrl  = token => `https://houzyhome.com/f/?${token}`;
+const facFile = p => sb.storage.from(BUCKET).getPublicUrl(p).data.publicUrl;
+function facThumbs(files) {
+  return `<div class="flex flex-wrap gap-2 mt-2">${(files || []).map((p, i) => `<a href="${escHtml(facFile(p))}" target="_blank" rel="noopener" class="rounded-lg border border-gray-200 bg-white flex items-center justify-center text-xs font-semibold text-gray-600 overflow-hidden" style="width:84px;height:84px">${/\.pdf$/i.test(p) ? 'PDF ↗' : `<img src="${escHtml(facFile(p))}" alt="第 ${i + 1} 张" loading="lazy" style="width:100%;height:100%;object-fit:cover">`}</a>`).join('')}</div>`;
+}
+function facSign(strokes) {
+  return Array.isArray(strokes) ? `<svg viewBox="0 0 300 100" role="img" aria-label="手写签名" class="bg-white border border-gray-200 rounded mt-1" style="width:180px;height:60px" preserveAspectRatio="none">${strokes.map(s => `<polyline fill="none" stroke="#153927" stroke-width="2" points="${s.map(p => `${Number(p[0]) * 300},${Number(p[1]) * 100}`).join(' ')}"/>`).join('')}</svg>` : '';
+}
+function facWaited(iso) {
+  const h = Math.floor((Date.now() - new Date(iso)) / 36e5);
+  return h >= 24 ? `已等 ${Math.floor(h / 24)} 天` : h >= 1 ? `已等 ${h} 小时` : '刚刚';
+}
+function renderFactoryLink(o, sid, sup, l) {
+  const edit = canDo(2), box = 'mt-2 pt-2 border-t border-gray-100', B = 'px-3 py-1.5 text-xs font-semibold rounded-lg ';
+  const form = (d) => `
+      <label class="flex items-center gap-2 text-sm mb-2"><input type="checkbox" id="fl-dwg-${sid}" ${d?.needs_drawing === false ? '' : 'checked'}> 这批货要先审核图纸（现成产品可以不勾）</label>
+      <label class="block text-xs text-gray-500 mb-2">交货日期<input type="date" id="fl-due-${sid}" class="inp" value="${escHtml(d?.due_on || '')}"></label>
+      <label class="block text-xs text-gray-500 mb-2">给工厂的说明（工厂看得到，不要写价钱和客户资料）<textarea id="fl-note-${sid}" class="inp" rows="2" maxlength="500">${escHtml(d?.note || '')}</textarea></label>`;
+  if (!l) {
+    if (['draft', 'pending_payment', 'shipped', 'in_transit', 'arrived', 'installing', 'after_sales'].includes(o.status)) return '';
+    return edit ? `<div class="${box}"><div class="text-sm font-semibold mb-2">工厂链接（对方不用登录）</div>${form()}<button type="button" onclick="facSave('${o.id}','${sid}',this)" class="${B}bg-hg text-white">生成工厂链接</button></div>`
+      : `<div class="${box} text-xs text-gray-500">还没发工厂链接，请店长来发。</div>`;
+  }
+  const st = FAC_STATE[l.state]; if (!st) return '';
+  const ev = l.events || [], last = k => ev.filter(e => e.kind === k).at(-1);
+  const since = ev.reduce((m, e) => [m, e.created_at, e.reviewed_at].filter(Boolean).sort((a, b) => new Date(a) - new Date(b)).at(-1), l.created_at);
+  const rv = l.state === 'finish_wait' ? last('finish') : l.state === 'drawing_wait' ? (last('drawing')?.review === 'pending' ? last('drawing') : null) : null;
+  const color = st[1] === 'store' ? 'background:#fff4dc;color:#7a4f00' : l.state === 'shipped' ? 'background:#eef6f0;color:#1e4a2e' : 'background:#f3f4f1;color:#3b4a41';
+  const hist = ev.filter(e => e !== rv).slice().reverse();
+  const KIND = { accept: '签名接单', reject: '不接单', drawing: '图纸', drawing_ok: '确认门店图纸', progress: '进度照片', finish: '成品照片', ship: '发货' };
+  return `<div class="${box}" data-fac="${sid}">
+      <div class="flex gap-1 mb-2">${FAC_STEPS.map((s, i) => (i === 1 && !l.needs_drawing) ? '' : `<div class="flex-1 text-center text-xs" style="border-top:3px solid ${i < st[0] ? '#153927' : i === st[0] ? '#b8924a' : '#ddd9cd'};padding-top:4px;${i === st[0] ? 'font-weight:700' : 'color:#6b7280'}">${i < st[0] ? '✓ ' : ''}${s}</div>`).join('')}</div>
+      <div class="rounded-lg px-3 py-2 text-sm font-semibold" style="${color}">${st[2]}${l.state !== 'shipped' ? `<span class="text-xs font-normal"> · ${facWaited(since)}${l.state === 'accept' ? (l.opened_at ? ' · 对方已打开链接' : ' · 对方还没打开') : ''}</span>` : ''}</div>
+      ${l.state === 'drawing_wait' && !rv ? '<div class="text-xs text-gray-600 mt-1">工厂已确认你给的图纸，请在上面「图纸三方确认」点「店面确认」。</div>' : ''}
+      ${rv ? `<div class="mt-2 rounded-lg p-3" style="border:1px solid #e0c98f;background:#fffdf7">
+        ${facThumbs(rv.files)}${rv.note ? `<div class="text-sm mt-2">工厂说明：${escHtml(rv.note)}</div>` : ''}${rv.signer ? `<div class="text-xs text-gray-500 mt-2">${escHtml(rv.signer)} 签名${facSign(rv.strokes)}</div>` : ''}
+        ${edit ? `<textarea id="fl-rv-${rv.id}" class="inp mt-2" rows="2" maxlength="500" placeholder="退回时写清楚要改哪里"></textarea>
+        <div class="flex gap-2 mt-2"><button type="button" onclick="facReview('${o.id}','${rv.id}',true,this)" class="${B}bg-hg text-white">通过</button><button type="button" onclick="facReview('${o.id}','${rv.id}',false,this)" class="${B}border border-red-300 text-red-600">退回修改</button></div>` : '<div class="text-xs text-gray-500 mt-2">等店长审核。</div>'}
+      </div>` : ''}
+      ${edit && l.token ? `<div class="flex flex-wrap gap-2 mt-2">
+        ${l.state !== 'shipped' ? `<button type="button" onclick="facSend('${sid}','wa')" class="${B}bg-hg text-white">发 WhatsApp</button><button type="button" onclick="facSend('${sid}','copy',this)" class="${B}border border-hg text-hg">复制文字和链接</button>` : ''}
+        <a href="${facUrl(l.token)}" target="_blank" rel="noopener" class="${B}text-gray-600 underline">看工厂的画面</a>
+      </div>` : ''}
+      ${hist.length ? `<details class="mt-2 text-xs"><summary class="cursor-pointer text-gray-600 py-1">工厂记录（${hist.length}）</summary>${hist.map(e => `<div class="py-2 border-t border-gray-100">${fmtDateTime(e.created_at)} · ${KIND[e.kind] || ''}${e.signer ? ` · ${escHtml(e.signer)}` : ''}${e.review ? ` · ${{ pending: '待审核', approved: '已通过', returned: '已退回' }[e.review]}` : ''}${e.note ? `<div>${escHtml(e.note)}</div>` : ''}${e.review_note ? `<div class="text-red-600">审核意见：${escHtml(e.review_note)}</div>` : ''}${facSign(e.strokes)}${e.files?.length ? facThumbs(e.files) : ''}</div>`).join('')}</details>` : ''}
+      ${edit && l.state !== 'shipped' ? `<details class="mt-1 text-xs"><summary class="cursor-pointer text-gray-600 py-1">改交货日期 / 换链接 / 其他</summary><div class="pt-2">${form(l)}
+        <div class="flex flex-wrap gap-2"><button type="button" onclick="facSave('${o.id}','${sid}',this)" class="${B}border border-hg text-hg">保存</button>
+        <button type="button" onclick="facManage('${o.id}','${l.id}','renew')" class="${B}border border-gray-300 text-gray-600">换新链接</button>
+        ${l.state === 'accept' ? `<button type="button" onclick="facManage('${o.id}','${l.id}','start')" class="${B}border border-gray-300 text-gray-600">工厂没法签名，代为开始</button>` : ''}
+        ${l.state === 'customer_wait' ? `<button type="button" onclick="facManage('${o.id}','${l.id}','skip_customer')" class="${B}border border-gray-300 text-gray-600">不等客户，直接生产</button>` : ''}</div></div></details>` : ''}
+      ${edit && l.token ? `<span hidden data-fac-msg="${sid}" data-phone="${escHtml(String(l.phone || '').replace(/\D/g, ''))}">${escHtml(`【HOUZY HOME】订单 ${o.order_no}\n${st[3] || '请点链接查看订单进度'}。\n${facUrl(l.token)}`)}</span>` : ''}
+    </div>`;
+}
+async function _facCall(orderId, fn, args, btn) {
+  if (btn) btn.disabled = true;
+  const { error } = await sb.rpc(fn, args);
+  if (error) { if (btn) btn.disabled = false; alert(error.message); return false; }
+  await openDetail(orderId); goItemsFold('suppliers'); return true;
+}
+function facSave(orderId, sid, btn) {
+  const v = k => document.getElementById(`fl-${k}-${sid}`);
+  return _facCall(orderId, 'factory_link_save', { p_order: orderId, p_supplier: sid, p_data: { needs_drawing: v('dwg').checked, due_on: v('due').value, note: v('note').value } }, btn);
+}
+function facReview(orderId, evId, ok, btn) {
+  const note = document.getElementById(`fl-rv-${evId}`)?.value.trim() || '';
+  if (!ok && !note) { alert('退回要写清楚改哪里，工厂才看得懂。'); return; }
+  return _facCall(orderId, 'factory_link_review', { p_event: evId, p_ok: ok, p_note: note, p_base: facFile('x').slice(0, -1) }, btn);
+}
+function facManage(orderId, linkId, action) {
+  let note = '';
+  if (action === 'renew') { if (!confirm('换新链接后，之前发出去的链接马上失效。确定吗？')) return; }
+  else { note = (prompt(action === 'start' ? '工厂没有签名，由你代为开始生产。请写原因（会留记录）：' : '不等客户在系统签名确认图纸。请写原因（会留记录）：') || '').trim(); if (!note) return; }
+  return _facCall(orderId, 'factory_link_manage', { p_link: linkId, p_action: action, p_note: note });
+}
+async function facSend(sid, how, btn) {
+  const m = document.querySelector(`[data-fac-msg="${sid}"]`); if (!m) return;
+  if (how === 'wa') { window.open(`https://wa.me/${m.dataset.phone}?text=${encodeURIComponent(m.textContent)}`, '_blank'); return; }
+  try { await navigator.clipboard.writeText(m.textContent); const old = btn.textContent; btn.textContent = '已复制 ✓'; setTimeout(() => { btn.textContent = old; }, 1500); }
+  catch { prompt('请复制下面的文字：', m.textContent); }
+}
+
 function renderDrawingCard(o, items, supList, drawings) {
   if (['completed','closed','cancelled'].includes(o.status)) return '';
   const _e = s => String(s==null?'':s).replace(/[&<>"]/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
@@ -6065,7 +6165,7 @@ async function drawingConfirm(orderId, supId) {
   openDetail(orderId);
 }
 
-// 首期收齐、订单停在「已付款」时，写清楚下一步该谁做什么（选好工厂后数据库自动变「生产中」）
+// 首期收齐、订单停在「已付款」时，写清楚下一步该谁做什么（工厂签名接单后数据库自动变「生产中」）
 function renderNextStepCard(o, items, supList) {
   if (o.status !== 'paid' || o.draft_pending || !items?.length || !canDo(1)) return '';
   const pending  = items.filter(i => (i.item_status || 'pending') === 'pending');
@@ -6076,8 +6176,8 @@ function renderNextStepCard(o, items, supList) {
   const facNames = [...new Set(waitFac.map(i => (supList || []).find(s => s.id === i.supplier_id)?.name || '工厂'))].join('、');
   const canPick  = canDo(FIELD_MIN_LEVEL.assign_supplier);
   const steps = [
-    noSup.length   && `<b>派给工厂</b>：还有 ${noSup.length} 项没选供应商，${canPick ? '选好后点「保存供应商分配」，就直接开始生产' : '请店长来选'}。`,
-    waitFac.length && `<b>等工厂接单</b>：已派给 ${escHtml(facNames)}，请催对方接单。`,
+    noSup.length   && `<b>派给工厂</b>：还有 ${noSup.length} 项没选供应商，${canPick ? '选好后点「保存供应商分配」，再把链接发给工厂签名' : '请店长来选'}。`,
+    waitFac.length && `<b>等工厂签名接单</b>：已派给 ${escHtml(facNames)}，把工厂链接发给对方签名。`,
     waitOut.length && `<b>现货出库</b>：${waitOut.length} 项现货，点「确认出库」交仓库发货。`,
     waitWh.length  && `<b>等仓库发货</b>：${waitWh.length} 项现货已交仓库。`,
   ].filter(Boolean);
@@ -6086,12 +6186,13 @@ function renderNextStepCard(o, items, supList) {
   return `<div id="next-step" class="mb-3 rounded-lg px-4 py-3 text-sm" style="background:#eef6f0;border:1px solid #aed0b8;color:var(--st-g)">
       <div class="font-semibold">✓ ${paidTxt}，下一步：</div>
       ${steps.map(s => `<div class="mt-1">${s}</div>`).join('')}
-      ${noSup.length || waitFac.length ? '<div class="text-xs mt-1" style="color:#5b6b60">全部商品都选好工厂后，订单会自动变成「生产中」。</div>' : ''}
+      ${noSup.length || waitFac.length ? '<div class="text-xs mt-1" style="color:#5b6b60">每家工厂都签名接单后，订单会自动变成「生产中」。</div>' : ''}
       ${(noSup.length && canPick) || waitOut.length ? `<button type="button" onclick="goItemsFold()" class="mt-2 px-4 py-1.5 bg-hg text-white text-sm font-semibold rounded-lg">${noSup.length && canPick ? '去选工厂' : '去出库'}</button>` : ''}
+      ${waitFac.length && canDo(2) ? '<button type="button" onclick="goItemsFold(\'suppliers\')" class="mt-2 px-4 py-1.5 bg-hg text-white text-sm font-semibold rounded-lg">去发工厂链接</button>' : ''}
     </div>`;
 }
-function goItemsFold() {
-  const f = document.querySelector('[data-fold-key="items"]'); if (!f) return;
+function goItemsFold(key = 'items') {
+  const f = document.querySelector(`[data-fold-key="${key}"]`); if (!f) return;
   const body = f.querySelector('.fold-body');
   if (body?.classList.contains('hidden')) f.querySelector('button').click();
   const target = [...f.querySelectorAll('.item-sup-sel')].find(s => !s.value) || f;
@@ -6239,7 +6340,7 @@ function renderItemsCard(items, o, supList) {
                           class="px-4 py-1.5 bg-hg text-white text-sm font-semibold rounded-lg hover:bg-green-900 transition">
                      保存供应商分配
                  </button>
-                 <span class="text-[11px] text-gray-400">保存后直接进入「生产中」；改派到新厂家 = 新厂家从头开始生产</span>
+                 <span class="text-[11px] text-gray-400">保存后到「各厂家进度」发链接，工厂签名才进入「生产中」；改派 = 新厂家从头开始，旧链接失效</span>
                </div>`
               : `<button disabled
                           class="px-4 py-1.5 bg-gray-200 text-gray-400 text-sm font-semibold rounded-lg cursor-not-allowed">
@@ -6518,7 +6619,7 @@ async function saveItemSuppliers(ev, orderId) {
   if (btn) { btn.textContent = '保存中…'; btn.disabled = true; }
   const sels = Array.from(document.querySelectorAll('.item-sup-sel'));
   // 取当前供应商，判断哪些是新派或改派——这些先把 item_status 归零，
-  // 数据库 _assign_starts_production 会直接改成「生产中」（未付款的单等首期到账才开始）
+  // 工厂在链接里签名接单后，数据库才改成「生产中」
   const { data: curItems } = await sb.from('order_items')
     .select('id,supplier_id').eq('order_id', orderId);
   const curMap = {}; (curItems || []).forEach(i => { curMap[i.id] = i.supplier_id || ''; });
@@ -6547,7 +6648,7 @@ async function saveItemSuppliers(ev, orderId) {
     const { error: logErr } = await sb.from('order_logs').insert({
       order_id: orderId, status: cur?.status || 'paid',
       operator_id: profile.id, operator_role: profile.role, operator_name: profile.name,
-      notes: `派给工厂：${names}（${assigned.length} 项）${cur?.status === 'pending_payment' ? '，首期到账后开始生产' : '，直接进入生产'}`,
+      notes: `派给工厂：${names}（${assigned.length} 项）${cur?.status === 'pending_payment' ? '，首期到账后发工厂链接' : '，等工厂签名接单'}`,
     });
     if (logErr) console.warn('[saveItemSuppliers] log insert failed:', logErr.message);
   }
