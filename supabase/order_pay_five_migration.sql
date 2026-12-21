@@ -1,16 +1,20 @@
 -- order_pay_five_migration.sql  (2026-12-21, user confirmed)
--- 付款计划最多 5 期（原来 3 期）。只改 order_set_pay_plan 的期数上限，其他规则不变。
+-- 付款计划最多 5 期（原来 3 期）。改两张表的期数限制和 order_set_pay_plan 的上限，其他规则不变。
 -- 依赖：order_pay_stages_migration.sql（之后如重跑那个文件，要再跑一次本文件）。可重复运行。
 -- 运行：Supabase SQL Editor → 粘贴全部 → Run
 BEGIN;
--- 旧表如果另有期数上限，这里直接停下并说明是哪一条，不会改到任何东西
+-- 两张表原来各有一条「最多 3 期」的限制，换成 1 至 5，其他限制不动
 DO $$
-DECLARE c text;
+DECLARE r record; col text;
 BEGIN
- SELECT string_agg(conrelid::regclass||'：'||pg_get_constraintdef(oid),'；') INTO c FROM pg_constraint
+ FOR r IN SELECT conname,conrelid::regclass AS tbl,pg_get_constraintdef(oid) AS def FROM pg_constraint
   WHERE contype='c' AND conrelid IN ('public.orders'::regclass,'public.order_payments'::regclass)
-   AND pg_get_constraintdef(oid) ~ '\m(installments|pay_splits|seq)\M' AND pg_get_constraintdef(oid) ~ '\m[34]\M';
- IF c IS NOT NULL THEN RAISE EXCEPTION '没有改动。表里另有期数限制，请把这句话发给 Claude：%',c; END IF;
+   AND pg_get_constraintdef(oid) ~ '\m(installments|pay_splits|seq)\M' AND pg_get_constraintdef(oid) ~ '\m[34]\M' LOOP
+  col:=substring(r.def FROM '^CHECK \(\(\((installments|seq) >= 1\) AND \((?:installments|seq) <= 3\)\)\)$');
+  IF col IS NULL THEN RAISE EXCEPTION '没有改动。另有期数限制，请把这句话发给 Claude：% %',r.tbl,r.def; END IF;
+  EXECUTE format('ALTER TABLE %s DROP CONSTRAINT %I',r.tbl,r.conname);
+  EXECUTE format('ALTER TABLE %s ADD CONSTRAINT %I CHECK (%I >= 1 AND %I <= 5)',r.tbl,r.conname,col,col);
+ END LOOP;
 END $$;
 
 CREATE OR REPLACE FUNCTION public.order_set_pay_plan(p_order uuid,p_splits jsonb,p_stages jsonb)
