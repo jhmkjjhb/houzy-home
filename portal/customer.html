@@ -227,6 +227,7 @@ const IT_I18N = {
 const ITX = {
   items_progress: {en:'Item-by-item Progress','zh-CN':'各商品进度','zh-TW':'各商品進度',ms:'Kemajuan Setiap Item',th:'ความคืบหน้ารายชิ้น'},
   designer_discount: {en:'Designer Exclusive','zh-CN':'设计师专享','zh-TW':'設計師專享',ms:'Eksklusif Pereka',th:'สิทธิพิเศษนักออกแบบ'},
+  before_discount: {en:'Before Discount','zh-CN':'优惠前','zh-TW':'優惠前',ms:'Sebelum Diskaun',th:'ก่อนส่วนลด'},
   order_discount: {en:'Order Discount','zh-CN':'订单优惠','zh-TW':'訂單優惠',ms:'Diskaun Pesanan',th:'ส่วนลดคำสั่งซื้อ'},
   dwg_title:{en:'Drawing Confirmation','zh-CN':'图纸确认','zh-TW':'圖紙確認',ms:'Pengesahan Lukisan',th:'ยืนยันแบบ'},
   dwg_view:{en:'View drawing','zh-CN':'查看图纸','zh-TW':'查看圖紙',ms:'Lihat lukisan',th:'ดูแบบ'},
@@ -770,6 +771,15 @@ async function openDetail(id) {
       </div>
       ${o.description ? `<p class="text-gray-600 text-sm pb-3 mb-3 border-b border-gray-100">${esc(o.description)}</p>` : ''}
       <div class="space-y-2 text-sm">
+        ${(Number(freshOrder?.order_discount_amount || 0) > 0) ? `
+        <div class="flex justify-between">
+          <span class="text-gray-500">${itx('before_discount')}</span>
+          <span class="text-gray-400 line-through">${fmtAmt(Number(freshOrder.amount) + Number(freshOrder.order_discount_amount))}</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-green-700">${itx('order_discount')}</span>
+          <span class="font-medium text-green-700">-${fmtAmt(freshOrder.order_discount_amount)}</span>
+        </div>` : ''}
         <div class="flex justify-between">
           <span class="text-gray-500">${ct('amount')}</span>
           <span class="font-bold text-hg text-base">${fmtAmt(o.amount)}</span>
@@ -778,11 +788,6 @@ async function openDetail(id) {
         <div class="flex justify-between">
           <span style="color:#c8a96e">${window.HZLI?HZLI('designer'):'🎨'} ${itx('designer_discount')}</span>
           <span class="font-medium" style="color:#c8a96e">-${Number(freshOrder.designer_discount_pct)}%</span>
-        </div>` : ''}
-        ${(Number(freshOrder?.order_discount_amount || 0) > 0) ? `
-        <div class="flex justify-between">
-          <span class="text-green-700">${itx('order_discount')}</span>
-          <span class="font-medium text-green-700">-${fmtAmt(freshOrder.order_discount_amount)}</span>
         </div>` : ''}
         <div class="flex justify-between">
           <span class="text-gray-500">${ct('pay_status')}</span>
