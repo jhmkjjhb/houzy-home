@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RAZE 高端浴室柜 | HOUZY HOME</title>
+  <meta name="description" content="RAZE 高端浴室柜系列：天然大理石台面、实木皮和烤漆柜体、整面发光镜。23 间浴室场景，按浴室宽度挑。">
+  <link rel="icon" href="/favicon.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400&family=Noto+Sans+SC:wght@300;400&family=Noto+Sans+Thai:wght@300;400&family=Noto+Serif+SC:wght@400;700&display=swap" rel="stylesheet">
+  <script src="/site-lang.js"></script>
+  <script src="/site-time.js"></script>
+  <link rel="stylesheet" href="/site.css?v=menu-20261220g">
+  <style>
+    *{box-sizing:border-box} html{scroll-behavior:smooth;scroll-padding-top:90px} body{margin:0;font:300 16px/1.8 var(--sans)} a{color:inherit} img{display:block;width:100%} figure{margin:0}
+    .bar{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:20px clamp(18px,4vw,56px);background:var(--bg);border-bottom:1px solid var(--rule)} .bar-r{display:flex;align-items:center;gap:16px}
+    .wrap{max-width:1240px;margin:0 auto;padding-inline:clamp(18px,4vw,56px)} .sec{padding-block:clamp(56px,7vw,96px)} .sec+.sec{padding-top:0}
+    h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:.04em;margin:0;text-wrap:balance} h2{font-size:clamp(28px,3.2vw,42px);line-height:1.35}
+    .k{font-size:13px;letter-spacing:.14em;color:#9a7a48;margin:0 0 10px} [data-time="night"] .k{color:#c8a96e} .sub{color:var(--soft);max-width:36em;margin:8px 0 30px}
+    .tabs{display:flex;gap:28px;margin:0 0 22px;border-bottom:1px solid var(--rule)} .tabs a{padding:14px 0 12px;text-decoration:none;color:var(--soft);border-bottom:2px solid transparent;margin-bottom:-1px} .tabs a[aria-current]{color:var(--ink);border-color:#b08d57}
+    .top{padding-top:10px;padding-bottom:26px} .tabs{margin-bottom:26px} .top .hh{display:grid;grid-template-columns:auto minmax(0,24em);justify-content:space-between;align-items:end;gap:14px 40px} .top h1{font-size:clamp(32px,3.6vw,52px);line-height:1.3} .top .hh p:last-child{color:var(--soft);margin:0 0 8px}
+
+    .room{position:relative;max-width:1128px;margin:0 auto;background:#1b1916;overflow:hidden;aspect-ratio:16/9;max-height:max(420px,calc(100vh - 330px));width:calc(100% - 2*clamp(18px,4vw,56px))} .room img{position:absolute;inset:0;height:100%;object-fit:cover;object-position:50% 55%;opacity:0;transition:opacity .9s} .room img.on{opacity:1}
+    .room button{position:absolute;top:50%;width:52px;height:52px;margin-top:-26px;border:0;background:rgba(20,18,14,.45);color:#fff;cursor:pointer} .room button:hover{background:rgba(20,18,14,.75)} .room svg{display:block;width:22px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.6} #prev{left:0} #next{right:0}
+    .plate{display:grid;grid-template-columns:auto 1fr auto;gap:10px clamp(24px,4vw,60px);align-items:center;padding-block:22px 20px;min-height:112px} .plate h2{font-size:clamp(28px,3vw,40px);line-height:1.25} .plate h2 small{display:block;font:300 14px/1.5 "Outfit",sans-serif;letter-spacing:.08em;color:var(--soft)} .plate dl{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:0 clamp(20px,3vw,44px);margin:0} .plate dt{font-size:14px;color:var(--soft)} .plate dd{margin:0;line-height:1.5}
+    .go{display:inline-block;background:#008069;color:#fff;text-decoration:none;border-radius:8px;padding:11px 20px;white-space:nowrap}
+    .width{display:flex;flex-wrap:wrap;gap:8px 26px;align-items:baseline;padding-bottom:16px} .width span{color:var(--soft)} .width button{border:0;background:none;padding:4px 0;font:300 16px var(--sans);color:var(--soft);cursor:pointer;border-bottom:1px solid transparent} .width button[aria-pressed=true]{color:var(--ink);border-color:#b08d57}
+    .rail{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:16px 10px} .rail button{border:0;background:none;padding:0;cursor:pointer;color:var(--soft);font:300 15px/1.5 var(--sans);text-align:left} .rail img{aspect-ratio:3/2;object-fit:cover;margin-bottom:5px} .rail button[aria-pressed=true]{color:var(--ink)} .rail button[aria-pressed=true] img{outline:2px solid #b08d57;outline-offset:2px}
+
+    .near{display:grid;grid-template-columns:5fr 3.5fr 3.5fr;gap:28px 20px} .near figure:first-child{grid-row:span 2;display:flex;flex-direction:column} .near img{width:100%;aspect-ratio:4/3;object-fit:cover} .near figure:first-child img{aspect-ratio:auto;flex:1;height:0;min-height:0} .near figcaption,.more figcaption{padding-top:10px;color:var(--soft);font-size:15px;line-height:1.6} .near b,.more b{display:block;font:400 18px/1.6 var(--serif);color:var(--ink)}
+    .mat{background:#153927;color:#f4efe4;padding:clamp(48px,6vw,80px) 0} .mat .k{color:#c8a96e!important} .mat .sub{color:#d5d3c5} .mr{display:grid;grid-template-columns:150px 1fr;gap:20px;padding:18px 0;border-top:1px solid rgba(244,239,228,.2)} .mr h3{font-size:19px;line-height:1.5} .mr h3 small{display:block;font:300 14px/1.5 var(--sans);color:#c5c8b8} .sw{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:10px} .sw span{font-size:13px;line-height:1.4;letter-spacing:0} .sw i{display:block;aspect-ratio:1;background-size:900% 100%;margin-bottom:6px}
+    .taps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px} .taps i{display:block;aspect-ratio:1;background:#fff url(/images/raze/taps.webp);background-size:600% 100%} .taps figcaption{padding-top:8px;font-size:14px;line-height:1.5;color:var(--soft)}
+    .own{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px} .own img{aspect-ratio:4/3;object-fit:cover} .own+ol{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:0 24px;counter-reset:s} .own+ol li{border-top:1px solid var(--rule);padding:12px 0;color:var(--soft);counter-increment:s} .own+ol b{display:block;font:400 18px/1.6 var(--serif);color:var(--ink)} .own+ol b::before{content:counter(s) "  ";color:#b08d57;font-family:"Outfit",sans-serif;font-size:15px}
+    .more{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 18px} .more img{aspect-ratio:4/3;object-fit:cover}
+    .end{padding:0 0 clamp(56px,7vw,100px);text-align:center} .end h2{margin-bottom:24px}
+    @media(max-width:899px){.room{aspect-ratio:4/3;width:100%;max-height:none} .plate{grid-template-columns:1fr auto;min-height:0} .plate dl{grid-column:1/-1;grid-row:2;gap:4px 22px;font-size:15px} .rail{display:flex;overflow-x:auto;margin:0 calc(-1*clamp(18px,4vw,56px));padding:4px clamp(18px,4vw,56px) 12px;scroll-padding:18px} .rail button{flex:0 0 112px} .near{grid-template-columns:1fr 1fr;gap:26px 14px} .near figure:first-child{grid-column:1/-1;grid-row:auto} .near figure:first-child img{flex:none;height:auto;aspect-ratio:4/3} .mr{grid-template-columns:1fr;gap:12px} .sw{display:flex;overflow-x:auto;margin-right:calc(-1*clamp(18px,4vw,56px));padding-bottom:6px} .sw span{flex:0 0 84px} .taps{grid-template-columns:repeat(3,1fr)} .own+ol{grid-template-columns:1fr 1fr} .more{grid-template-columns:1fr 1fr;gap:24px 14px}}
+    @media(max-width:560px){.own{grid-template-columns:1fr 1fr} .own img:first-child{grid-column:1/-1} .room button{width:44px;height:44px;margin-top:-22px} .plate dl{grid-template-columns:auto auto} .tabs{gap:22px;font-size:15px} .tabs a{white-space:nowrap}}
+    @media(prefers-reduced-motion:reduce){.room img{transition:none}}
+    .ti{margin:8px 0 22px;color:var(--soft);font-size:17px} .mat .ti{color:#d5d3c5} .tip{margin:34px 0 0;padding-top:14px;border-top:1px solid var(--rule);color:var(--soft);font-size:15px} .tip b{display:inline;font:400 15px var(--sans);color:#9a7a48;margin-right:12px} [data-time="night"] .tip b{color:#c8a96e} .hb{font-size:24px;margin:52px 0 18px}
+    main p,main figcaption,main dd,main h2,main h3{text-wrap:pretty}
+    @media(max-width:760px){.top .hh{grid-template-columns:1fr} .top .hh p:last-child{margin:4px 0 0}}
+    .end h2{text-wrap:balance!important} html:not([lang^=zh]) dd::first-letter,html:not([lang^=zh]) .taps figcaption::first-letter{text-transform:uppercase}
+  </style>
+</head>
+<body>
+  <div class="bar"><a class="brand" href="/" aria-label="HOUZY HOME"><span class="lockup"></span></a><span class="bar-r"><a class="back" href="/">返回首页</a><span class="lang"></span></span></div>
+  <main>
+    <div class="wrap top"><nav class="tabs" aria-label="浴室柜系列"><a href="/bathroom.html">不锈钢系列</a><a href="/bathroom-raze.html" aria-current="page">RAZE 系列</a><a href="/bathroom-tenne.html">TENNE 系列</a></nav>
+      <div class="hh"><div><p class="k">RAZE 高端系列</p><h1>一款柜子，一间浴室</h1></div><p>点下面的名字，换一间浴室看。台面、柜身和尺寸都写在图下面。</p></div></div>
+    <div class="room" id="room" role="group" aria-label="浴室场景"><button id="prev" aria-label="上一款"><svg viewBox="0 0 24 24"><path d="M15 4L7 12l8 8"/></svg></button><button id="next" aria-label="下一款"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button></div>
+    <div class="wrap"><div class="plate"><h2 id="nm" aria-live="polite"></h2><dl id="sp"></dl><a class="go" id="ask" target="_blank" rel="noopener">问这一款</a></div>
+      <div class="width" id="width"><span>台面放得下多宽？</span></div><div class="rail" id="rail"></div></div>
+
+    <section class="wrap sec"><p class="k">01 · 走近看</p><h2>柜身细节</h2><p class="ti">抽屉里的分隔、拉手的灯、台面的转角，拉开才看得到。</p>
+      <div class="near">
+        <figure><img src="/images/raze/d-burl.webp" alt="胡桃木树瘤柜门与金属拉手特写" loading="lazy"><figcaption><b>树瘤木皮和金属拉手</b>鹿特：每一张木皮的花纹都不同</figcaption></figure>
+        <figure><img src="/images/raze/d-round.webp" alt="慕尼浴室柜，圆角台面，抽屉拉开" loading="lazy"><figcaption><b>台面圆角</b>慕尼：转身碰到也不硌</figcaption></figure>
+        <figure><img src="/images/raze/d-split.webp" alt="琅轩浴室柜，黑色大理石台面" loading="lazy"><figcaption><b>天然大理石台面</b>琅轩：希腊黑配胡桃木色</figcaption></figure>
+        <figure><img src="/images/raze/d-rock.webp" alt="璟澜浴室柜，岩石一体盆" loading="lazy"><figcaption><b>盆和台面一体</b>璟澜：没有接缝，一抹就干净</figcaption></figure>
+        <figure><img src="/images/raze/d-fridge.webp" alt="镜柜内的美妆小冰箱" loading="lazy"><figcaption><b>镜柜里的美妆小冰箱</b>檀曦：面膜、精华放进去</figcaption></figure>
+      </div></section>
+
+    <section class="mat"><div class="wrap"><p class="k">02 · 挑颜色</p><h2>台面与柜身</h2><p class="ti">两样分开挑。天然大理石每块纹路不同，以实物样板为准。</p><div id="mats"></div></div></section>
+
+    <section class="wrap sec"><p class="k">03 · 自己拼一套</p><h2>轻定制</h2><p class="ti">从台面开始，一样一样选，搭出适合自己浴室的一套。</p>
+      <div class="own"><img src="/images/raze/o-3.webp" alt="抽屉内分格收纳" loading="lazy"><img src="/images/raze/o-1.webp" alt="橡木色双抽屉浴室柜" loading="lazy"><img src="/images/raze/o-2.webp" alt="三门镜柜打开" loading="lazy"></div>
+      <ol><li><b>选台面</b>岩板或天然大理石</li><li><b>选柜体</b>免漆板、实木皮、油漆门板</li><li><b>选镜子</b>发光镜或镜柜</li><li><b>选盆</b>台下盆或台面一体盆，盆可靠左、居中、靠右</li></ol></section>
+
+    <section class="wrap sec"><p class="k">04 · 配五金</p><h2>龙头</h2><p class="ti">枪灰、玫瑰金、金色和奶白。款式会更新，以现货为准。</p><div class="taps" id="taps"></div></section>
+
+    <section class="wrap sec"><p class="k">05 · 继续挑</p><h2>更多浴室柜</h2><p class="ti">有绿色、黄色、蓝灰，也有 2.2 米的双盆。</p><div class="more" id="more"></div><p class="tip"><b>量尺时会看</b>墙面净宽、进水口和排水口的位置；大理石台面重，墙面要先确认能承重。</p></section>
+    <section class="end wrap"><h2>喜欢哪一间，把浴室尺寸发给我们</h2><a class="go" data-msg="你好，我想问 RAZE 高端浴室柜。" href="https://wa.me/60105898786?text=%E4%BD%A0%E5%A5%BD%EF%BC%8C%E6%88%91%E6%83%B3%E9%97%AE%20RAZE%20%E9%AB%98%E7%AB%AF%E6%B5%B4%E5%AE%A4%E6%9F%9C%E3%80%82" target="_blank" rel="noopener">WhatsApp 问 RAZE 系列</a></section>
+  </main>
+  <script src="/bathroom-i18n.js?v=1"></script>
+  <script>
+    // id, name, model, counter width mm, countertop, cabinet finish, double basin
+    const R=[['lute','鹿特','RY18018',1800,'雪山兰大理石','胡桃木树瘤、普那卡棕',1],['prolo','普罗','RY17818',1800,'中花白大理石','玫瑰金',1],['jinse','锦瑟','RY15320',2000,'宝格丽黑大理石','摩卡棕蜡木、榆木',1],['moonrise','月升','RY13520',2000,'普拉达绿大理石','神秘灰'],['romanesque','罗马印象','RY16020',2000,'奥利奥灰大理石','亮光巴西棕',1],['versailles','凡尔赛宫','RY16218B',1800,'卡里冰玉大理石','丝绸白',1],
+      ['bertha','柏莎','RY13016',1600,'雪山兰大理石','奶棕色、玻璃'],['panna','潘纳','RY13116',1600,'柏林灰大理石','幻影梨花木'],['pleasant','悦颜','RY15915',1500,'雅兰灰大理石','摩卡棕蜡木、胡桃木'],['langxu','琅轩','RY17715',1500,'希腊黑大理石','卡里尼胡桃木'],['gregory','格雷戈','RY13215',1500,'范思哲大理石','神秘灰'],['jinglan','璟澜','RY17915',1500,'闪银金岩石一体盆','日落金'],['tanxi','檀曦','RY18115',1500,'都市灰岩石一体盆','黑檀木皮、黑橡'],['tenney','坦尼','RY13815',1500,'阿提卡斯岩板','直纹浅橡、奶棕色'],['oman','亚曼','RY11016',1600,'哑光白一体盆','哑光白'],['lucerne','卢塞恩','RY15616',1600,'雪山白一体盆','亮光亚麻灰'],
+      ['muni','慕尼','RY17013',1300,'白金艺石岩板','玫瑰金'],['yunduola','云多拉','RY16913',1300,'珀斯岩板','奶棕色'],['petra','佩特拉','RY16613',1300,'雪山石岩板','深棕色胡桃木'],['greenland','格陵兰','RY17112',1200,'帕斯米黄岩板','瓷土黄'],['rattan','编织藤纹','RY18812',1200,'哑白岩石一体盆','胡桃木、编织藤纹'],['seria','素丽亚','RY14112',1200,'钻石灰岩板','比利沙灰'],['zhimu','知木','RY12612',1200,'半亮光白一体盆','深棕色胡桃木']];
+    const W=[['全部',0,9999],['1.2 至 1.3 米',1,1300],['1.5 至 1.6 米',1301,1600],['1.8 至 2 米',1601,2000]];
+    const M=[['天然大理石','台面',['s-marble','柏林灰 雅兰灰 卡里冰玉 中花白 爱马仕灰 希腊黑 宝格丽黑 范思哲 普拉达绿']],['','',['s-marble2','雪山兰 卡索灰 奥利奥灰 水晶白 雪山飞狐 火烧石 鱼肚灰 大花绿 加雅绿']],['岩板','台面',['s-stone','诺尔兰 巴洛克灰洞 米勒浅灰 雪山飞狐 范思哲黑 和田玉晶 水云纱 寒江雪 雪山石']],['实木皮','柜身',['s-wood','烟熏尤加利 黑檀 涟漪压花 胡桃木树瘤 白橡原木 白橡米白 白橡黑 白橡灰 白橡栗子']],['油漆','柜身',['s-paint','比利金 橄榄绿 暮色黑 素灰色 普那卡棕 暗夜绿 亮光巴西棕 松柏绿 奶棕色']]];
+    const TAPS=['单孔，枪灰','单孔，玫瑰金','三孔，金色','三孔，枪灰','入墙式，拉丝玫瑰金','抽拉式，奶白'];
+    const X=[['16122','双盆 2.2 米，黑橡和卡索灰大理石'],['10220','2 米带高柜，深色锯齿橡木'],['10718','1.8 米，神秘灰和镜面玻璃'],['10416','1.6 米，锯齿白橡'],['11115','1.5 米，橄榄绿'],['11713','1.3 米，翡绿灰'],['11112','1.2 米，晨曦黄'],['17412','1.2 米，巴西棕']];
+    const $=i=>document.getElementById(i),room=$('room');let cur=-1,span=0,turn=0;
+    const list=()=>R.map((r,i)=>i).filter(i=>R[i][3]>=W[span][1]&&R[i][3]<=W[span][2]);
+    function show(i,quiet){cur=i;const [f,n,m,w,t,c,two]=R[i],me=++turn,g=new Image;g.alt=T('RAZE {0}浴室柜场景：{1}，{2}',n,t,c);
+      g.onload=()=>{if(me!==turn)return;const old=[...room.querySelectorAll('img')];room.prepend(g);old.forEach(o=>room.insertBefore(o,g));requestAnimationFrame(()=>requestAnimationFrame(()=>g.classList.add('on')));setTimeout(()=>old.forEach(o=>o.remove()),950)};g.src=`/images/raze/${f}.webp`;
+      $('nm').innerHTML=`${T(n)}<small>${m}</small>`;$('sp').innerHTML=[['台面宽',w/1000+' 米'+(two?'，双盆':'')],['台面',t],['柜身',c]].map(([a,b])=>`<div><dt>${T(a)}</dt><dd>${T(b)}</dd></div>`).join('');
+      $('ask').href=waText('你好，我想问 RAZE「{0}」{1}，台面宽 {2}。',n,m,w/1000+' 米');
+      [...$('rail').children].forEach(b=>{const on=+b.dataset.i===i;b.setAttribute('aria-pressed',on);if(on&&!quiet&&$('rail').scrollWidth>$('rail').clientWidth)$('rail').scrollTo({left:b.offsetLeft-$('rail').offsetLeft-18,behavior:'smooth'})})}
+    function rail(){$('rail').innerHTML=list().map(i=>`<button type="button" data-i="${i}"><img src="/images/raze/${R[i][0]}-t.webp" alt="">${T(R[i][1])}</button>`).join('')}
+    const go=d=>{const l=list();show(l[(l.indexOf(cur)+d+l.length)%l.length])};
+    $('width').insertAdjacentHTML('beforeend',W.map((w,i)=>`<button type="button" data-w="${i}" aria-pressed="${!i}"></button>`).join(''));
+    $('width').onclick=e=>{const b=e.target.closest('button');if(!b)return;span=+b.dataset.w;$('width').querySelectorAll('button').forEach((x,i)=>x.setAttribute('aria-pressed',i===span));rail();const l=list();show(l.includes(cur)?cur:l[0],1)};
+    $('rail').onclick=e=>{const b=e.target.closest('button');if(!b)return;show(+b.dataset.i);if(room.getBoundingClientRect().bottom<200)room.scrollIntoView({block:'center'})};$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+    let sx=0;room.addEventListener('touchstart',e=>sx=e.touches[0].clientX,{passive:true});room.addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>50)go(d<0?1:-1)});
+    function fixed(){$('mats').innerHTML=M.map(([a,b,[f,s]])=>`<div class="mr"${a?'':' style="border:0;padding-top:0"'}><h3>${T(a)}<small>${T(b)}</small></h3><div class="sw">${s.split(' ').map((n,i)=>`<span><i style="background-image:url(/images/raze/${f}.webp);background-position:${i*12.5}% 0"></i>${T(n)}</span>`).join('')}</div></div>`).join('');
+    $('taps').innerHTML=TAPS.map((t,i)=>`<figure><i role="img" aria-label="${T('{0}龙头',t)}" style="background-position:${i*20}% 0"></i><figcaption>${T(t)}</figcaption></figure>`).join('');
+    $('more').innerHTML=X.map(([m,t])=>`<figure><img src="/images/raze/m-${m}.webp" alt="${T('RAZE {0}：{1}','RY'+m,t)}" loading="lazy"><figcaption><b>RY${m}</b>${T(t)}</figcaption></figure>`).join('');}
+    window.relabel=()=>{$('width').querySelectorAll('button').forEach((b,i)=>b.textContent=T(W[i][0]));rail();fixed();show(Math.max(cur,0),1)};relabel();
+  </script>
+  <script src="/site-chrome.js?v=menu-20261221a" defer></script>
+  <script src="/photo-guard.js" defer></script>
+</body>
+</html>
