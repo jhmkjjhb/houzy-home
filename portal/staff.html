@@ -687,6 +687,10 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
                     class="flex-1 py-1.5 rounded-lg text-sm font-semibold border-2 border-gray-200 text-gray-600" data-i18n="oi_pay_2">2期</button>
             <button type="button" id="inst-btn-3" onclick="setInstallments(3)"
                     class="flex-1 py-1.5 rounded-lg text-sm font-semibold border-2 border-gray-200 text-gray-600" data-i18n="oi_pay_3">3期</button>
+            <button type="button" id="inst-btn-4" onclick="setInstallments(4)"
+                    class="flex-1 py-1.5 rounded-lg text-sm font-semibold border-2 border-gray-200 text-gray-600" data-i18n="oi_pay_4">4期</button>
+            <button type="button" id="inst-btn-5" onclick="setInstallments(5)"
+                    class="flex-1 py-1.5 rounded-lg text-sm font-semibold border-2 border-gray-200 text-gray-600" data-i18n="oi_pay_5">5期</button>
           </div>
           <div id="inst-splits" class="space-y-2 bg-gray-50 rounded-lg p-3 text-sm"></div>
         </div>
@@ -1245,7 +1249,7 @@ const STAFF_I18N = {
     oi_tax_inclusive:'含 SST 6%', oi_tax_inclusive_hint:'（勾上 = 总额已含税；不勾 = 总额不含税）',
     oi_tax_mode:'SST 税务', oi_tax_none:'不收税', oi_tax_incl:'含税', oi_tax_addon:'外加税',
     oi_tax_h_incl:'总额 {total} 已含税 → 净售 {net} + SST {sst}', oi_tax_h_addon:'税前 {base} + SST 6% {sst} = 应收 {total}',
-    oi_pay_plan:'付款计划', oi_pay_full:'全款', oi_pay_2:'2期', oi_pay_3:'3期',
+    oi_pay_plan:'付款计划', oi_pay_full:'全款', oi_pay_2:'2期', oi_pay_3:'3期', oi_pay_4:'4期', oi_pay_5:'5期',
     oi_pay_method_dash:'方式 —', oi_pay_unpaid:'待收款', oi_pay_first_deposit:'创建时（订金）',
     oi_pay_seq_pfx:'第', oi_pay_seq_sfx:'期',
     oi_pay_on_arrival:'到货时收', oi_pay_before_ship:'发货前收', oi_pay_on_complete:'完工时收', oi_pay_on_receipt:'收款时确认',
@@ -1353,7 +1357,7 @@ const STAFF_I18N = {
     oi_tax_inclusive:'含 SST 6%', oi_tax_inclusive_hint:'（勾選 = 總額已含稅；不勾 = 總額不含稅）',
     oi_tax_mode:'SST 稅務', oi_tax_none:'不收稅', oi_tax_incl:'含稅', oi_tax_addon:'外加稅',
     oi_tax_h_incl:'總額 {total} 已含稅 → 淨售 {net} + SST {sst}', oi_tax_h_addon:'稅前 {base} + SST 6% {sst} = 應收 {total}',
-    oi_pay_plan:'付款計劃', oi_pay_full:'全款', oi_pay_2:'2期', oi_pay_3:'3期',
+    oi_pay_plan:'付款計劃', oi_pay_full:'全款', oi_pay_2:'2期', oi_pay_3:'3期', oi_pay_4:'4期', oi_pay_5:'5期',
     oi_pay_method_dash:'方式 —', oi_pay_unpaid:'待收款', oi_pay_first_deposit:'建立時（訂金）',
     oi_pay_seq_pfx:'第', oi_pay_seq_sfx:'期',
     oi_pay_on_arrival:'到貨時收', oi_pay_before_ship:'發貨前收', oi_pay_on_complete:'完工時收', oi_pay_on_receipt:'收款時確認',
@@ -1461,7 +1465,7 @@ const STAFF_I18N = {
     oi_tax_inclusive:'Incl. SST 6%', oi_tax_inclusive_hint:'(checked = total includes tax; unchecked = total excludes tax)',
     oi_tax_mode:'SST Tax', oi_tax_none:'No tax', oi_tax_incl:'Incl. tax', oi_tax_addon:'Add tax',
     oi_tax_h_incl:'Total {total} incl. tax → net {net} + SST {sst}', oi_tax_h_addon:'Base {base} + SST 6% {sst} = Payable {total}',
-    oi_pay_plan:'Payment Plan', oi_pay_full:'Full', oi_pay_2:'2 Installments', oi_pay_3:'3 Installments',
+    oi_pay_plan:'Payment Plan', oi_pay_full:'Full', oi_pay_2:'2×', oi_pay_3:'3×', oi_pay_4:'4×', oi_pay_5:'5×',
     oi_pay_method_dash:'Method —', oi_pay_unpaid:'Pending', oi_pay_first_deposit:'At creation (deposit)',
     oi_pay_seq_pfx:'Installment ', oi_pay_seq_sfx:'',
     oi_pay_on_arrival:'On arrival', oi_pay_before_ship:'Before shipping', oi_pay_on_complete:'On completion', oi_pay_on_receipt:'Confirm on receipt',
@@ -1569,7 +1573,7 @@ const STAFF_I18N = {
     oi_tax_inclusive:'Termasuk SST 6%', oi_tax_inclusive_hint:'(ditanda = jumlah termasuk cukai; tidak ditanda = jumlah tidak termasuk cukai)',
     oi_tax_mode:'Cukai SST', oi_tax_none:'Tiada cukai', oi_tax_incl:'Termasuk cukai', oi_tax_addon:'Tambah cukai',
     oi_tax_h_incl:'Jumlah {total} termasuk cukai → bersih {net} + SST {sst}', oi_tax_h_addon:'Asas {base} + SST 6% {sst} = Perlu bayar {total}',
-    oi_pay_plan:'Pelan Pembayaran', oi_pay_full:'Penuh', oi_pay_2:'2 Ansuran', oi_pay_3:'3 Ansuran',
+    oi_pay_plan:'Pelan Pembayaran', oi_pay_full:'Penuh', oi_pay_2:'2×', oi_pay_3:'3×', oi_pay_4:'4×', oi_pay_5:'5×',
     oi_pay_method_dash:'Kaedah —', oi_pay_unpaid:'Belum Terima', oi_pay_first_deposit:'Semasa cipta (deposit)',
     oi_pay_seq_pfx:'Ansuran ', oi_pay_seq_sfx:'',
     oi_pay_on_arrival:'Terima semasa tiba', oi_pay_before_ship:'Terima sebelum hantar', oi_pay_on_complete:'Terima semasa siap', oi_pay_on_receipt:'Sahkan semasa terima',
@@ -1677,7 +1681,7 @@ const STAFF_I18N = {
     oi_tax_inclusive:'รวม SST 6%', oi_tax_inclusive_hint:'(ติ๊ก = ยอดรวมภาษีแล้ว; ไม่ติ๊ก = ยอดยังไม่รวมภาษี)',
     oi_tax_mode:'ภาษี SST', oi_tax_none:'ไม่มีภาษี', oi_tax_incl:'รวมภาษี', oi_tax_addon:'บวกภาษี',
     oi_tax_h_incl:'ยอดรวม {total} รวมภาษีแล้ว → สุทธิ {net} + SST {sst}', oi_tax_h_addon:'ฐาน {base} + SST 6% {sst} = ต้องชำระ {total}',
-    oi_pay_plan:'แผนการชำระเงิน', oi_pay_full:'ชำระเต็ม', oi_pay_2:'2 งวด', oi_pay_3:'3 งวด',
+    oi_pay_plan:'แผนการชำระเงิน', oi_pay_full:'ชำระเต็ม', oi_pay_2:'2 งวด', oi_pay_3:'3 งวด', oi_pay_4:'4 งวด', oi_pay_5:'5 งวด',
     oi_pay_method_dash:'วิธี —', oi_pay_unpaid:'รอรับชำระ', oi_pay_first_deposit:'ตอนสร้าง (มัดจำ)',
     oi_pay_seq_pfx:'งวดที่ ', oi_pay_seq_sfx:'',
     oi_pay_on_arrival:'รับเมื่อสินค้าถึง', oi_pay_before_ship:'รับก่อนส่งสินค้า', oi_pay_on_complete:'รับเมื่อเสร็จงาน', oi_pay_on_receipt:'ยืนยันเมื่อรับเงิน',
@@ -4667,19 +4671,18 @@ async function lookupCustomer() {
 }
 
 function setInstallments(n) {
-  // Step C：3 期付款模式创建需店长(L2)及以上；1/2 期店员可
-  if (n === 3 && !canDo(2)) {
-    alert('3 期付款模式需「店长」及以上权限创建，已为你切回 2 期。\n如需 3 期请让店长操作。');
+  // Step C：3 期及以上付款模式创建需店长(L2)及以上；1/2 期店员可
+  if (n >= 3 && !canDo(2)) {
+    alert(`${n} 期付款模式需「店长」及以上权限创建，已为你切回 2 期。\n如需 ${n} 期请让店长操作。`);
     return setInstallments(2);
   }
-  [1, 2, 3].forEach(i => {
+  PAY_COUNTS.forEach(i => {
     const btn = document.getElementById(`inst-btn-${i}`);
     if (!btn) return;
     btn.className = i === n
       ? 'flex-1 py-1.5 rounded-lg text-sm font-semibold border-2 border-hg bg-hg text-white'
       : 'flex-1 py-1.5 rounded-lg text-sm font-semibold border-2 border-gray-200 text-gray-600';
   });
-  const defaults = { 1: [100], 2: [50, 50], 3: [50, 40, 10] };
   const container = document.getElementById('inst-splits');
   const methodOpts = `
     <option value="hitpay">💳 HitPay（线上付款）</option>
@@ -4690,7 +4693,7 @@ function setInstallments(n) {
       <option value="ewallet">${t('pay_ewallet')}</option>
     </optgroup>`;
 
-  container.innerHTML = defaults[n].map((pct, i) => {
+  container.innerHTML = PAY_DEFAULT_SPLITS[n].map((pct, i) => {
     const seq = i + 1;
     const isFirst = seq === 1;
     const label = n === 1 ? t('oi_pay_full') : `${t('oi_pay_seq_pfx')}${seq}${t('oi_pay_seq_sfx')}`;
@@ -4724,7 +4727,7 @@ function updateSplitAmounts() {
   const amt0     = parseFloat(document.getElementById('o-amount')?.value || 0);
   const amount   = _taxMode === 'addon' ? amt0 * 1.06 : amt0;   // 外加税：按加 6% 后的应收拆分期
   const currency = document.getElementById('o-currency')?.value || 'MYR';
-  const n = [1, 2, 3].find(i => document.getElementById(`inst-btn-${i}`)?.className.includes('bg-hg')) || 1;
+  const n = PAY_COUNTS.find(i => document.getElementById(`inst-btn-${i}`)?.className.includes('bg-hg')) || 1;
   let total = 0;
   for (let i = 1; i <= n; i++) {
     const el  = document.getElementById(`split-${i}`);
@@ -4846,7 +4849,7 @@ async function submitOrder() {
     const initPayMethod = document.getElementById('o-pay-method').value || null;
 
     // Read installment plan
-    const instCount = [1, 2, 3].find(i => {
+    const instCount = PAY_COUNTS.find(i => {
       const b = document.getElementById(`inst-btn-${i}`);
       return b?.className.includes('bg-hg');
     }) || 1;
@@ -7036,9 +7039,13 @@ async function saveProdDays(orderId) {
 // 分期「什么时候收」：到了阶段没付清，数据库会挡住发货 / 安装（order_pay_stages_migration.sql）
 const PAY_STAGE_ORDER = { before_ship: 1, on_arrival: 2, on_completion: 3 };
 const payStageLabel = k => t({ before_ship: 'oi_pay_before_ship', on_arrival: 'oi_pay_on_arrival', on_completion: 'oi_pay_on_complete' }[k]);
-const defaultPayStages = n => [null, 'on_arrival', 'on_completion'].slice(0, n);
+// 最多 5 期（数据库 order_set_pay_plan 也是 5）；比例和阶段只是默认值，开单时可改
+const PAY_COUNTS = [1, 2, 3, 4, 5];
+const PAY_DEFAULT_SPLITS = { 1: [100], 2: [50, 50], 3: [50, 40, 10], 4: [40, 30, 20, 10], 5: [30, 20, 20, 20, 10] };
+const defaultPayStages = n => n === 4 ? [null, 'before_ship', 'on_arrival', 'on_completion']
+  : n === 5 ? [null, 'before_ship', 'before_ship', 'on_arrival', 'on_completion'] : [null, 'on_arrival', 'on_completion'].slice(0, n);
 function payStageOptions(seq, cur) {
-  return ['before_ship', 'on_arrival', ...(seq === 3 ? ['on_completion'] : [])]
+  return ['before_ship', 'on_arrival', ...(seq >= 3 ? ['on_completion'] : [])]
     .map(k => `<option value="${k}" ${k === cur ? 'selected' : ''}>${payStageLabel(k)}</option>`).join('');
 }
 function payStagesInOrder(stages) {
@@ -7254,7 +7261,7 @@ function renderSplitEditor(o, splits) {
     <button type="button" onclick="document.getElementById('split-edit').classList.toggle('hidden')" class="text-sm underline text-hg">改分期（客户分几次付）</button>
     <div id="split-edit" class="hidden mt-3">
       <select id="split-edit-n" onchange="fillSplitEditor(${Number(o.amount)},'${escHtml(o.currency || 'MYR')}')" class="input text-sm mb-2">
-        ${[1, 2, 3].map(k => `<option value="${k}" ${k === cur ? 'selected' : ''}>${k === 1 ? '全款一次付清' : `分 ${k} 期`}</option>`).join('')}
+        ${PAY_COUNTS.map(k => `<option value="${k}" ${k === cur ? 'selected' : ''}>${k === 1 ? '全款一次付清' : `分 ${k} 期`}</option>`).join('')}
       </select>
       <div id="split-edit-rows">${splitEditorRows(cur, splits, Number(o.amount), o.currency || 'MYR', o.pay_stages)}</div>
       <button type="button" id="split-edit-save" onclick="saveOrderSplits('${o.id}')" class="btn-primary w-full text-sm py-2 mt-2">保存分期</button>
@@ -7283,7 +7290,7 @@ function splitEditorRows(n, splits, amount, currency, saved) {
 
 function fillSplitEditor(amount, currency) {
   const n = Number(document.getElementById('split-edit-n').value);
-  document.getElementById('split-edit-rows').innerHTML = splitEditorRows(n, n === 2 ? [50, 50] : [50, 40, 10], amount, currency);
+  document.getElementById('split-edit-rows').innerHTML = splitEditorRows(n, PAY_DEFAULT_SPLITS[n], amount, currency);
 }
 
 function updateSplitEditorAmounts(amount, currency) {
