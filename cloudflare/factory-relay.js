@@ -7,7 +7,7 @@ export default {
     const from = new URL(request.url);
     if (from.pathname !== '/api/factory') return new Response('Not found', { status: 404 });
     const headers = new Headers();
-    for (const k of ['content-type', 'x-link']) if (request.headers.has(k)) headers.set(k, request.headers.get(k));
+    for (const k of ['content-type', 'x-link', 'x-device']) if (request.headers.has(k)) headers.set(k, request.headers.get(k));
     return fetch(TARGET + from.search, { method: request.method, headers, body: ['GET', 'HEAD'].includes(request.method) ? undefined : request.body });
   },
 };

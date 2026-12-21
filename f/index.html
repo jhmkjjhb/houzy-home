@@ -29,6 +29,10 @@ button{font:inherit;font-weight:600;line-height:1.3;width:100%;padding:14px;bord
 .g.big{grid-template-columns:1fr}.g.big>*{aspect-ratio:auto;min-height:90px}.g.big img{height:auto;object-fit:contain}
 .warn,.good,.wait{border-radius:11px;padding:12px 14px;margin-bottom:12px;overflow-wrap:anywhere}.warn{background:#fbe6df;color:#80301f}.good{background:#deecdf;color:#1e4a2e}.wait{background:#f3ead2;color:#5e4715}
 button+section,.log+section,p.err+section{margin-top:18px}.err:empty{display:none}.g:empty{display:none}.err{color:#a02f1f;margin-top:10px;font-weight:600}.log{font-size:14px;color:#4d5d53}.log p{padding:7px 0;border-top:1px solid #eee9dc}.log p:first-of-type{border:0}.log .g{grid-template-columns:repeat(5,1fr);margin-bottom:8px}.center{text-align:center;padding:70px 0}
+.gate{max-width:360px;margin:44px auto 0}.gate p{color:#4d5d53;margin-bottom:14px}.gate input{font-size:30px;letter-spacing:.5em;text-align:center;padding:12px 0 12px .5em}
+.g canvas{width:100%;height:100%;object-fit:cover;display:block}.g.big canvas{height:auto}.g>button.v{position:relative;width:100%;height:auto;aspect-ratio:1;padding:0;border-radius:9px;background:#ece8dc;color:#153927;font-size:16px;display:grid;place-items:center}.g.big>button.v{aspect-ratio:auto}
+.view{position:fixed;inset:0;background:#0d1f17;z-index:9;display:flex;flex-direction:column}.view>div{flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch}.view canvas{display:block;width:100%;margin:0 auto 10px;background:#fff}.view.zoom canvas{width:250%}
+.view nav{display:flex;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}.view nav button,.view nav a{flex:1;margin:0;padding:12px 6px;font-size:15px;font-weight:600;text-align:center;border:1px solid #d9c39a;border-radius:10px;color:#f3ead8;background:none;text-decoration:none}.view p{color:#f3ead8;text-align:center;padding:40px 10px}
 </style>
 </head>
 <body>
@@ -49,7 +53,7 @@ button+section,.log+section,p.err+section{margin-top:18px}.err:empty{display:non
       drawing: '请上传生产图纸', drawing_h: '图纸', add_d: '拍照 / 选图片或 PDF', add_p: '拍照 / 选照片', to_store: '给门店的说明（可不填）', submit: '提交审核', drawing_fix: '图纸要修改', returned: '门店退回：', drawing_wait: '图纸已提交，等门店审核', wait: '审核好了门店会通知你，用同一条链接打开就可以。先不要开料。',
       customer_wait: '门店已通过图纸，等客户确认', cwait: '客户还没确认，先不要开料。', drawing_check: '请核对门店给的图纸', check_b: '图纸没问题，确认', check_or: '需要修改就上传你们的图纸，给门店审核。', check_up: '上传我们的图纸',
       produce: '生产中', ok_go: '可以生产了。', ok_draw: '图纸已通过，可以开料。', prog: '进度照片', prog_note: '说明（可不填）', prog_b: '上传进度照片', go_fin: '全部做好了，去提交成品', finish: '提交成品照片', fin_h: '成品照片', min3: '最少 3 张：正面、细节、包装', finish_fix: '成品要处理', finish_wait: '成品已提交，等门店审核', fwait: '审核通过后再安排发货。',
-      ship: '准备发货', carrier: '物流公司', track: '物流单号（没有可不填）', load: '装车 / 打包照片', ship_b: '确认发货', ship_blocked: '暂时不能发货', blocked: '请先不要装车，等门店通知。', shipped: '已发货，谢谢！', done: '这张单你们的部分已经完成。', hold: '订单暂停', hold_t: '请先不要生产，等门店通知。', gone: '这条链接已失效', gone_t: '请联系门店。', view_d: '生产图纸', ver: '第 {n} 版', logs: '记录', retry: '再试一次', sending: '正在提交…', up: '正在上传 {a}/{b}…', saved: '已上传。',
+      ship: '准备发货', carrier: '物流公司', track: '物流单号（没有可不填）', load: '装车 / 打包照片', ship_b: '确认发货', ship_blocked: '暂时不能发货', blocked: '请先不要装车，等门店通知。', shipped: '已发货，谢谢！', done: '这张单你们的部分已经完成。', hold: '订单暂停', hold_t: '请先不要生产，等门店通知。', gone: '这条链接已失效', gone_t: '请联系门店。', view_d: '生产图纸', ver: '第 {n} 版', logs: '记录', retry: '再试一次', code_h: '请输入验证码', code_p: '门店会另外发给你 4 位数字。同一部手机只要输一次。', code_b: '打开订单', code_w: '验证码不对，还可以试 {n} 次。', locked: '验证码输错太多次，链接已锁。请联系门店换新链接。', private: '订单资料只给 {f} 使用，请不要转发。', close: '关闭', zoom: '放大 / 缩小', orig: '原文件', loading: '正在打开…', nofile: '打不开，请刷新页面再试。', sending: '正在提交…', up: '正在上传 {a}/{b}…', saved: '已上传。',
       k: { accept: '签名接单', reject: '不接单', drawing: '提交图纸', drawing_ok: '确认门店图纸', progress: '进度照片', finish: '提交成品', ship: '发货' }, r: { pending: '待审核', approved: '已通过', returned: '已退回' },
       e: { LINK_INVALID: '链接无效或已更换，请联系门店。', STEP_CHANGED: '内容有更新，已刷新，请重新核对。', SHIP_BLOCKED: '暂时不能发货，请等门店通知。', NAME_REQUIRED: '请填写负责人姓名。', SIGN_REQUIRED: '请在框内手写签名。', FILES_REQUIRED: '请先上传照片或图纸。', FILES3: '成品照片最少 3 张。', NOTE_REQUIRED: '请写明原因。', CARRIER_REQUIRED: '请填写物流公司。', FILE_TOO_BIG: '文件太大，每个不要超过 15MB。', FILE_TYPE: '只能传照片或 PDF。', MAX: '一次最多 12 个文件。', NET: '网络不稳定，没有提交成功，请再试一次。', SERVER: '系统忙，没有提交成功，请稍后再试。' } },
     en: { sw: '中文', steps: ['Accept', 'Drawing', 'Produce', 'Finish', 'Ship'], order: 'Order', items: 'Items to make', n: 'items', due: 'Delivery date', note: 'Store note', name: 'Person in charge', sign: 'Signature', clear: 'Clear',
@@ -57,17 +61,18 @@ button+section,.log+section,p.err+section{margin-top:18px}.err:empty{display:non
       drawing: 'Upload the production drawing', drawing_h: 'Drawing', add_d: 'Take photo / choose image or PDF', add_p: 'Take or choose photos', to_store: 'Note to store (optional)', submit: 'Submit for review', drawing_fix: 'Drawing needs changes', returned: 'Store returned it: ', drawing_wait: 'Drawing sent, waiting for the store', wait: 'The store will tell you when it is reviewed. Use this same link. Do not start cutting yet.',
       customer_wait: 'Store approved, waiting for the customer', cwait: 'The customer has not confirmed yet. Do not start cutting.', drawing_check: 'Check the drawing from the store', check_b: 'Drawing is correct', check_or: 'If it needs changes, upload your own drawing for review.', check_up: 'Upload our drawing',
       produce: 'In production', ok_go: 'You can start production.', ok_draw: 'Drawing approved. You can start cutting.', prog: 'Progress photos', prog_note: 'Note (optional)', prog_b: 'Upload progress photos', go_fin: 'All done, submit finished goods', finish: 'Submit finished photos', fin_h: 'Finished photos', min3: 'At least 3: front, details, packing', finish_fix: 'Finished goods need work', finish_wait: 'Finished photos sent, waiting for the store', fwait: 'Arrange shipping only after approval.',
-      ship: 'Ready to ship', carrier: 'Carrier', track: 'Tracking no. (optional)', load: 'Loading / packing photos', ship_b: 'Confirm shipped', ship_blocked: 'Do not ship yet', blocked: 'Please do not load. Wait for the store to tell you.', shipped: 'Shipped. Thank you!', done: 'Your part of this order is complete.', hold: 'Order on hold', hold_t: 'Do not start production. Wait for the store.', gone: 'This link no longer works', gone_t: 'Please contact the store.', view_d: 'Production drawing', ver: 'Version {n}', logs: 'History', retry: 'Try again', sending: 'Sending…', up: 'Uploading {a}/{b}…', saved: 'Uploaded.',
+      ship: 'Ready to ship', carrier: 'Carrier', track: 'Tracking no. (optional)', load: 'Loading / packing photos', ship_b: 'Confirm shipped', ship_blocked: 'Do not ship yet', blocked: 'Please do not load. Wait for the store to tell you.', shipped: 'Shipped. Thank you!', done: 'Your part of this order is complete.', hold: 'Order on hold', hold_t: 'Do not start production. Wait for the store.', gone: 'This link no longer works', gone_t: 'Please contact the store.', view_d: 'Production drawing', ver: 'Version {n}', logs: 'History', retry: 'Try again', code_h: 'Enter the code', code_p: 'The store sends you a separate 4-digit code. Each phone enters it only once.', code_b: 'Open order', code_w: 'Wrong code. {n} tries left.', locked: 'Too many wrong codes. The link is locked. Ask the store for a new one.', private: 'For {f} only. Please do not forward.', close: 'Close', zoom: 'Zoom', orig: 'Original file', loading: 'Opening…', nofile: 'Cannot open. Refresh the page and try again.', sending: 'Sending…', up: 'Uploading {a}/{b}…', saved: 'Uploaded.',
       k: { accept: 'Signed and accepted', reject: 'Declined', drawing: 'Drawing sent', drawing_ok: 'Store drawing confirmed', progress: 'Progress photos', finish: 'Finished goods sent', ship: 'Shipped' }, r: { pending: 'in review', approved: 'approved', returned: 'returned' },
       e: { LINK_INVALID: 'This link is invalid or was replaced. Contact the store.', STEP_CHANGED: 'The order was updated and reloaded. Please check again.', SHIP_BLOCKED: 'Do not ship yet. Wait for the store.', NAME_REQUIRED: 'Enter the person in charge.', SIGN_REQUIRED: 'Please sign in the box.', FILES_REQUIRED: 'Add a photo or drawing first.', FILES3: 'At least 3 finished photos are needed.', NOTE_REQUIRED: 'Please give a reason.', CARRIER_REQUIRED: 'Enter the carrier.', FILE_TOO_BIG: 'File too large. 15MB maximum each.', FILE_TYPE: 'Photos or PDF only.', MAX: '12 files at most each time.', NET: 'Connection problem. Not sent, please try again.', SERVER: 'System busy. Not sent, please try again later.' } },
   };
   const t = k => T[lang][k], err = c => T[lang].e[c] || T[lang].e.SERVER;
+  let device = (() => { try { return localStorage.getItem('fd:' + token) || ''; } catch { return ''; } })();
   let base = location.hostname.endsWith('houzyhome.com') ? RELAY : DIRECT, view, mode = '', files = [], strokes = [], busy = false, dirty = false;
 
   async function call(action, body, type) {
     const go = async () => {
       const c = new AbortController(), timer = setTimeout(() => c.abort(), action === 'upload' ? 120000 : 30000);
-      try { return await fetch(`${base}?a=${action}`, { method: 'POST', headers: { 'x-link': token, 'content-type': type || 'application/json' }, body: body ?? '{}', signal: c.signal }); } finally { clearTimeout(timer); }
+      try { return await fetch(`${base}?a=${action}`, { method: 'POST', headers: { 'x-link': token, 'x-device': device, 'content-type': type || 'application/json' }, body: body ?? '{}', signal: c.signal }); } finally { clearTimeout(timer); }
     };
     let r;
     try { r = await go(); } catch { r = null; }
@@ -91,9 +96,46 @@ button+section,.log+section,p.err+section{margin-top:18px}.err:empty{display:non
       return await new Promise(ok => c.toBlob(b => ok(b || f), 'image/jpeg', .85));
     } catch { return f; }
   }
-  // 图纸可能存成完整网址（门店上传的），取桶里的路径；外部网盘链接原样打开
-  const src = p => { const m = /\/object\/public\/order-attachments\/(.+)$/.exec(p); if (!m && /^https?:/i.test(p)) return p; const path = m ? decodeURIComponent(m[1]) : p; return `${base}?a=file&t=${token}&p=${encodeURIComponent(path)}`; };
-  const thumbs = (list, big) => `<div class="g${big ? ' big' : ''}">${(list || []).map((p, i) => `<a href="${E(src(p))}" target="_blank" rel="noopener noreferrer">${/\.(jpe?g|png|webp|gif)$/i.test(p) ? `<img src="${E(src(p))}" alt="${i + 1}" loading="lazy">` : /\.pdf$/i.test(p) ? 'PDF' : '↗'}</a>`).join('')}</div>`;
+  // 看图都带水印（工厂名 + 单号），外传了查得到是哪家；外部网盘链接只能直接打开
+  let shown = [];
+  const isImg = f => /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name), isPdf = f => /\.pdf$/i.test(f.name), addr = f => f.url || base + f.q;
+  const thumbs = (list, big) => `<div class="g${big ? ' big' : ''}">${(list || []).map((f, i) => f.url ? `<a href="${E(f.url)}" target="_blank" rel="noopener noreferrer">↗ ${i + 1}</a>` : `<button type="button" class="v" data-v="${shown.push(f) - 1}">${isPdf(f) ? 'PDF' : i + 1}</button>`).join('')}</div>`;
+  function mark(c) {
+    const x = c.getContext('2d'), size = Math.max(13, Math.round(Math.min(c.width, c.height) / 22)), text = `${view.factory} · ${view.order_no}`;
+    x.save(); x.font = `600 ${size}px "PingFang SC","Noto Sans SC",sans-serif`; x.textAlign = 'center'; const w = x.measureText(text).width + size * 3, d = Math.hypot(c.width, c.height);
+    x.translate(c.width / 2, c.height / 2); x.rotate(-Math.PI / 7);
+    for (let y = -d / 2, r = 0; y < d / 2; y += size * 5, r++) for (let l = -d / 2 - (r % 2) * w / 2; l < d / 2 + w; l += w) { x.fillStyle = '#ffffff66'; x.fillText(text, l + 1, y + 1); x.fillStyle = '#7a1f1f3d'; x.fillText(text, l, y); }
+    x.restore(); return c;
+  }
+  async function draw(f, max) {
+    const r = await fetch(addr(f), { referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error('NET');
+    const u = URL.createObjectURL(await r.blob());
+    try {
+      const im = new Image(); im.src = u; await im.decode(); const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return mark(c);
+    } finally { URL.revokeObjectURL(u); }
+  }
+  async function drawPdf(f, box) {
+    const lib = await import('/f/pdf/pdf.min.mjs'); lib.GlobalWorkerOptions.workerSrc = '/f/pdf/pdf.worker.min.mjs';
+    const r = await fetch(addr(f)); if (!r.ok) throw new Error('NET');
+    const doc = await lib.getDocument({ data: await r.arrayBuffer(), isEvalSupported: false }).promise; box.replaceChildren();
+    for (let n = 1; n <= Math.min(doc.numPages, 30); n++) {
+      if (!box.isConnected) return; const page = await doc.getPage(n), v0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: 1800 / Math.max(v0.width, v0.height) });
+      const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; box.append(mark(c));
+    }
+  }
+  function openFile(f, from) {
+    const v = document.createElement('div'); v.className = 'view'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true');
+    v.innerHTML = `<div><p>${t('loading')}</p></div><nav><button type="button" data-z>${t('zoom')}</button>${isPdf(f) ? `<a href="${E(addr(f))}" target="_blank" rel="noopener noreferrer">${t('orig')}</a>` : ''}<button type="button" data-c>${t('close')}</button></nav>`;
+    const box = v.firstElementChild, close = () => { v.remove(); document.body.style.overflow = ''; from.focus(); };
+    v.querySelector('[data-c]').onclick = close; v.onkeydown = e => { if (e.key === 'Escape') close(); }; v.querySelector('[data-z]').onclick = () => v.classList.toggle('zoom');
+    document.body.append(v); document.body.style.overflow = 'hidden'; v.querySelector('[data-c]').focus();
+    (isPdf(f) ? drawPdf(f, box) : draw(f, 3600).then(c => box.replaceChildren(c))).catch(() => { box.innerHTML = `<p role="alert">${t('nofile')}</p>`; });
+  }
+  function bindFiles() {
+    app.querySelectorAll('[data-v]').forEach(b => { const f = shown[b.dataset.v]; b.setAttribute('aria-label', `${t('drawing_h')} ${Number(b.dataset.v) + 1}`); b.onclick = () => openFile(f, b);
+      if (isImg(f)) draw(f, b.closest('.big') ? 1400 : 360).then(c => b.replaceChildren(c)).catch(() => {}); });
+  }
   const bar = k => `<ol class="bar">${t('steps').map((s, i) => i === 1 && !view.needs_drawing ? '' : `<li class="${i < k ? 'done' : i === k ? 'now' : ''}"${i === k ? ' aria-current="step"' : ''}><i>${i < k ? '✓' : (i > 1 && !view.needs_drawing ? i : i + 1)}</i>${s}</li>`).join('')}</ol>`;
   const itemsBox = () => `<section><h2>${t('items')} <small>${view.items.length} ${t('n')}</small></h2>${view.items.map(i => `<div class="it"><div><b>${E(i.name)}</b><span>${E([i.section, i.spec].filter(Boolean).join(' · '))}</span></div><em>× ${E(Number(i.qty ?? 1))} ${E(i.unit || '')}</em></div>`).join('')}
     ${view.due_on ? `<p class="kv"><span>${t('due')}</span><b>${E(view.due_on)}</b></p>` : ''}${view.note ? `<p class="kv"><span>${t('note')}</span><b>${E(view.note)}</b></p>` : ''}</section>`;
@@ -108,8 +150,8 @@ button+section,.log+section,p.err+section{margin-top:18px}.err:empty{display:non
   function render(msg, bad) {
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'; document.getElementById('lang').textContent = t('sw');
     if (!view) return;
-    const s = view.state, full = (k, title, body) => {
-      app.innerHTML = `<p class="no"><span>${t('order')} ${E(view.order_no)}</span><span>${E(view.factory)}</span></p>${bar(k)}<h1>${title}</h1>${msg ? `<div class="${bad ? 'warn' : 'good'}" role="status">${E(msg)}</div>` : ''}${body}<p class="err" id="err" role="alert"></p>${logBox()}`; bind();
+    shown = []; const s = view.state, full = (k, title, body) => {
+      app.innerHTML = `<p class="no"><span>${t('order')} ${E(view.order_no)}</span><span>${E(view.factory)}</span></p>${bar(k)}<h1>${title}</h1>${msg ? `<div class="${bad ? 'warn' : 'good'}" role="status">${E(msg)}</div>` : ''}${body}<p class="err" id="err" role="alert"></p>${logBox()}<p class="log" style="text-align:center">${t('private').replace('{f}', E(view.factory))}</p>`; bind(); bindFiles();
     };
     if (s === 'gone') { app.innerHTML = `<div class="center"><h1>${t('gone')}</h1><p>${t('gone_t')}</p></div>`; return; }
     if (s === 'hold') return full(0, t('hold'), `<div class="warn">${t('hold_t')}</div>${itemsBox()}`);
@@ -181,14 +223,33 @@ button+section,.log+section,p.err+section{margin-top:18px}.err:empty{display:non
       view = await call(a, JSON.stringify({ name: val('who'), note: val('note'), carrier: val('carrier'), tracking: val('tracking'), strokes: sign ? strokes : undefined, files: need ? files.map(f => f.path) : undefined, hash: view.hash }));
       if (a === 'progress') note = t('saved');
     } catch (e) {
+      if (e.message === 'CODE' || e.message === 'LINK_INVALID') { busy = false; dirty = false; return open(); }
       if (e.message === 'STEP_CHANGED' || e.message === 'SHIP_BLOCKED') { try { view = await call('view'); note = err(e.message); bad = true; } catch { /* 下面照常提示 */ } }
       if (!note) { busy = false; app.querySelectorAll('button,input,textarea').forEach(x => x.disabled = false); b.textContent = old; return say(err(e.message)); }
     }
     busy = false; files.forEach(f => URL.revokeObjectURL(f.url)); files = []; strokes = []; mode = ''; dirty = false; render(note, bad); scrollTo(0, 0);
   }
+  function gate(msg) {
+    view = null; document.getElementById('lang').textContent = t('sw');
+    app.innerHTML = `<div class="gate"><h1>${t('code_h')}</h1><p>${t('code_p')}</p><input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="4" aria-label="${t('code_h')}">${btn('enter', t('code_b'))}<p class="err" id="err" role="alert">${E(msg || '')}</p></div>`;
+    const go = async () => {
+      const code = $('#code').value.trim(); if (busy || !/^\d{4}$/.test(code)) { if (!busy) $('#err').textContent = t('code_h'); return; }
+      busy = true; $('#enter').disabled = true; let m = '';
+      try {
+        const d = await call('login', JSON.stringify({ code }));
+        if (d.status === 'ok') { device = d.device; try { localStorage.setItem('fd:' + token, device); } catch { /* 私密模式：这次能用 */ } busy = false; return open(); }
+        if (d.status === 'locked') { busy = false; return stop('locked'); }
+        m = t('code_w').replace('{n}', d.remaining);
+      } catch (e) { if (e.message === 'LINK_INVALID') { busy = false; return open(); } m = err(e.message); }
+      busy = false; gate(m);
+    };
+    $('#enter').onclick = go; $('#code').onkeydown = e => { if (e.key === 'Enter') go(); }; $('#code').focus();
+  }
+  function stop(k) { view = null; app.innerHTML = `<div class="center"><p role="alert">${t(k)}</p></div>`; }
   async function open() {
     try { if (!token) throw new Error('LINK_INVALID'); view = await call('view'); render(); }
     catch (e) {
+      if (e.message === 'CODE') return gate(); if (e.message === 'LOCKED') return stop('locked');
       render(); const dead = e.message === 'LINK_INVALID';
       app.innerHTML = `<div class="center"><h1>${dead ? t('gone') : ''}</h1><p role="alert">${err(e.message === 'NET' ? 'NET' : e.message).replace(/没有提交成功，|Not sent, /, '')}</p>${dead ? '' : `<button type="button" id="again">${t('retry')}</button>`}</div>`;
       const b = $('#again'); if (b) b.onclick = open;

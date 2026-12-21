@@ -5128,6 +5128,7 @@ async function openDetail(id, backView) {
   const { data: _shipments } = await sb.rpc('supplier_shipments_for_order', { p_order_id: id });
   // 工厂免登录链接（没开通时返回 null，画面照旧）
   const { data: _facLinks } = await sb.rpc('factory_link_list', { p_order: id });
+  await facLoadFiles(_drawings, _facLinks);
 
   // 兜底：进入质保/已完成 但 warranty_info 还没算过(不需安装订单跳过了"安装中"
   // 的自动计算入口,或管理强制跳跃路径) → 第一次有人打开就静默按实际商品算好存进去
@@ -5997,7 +5998,19 @@ const FAC_STATE = {   // [第几步, 现在等谁, 说明, 发给工厂的话]
   shipped:       [5, '',        '工厂已发货', ''],
 };
 const facUrl  = token => `https://houzyhome.com/f/?${token}`;
-const facFile = p => sb.storage.from(BUCKET).getPublicUrl(p).data.publicUrl;
+// 工厂的图纸和照片放在不公开的文件夹，打开订单时换成 1 小时有效的地址；以前传的还在旧文件夹
+const FAC_BUCKET = 'factory-files';
+let _facUrls = {};
+const facOldBase = () => sb.storage.from(BUCKET).getPublicUrl('x').data.publicUrl.slice(0, -1);
+const facFile = p => /^https?:/i.test(p) ? p : (_facUrls[p] || facOldBase() + p);
+async function facLoadFiles(drawings, links) {
+  const all = [...(drawings || []).flatMap(d => [d?.drawing_url, ...(d?.files || [])]), ...(links || []).flatMap(l => (l.events || []).flatMap(e => e.files || []))];
+  const paths = [...new Set(all.filter(p => /^(factory|drawings)\//.test(p || '')))];
+  _facUrls = {};
+  if (!paths.length) return;
+  const { data } = await sb.storage.from(FAC_BUCKET).createSignedUrls(paths, 3600);
+  (data || []).forEach(x => { if (x.signedUrl && !x.error) _facUrls[x.path] = x.signedUrl; });
+}
 function facThumbs(files) {
   return `<div class="flex flex-wrap gap-2 mt-2">${(files || []).map((p, i) => `<a href="${escHtml(facFile(p))}" target="_blank" rel="noopener" class="rounded-lg border border-gray-200 bg-white flex items-center justify-center text-xs font-semibold text-gray-600 overflow-hidden" style="width:84px;height:84px">${/\.pdf$/i.test(p) ? 'PDF ↗' : `<img src="${escHtml(facFile(p))}" alt="第 ${i + 1} 张" loading="lazy" style="width:100%;height:100%;object-fit:cover">`}</a>`).join('')}</div>`;
 }
@@ -6036,9 +6049,16 @@ function renderFactoryLink(o, sid, sup, l) {
         <div class="flex gap-2 mt-2"><button type="button" onclick="facReview('${o.id}','${rv.id}',true,this)" class="${B}bg-hg text-white">通过</button><button type="button" onclick="facReview('${o.id}','${rv.id}',false,this)" class="${B}border border-red-300 text-red-600">退回修改</button></div>` : '<div class="text-xs text-gray-500 mt-2">等店长审核。</div>'}
       </div>` : ''}
       ${edit && l.token ? `<div class="flex flex-wrap gap-2 mt-2">
-        ${l.state !== 'shipped' ? `<button type="button" onclick="facSend('${sid}','wa')" class="${B}bg-hg text-white">发 WhatsApp</button><button type="button" onclick="facSend('${sid}','copy',this)" class="${B}border border-hg text-hg">复制文字和链接</button>` : ''}
-        <a href="${facUrl(l.token)}" target="_blank" rel="noopener" class="${B}text-gray-600 underline">看工厂的画面</a>
+        ${l.state !== 'shipped' ? `<button type="button" onclick="facSend('${sid}','wa')" class="${B}bg-hg text-white">发链接 WhatsApp</button><button type="button" onclick="facSend('${sid}','copy',this)" class="${B}border border-hg text-hg">复制文字和链接</button>` : ''}
+        ${l.expired ? '' : `<a href="${facUrl(l.token)}" target="_blank" rel="noopener" class="${B}text-gray-600 underline">看工厂的画面</a>`}
       </div>` : ''}
+      ${edit && l.code && l.state !== 'shipped' ? `<div class="mt-2 rounded-lg px-3 py-2 text-sm" style="background:#f3f4f1">
+        ${l.locked ? '<b class="text-red-600">验证码输错 8 次，链接已锁。请在下面点「换新链接」。</b>' : `验证码 <b class="font-mono" style="font-size:18px;letter-spacing:.12em">${escHtml(l.code)}</b><span class="text-xs text-gray-600"> · ${l.devices ? `已有 ${l.devices} 部手机验证过` : '还没有手机验证过'}</span>
+        <div class="text-xs text-gray-600 mt-1">链接和验证码分开发，只发给工厂负责人本人。</div>
+        <div class="flex flex-wrap gap-2 mt-2"><button type="button" onclick="facSend('${sid}','wa',this,'code')" class="${B}border border-hg text-hg">发验证码 WhatsApp</button><button type="button" onclick="facSend('${sid}','copy',this,'code')" class="${B}border border-hg text-hg">复制验证码</button></div>`}
+      </div>
+      <span hidden data-fac-code="${sid}" data-phone="${escHtml(String(l.phone || '').replace(/\D/g, ''))}">${escHtml(`【HOUZY HOME】订单 ${o.order_no} 的验证码：${l.code}\n只给你本人使用，请不要转发。`)}</span>` : ''}
+      ${l.state === 'shipped' && edit ? `<div class="text-xs text-gray-600 mt-2">${l.expired ? '发货已满 30 天，工厂链接已自动失效。' : '发货满 30 天后，工厂链接自动失效。'}</div>` : ''}
       ${hist.length ? `<details class="mt-2 text-xs"><summary class="cursor-pointer text-gray-600 py-1">工厂记录（${hist.length}）</summary>${hist.map(e => `<div class="py-2 border-t border-gray-100">${fmtDateTime(e.created_at)} · ${KIND[e.kind] || ''}${e.signer ? ` · ${escHtml(e.signer)}` : ''}${e.review ? ` · ${{ pending: '待审核', approved: '已通过', returned: '已退回' }[e.review]}` : ''}${e.note ? `<div>${escHtml(e.note)}</div>` : ''}${e.review_note ? `<div class="text-red-600">审核意见：${escHtml(e.review_note)}</div>` : ''}${facSign(e.strokes)}${e.files?.length ? facThumbs(e.files) : ''}</div>`).join('')}</details>` : ''}
       ${edit && l.state !== 'shipped' ? `<details class="mt-1 text-xs"><summary class="cursor-pointer text-gray-600 py-1">改交货日期 / 换链接 / 其他</summary><div class="pt-2">${form(l)}
         <div class="flex flex-wrap gap-2"><button type="button" onclick="facSave('${o.id}','${sid}',this)" class="${B}border border-hg text-hg">保存</button>
@@ -6061,16 +6081,16 @@ function facSave(orderId, sid, btn) {
 function facReview(orderId, evId, ok, btn) {
   const note = document.getElementById(`fl-rv-${evId}`)?.value.trim() || '';
   if (!ok && !note) { alert('退回要写清楚改哪里，工厂才看得懂。'); return; }
-  return _facCall(orderId, 'factory_link_review', { p_event: evId, p_ok: ok, p_note: note, p_base: facFile('x').slice(0, -1) }, btn);
+  return _facCall(orderId, 'factory_link_review', { p_event: evId, p_ok: ok, p_note: note, p_base: facOldBase() }, btn);
 }
 function facManage(orderId, linkId, action) {
   let note = '';
-  if (action === 'renew') { if (!confirm('换新链接后，之前发出去的链接马上失效。确定吗？')) return; }
+  if (action === 'renew') { if (!confirm('换新链接后，之前的链接和验证码马上失效，工厂要用新的验证码重新打开。确定吗？')) return; }
   else { note = (prompt(action === 'start' ? '工厂没有签名，由你代为开始生产。请写原因（会留记录）：' : '不等客户在系统签名确认图纸。请写原因（会留记录）：') || '').trim(); if (!note) return; }
   return _facCall(orderId, 'factory_link_manage', { p_link: linkId, p_action: action, p_note: note });
 }
-async function facSend(sid, how, btn) {
-  const m = document.querySelector(`[data-fac-msg="${sid}"]`); if (!m) return;
+async function facSend(sid, how, btn, kind = 'msg') {
+  const m = document.querySelector(`[data-fac-${kind}="${sid}"]`); if (!m) return;
   if (how === 'wa') { window.open(`https://wa.me/${m.dataset.phone}?text=${encodeURIComponent(m.textContent)}`, '_blank'); return; }
   try { await navigator.clipboard.writeText(m.textContent); const old = btn.textContent; btn.textContent = '已复制 ✓'; setTimeout(() => { btn.textContent = old; }, 1500); }
   catch { prompt('请复制下面的文字：', m.textContent); }
@@ -6092,10 +6112,10 @@ function renderDrawingCard(o, items, supList, drawings) {
     return `<div class="border border-gray-100 rounded-lg p-3 mb-2">
       <div class="text-sm font-semibold text-gray-800 mb-1">${_e(sup?.name||'供应商')}</div>
       ${d?.drawing_url
-        ? `<div class="text-xs mb-2">当前图纸 v${d.version}：<a href="${_e(d.drawing_url)}" target="_blank" class="text-blue-600 underline break-all">查看图纸</a></div>`
+        ? `<div class="text-xs mb-2">当前图纸 v${d.version}：${(d.files?.[0] === d.drawing_url ? d.files : [d.drawing_url]).map((u, i, a) => `<a href="${_e(facFile(u))}" target="_blank" rel="noopener" class="text-blue-600 underline break-all">查看图纸${a.length > 1 ? i + 1 : ''}</a>`).join(' · ')}</div>`
         : `<div class="text-xs text-red-500 mb-2">尚未上传图纸</div>`}
       <div class="flex gap-2 mb-1">
-        <input id="dwg-url-${sid}" type="text" value="${_e(d?.drawing_url||'')}"
+        <input id="dwg-url-${sid}" type="text" value="${_e(/^https?:/i.test(d?.drawing_url||'') ? d.drawing_url : '')}"
                placeholder="粘贴图纸链接（网盘/图片URL）" class="input text-xs flex-1">
         <button onclick="drawingUpload('${o.id}','${sid}')"
           class="shrink-0 px-3 py-1.5 border border-hg text-hg text-xs font-semibold rounded-lg hover:bg-green-50">用链接</button>
@@ -6138,18 +6158,17 @@ async function drawingUpload(orderId, supId) {
   alert(`✅ 图纸已上传（v${data.version}）`+(data.version>1?'\n（已有三方确认作废，需重新确认）':''));
   openDetail(orderId);
 }
-// 选文件直接上传：传到 Storage(复用附件桶)→ 拿公开链接 → 走 drawing_upload
+// 选文件直接上传：传到不公开的工厂文件夹 → 登记路径 → 走 drawing_upload
 async function drawingUploadFile(orderId, supId, input) {
   const file = input.files && input.files[0];
   if (!file) return;
   if (file.size > 20*1024*1024) { alert(t('err_file_too_big')); input.value=''; return; }
   const ext  = (file.name.split('.').pop()||'dat').toLowerCase();
   const path = `drawings/${orderId}/${supId}/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-  const { error: upErr } = await sb.storage.from(BUCKET).upload(path, file, { upsert:false });
+  const { error: upErr } = await sb.storage.from(FAC_BUCKET).upload(path, file, { upsert:false });
   if (upErr) { alert(t('err_upload_failed')+upErr.message); input.value=''; return; }
-  const url = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
   const { data, error } = await sb.rpc('drawing_upload',
-    { p_order_id: orderId, p_supplier_id: supId, p_url: url });
+    { p_order_id: orderId, p_supplier_id: supId, p_url: path });
   input.value='';
   if (error) { alert(t('err_op_failed')+error.message); return; }
   if (!data?.ok) { alert(data?.message||'登记失败'); return; }

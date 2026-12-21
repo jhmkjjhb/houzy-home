@@ -743,6 +743,12 @@ async function openDetail(id) {
   const { data: _dAll } = await sb.rpc('drawing_get_for_order', { p_order_id: id });
   const _myDrawing = (_dAll || []).find(x =>
     String(x.supplier_id) === String(supplier?.id)) || null;
+  // 图纸在不公开的文件夹时，换成 1 小时有效的地址
+  let _dwgHref = _myDrawing?.drawing_url || '';
+  if (/^(factory|drawings)\//.test(_dwgHref)) {
+    const { data: _signed } = await sb.storage.from('factory-files').createSignedUrl(_dwgHref, 3600);
+    _dwgHref = _signed?.signedUrl || '';
+  }
   const _drawReady = !!(_myDrawing && _myDrawing.drawing_url
     && _myDrawing.cust_confirmed_at && _myDrawing.staff_confirmed_at && _myDrawing.sup_confirmed_at);
 
@@ -966,10 +972,10 @@ async function openDetail(id) {
     <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 mb-4">
       <h3 class="font-semibold text-gray-800 mb-3">图纸三方确认（生产前必须三方齐）</h3>
       ${d?.drawing_url
-        ? `<div class="text-xs mb-2">当前图纸 v${d.version}：<a href="${_eD(d.drawing_url)}" target="_blank" class="text-blue-600 underline break-all">查看图纸</a></div>`
+        ? `<div class="text-xs mb-2">当前图纸 v${d.version}：<a href="${_eD(_dwgHref)}" target="_blank" class="text-blue-600 underline break-all">查看图纸</a></div>`
         : `<div class="text-xs text-red-500 mb-2">尚未上传图纸</div>`}
       <div class="flex gap-2 mb-2">
-        <input id="sup-dwg-url" type="text" value="${_eD(d?.drawing_url||'')}"
+        <input id="sup-dwg-url" type="text" value="${_eD(/^https?:/i.test(d?.drawing_url||'') ? d.drawing_url : '')}"
                placeholder="粘贴图纸链接（网盘/图片URL）"
                class="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-xs">
         <button onclick="supDrawingUpload('${o.id}')"

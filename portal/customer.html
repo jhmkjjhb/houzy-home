@@ -567,6 +567,12 @@ async function openDetail(id) {
     sb.rpc('order_customer_payment_quote', { p_order: id, p_phone: myPhone }),
   ]);
   const _draws = Array.isArray(drawResp) ? drawResp : [];
+  // 图纸放在不公开的文件夹：凭订单号 + 手机号换 1 小时有效的地址
+  if (_draws.some(d => !/^https?:/i.test(d.drawing_url || ''))) {
+    const FN = SB_URL + '/functions/v1/factory-link';
+    const got = await fetch(FN + '?a=customer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order_id: id, phone: myPhone }) }).then(r => r.ok ? r.json() : []).catch(() => []);
+    _draws.forEach(d => { d.files = (got.find(g => g.supplier_id === d.supplier_id)?.files || []).map(f => f.url || FN + f.q); });
+  }
   let paymentSnapshot = {stage:'verify'};
   if (statementResp?.order) {
     try { paymentSnapshot = HouzyOrderPDF.snapshot(statementResp.order, statementResp.payments || []); }
@@ -733,7 +739,7 @@ async function openDetail(id) {
       ${_draws.map(dw => `
         <div class="border border-gray-100 rounded-lg p-3 mb-2">
           <div class="text-sm font-medium text-gray-800 mb-1">${esc(dw.supplier_name||'')}</div>
-          ${(dw.files?.length ? dw.files : [dw.drawing_url]).filter(Boolean).map((u, i, a) => `<a href="${esc(u)}" target="_blank" class="text-sm text-blue-600 underline break-all mr-3">${itx('dwg_view')}${a.length > 1 ? ` ${i + 1}` : ''}</a>`).join('')}
+          ${(dw.files?.length ? dw.files : [dw.drawing_url]).filter(u => /^https?:/i.test(u || '')).map((u, i, a) => `<a href="${esc(u)}" target="_blank" class="text-sm text-blue-600 underline break-all mr-3">${itx('dwg_view')}${a.length > 1 ? ` ${i + 1}` : ''}</a>`).join('')}
           <div class="text-xs text-gray-500 mt-2">
             ${ct('th_status')||'状态'}：客户 ${_dchip(dw.cust_confirmed_at)} · 运营 ${_dchip(dw.staff_confirmed_at)} · 厂家 ${_dchip(dw.sup_confirmed_at)}
           </div>
