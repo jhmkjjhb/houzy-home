@@ -1,7 +1,7 @@
 // HOUZY HOME Service Worker
 // 版本号由 .githooks/pre-commit 自动注入(git 短 hash + 时间戳)
 // 改了此文件后请确保 hook 已启用:bash scripts/setup-pwa.sh
-const CACHE_VERSION = 'd4cb103-20261222163437';
+const CACHE_VERSION = '056b015-20261222164544';
 const CACHE_NAME = 'houzy-' + CACHE_VERSION;
 
 // 安装时预缓存的基础资源(可选,首次安装就缓存)
@@ -40,6 +40,9 @@ self.addEventListener('fetch', (event) => {
 
   // 只处理 GET 请求
   if (req.method !== 'GET') return;
+
+  // 视频走浏览器自己的分段加载(Range),不进缓存,否则 Safari 播不了
+  if (req.headers.has('range') || /\.(mp4|webm|mov)$/i.test(new URL(req.url).pathname)) return;
 
   const url = new URL(req.url);
 
