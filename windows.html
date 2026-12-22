@@ -61,8 +61,9 @@
     .strip span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
     .card[data-c]{cursor:pointer}
     .card.on{outline:2px solid #C8A96E;outline-offset:-1px}
-    .whero .hb{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,6vw,96px);align-items:start}
-    .whero .prof{width:calc(var(--H)*.4);height:auto;margin-top:calc(var(--H)*.14);filter:drop-shadow(0 22px 28px rgba(0,0,0,.28))}
+    .whero .hb{position:relative;display:grid;grid-template-columns:minmax(0,1fr)}
+    .why-g{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(28px,5vw,72px);align-items:start}
+    .why-g .wprof{height:clamp(420px,46vw,620px);width:auto;margin-top:40px;filter:drop-shadow(0 22px 28px rgba(0,0,0,.28))}
     .whero .txt{min-width:0;padding:calc(var(--H) + clamp(20px,2.6vw,40px)) 0 24px}
     .whero h1{font-size:clamp(28px,3.4vw,48px);line-height:1.25;margin:6px 0 22px}
     .whero h1 em{font-style:normal;color:var(--soft)}
@@ -196,12 +197,12 @@
     }
     @media (max-width:700px){
       .whero{--H:clamp(360px,95vw,440px)}
-      .whero .prof{display:none}
+      .why-g{grid-template-columns:minmax(0,1fr)}.why-g .wprof{display:none}
       .whero .hb{grid-template-columns:minmax(0,1fr)}
       .hs-a{font-size:12.5px;gap:2px 14px}
       .strip button{width:78px}.strip img{width:78px;height:50px}
       .whero .hb{gap:18px}
-      .whero .prof{width:calc(var(--H)*.38);margin-top:calc(var(--H)*.12)}
+
       .whero .txt{padding-top:calc(var(--H) + 22px)}
     }
     @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -254,7 +255,6 @@
         <div class="stage" id="stage"><i class="sl-fix sl-g" id="slFix"></i><div class="sl-p" id="slP"><i class="sl-g"></i><i class="sl-s l"></i><i class="sl-s r"></i></div></div>
         <div class="sl-ui" id="slUI" hidden><button type="button" id="slBtn"></button><span data-t="sl_hint"></span></div></div>
       <div class="wrap hb">
-        <img class="prof" src="/images/windows/hero-prof.webp" alt="" width="415" height="2000" fetchpriority="high">
         <div class="txt">
           <div class="shelf">
             <p class="hs-h"><b id="hsN"></b><span id="hsS"></span></p>
@@ -282,10 +282,13 @@
       <p class="k" data-t="why_k"></p>
       <h2 data-t="why_h"></h2>
       <p class="sub" data-t="why_p"></p>
+      <div class="why-g">
       <table class="cmp">
         <thead><tr><th data-t="cmp_item"></th><th data-t="cmp_a"></th><th data-t="cmp_b"></th></tr></thead>
         <tbody id="cmpBody"></tbody>
       </table>
+      <img class="wprof" src="/images/windows/hero-prof.webp" alt="" width="415" height="2000" loading="lazy">
+      </div>
     </div></section>
 
     <section id="anatomy"><div class="wrap">
