@@ -29,28 +29,26 @@
     .whero{--H:clamp(340px,42vw,640px);position:relative;padding:0;border-top:0}
     .whero .art{position:absolute;left:0;right:0;top:0;height:var(--H);background:#08121B;overflow:hidden}
     .whero .art .ph{position:absolute;inset:0;background:center/cover no-repeat;transition:opacity .8s ease}
-    .whero .art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.78));pointer-events:none}
-    .whero .shelf{position:absolute;left:0;right:0;top:0;height:var(--H);z-index:2;pointer-events:none}
-    .whero .shelf .wrap{height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:14px}
-    .whero .shelf .in{margin-left:calc(var(--H)*.4 + clamp(28px,6vw,96px));pointer-events:auto;color:#fff;min-width:0}
-    .hs-h{margin:0;font-size:clamp(20px,2.2vw,30px);line-height:1.25;text-shadow:0 1px 12px rgba(0,0,0,.5)}
+    .whero .txt>:not(.shelf){max-width:640px}
+    .whero .shelf{margin:0 0 clamp(28px,4vw,48px);padding-bottom:clamp(20px,3vw,30px);border-bottom:1px solid var(--rule);min-width:0}
+    .hs-h{margin:0;font-size:clamp(20px,2.2vw,30px);line-height:1.25}
     .hs-h span{font:300 12px "Outfit",sans-serif;letter-spacing:.14em;text-transform:uppercase;opacity:.75;margin-left:10px}
-    .hs-a{list-style:none;margin:8px 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px;line-height:1.5;color:rgba(255,255,255,.92);text-shadow:0 1px 8px rgba(0,0,0,.6)}
+    .hs-a{list-style:none;margin:8px 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px;line-height:1.5;color:var(--ink)}
     .hs-a li::before{content:"✓";color:#C8A96E;margin-right:6px}
-    .hs-tip{margin:0 0 10px;font-size:12px;color:rgba(255,255,255,.7)}
+    .hs-tip{margin:0 0 12px;font-size:12px;color:var(--soft)}
     .hs-tip a{color:#C8A96E}
     .strip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;padding-bottom:4px}
-    .strip button{flex:0 0 auto;width:96px;border:0;padding:0;background:none;color:rgba(255,255,255,.72);font:400 11px/1.3 var(--sans);cursor:pointer;text-align:left}
-    .strip img{width:96px;height:60px;object-fit:cover;display:block;border:2px solid rgba(255,255,255,.15);opacity:.7;transition:opacity .2s,border-color .2s}
+    .strip button{flex:0 0 auto;width:96px;border:0;padding:0;background:none;color:var(--soft);font:400 11px/1.3 var(--sans);cursor:pointer;text-align:left}
+    .strip img{width:96px;height:60px;object-fit:cover;display:block;border:2px solid transparent;opacity:.75;transition:opacity .2s,border-color .2s}
     .strip button:hover img{opacity:1}
-    .strip button[aria-pressed="true"]{color:#fff}
+    .strip button[aria-pressed="true"]{color:var(--ink)}
     .strip button[aria-pressed="true"] img{border-color:#C8A96E;opacity:1}
     .strip span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
     .card[data-c]{cursor:pointer}
     .card.on{outline:2px solid #C8A96E;outline-offset:-1px}
     .whero .hb{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,6vw,96px);align-items:start}
     .whero .prof{width:calc(var(--H)*.4);height:auto;margin-top:calc(var(--H)*.14);filter:drop-shadow(0 22px 28px rgba(0,0,0,.28))}
-    .whero .txt{max-width:640px;padding:calc(var(--H) + clamp(20px,2.6vw,40px)) 0 24px}
+    .whero .txt{min-width:0;padding:calc(var(--H) + clamp(20px,2.6vw,40px)) 0 24px}
     .whero h1{font-size:clamp(28px,3.4vw,48px);line-height:1.25;margin:6px 0 22px}
     .whero h1 em{font-style:normal;color:var(--soft)}
     .whero .lead{color:var(--soft);margin:0 0 30px}
@@ -185,7 +183,6 @@
       .whero{--H:clamp(360px,95vw,440px)}
       .whero .prof{display:none}
       .whero .hb{grid-template-columns:minmax(0,1fr)}
-      .whero .shelf .in{margin-left:0}
       .hs-a{font-size:12.5px;gap:2px 14px}
       .strip button{width:78px}.strip img{width:78px;height:50px}
       .whero .hb{gap:18px}
@@ -239,15 +236,15 @@
   <main>
     <section class="whero">
       <div class="art"><div class="ph" style="background-image:url(/images/windows/h33.webp)"></div><div class="ph" style="opacity:0"></div></div>
-      <div class="shelf"><div class="wrap"><div class="in">
-        <p class="hs-h"><b id="hsN"></b><span id="hsS"></span></p>
-        <ul class="hs-a" id="hsA"></ul>
-        <p class="hs-tip"><span data-t="hs_hint"></span> · <a href="#series" id="hsMore" data-t="hs_more"></a></p>
-        <div class="strip" id="strip"></div>
-      </div></div></div>
       <div class="wrap hb">
         <img class="prof" src="/images/windows/hero-prof.webp" alt="" width="415" height="2000" fetchpriority="high">
         <div class="txt">
+          <div class="shelf">
+            <p class="hs-h"><b id="hsN"></b><span id="hsS"></span></p>
+            <ul class="hs-a" id="hsA"></ul>
+            <p class="hs-tip"><span data-t="hs_hint"></span> · <a href="#series" id="hsMore" data-t="hs_more"></a></p>
+            <div class="strip" id="strip"></div>
+          </div>
           <p class="k" data-t="kicker"></p>
           <h1 data-h="h1"></h1>
           <p class="lead" data-t="lead"></p>
