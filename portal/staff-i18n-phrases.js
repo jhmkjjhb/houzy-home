@@ -4,6 +4,13 @@
 // WORDS: 纯中文词组,前后不能紧挨其他汉字,所以客户姓名等数据里的单个字不会被误换。
 (function () {
   const EXACT = {
+    // AI 翻不出来的几条，人工补
+    '6. 油漆': ['6. 油漆', '6. Painting', '6. Cat', '6. งานสี'],
+    '施工做法': ['施工做法', 'Construction method', 'Kaedah pembinaan', 'วิธีการก่อสร้าง'],
+    '木作材料、施工步骤、固定与检查。': ['木作材料、施工步驟、固定與檢查。', 'Carpentry materials, work steps, fixing and inspection.', 'Bahan kerja kayu, langkah kerja, pemasangan dan pemeriksaan.', 'วัสดุงานไม้ ขั้นตอนการทำงาน การยึด และการตรวจสอบ'],
+    '基层问题先处理；裂缝、墙体交接和开槽处按工艺加强。': ['基層問題先處理；裂縫、牆體交接和開槽處按工藝加強。', 'Fix substrate problems first; reinforce cracks, wall joints and chased areas to standard.', 'Baiki masalah permukaan asas dahulu; kukuhkan retakan, sambungan dinding dan bahagian alur mengikut piawaian.', 'แก้ปัญหาพื้นผิวเดิมก่อน และเสริมแรงรอยแตก รอยต่อผนัง และแนวที่เซาะร่องตามมาตรฐาน'],
+    '填「9折」或「10%」= 减 10%；填金额 = 优惠后价（RM）。': ['填「9折」或「10%」= 減 10%；填金額 = 優惠後價（RM）。', 'Enter “10%” for 10% off, or enter an amount to set the price after discount (RM).', 'Masukkan “10%” untuk diskaun 10%, atau masukkan amaun sebagai harga selepas diskaun (RM).', 'กรอก “10%” = ลด 10% หรือกรอกจำนวนเงิน = ราคาหลังหักส่วนลด (RM)'],
+    '质保：按系列及施工条件确认｜价格：按桶装/色号询价': ['質保：按系列及施工條件確認｜價格：按桶裝/色號詢價', 'Warranty: depends on series and site conditions | Price: on request by pack size / colour code', 'Waranti: bergantung pada siri dan keadaan tapak | Harga: atas pertanyaan mengikut saiz tong / kod warna', 'การรับประกัน: ขึ้นกับรุ่นและสภาพหน้างาน | ราคา: สอบถามตามขนาดถัง / รหัสสี'],
     '不足1㎡按1㎡': ['不足1㎡按1㎡', 'Min. 1㎡', 'Min. 1㎡', 'ขั้นต่ำ 1㎡'],
     '窗型系列(选阿尔维系列自动带参)': ['窗型系列(選阿爾維系列自動帶參)', 'Window series (Alwei series fill in specs automatically)', 'Siri tingkap (siri Alwei isi spesifikasi automatik)', 'ซีรีส์หน้าต่าง (เลือกซีรีส์ Alwei จะเติมสเปกให้อัตโนมัติ)'],
     '宽 mm': ['寬 mm', 'W mm', 'L mm', 'กว้าง mm'],
@@ -714,7 +721,7 @@
   const wordRe = new RegExp(`(?<![${CJK}])(${wordKeys.join('|')})(?![${CJK}])`, 'g');
   const SKIP = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE']);
   // 保持原文：正式文件（PDF）和发给工厂的消息
-  const KEEP = '[translate="no"], .html2pdf__overlay, .hz-contract, .reno-statement, .order-statement, .pdf-export-page, [id^="reply-"], [data-fac-msg], [data-fac-code]';
+  const KEEP = '[translate="no"], .lang-switch, [onclick^="setLang("], [id*="lang-label"], .html2pdf__overlay, .hz-contract, .reno-statement, .order-statement, .pdf-export-page, [id^="reply-"], [data-fac-msg], [data-fac-code]';
   const original = new WeakMap();
   let lang = 'zh-CN';
 
@@ -737,11 +744,25 @@
     // 没有人工翻译的：用数据库里存好的 AI 翻译（ui-lang.js）；还没有的会自动去翻，翻好再换上
     const ai = window.HouzyUiLang?.lookup(trimmed, translate);
     if (ai) return text.replace(trimmed, () => ai);
-    // 句尾多了逗号、点：去掉再找一次
-    const bare = trimmed.replace(/^[·，、\s]+|[·，、：\s]+$/g, '');
-    if (bare !== trimmed && window.HouzyUiLang?.lookup(bare, translate)) return translate(text.replace(bare, () => window.HouzyUiLang.lookup(bare, translate)));
+    // 前面有「A.」「1.」、两头有逗号、点或括号：去掉再找一次
+    const head = trimmed.replace(/^(?:[·，、（×＋+\s]+|(?:[A-Z]|\d+)\.\s+)/, '');
+    for (const bare of [head, head.replace(/[·，、：）\s]+$/, '')]) {
+      const hit = bare !== trimmed && window.HouzyUiLang?.lookup(bare, translate);
+      if (hit) return translate(text.replace(bare, () => hit));
+    }
     // 用「 · 」连起来的几段，逐段翻
     if (trimmed.includes(' · ')) return text.replace(trimmed, () => trimmed.split(' · ').map(translate).join(' · '));
+    // 用顿号、加号、斜杠连起来的几个词：每个都翻得出来才换，免得把客户写的话翻成半中半外
+    if (/、| \+ |[^/]\/[^/]/.test(trimmed)) {
+      const bits = trimmed.split(/(、| \+ |\/)/).map((x, i) => i % 2 ? (x === '、' && lang !== 'zh-TW' ? ', ' : x) : translate(x));
+      if (lang === 'zh-TW' || !/[一-鿿]/.test(bits.join(''))) return text.replace(trimmed, () => bits.join(''));
+    }
+    // 「签约定金（30%）」：括号前后分开翻，两边都翻得出来才换
+    const paren = trimmed.match(/^([^（）]+)（([^（）]+)）$/);
+    if (paren) {
+      const [a, b] = [translate(paren[1]), translate(paren[2])];
+      if (lang === 'zh-TW' || !/[一-鿿]/.test(a + b)) return text.replace(trimmed, () => lang === 'zh-TW' ? `${a}（${b}）` : `${a} (${b})`);
+    }
     // 几句话写在同一段、中间换行的说明：按行分开逐句翻译
     if (/\n/.test(trimmed)) return text.replace(trimmed, trimmed.split(/\s*\n\s*/).map(translate).join(lang === 'zh-TW' ? '' : ' '));
     text = text.replace(wordRe, w => WORDS[w][col]);
