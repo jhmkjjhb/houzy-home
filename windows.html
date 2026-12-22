@@ -335,7 +335,11 @@
     .tbl th,.tbl td,.cmp th,.cmp td{border-bottom:1px solid var(--rule)}
     .cmp td:nth-child(3),.cmp thead th:nth-child(3){background:none;color:var(--ink)}
     .cmp thead th:nth-child(3){color:#C8A96E}
-    .cmp{margin-top:64px}
+    .cmpw{grid-column:1/-1;margin-top:clamp(56px,7vw,96px)}
+    .cmp{margin-top:0}
+    .cmp tbody th{width:14%}
+    .cmp td:nth-child(2){width:36%}
+    .cmp td,.sub,.parts p,.card p,.vc span,.opts li{text-wrap:pretty}
     .gx{border:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:0;margin-top:28px}
     /* videos sit in the right column like everything else */
     #videos .wrap{text-align:left}
@@ -566,6 +570,8 @@
         <h3 class="sh3" data-t="ana_h"></h3>
         <p class="sub" data-t="ana_p"></p>
         <div class="parts" id="parts"></div>
+      </div>
+      <div class="cmpw">
         <table class="cmp">
           <thead><tr><th data-t="cmp_item"></th><th data-t="cmp_a"></th><th data-t="cmp_b"></th></tr></thead>
           <tbody id="cmpBody"></tbody>
