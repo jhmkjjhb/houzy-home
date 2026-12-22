@@ -31,15 +31,20 @@
     .whero .art .ph{position:absolute;inset:0;background:center/cover no-repeat;transition:opacity .8s ease}
     .whero .txt>:not(.shelf){max-width:640px}
     .whero .hb,.whero .txt{pointer-events:none}.whero .txt>*{pointer-events:auto}
-    .whero .stage{position:absolute;left:50%;top:50%;width:max(100%,calc(var(--H)*var(--ar,1.5)));aspect-ratio:var(--ar,1.5);transform:translate(-50%,-50%);opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}
+    .whero .stage{position:absolute;left:50%;top:50%;width:max(100%,calc(var(--H)*var(--ar,1.4145)));aspect-ratio:var(--ar,1.4145);transform:translate(-50%,-50%);opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}
     .whero .stage.on{opacity:1;visibility:visible}
-    .sl-p{position:absolute;cursor:grab;touch-action:pan-y;will-change:transform}
-    .sl-p.drag{cursor:grabbing}
+    .sl-w{position:absolute;inset:0}
+    .sl-w.drag{cursor:grabbing}
+    .sl-q{position:absolute;left:0;top:0;width:1000px;height:1000px;transform-origin:0 0;will-change:transform}
+    .sl-m{cursor:grab;touch-action:pan-y}.sl-m.v{touch-action:pan-x}
     .sl-g{position:absolute;inset:0;background:linear-gradient(100deg,rgba(255,255,255,0) 6%,rgba(255,255,255,.13) 16%,rgba(255,255,255,.03) 27%,rgba(255,255,255,0) 52%,rgba(255,255,255,.07) 70%,rgba(255,255,255,0) 80%),rgba(200,214,222,.12);-webkit-backdrop-filter:saturate(.78) contrast(.94);backdrop-filter:saturate(.78) contrast(.94)}
-    .sl-p .sl-g{box-shadow:-10px 0 18px -10px rgba(0,0,0,.4)}
-    .sl-fix{position:absolute}
-    .sl-s{position:absolute;top:0;bottom:0;width:var(--sw);background:url(/images/windows/x135-stile.webp) center/100% 100%}
-    .sl-s.l{left:calc(var(--sw)*-.5)}.sl-s.r{right:calc(var(--sw)*-.5)}
+    i.sl-q.sl-g{position:absolute;inset:auto;left:0;top:0}
+    .sl-m .sl-g{box-shadow:0 0 18px rgba(0,0,0,.25)}
+    .sl-b{position:absolute;display:block}
+    .sl-h{position:absolute;width:1.1%;min-width:6px;background:linear-gradient(90deg,#111,#555 50%,#111);border-radius:3px}
+    .sl-pt{position:absolute;background-repeat:no-repeat}
+    .sl-pt.fx{-webkit-mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent);mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}
+    .sl-pt.fy{-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
     .sl-ui{position:absolute;right:clamp(14px,3vw,40px);bottom:clamp(12px,2vw,22px);display:flex;align-items:center;gap:12px;z-index:3}
     .sl-ui[hidden]{display:none}
     .sl-ui button{background:rgba(20,19,17,.72);color:#fff;border:1px solid rgba(255,255,255,.35);padding:9px 18px;font:400 13px var(--sans);letter-spacing:.08em;cursor:pointer;backdrop-filter:blur(6px)}
@@ -252,7 +257,7 @@
   <main>
     <section class="whero">
       <div class="art"><div class="ph" style="background-image:url(/images/windows/h30.webp)"></div><div class="ph" style="opacity:0"></div>
-        <div class="stage" id="stage"><i class="sl-fix sl-g" id="slFix"></i><div class="sl-p" id="slP"><i class="sl-g"></i><i class="sl-s l"></i><i class="sl-s r"></i></div></div>
+        <div class="stage" id="stage"><div class="sl-w" id="slW"></div></div>
         <div class="sl-ui" id="slUI" hidden><button type="button" id="slBtn"></button><span data-t="sl_hint"></span></div></div>
       <div class="wrap hb">
         <div class="txt">
@@ -538,27 +543,79 @@
     });
     window.PHready=1;heroTxt();
 
-    /* in-photo sliding: the real photo stays put, the moving sash (real stile pixels + faint glass sheen) slides along its track */
-    const SL={'HZ-D08':{iw:3508,ih:2480,x:1690,y:517,w:1028,h:1300,sw:12,run:.9,fx:647}};
-    const stage=document.getElementById('stage'), slP=document.getElementById('slP'), slUI=document.getElementById('slUI'), slBtn=document.getElementById('slBtn');
+    /* in-photo opening: the real photo stays; moving sashes (frame colour + faint glass) travel along the photo's own track.
+       Coordinates are source-photo pixels; q is the glazing quad (TL,TR,BR,BL) so perspective shots work too.
+       mv: moving sashes [u0,u1,v0,v1] in quad units, d = travel at fully open; fx: fixed glass; pt: patches that hide ghosts
+       (handles, mullions) by copying nearby photo pixels; clip: area the overlay may draw in (furniture in front stays in front). */
+    const SL={
+      'HZ-S06':{q:[[902,822],[2993,822],[2993,1852],[902,1852]],fx:[[0,1,0,.48]],mv:[{r:[0,1,.48,1],d:[0,-.46],rail:.012}],c:'#151412',
+        clip:[[0,0],[3508,0],[3508,2480],[1421,2480],[1421,1700],[935,1700],[935,1080],[700,1080],[700,2480],[0,2480]]},
+      'HZ-D01':{q:[[1300,462],[2803,462],[2803,2022],[1300,2022]],fx:[[0,.494,0,1]],mv:[{r:[.494,1,0,1],d:[-.45,0],sw:.023}],c:'#0b0809'},
+      'HZ-D02':{q:[[1396,456],[2664,456],[2664,1929],[1396,1929]],fx:[[0,.502,0,1]],mv:[{r:[.502,1,0,1],d:[-.45,0],sw:.011,hd:[1,.536,.619]}],c:'#1f1a1c',
+        pt:[[2624,1232,42,150,2560,1232]],
+        clip:[[0,0],[3508,0],[3508,2480],[1845,2480],[1845,1812],[1495,1812],[1495,2480],[0,2480]]},
+      'HZ-D05':{q:[[270,412],[2895,412],[2895,1699],[270,1699]],fx:[[0,.254,0,1],[.747,1,0,1]],
+        mv:[{r:[.254,.499,0,1],d:[-.235,0],sw:.0105,mr:[.596,.031],hd:[1,.484,.552]},{r:[.499,.747,0,1],d:[.235,0],sw:.0105,mr:[.596,.031],hd:[0,.484,.552]}],c:'#1d1e1d',
+        pt:[[1500,412,165,1287,1690,412,'x'],[945,1110,560,104,945,1000,'y'],[1660,1110,570,104,1660,1000,'y'],[1500,1110,165,104,1500,1000,'y']],
+        clip:[[0,0],[3508,0],[3508,2480],[2014,2480],[2014,1600],[1431,1600],[1431,1484],[1335,1484],[1335,1600],[452,1600],[452,2480],[0,2480]]},
+      'HZ-D06':{q:[[908,373],[2061,373],[2061,1870],[908,1870]],fx:[[0,.661,0,1]],mv:[{r:[.661,1,0,1],d:[-.6,0],sw:.021,hd:[1,.595,.688]}],c:'#2f2e2b',
+        pt:[[2066,1250,44,165,2066,1040]]},
+      'HZ-D07':{q:[[828,484],[2717,484],[2717,1465],[828,1465]],fx:[[0,.498,0,1]],mv:[{r:[.498,1,0,1],d:[-.45,0],sw:.0085,hd:[1,.577,.679]}],c:'#242625',
+        pt:[[2722,1036,30,130,2722,880]],
+        clip:[[0,0],[3508,0],[3508,2480],[2164,2480],[2164,1215],[0,1215]]},
+      'HZ-D08':{q:[[647,517],[2718,517],[2718,1817],[647,1817]],fx:[[0,.5036,0,1]],mv:[{r:[.5036,1,0,1],d:[-.4467,0],sw:.0058,img:'/images/windows/x135-stile.webp'}],c:'#6c645f'}
+    };
+    const IW=3508, IH=2480;
+    const stage=document.getElementById('stage'), slW=document.getElementById('slW'), slUI=document.getElementById('slUI'), slBtn=document.getElementById('slBtn');
     const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
-    let slC=null, slF=0, slRaf=0;
-    const slPaint=()=>{if(!slC)return;slP.style.transform=`translateX(${(-slF*SL[slC].run*100).toFixed(2)}%)`;slBtn.textContent=T[lang][slF>.5?'sl_close':'sl_open']};
+    let slC=null, slF=0, slRaf=0, slEls=[];
+    // unit square -> quad (Heckbert); returns fn(u,v)->[x,y]
+    function sq2q(p){const[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=p,dx1=x1-x2,dx2=x3-x2,dx3=x0-x1+x2-x3,dy1=y1-y2,dy2=y3-y2,dy3=y0-y1+y2-y3;
+      let a,b,c=x0,d,e,f=y0,g=0,h=0;
+      if(Math.abs(dx3)<1e-9&&Math.abs(dy3)<1e-9){a=x1-x0;b=x2-x1;d=y1-y0;e=y2-y1}
+      else{const det=dx1*dy2-dx2*dy1;g=(dx3*dy2-dx2*dy3)/det;h=(dx1*dy3-dx3*dy1)/det;a=x1-x0+g*x1;b=x3-x0+h*x3;d=y1-y0+g*y1;e=y3-y0+h*y3}
+      return {m:[a,b,c,d,e,f,g,h],at:(u,v)=>{const w=g*u+h*v+1;return[(a*u+b*v+c)/w,(d*u+e*v+f)/w]}}}
+    const S0=1000;
+    function place(el,G,r,k){const[u0,u1,v0,v1]=r,p=[G.at(u0,v0),G.at(u1,v0),G.at(u1,v1),G.at(u0,v1)].map(([x,y])=>[x*k,y*k]);
+      const[a,b,c,d,e,f,g,h]=sq2q(p).m;el.style.transform=`matrix3d(${a/S0},${d/S0},0,${g/S0},${b/S0},${e/S0},0,${h/S0},0,0,1,0,${c},${f},0,1)`}
+    function slBuild(c){
+      slW.innerHTML='';slEls=[];const g=SL[c];
+      slW.style.clipPath=g.clip?'polygon('+g.clip.map(([x,y])=>`${x/IW*100}% ${y/IH*100}%`).join(',')+')':'none';
+      (g.pt||[]).forEach(p=>{const e=document.createElement('i');e.className='sl-pt'+(p[6]?' f'+p[6]:'');slW.appendChild(e);slEls.push({t:'pt',e,p})});
+      (g.fx||[]).forEach(r=>{const e=document.createElement('i');e.className='sl-q sl-g';slW.appendChild(e);slEls.push({t:'fx',e,r})});
+      g.mv.forEach(m=>{const e=document.createElement('div');e.className='sl-q sl-m'+(m.d[1]?' v':'');const w=m.r[1]-m.r[0],hh=m.r[3]-m.r[2];
+        let html='<i class="sl-g"></i>';const bg=m.img?`url(${m.img}) center/100% 100%`:`linear-gradient(90deg,rgba(0,0,0,.35),rgba(255,255,255,.14) 35%,rgba(0,0,0,0) 60%,rgba(0,0,0,.3)),${g.c}`;
+        if(m.rail){const t=m.rail/hh*100;html+=`<i class="sl-b" style="left:0;right:0;top:0;height:${t}%;background:${g.c}"></i><i class="sl-b" style="left:0;right:0;bottom:0;height:${t}%;background:${g.c}"></i>`}
+        else{const s=m.sw/w*100;html+=`<i class="sl-b" style="top:0;bottom:0;left:0;width:${s}%;background:${bg}"></i><i class="sl-b" style="top:0;bottom:0;right:0;width:${s}%;background:${bg}"></i>`;
+          if(m.mr)html+=`<i class="sl-b" style="left:0;right:0;top:${(m.mr[0]-m.mr[1]/2-m.r[2])/hh*100}%;height:${m.mr[1]/hh*100}%;background:${g.c}"></i>`;
+          if(m.hd){const hx=m.hd[0]?`right:${s*1.6}%`:`left:${s*1.6}%`;html+=`<i class="sl-h" style="${hx};top:${(m.hd[1]-m.r[2])/hh*100}%;height:${(m.hd[2]-m.hd[1])/hh*100}%"></i>`}}
+        e.innerHTML=html;slW.appendChild(e);slEls.push({t:'mv',e,m})});
+      slPaint();
+    }
+    function slPaint(){
+      if(!slC)return;const g=SL[slC],k=stage.getBoundingClientRect().width/IW;if(!k)return;const G=sq2q(g.q);
+      for(const o of slEls){
+        if(o.t==='pt'){const[x,y,w,h,sx,sy]=o.p;Object.assign(o.e.style,{left:x*k+'px',top:y*k+'px',width:w*k+'px',height:h*k+'px',backgroundImage:`url(/images/windows/h${String(byC(slC).i).padStart(2,'0')}.webp)`,backgroundSize:IW*k+'px auto',backgroundPosition:`${-sx*k}px ${-sy*k}px`})}
+        else if(o.t==='fx')place(o.e,G,o.r,k);
+        else{const[u0,u1,v0,v1]=o.m.r,[du,dv]=o.m.d;place(o.e,G,[u0+du*slF,u1+du*slF,v0+dv*slF,v1+dv*slF],k)}
+      }
+      slBtn.textContent=T[lang][slF>.5?'sl_close':'sl_open'];
+    }
     const slStop=()=>{cancelAnimationFrame(slRaf);slRaf=0};
     function slTo(t,ms){slStop();const f0=slF,t0=performance.now();return new Promise(r=>{const st=n=>{const k=Math.min(1,(n-t0)/ms),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;slF=f0+(t-f0)*e;slPaint();if(k<1)slRaf=requestAnimationFrame(st);else{slRaf=0;r()}};slRaf=requestAnimationFrame(st)})}
     function slSetup(c){
-      slStop();slC=c&&SL[c]?c:null;stage.classList.toggle('on',!!slC);slUI.hidden=!slC;if(!slC)return;
-      const g=SL[c];stage.style.setProperty('--ar',g.iw/g.ih);
-      Object.assign(slP.style,{left:g.x/g.iw*100+'%',top:g.y/g.ih*100+'%',width:g.w/g.iw*100+'%',height:g.h/g.ih*100+'%'});
-      slP.style.setProperty('--sw',g.sw/g.w*100+'%');
-      Object.assign(document.getElementById('slFix').style,{left:g.fx/g.iw*100+'%',top:g.y/g.ih*100+'%',width:(g.x-g.fx)/g.iw*100+'%',height:g.h/g.ih*100+'%'});slF=0;slPaint();
+      slStop();slC=c&&SL[c]?c:null;stage.classList.toggle('on',!!slC);slUI.hidden=!slC;if(!slC){slW.innerHTML='';return}
+      slF=0;slBuild(c);
       if(!RM){const me=c;setTimeout(async()=>{if(slC!==me||slRaf)return;await slTo(1,2600);await new Promise(r=>setTimeout(r,1400));if(slC===me&&slF===1)slTo(0,2200)},500)}
     }
     slBtn.addEventListener('click',()=>slTo(slF>.5?0:1,1600));
-    {let x0=0,f0=0,on=false;
-      slP.addEventListener('pointerdown',e=>{if(!slC)return;slStop();on=true;x0=e.clientX;f0=slF;slP.classList.add('drag');slP.setPointerCapture(e.pointerId)});
-      slP.addEventListener('pointermove',e=>{if(!on)return;slF=Math.max(0,Math.min(1,f0-(e.clientX-x0)/(slP.offsetWidth*SL[slC].run)));slPaint()});
-      const up=()=>{on=false;slP.classList.remove('drag')};slP.addEventListener('pointerup',up);slP.addEventListener('pointercancel',up);}
+    addEventListener('resize',()=>slPaint());
+    {let p0=0,f0=0,on=false,ax=0,span=1;
+      slW.addEventListener('pointerdown',e=>{const m=e.target.closest('.sl-m');if(!m||!slC)return;slStop();on=true;const g=SL[slC],d=g.mv[0].d,k=stage.getBoundingClientRect().width/IW;
+        ax=d[1]?1:0;const q=g.q;span=(ax?(q[3][1]-q[0][1])*Math.abs(d[1]):(q[1][0]-q[0][0])*Math.abs(d[0]))*k*Math.sign(ax?d[1]:d[0]);
+        p0=ax?e.clientY:e.clientX;f0=slF;slW.classList.add('drag');slW.setPointerCapture(e.pointerId)});
+      slW.addEventListener('pointermove',e=>{if(!on)return;slF=Math.max(0,Math.min(1,f0+((ax?e.clientY:e.clientX)-p0)/span));slPaint()});
+      const up=()=>{on=false;slW.classList.remove('drag')};slW.addEventListener('pointerup',up);slW.addEventListener('pointercancel',up);}
     slSetup(hero);
   }
   </script>
