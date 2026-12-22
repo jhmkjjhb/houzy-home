@@ -749,13 +749,13 @@
       document.getElementById('strip').innerHTML=ALL.map(x=>`<button type="button" data-c="${x.c}" aria-pressed="${x.c===hero}"><img src="/images/windows/t${pad(x.i)}.webp" alt="" loading="lazy"><span>${esc(name(x))}</span></button>`).join('');
       document.querySelectorAll('.card[data-c]').forEach(e=>e.classList.toggle('on',e.dataset.c===hero));
     }
-    function heroSet(c){
+    function heroSet(c,quiet){
       if(c===hero)return;hero=c;heroTxt();
       const u=`/images/windows/h${pad(byC(c).i)}.webp`, im=new Image();
       slSetup(null);
       im.onload=()=>{if(hero!==c)return;phK^=1;PH[phK].style.backgroundImage=`url(${u})`;PH[phK].style.opacity=1;PH[phK^1].style.opacity=0;setTimeout(()=>{if(hero===c)slSetup(c)},800)};
       im.src=u;
-      const b=document.querySelector(`#strip [data-c="${c}"]`);if(b)b.scrollIntoView({block:'nearest',inline:'center'});
+      const b=document.querySelector(`#strip [data-c="${c}"]`);if(b){if(quiet){const st=b.parentElement;st.scrollTo({left:b.offsetLeft-(st.clientWidth-b.offsetWidth)/2,behavior:'smooth'})}else b.scrollIntoView({block:'nearest',inline:'center'})}
     }
     document.getElementById('strip').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b)heroSet(b.dataset.c)});
     document.addEventListener('click',e=>{const c=e.target.closest('.card[data-c]');if(!c)return;heroSet(c.dataset.c);document.querySelector('.whero').scrollIntoView({behavior:'smooth'})});
@@ -926,6 +926,27 @@
       if(!wxRaf)wxRaf=requestAnimationFrame(wxLoop);
     }
     wxBar.addEventListener('click',e=>{const b=e.target.closest('[data-wx]');if(!b||!wxC)return;wx===b.dataset.wx?wxOff():wxOn(b.dataset.wx)});
+    /* autoplay: random window + random weather. Weather lasts 5-15 s, then 30 s clear, then the next one.
+       Stops for good once the visitor picks a window or a weather themselves; off with reduced motion. */
+    let auto=!RM,autoT=0,autoK=null;
+    const AUTO_W=['sun','heat','wind','rain'],pickR=a=>a[Math.floor(Math.random()*a.length)];
+    function autoStop(){auto=false;clearTimeout(autoT)}
+    function autoCycle(){
+      if(!auto)return;
+      if(!wxVis||document.hidden){autoT=setTimeout(autoCycle,3000);return}   // wait until the hero is on screen
+      const ok=[...document.querySelectorAll('#strip button[data-c]')].map(b=>b.dataset.c).filter(c=>c!==hero&&WXM[byC(c).i]);
+      if(ok.length)heroSet(pickR(ok),true);
+      const t0=Date.now(),me=hero;
+      (function go(){
+        if(!auto||hero!==me)return;
+        if(wxC!==me){if(Date.now()-t0<6000){autoT=setTimeout(go,250);return}autoT=setTimeout(autoCycle,30000);return}
+        autoK=pickR(AUTO_W.filter(k=>k!==autoK));wxOn(autoK);
+        autoT=setTimeout(()=>{if(!auto)return;wxOff();autoT=setTimeout(autoCycle,30000)},rnd(5000,15000));
+      })();
+    }
+    ['strip','wxBar','slBtn'].forEach(id=>document.getElementById(id)?.addEventListener('click',autoStop,true));
+    document.addEventListener('click',e=>{if(e.target.closest('.card[data-c]'))autoStop()},true);
+    if(auto)autoT=setTimeout(autoCycle,1200);
     new IntersectionObserver(es=>{wxVis=es[0].isIntersecting;if(wxVis&&wx&&!wxRaf)wxRaf=requestAnimationFrame(wxLoop)}).observe(document.querySelector('.whero .art'));
     // opening of the current model in canvas px: {q:[TL,TR,BR,BL], open:0..1}
     function wxGap(W){
