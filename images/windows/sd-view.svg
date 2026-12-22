@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9FC4DA"/><stop offset=".55" stop-color="#D6E6EA"/><stop offset="1" stop-color="#F1EBDD"/>
+    </linearGradient>
+    <radialGradient id="sun" cx=".72" cy=".28" r=".35">
+      <stop offset="0" stop-color="#FFF6DC" stop-opacity=".95"/><stop offset="1" stop-color="#FFF6DC" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lawn" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#86A97C"/><stop offset="1" stop-color="#557A53"/>
+    </linearGradient>
+    <linearGradient id="deck" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#B9A485"/><stop offset="1" stop-color="#8E7A5E"/>
+    </linearGradient>
+    <g id="palm">
+      <path d="M0 0 C-6 -120 6 -260 -4 -380" stroke="#4A5A44" stroke-width="11" fill="none" stroke-linecap="round"/>
+      <g fill="#3F5E46">
+        <path d="M-4 -380 C-80 -420 -170 -400 -230 -330 C-160 -370 -90 -380 -4 -372Z"/>
+        <path d="M-4 -380 C70 -430 170 -420 230 -350 C160 -385 80 -385 -4 -372Z"/>
+        <path d="M-4 -380 C-60 -470 -140 -500 -200 -480 C-130 -470 -70 -440 -4 -376Z"/>
+        <path d="M-4 -380 C50 -480 130 -510 190 -500 C120 -480 60 -440 -4 -376Z"/>
+        <path d="M-4 -380 C-20 -470 0 -530 30 -560 C10 -500 8 -440 -4 -376Z"/>
+        <path d="M-4 -380 C-90 -380 -150 -330 -175 -260 C-120 -320 -70 -355 -4 -372Z"/>
+        <path d="M-4 -380 C80 -385 140 -335 165 -265 C110 -325 60 -358 -4 -372Z"/>
+      </g>
+    </g>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <rect width="1600" height="900" fill="url(#sun)"/>
+  <g fill="#fff" opacity=".55">
+    <ellipse cx="380" cy="190" rx="150" ry="26"/><ellipse cx="470" cy="175" rx="90" ry="22"/>
+    <ellipse cx="1180" cy="120" rx="120" ry="20"/>
+  </g>
+  <path d="M0 560 C180 500 330 520 470 540 C640 490 820 500 960 530 C1120 480 1320 500 1600 540 L1600 650 L0 650Z" fill="#A9BFB0"/>
+  <path d="M0 600 C200 560 360 590 560 575 C760 560 900 600 1100 580 C1300 560 1450 590 1600 575 L1600 680 L0 680Z" fill="#7E9C83"/>
+  <rect y="640" width="1600" height="160" fill="url(#lawn)"/>
+  <g fill="#5F8A63" opacity=".8">
+    <ellipse cx="160" cy="650" rx="170" ry="48"/><ellipse cx="1420" cy="655" rx="210" ry="52"/><ellipse cx="820" cy="652" rx="120" ry="30"/>
+  </g>
+  <use href="#palm" x="250" y="690" transform="scale(1)"/>
+  <use href="#palm" x="1330" y="700" transform="translate(-60 0)"/>
+  <g transform="translate(1040 690) scale(.7)"><use href="#palm"/></g>
+  <rect y="780" width="1600" height="120" fill="url(#deck)"/>
+  <g stroke="#7A684F" stroke-width="2" opacity=".5">
+    <line x1="0" y1="810" x2="1600" y2="810"/><line x1="0" y1="845" x2="1600" y2="845"/><line x1="0" y1="880" x2="1600" y2="880"/>
+  </g>
+</svg>
