@@ -133,6 +133,8 @@
   .ow-main .fold[data-fold-key="items"] .fold-body > .card > div:first-child {display:none;}
   .ow-main .fold[data-fold-key="items"] table {font-size:12px;}
   .item-edit-field,.item-edit-unit {width:100%;min-width:72px;box-sizing:border-box;border:1px solid #dfe6df;border-radius:7px;padding:7px 8px;background:#fff;color:#1d3028;font:inherit;}
+  .item-info {display:grid;gap:6px;margin-top:8px;max-width:340px;font-size:12px;}
+  .item-info label {display:flex;align-items:center;gap:5px;color:#65736a;}
   .item-edit-field:focus,.item-edit-unit:focus {outline:2px solid #b2925b;outline-offset:1px;}
   .item-qty-wrap {display:flex;gap:5px;min-width:120px;}
   .item-qty-wrap input {width:78px;}
@@ -253,6 +255,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
 #sidebar,#mobile-overlay{--li-acc:#c8a96e}body[data-theme=rose] #sidebar,body[data-theme=rose] #mobile-overlay{--li-acc:#e0b7c3}
 .st-dock{--li-acc:#b8935a}body[data-theme=rose] .st-dock{--li-acc:#b27c8e}.st-dock .ic{display:inline-flex;align-items:center;justify-content:center;height:26px}.st-dock .ic svg{width:22px;height:22px}
 </style>
+<script src="product-specs.js?v=20261223"></script>
 <script src="order-pdf-company.js"></script>
 <script src="order-pdf.js?v=product-code-20261104"></script>
 <script async src="https://hit-pay.com/hitpay.js"></script>
@@ -5328,6 +5331,7 @@ async function shareDraftOrderQuote(orderId) {
       if (!(await saveDraftDiscount(orderId, true))) return;
     }
   }
+  if ([...document.querySelectorAll('.item-info .item-edit-field')].some(el => el.value.trim() !== el.dataset.saved)) { alert('产品型号或补充说明还没保存，请先点「保存商品修改」，再生成报价链接。'); return; }
   const [{data:o,error:oe},{data:items,error:ie}] = await Promise.all([
     sb.from('orders').select('*,customers(name,phone),stores(name)').eq('id',orderId).single(),
     sb.from('order_items').select('*').eq('order_id',orderId).order('sort_order')
@@ -5342,7 +5346,7 @@ async function shareDraftOrderQuote(orderId) {
   const lang = 'zh';
   const daysRaw = prompt('链接有效天数（1–60）', '7'); if (daysRaw === null) return;
   const days = Number(daysRaw); if (!Number.isInteger(days) || days < 1 || days > 60) { alert('有效天数须为 1–60 天。'); return; }
-  const payload = { kind:'sales_order_quote', lang, order_no:o.order_no, store_name:o.stores?.name||'', currency:o.currency||'MYR', amount:Number(o.amount)||0, discount:Number(o.order_discount_amount)||0, discount_reason:o.order_discount_reason||'', install_fee:Number(o.install_fee)||0, designer_discount_pct:Number(o.designer_discount_pct)||0, description:o.description||'', created_at:o.created_at, items:items.map(i=>({product_name:stripSize(i.product_name),quantity:Number(i.quantity)||0,unit:i.unit||'项',unit_price:Number(i.unit_price)||0,total_price:Number(i.total_price ?? Number(i.quantity)*Number(i.unit_price))||0})) , plans:[{name:o.order_no,total:Number(o.amount)||0,spaces:[],stages:[],pay:[]}] };
+  const payload = { kind:'sales_order_quote', lang, order_no:o.order_no, store_name:o.stores?.name||'', currency:o.currency||'MYR', amount:Number(o.amount)||0, discount:Number(o.order_discount_amount)||0, discount_reason:o.order_discount_reason||'', install_fee:Number(o.install_fee)||0, designer_discount_pct:Number(o.designer_discount_pct)||0, description:o.description||'', created_at:o.created_at, items:items.map(i=>({product_name:stripSize(i.product_name),quantity:Number(i.quantity)||0,unit:i.unit||'项',unit_price:Number(i.unit_price)||0,total_price:Number(i.total_price ?? Number(i.quantity)*Number(i.unit_price))||0,...(i.product_model?{model:i.product_model}:{}),...(i.customer_note?{note:i.customer_note}:{})})) , specs:Object.fromEntries(items.map(i=>[i.product_model,window.HOUZY_PRODUCT_SPECS?.[i.product_model]]).filter(([c,s])=>c&&s)), plans:[{name:o.order_no,total:Number(o.amount)||0,spaces:[],stages:[],pay:[]}] };
   try {
     const {data:r,error}=await sb.rpc('quote_share_create',{p_data:{customer_name:o.customers.name,phone:o.customers.phone,days,payload}});
     if(error) throw error;
@@ -6168,6 +6172,8 @@ function renderItemsCard(items, o, supList) {
   const canAssign  = canDo(FIELD_MIN_LEVEL.assign_supplier) && !['completed','closed','cancelled'].includes(o.status);
   const currency   = o.currency || 'MYR';
   const canEditItems = canDo(2) && ['draft','pending_payment'].includes(o.status);
+  // 型号和补充说明不涉及价格，店员也能填；名称、数量、单价仍要店长以上
+  const canEditInfo = canDo(1) && !isSupplier && ['draft','pending_payment'].includes(o.status) && items.some(i => 'product_model' in i);
   const collapsed  = false;
   const uid        = 'items-body-' + o.id.slice(0,8);
   const total      = items.reduce((s,i) => s + Number(i.total_price || (i.quantity * i.unit_price)), 0);
@@ -6193,6 +6199,21 @@ function renderItemsCard(items, o, supList) {
       (others.length ? `<optgroup label="⚠ 非对口类型">${others.map(s => `<option value="${s.id}" ${s.id===curId?'selected':''}>${fmt(s)}</option>`).join('')}</optgroup>` : '');
   };
 
+  // 产品型号 + 补充说明（2026-12-23）：资料取自官网，生成报价链接时附给客户。SQL 没跑时（没有这两格）不显示
+  const specs = window.HOUZY_PRODUCT_SPECS || {};
+  const itemInfo = item => {
+    if (isSupplier || !('product_model' in item)) return '';
+    const m = specs[item.product_model], code = item.product_model || '';
+    if (!canEditInfo) return (code || item.customer_note) ? `<div class="text-xs text-gray-500 mt-1">${code ? `型号：${escHtml(m?.name[0] || code)}` : ''}${code && item.customer_note ? '<br>' : ''}${item.customer_note ? `说明：${escHtml(item.customer_note)}` : ''}</div>` : '';
+    const group = (cat, label) => `<optgroup label="${label}">${Object.entries(specs).filter(([,x]) => x.cat === cat).map(([c,x]) => `<option value="${c}" ${c===code?'selected':''}>${escHtml(x.name[0])}</option>`).join('')}</optgroup>`;
+    return `<div class="item-info">
+      <select class="item-edit-field item-model-sel" data-item-id="${item.id}" data-field="product_model" data-saved="${escHtml(code)}" onchange="syncItemModel(this)" aria-label="产品型号">
+        <option value="">— 产品型号（客户会看到资料）—</option>${code && !m ? `<option value="${escHtml(code)}" selected>${escHtml(code)}</option>` : ''}
+        ${group('door','门')}${group('case','平开窗')}${group('slide','推拉 / 升降窗')}${group('room','阳光房 / 天窗')}</select>
+      <label><input type="checkbox" class="item-model-same" data-item-id="${item.id}"> 同款一起选</label>
+      <input class="item-edit-field" data-item-id="${item.id}" data-field="customer_note" data-saved="${escHtml(item.customer_note||'')}" value="${escHtml(item.customer_note||'')}" maxlength="300" placeholder="补充说明（客户会看到，选填）" aria-label="补充说明">
+    </div>`;
+  };
   const rows = items.map(item => {
     const sub     = Number(item.total_price || (item.quantity * item.unit_price));
     const supName = (supList||[]).find(s => s.id === item.supplier_id)?.name;
@@ -6209,6 +6230,7 @@ function renderItemsCard(items, o, supList) {
               ? `<span class="text-xs px-1.5 py-0.5 rounded-full font-semibold" style="background:#d1fae5;color:#065f46">现货</span>`
               : `<span class="text-xs px-1.5 py-0.5 rounded-full font-semibold" style="background:#eff6ff;color:#1e40af">定制</span>`}
           </div>
+          ${itemInfo(item)}
         </td>
         <td data-label="型号规格" class="py-2 pr-3 text-xs text-gray-500">${canEditItems ? `<input class="item-edit-field" data-item-id="${item.id}" data-field="model_spec" value="${escHtml(item.model_spec||'')}" aria-label="型号规格">` : escHtml(item.model_spec||'—')}</td>
         <td data-label="数量" class="py-2 pr-3 text-sm text-center whitespace-nowrap">${canEditItems ? `<div class="item-qty-wrap"><input class="item-edit-field item-calc-input" data-item-id="${item.id}" data-field="quantity" type="number" min="0" step="0.01" value="${Number(item.quantity)||0}" aria-label="数量"><select class="item-edit-unit item-calc-input" data-item-id="${item.id}" data-field="unit" aria-label="单位">${['尺','平方尺','延尺','平方米','米','件','套','项','个','片','箱'].map(u=>`<option ${u===(item.unit||'项')?'selected':''}>${u}</option>`).join('')}</select></div>` : `${item.quantity} ${escHtml(item.unit||'')}`}</td>
@@ -6283,7 +6305,7 @@ function renderItemsCard(items, o, supList) {
         </div>
         <div class="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between gap-2 flex-wrap">
           <div class="flex gap-2 flex-wrap">
-            ${canEditItems ? `<button type="button" onclick="saveEditedOrderItems('${o.id}',this)" class="px-4 py-1.5 bg-hg text-white text-sm font-semibold rounded-lg">保存商品修改</button><span id="item-edit-save-msg" class="text-xs text-gray-500 self-center" role="status"></span>` : ''}
+            ${canEditItems || canEditInfo ? `<button type="button" onclick="saveEditedOrderItems('${o.id}',this)" class="px-4 py-1.5 bg-hg text-white text-sm font-semibold rounded-lg">保存商品修改</button><span id="item-edit-save-msg" class="text-xs text-gray-500 self-center" role="status"></span>` : ''}
             ${(o.status !== 'draft' && !o.draft_pending) || canEditItems ? `<button onclick="openAddItemsPanel('${o.id}','${currency}')"
                     class="px-3 py-1.5 border border-hg text-hg text-sm font-semibold rounded-lg hover:bg-green-50 transition">
               ＋ 补录商品明细
@@ -6528,6 +6550,12 @@ function updateOrderItemPreview(itemId) {
   }
 }
 
+// 勾了「同款一起选」的几行，改一行型号，其他勾了的一起改
+function syncItemModel(sel) {
+  const on = id => document.querySelector(`.item-model-same[data-item-id="${CSS.escape(id)}"]`)?.checked;
+  if (on(sel.dataset.itemId)) document.querySelectorAll('.item-model-sel').forEach(x => { if (on(x.dataset.itemId)) x.value = sel.value; });
+}
+
 async function saveEditedOrderItems(orderId, button) {
   if (!canDo(2)) { alert(t('err_no_permission')); return; }
   const msg = document.getElementById('item-edit-save-msg');
@@ -6541,15 +6569,18 @@ async function saveEditedOrderItems(orderId, button) {
   if (!ids.length) throw new Error('没有找到可保存的商品行，请刷新订单后重试。');
   const updates = ids.map(id => {
     const val = field => document.querySelector(`.item-edit-field[data-item-id="${CSS.escape(id)}"][data-field="${field}"]`)?.value;
+    const info = val('product_model') === undefined ? {} : {product_model:val('product_model')||null, customer_note:val('customer_note')?.trim()||null};
+    if (val('product_name') === undefined) return {id, ...info}; // 店员：只存型号和说明
     const qty = Number(val('quantity')), price = Number(val('unit_price'));
     if (!val('product_name')?.trim() || !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(price) || price < 0) throw new Error('请检查货品名称、数量和单价。');
-    return {id, product_name:val('product_name').trim(), model_spec:val('model_spec')?.trim()||null, quantity:qty, unit:document.querySelector(`.item-edit-unit[data-item-id="${CSS.escape(id)}"]`)?.value||'项', unit_price:price, total_price:Math.round(qty*price*100)/100};
+    return {id, ...info, product_name:val('product_name').trim(), model_spec:val('model_spec')?.trim()||null, quantity:qty, unit:document.querySelector(`.item-edit-unit[data-item-id="${CSS.escape(id)}"]`)?.value||'项', unit_price:price, total_price:Math.round(qty*price*100)/100};
   });
     const results = await Promise.all(updates.map(({id,...patch})=>sb.from('order_items').update(patch).eq('id',id)));
     const failed = results.filter(r=>r.error);
     if (failed.length) throw new Error('商品保存失败：'+failed.map(r=>r.error.message).join('；'));
-    await recalculateOrderItemsAmount(orderId, order);
-    setMsg('已保存，订单金额已更新。');
+    const priced = updates.some(u => 'unit_price' in u);
+    if (priced) await recalculateOrderItemsAmount(orderId, order);
+    setMsg(priced ? '已保存，订单金额已更新。' : '已保存。');
     openDetail(orderId);
   } catch(e) { setMsg(e.message||'保存失败',true); alert(e.message||'保存失败'); }
   finally { if(button){button.disabled=false;button.textContent='保存商品修改';} }

@@ -53,6 +53,11 @@
   .bank, .bank * { -webkit-user-select: text; user-select: text; } .bank div span:last-child { text-align: right; } .bank .money { font-size: 1em; }
   .warn { color: #a3361c; }
   .quote-lang { float: right; border-color: var(--gold); background: transparent; color: var(--gold); font-weight: 600; padding: 6px 14px; font-size: 12px; min-height: 34px; letter-spacing: .12em; }
+  .card.pd { padding: 0 0 20px; overflow: hidden; } .pd > * { margin-left: 24px; margin-right: 24px; } .pd img { display: block; width: 100%; height: clamp(200px, 48vw, 340px); object-fit: cover; margin: 0; background: #ece7dc; }
+  .pd h3 { font-family: var(--zh-serif); font-size: 19px; margin-top: 18px; margin-bottom: 2px; } .pd h3 small { font: 500 13px var(--serif); color: var(--muted); margin-left: 8px; } .pd .use { margin-top: 0; }
+  .pd ul { padding-left: 18px; font-size: 14px; line-height: 1.9; } .pd dl > div { display: flex; justify-content: space-between; gap: 14px; border-bottom: 1px solid var(--line); padding: 9px 0; font-size: 14px; } .pd dt { color: var(--muted); flex: none; } .pd dd { margin: 0; text-align: right; }
+  .pd-gr { display: flex; justify-content: space-between; gap: 6px; } .pd-gr span { text-align: center; font-size: 12px; } .pd-gr b { font: 600 22px var(--serif); font-variant-numeric: lining-nums; color: var(--green); } .pd-gr i { display: block; font-style: normal; color: var(--muted); }
+  .it-model { display: block; color: #8a6a3a; font-size: 12px; } .it-note { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.5; white-space: pre-line; }
   .quote-table-wrap { overflow-x: auto }
   .quote-table { width: 100%; border-collapse: collapse; min-width: 560px; font-size: 14px }
   .quote-table th, .quote-table td { padding: 12px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top }
@@ -246,7 +251,17 @@
     function renderSalesOrderQuote() {
     const p=data.payload, money=n=>`${E(p.currency==='MYR'?'RM':p.currency||'RM')} ${Number(n||0).toLocaleString(en?'en-MY':'zh-MY',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
     const tx=v=>en?(window.HOUZY_QUOTE_I18N?.translateLoose(String(v||''))||String(v||'')):String(v||'');
-    const rows=(p.items||[]).map(i=>`<tr><td>${E(tx(stripSize(i.product_name)))}</td><td class="money">${Number(i.quantity).toLocaleString(en?'en-MY':'zh-MY')} ${E(tx(i.unit))}</td><td class="num">${money(i.unit_price)}</td><td class="num">${money(i.total_price)}</td></tr>`).join('');
+    // 产品说明（2026-12-23）：资料在生成链接时已存进报价，同一款只出现一次；以后官网改资料，不影响已发出的报价
+    const li=en?1:0, spec=i=>i.model&&p.specs&&Object.hasOwn(p.specs,i.model)?p.specs[i.model]:null, has=v=>v&&v!=='—';
+    const models=[...new Set((p.items||[]).filter(spec).map(i=>i.model))];
+    const info=models.map(c=>{const s=p.specs[c], uses=[...new Set((p.items||[]).filter(i=>i.model===c).map(i=>tx(stripSize(i.product_name))))];
+      const range=/~|\//.test(s.glass), g=[['保温','Thermal'],['隔音','Acoustic'],['水密','Water'],['气密','Air'],['抗风压','Wind']].map((n,k)=>[n[li],s.grades?.[k]]).filter(x=>x[1]);
+      const list=[[en?'Alloy':'型材',s.alloy],[en?'Main wall':'主壁厚',has(s.wall)?s.wall+' mm':''],[en?'Glazing':'玻璃配置',has(s.glass)?s.glass+(range?(en?' (options; confirmed after measuring)':'（可选范围，量尺后确认）'):''):''],[en?'Opening':'开启方式',(s.open||[]).map(o=>o[li]).join(' / ')]].filter(x=>has(x[1]));
+      return `<div class="card pd">${/^a\d\d$/.test(s.img)?`<img src="/images/windows/${s.img}.webp" alt="${E(s.name[li])}">`:''}<h3>${E(s.name[li])}${en?'':`<small>${E(s.name[1])}</small>`}</h3><p class="muted use">${en?'Used for: ':'用在：'}${E(uses.join(en?', ':'、'))}</p>
+        <ul>${(s.points?.[li]||[]).map(x=>`<li>${E(x)}</li>`).join('')}</ul><dl>${list.map(([a,b])=>`<div><dt>${a}</dt><dd>${E(b)}</dd></div>`).join('')}</dl>
+        ${g.length?`<p class="muted">${en?'Highest grades in this series':'本系列最高性能等级'}</p><div class="pd-gr">${g.map(([a,b])=>`<span><b>${E(b)}</b>${en?'':'级'}<i>${a}</i></span>`).join('')}</div>`:''}</div>`;}).join('');
+    const under=i=>`${spec(i)?`<span class="it-model">${E(spec(i).name[li])} · ${en?'details below':'说明见下'}</span>`:''}${i.note?`<span class="it-note">${E(tx(i.note))}</span>`:''}`;
+    const rows=(p.items||[]).map(i=>`<tr><td>${E(tx(stripSize(i.product_name)))}${under(i)}</td><td class="money">${Number(i.quantity).toLocaleString(en?'en-MY':'zh-MY')} ${E(tx(i.unit))}</td><td class="num">${money(i.unit_price)}</td><td class="num">${money(i.total_price)}</td></tr>`).join('');
     const discount=Number(p.discount)||0;
     const itemBase=(p.items||[]).reduce((s,i)=>s+Number(i.total_price||0),0), designerDiscount=itemBase*(Number(p.designer_discount_pct)||0)/100;
     app.innerHTML=`<div class="card"><p class="muted">${en?'Prepared for':'报价客户'}：<b>${E(data.customer_name)}</b></p><h1>${en?'Sales quotation':'销售报价'}</h1><p class="muted">${en?'Quotation no.':'报价单号'} ${E(p.order_no)} · HOUZY HOME SDN. BHD. · ${day(p.created_at)}</p></div>
@@ -256,7 +271,7 @@
         ${designerDiscount>0?`<div class="quote-total"><span>${en?'Designer discount':'设计师优惠'} (${Number(p.designer_discount_pct)}%)</span><b>− ${money(designerDiscount)}</b></div>`:''}
         ${discount>0?`<div class="quote-total"><span>${en?'Discount':'优惠'}${p.discount_reason?` · ${E(p.discount_reason)}`:''}</span><b>− ${money(discount)}</b></div>`:''}
         <div class="quote-total quote-grand"><span>${en?'Quotation total':'报价总额'}</span><b>${money(p.amount)}</b></div>
-      </div><p class="muted">${en?'Thank you for considering HOUZY HOME. This quotation is for your review — it is not a payment notice or a confirmed order. If you would like any changes, your consultant is always happy to help.':'感谢您考虑合屋整装。这份报价供您慢慢看、慢慢比较，还不是付款通知或正式订单。有任何想调整的，随时告诉您的顾问，我们很乐意为您修改。'}<br>${en?'Prepared for you only · valid until':'为您专属准备 · 有效期至'} ${day(data.expires_at)}</p><p class="seal">HOUZY HOME · ${en?'CONFIDENTIAL QUOTATION':'合屋整装 · 专属报价'}</p>`;
+      </div>${info?`<h2 style="margin:26px 2px 0">${en?'Product details':'产品说明'}</h2>${info}<p class="muted">${en?'Grades follow Chinese national standards (GB/T 7106 and related); higher is better. The final configuration is confirmed after site measurement.':'性能按中国国家标准（GB/T 7106 等）分级，数字越大越好；实际以现场量尺后确认的配置为准。'}</p>`:''}<p class="muted">${en?'Thank you for considering HOUZY HOME. This quotation is for your review — it is not a payment notice or a confirmed order. If you would like any changes, your consultant is always happy to help.':'感谢您考虑合屋整装。这份报价供您慢慢看、慢慢比较，还不是付款通知或正式订单。有任何想调整的，随时告诉您的顾问，我们很乐意为您修改。'}<br>${en?'Prepared for you only · valid until':'为您专属准备 · 有效期至'} ${day(data.expires_at)}</p><p class="seal">HOUZY HOME · ${en?'CONFIDENTIAL QUOTATION':'合屋整装 · 专属报价'}</p>`;
     window.HouzyClientLang?.setLang(en?'en':'zh');
   }
   // 电脑上切到别的窗口（例如打开截图工具）页面自动模糊；右键、拖动、复制都关掉
