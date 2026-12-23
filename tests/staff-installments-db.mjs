@@ -30,6 +30,8 @@ await no(as(U.no, `INSERT INTO orders(id,installments,pay_splits) VALUES(900,3,'
 await no(open(U.off, 3, [50, 40, 10]), /店长/, 'a disabled account has no permission');
 for (const [k, s] of [[3, [50, 40, 10]], [4, [40, 30, 20, 10]], [5, [30, 20, 20, 20, 10]]]) { await open(U.yes, k, s); n++; }
 await no(open(U.yes, 4, [29, 31, 20, 20]), /30%/, 'first instalment under 30%');
+await open(U.yes, 5, [30, 55, 5, 5, 5]); n++;
+await no(open(U.yes, 5, [30, 30, 30, 6, 4]), /每期不能低于 5%/, 'each instalment at least 5%');
 await open(U.yes, 2, [50, 50]); await db.query(`INSERT INTO order_payments VALUES(${id})`);
 await no(as(U.yes, `UPDATE orders SET installments=4, pay_splits='[50,20,20,10]' WHERE id=${id}`), /收款记录/, 'not after money came in');
 await open(U.mgr, 4, [10, 30, 30, 30]); n++; const mg = id; await as(U.no, `UPDATE orders SET status='paid' WHERE id=${mg}`); n++;   // 店员照常推进店长开的 4 期单

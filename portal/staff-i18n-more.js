@@ -500,6 +500,12 @@ window.STAFF_PHRASE_EXTRA = {
 "Benarkan 3–5 ansuran",
 "เปิดแบ่งจ่าย 3–5 งวดได้"
 ],
+"店员开 3 期及以上，每期不能低于 5%": [
+"店員開 3 期及以上，每期不能低於 5%",
+"For 3 or more instalments opened by staff, each must be at least 5%",
+"Bagi 3 ansuran atau lebih yang dibuka oleh staf, setiap ansuran mestilah sekurang-kurangnya 5%",
+"พนักงานเปิด 3 งวดขึ้นไป แต่ละงวดต้องไม่ต่ำกว่า 5%"
+],
 "店员开 3 期及以上，首期不能低于 30%": [
 "店員開 3 期及以上，首期不能低於 30%",
 "For 3 or more instalments opened by staff, the first must be at least 30%",

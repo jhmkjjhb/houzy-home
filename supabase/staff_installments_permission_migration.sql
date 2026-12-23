@@ -1,7 +1,7 @@
 -- staff_installments_permission_migration.sql  (2026-12-23, user confirmed)
 -- 按人开通「开 3–5 期付款」：总经理/管理员在人员管理里给店员勾选（存在 profiles.extra_roles 的 installments）。
 --  1) 没开通的店员：开单仍然只能全款或 2 期。以前只有页面拦，现在数据库也拦。
---  2) 开通的店员：开单时可选 3–5 期，首期不能低于 30%；开单后要改分期仍然只有店长。
+--  2) 开通的店员：开单时可选 3–5 期，首期不能低于 30%、每期不能低于 5%；开单后要改分期仍然只有店长。
 --  3) 店长及以上、系统自动处理都不受影响；已经存在的单不受影响。
 -- 依赖：staff_extra_staff_migration.sql、order_pay_five_migration.sql。可重复运行。
 -- 运行：Supabase SQL Editor → 粘贴全部 → Run
@@ -25,6 +25,7 @@ BEGIN
  IF TG_OP='UPDATE' AND EXISTS(SELECT 1 FROM order_payments WHERE order_id=NEW.id) THEN
   RAISE EXCEPTION '这张单已有收款记录，改分期要店长操作' USING ERRCODE='42501'; END IF;
  IF s[1] IS NULL OR s[1]<30 THEN RAISE EXCEPTION '店员开 3 期及以上，首期不能低于 30%%'; END IF;
+ IF EXISTS(SELECT 1 FROM unnest(s) v WHERE v IS NULL OR v<5) THEN RAISE EXCEPTION '店员开 3 期及以上，每期不能低于 5%%'; END IF;
  RETURN NEW;
 END $$;
 REVOKE ALL ON FUNCTION public._guard_order_multi_installments() FROM PUBLIC,anon,authenticated;

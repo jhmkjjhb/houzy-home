@@ -1140,7 +1140,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-<script src="ui-lang.js?v=20261221c"></script><script src="staff-i18n-more.js?v=20261223"></script><script src="staff-i18n-phrases.js?v=ai-20261221c"></script>
+<script src="ui-lang.js?v=20261221c"></script><script src="staff-i18n-more.js?v=20261223b"></script><script src="staff-i18n-phrases.js?v=ai-20261221c"></script>
 <script src="renovation/store-performance.js?v=store-performance-20261025"></script><script src="renovation/order-list.js?v=status-del-20261203"></script>
 <script>
 // Excel、PDF、扫码这几个大工具很少用，用到时才下载，不拖慢打开后台
@@ -4616,7 +4616,7 @@ function setInstallments(n) {
     const label = n === 1 ? t('oi_pay_full') : `${t('oi_pay_seq_pfx')}${seq}${t('oi_pay_seq_sfx')}`;
     const pctInput = n > 1
       ? `<input type="number" id="split-${seq}" value="${pct}" min="1" max="99"
-               oninput="updateSplitAmounts()"
+               oninput="updateSplitAmounts()" ${n >= 3 ? `onchange="rebalanceSplits(${seq}, ${n})"` : ''}
                class="border border-gray-200 rounded px-2 py-1 w-16 text-center text-sm">
          <span class="text-gray-400 text-xs">%</span>`
       : '';
@@ -4637,6 +4637,26 @@ function setInstallments(n) {
         </div>` : ''}
       </div>`;
   }).join('');
+  updateSplitAmounts();
+}
+
+// 3–5 期：改了一期，其他期自动补足到 100%。先调最后一期，到下限再往前调
+// 店员每期至少 5%、首期至少 30%（数据库同样检查）；店长每期至少 1%
+const splitMin = i => canDo(2) ? 1 : i === 0 ? 30 : 5;
+function balanceSplits(splits, k) {
+  const r = splits.slice(), mins = r.map((_, i) => splitMin(i)), minSum = mins.reduce((a, b) => a + b, 0);
+  r[k] = Math.min(Math.max(r[k] || 0, mins[k]), 100 - minSum + mins[k]);
+  let diff = 100 - r.reduce((a, b) => a + b, 0);
+  for (let i = r.length - 1; i >= 0 && diff; i--) {
+    if (i === k) continue;
+    const next = Math.max(mins[i], r[i] + diff);
+    diff -= next - r[i]; r[i] = next;
+  }
+  return r;
+}
+function rebalanceSplits(seq, n) {
+  const els = Array.from({ length: n }, (_, i) => document.getElementById(`split-${i + 1}`));
+  balanceSplits(els.map(el => parseInt(el.value) || 0), seq - 1).forEach((v, i) => { els[i].value = v; });
   updateSplitAmounts();
 }
 
@@ -4799,6 +4819,7 @@ async function submitOrder() {
       showCreateErr('各期百分比之和必须等于 100%'); return;
     }
     if (instCount >= 3 && !canDo(2) && splits[0] < 30) { showCreateErr('店员开 3 期及以上，首期不能低于 30%'); return; }
+    if (instCount >= 3 && splits.some((p, i) => p < splitMin(i))) { showCreateErr(canDo(2) ? '每期不能低于 1%' : '店员开 3 期及以上，每期不能低于 5%'); return; }
     const stages = splits.map((_, i) => i === 0 ? null : document.getElementById(`stage-${i + 1}`)?.value || defaultPayStages(instCount)[i]);
     if (!payStagesInOrder(stages)) { showCreateErr('后一期不能比前一期更早收'); return; }
 

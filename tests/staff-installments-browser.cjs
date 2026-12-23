@@ -28,6 +28,15 @@ try{
   const n=await p.evaluate(()=>{setInstallments(4);return document.querySelectorAll('#inst-splits input[id^=split-]').length;});
   ok(n===(can?4:2),k+': 4 instalments '+(can?'opens':'falls back to 2'));ok(p.__dialogs.length===(can?0:1),k+': message only when refused');
   if(can)ok(await p.evaluate(()=>[1,2,3,4].map(i=>+document.getElementById('split-'+i).value).join())==='40,30,20,10',k+': default split');
+  if(can){const set=(i,v)=>p.evaluate(([i,v])=>{const el=document.getElementById('split-'+i);el.value=v;el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'));return [1,2,3,4,5].map(j=>+document.getElementById('split-'+j).value).join();},[i,v]);
+   const five=()=>p.evaluate(()=>setInstallments(5));const st=k==='yes';
+   await five();ok(await set(2,10)==='30,10,20,20,20',k+': lowering one raises the last');
+   await five();ok(await set(1,40)===(st?'40,20,20,15,5':'40,20,20,19,1'),k+': raising one takes from the last, then the one before');
+   await five();ok(await set(5,25)==='30,20,20,5,25',k+': changing the last takes from the one before');
+   await five();ok(await set(3,2)===(st?'30,20,5,20,25':'30,20,2,20,28'),k+': floor for one instalment');
+   await five();ok(await set(1,10)===(st?'30,20,20,20,10':'10,20,20,20,30'),k+': staff first stays at 30');
+   await five();ok(await set(2,99)===(st?'30,55,5,5,5':'1,96,1,1,1'),k+': too much is capped, total stays 100');
+   await five();ok(await set(4,'')===(st?'30,20,20,5,25':'30,20,20,1,29'),k+': empty box becomes the floor');}
  }));
  const gm=await open('/portal/staff.html',{role:'general_manager',extra_roles:[]});await gm.waitForFunction(()=>typeof saveUser==='function'&&window.__calls?.some(c=>c.rpc==='get_my_profile'));
  ok(await gm.evaluate(()=>EXTRA_ROLE_LABEL.installments)==='开 3–5 期付款','the switch is listed for each person');
