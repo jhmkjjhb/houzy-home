@@ -431,6 +431,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
       <div id="stats" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6"></div>
 
       <!-- 月度仪表板 7 KPI（用户 2026-06-02 选 1,2,3,5,7,9,10）-->
+      <div id="sales-box" class="mb-6 hidden"></div>
       <div id="dash-kpis-panel" class="mb-6 hidden">
         <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
           <h2 class="font-semibold text-gray-800">📊 本月经营仪表板</h2>
@@ -3043,7 +3044,8 @@ function _dashPeriodStart() {
 
 function renderDashboard() {
   const { key:pKey, start } = _dashPeriodStart();
-  const arr = (allOrders||[]).filter(o => o.status !== 'draft' && !o.draft_pending && (!start || (o.created_at && new Date(o.created_at) >= start)));
+  // 2026-06-25 以前的商品单都是测试，不计数；和数据库 _sales_from() 同一天
+  const arr = (allOrders||[]).filter(o => o.status !== 'draft' && !o.draft_pending && String(o.created_at || '') >= '2026-06-25' && (!start || (o.created_at && new Date(o.created_at) >= start)));
 
   // 修正语义：进行中=排除终态/取消/已完成/质保；已完成=completed+after_sales(进入质保也是完成)
   const total   = arr.length;
@@ -3104,7 +3106,44 @@ function renderDashboard() {
     : _emptyMsg;
 
   // 月度仪表板 7 KPI（仅店长 L2+ 可见；店员只看上面 4 个简卡）
-  if (canDo(FIELD_MIN_LEVEL.nav_reports)) loadDashboardKpis();
+  if (canDo(FIELD_MIN_LEVEL.nav_reports)) { loadSalesSummary(); loadDashboardKpis(); }
+}
+
+// ── 业绩（2026-12-23）：成交额 / 已收款 / 还没收，数字全由 get_sales_summary 算 ──
+let salesPick = 'month', salesMonth = '', salesReq = 0;
+function setSalesPick(k, m) {
+  if (k === 'pick' && !m) return;
+  salesPick = k; salesMonth = m || ''; loadSalesSummary();
+}
+async function loadSalesSummary() {
+  const box = document.getElementById('sales-box'), req = ++salesReq;
+  if (!box) return;
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' });   // 2026-12-23
+  const ym = salesPick === 'pick' ? salesMonth : today.slice(0, 7);
+  const [y, m] = ym.split('-').map(Number);
+  const range = salesPick === 'all' ? [null, null] : salesPick === 'year' ? [today.slice(0, 4) + '-01-01', today]
+    : [ym + '-01', `${ym}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`];
+  const { data: d, error } = await sb.rpc('get_sales_summary', { p_start: range[0], p_end: range[1] });
+  if (req !== salesReq) return;                       // 连点切换时只认最后一次
+  if (error?.code === 'PGRST202') { box.classList.add('hidden'); return; }   // 数据库还没开通
+  box.classList.remove('hidden');
+  const when = salesPick === 'all' ? '全部' : salesPick === 'year' ? '今年' : `${y} 年 ${m} 月`;
+  const btn = (k, lbl) => `<button type="button" onclick="setSalesPick('${k}')" aria-pressed="${salesPick === k}" class="px-3 text-sm rounded-full ${salesPick === k ? 'bg-hg text-white' : 'bg-white text-gray-600 border border-gray-200'}" style="min-height:36px">${lbl}</button>`;
+  const num = (lbl, a, b, note, color) => `<div class="card p-4"><div class="text-sm text-gray-500">${lbl}</div>
+    <div class="font-bold my-1" style="font-size:24px;line-height:1.25;color:${color};font-variant-numeric:tabular-nums">${fmtAmt(Number(a) + Number(b))}</div>
+    <div class="text-xs text-gray-500">商品 ${fmtAmt(a)}<br>整装 ${fmtAmt(b)}</div><div class="text-xs text-gray-400 mt-2">${note}</div></div>`;
+  box.innerHTML = `<h2 class="font-semibold text-gray-800 mb-2">业绩 · ${when}</h2>
+    <div class="flex items-center gap-2 flex-wrap mb-3">${btn('month', '本月')}${btn('year', '今年')}${btn('all', '全部')}
+      <input type="month" class="input" style="width:auto;min-height:36px;padding:0 12px;border:1px solid #e5e7eb;border-radius:999px;background:#fff;font-size:16px" aria-label="选月份" value="${ym}" max="${today.slice(0, 7)}" onchange="setSalesPick('pick',this.value)"></div>` +
+    (error || !d ? `<div class="card p-4 text-sm text-red-600">业绩读取失败，请刷新再试。${escHtml(error?.message || '')}</div>` : `
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      ${num('成交额（业绩）', d.deal_goods, d.deal_reno, `商品 ${d.cnt_goods} 单，整装 ${d.cnt_reno} 单。收到首期或签约就算，按整张单金额`, 'var(--st-g)')}
+      ${num('已收款', d.got_goods, d.got_reno, '这段时间实际到账，包括以前签的单', 'var(--st-g)')}
+      ${num('还没收', d.owe_goods, d.owe_reno, '所有成交的单到今天还欠的，不分月份', '#b45309')}
+    </div>
+    <div class="card p-4 mt-4"><div class="text-sm text-gray-500 mb-2">员工业绩 · ${when}（算开单人的）</div>
+      ${d.staff.length ? `<table class="w-full text-sm" style="font-variant-numeric:tabular-nums"><thead><tr class="text-xs text-gray-400"><th class="text-left font-normal py-1">员工</th><th class="text-right font-normal">成交额</th><th class="text-right font-normal">已收款</th></tr></thead><tbody>${d.staff.map(s => `<tr class="border-t border-gray-100"><td class="py-2 pr-2">${escHtml(s.name)}<div class="text-xs text-gray-400">成交 ${Number(s.cnt)} 单</div></td><td class="text-right font-semibold" style="color:var(--st-g)">${fmtAmt(s.deal)}</td><td class="text-right pl-2">${fmtAmt(s.got)}</td></tr>`).join('')}</tbody></table>` : '<p class="text-sm text-gray-400 py-2">这段时间没有成交，也没有收款。</p>'}
+    </div>${Number(d.other_currency) ? `<p class="text-xs text-amber-700 mt-2">另有 ${Number(d.other_currency)} 张非马币订单，没有算进来。</p>` : ''}`);
 }
 
 // ── 月度仪表板 7 KPI（用户 2026-06-02 选 1,2,3,5,7,9,10）──
@@ -3133,7 +3172,6 @@ async function loadDashboardKpis() {
 function renderDashboardKpis(d) {
   const cur = d.current || {};
   const prev = d.previous || {};
-  const topStaff = d.top_staff || [];
   const staleInv = d.stale_inventory || [];
   const period = d.period || {};
 
@@ -3193,20 +3231,6 @@ function renderDashboardKpis(d) {
   const totC = newC + retC;
   const newPct = totC > 0 ? (newC/totC*100).toFixed(0) : 0;
   const retPct = totC > 0 ? (retC/totC*100).toFixed(0) : 0;
-
-  // 员工 TOP 5
-  const medals = ['🥇','🥈','🥉','4️⃣','5️⃣'];
-  const staffHtml = topStaff.length
-    ? topStaff.map((s, i) => `
-      <div class="flex items-center justify-between text-xs py-1 ${i < topStaff.length - 1 ? 'border-b border-gray-50' : ''}">
-        <span class="flex items-center gap-1.5">
-          <span>${medals[i] || (i+1)}</span>
-          <span class="font-medium text-gray-800">${s.staff_name}</span>
-          <span class="text-gray-400">${s.order_cnt}单</span>
-        </span>
-        <span class="font-mono font-semibold" style="color:var(--st-g)">${fmtAmt(s.gross)}</span>
-      </div>`).join('')
-    : '<p class="text-xs text-gray-400 text-center py-3">本月暂无员工业绩</p>';
 
   // 滞销 TOP
   const staleHtml = staleInv.length
@@ -3280,15 +3304,6 @@ function renderDashboardKpis(d) {
           <div class="text-xs text-gray-400">${retPct}%</div>
         </div>
       </div>` : '<p class="text-xs text-gray-400 text-center py-6">本月暂无客户</p>'}
-    </div>
-
-    <!-- KPI 7: 员工业绩 TOP 5 -->
-    <div class="card p-4">
-      <div class="flex items-center justify-between mb-2">
-        <div class="text-xs text-gray-400">🏆 员工业绩 TOP 5</div>
-        <button onclick="goto('reports');switchReportTab('perf')" class="text-xs text-hg hover:underline">全部 →</button>
-      </div>
-      ${staffHtml}
     </div>
 
     <!-- KPI 9: 库存滞销 TOP -->

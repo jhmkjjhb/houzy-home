@@ -1,0 +1,13 @@
+CREATE ROLE anon;CREATE ROLE authenticated;CREATE SCHEMA auth;GRANT USAGE ON SCHEMA auth TO authenticated;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+CREATE TABLE stores(id uuid PRIMARY KEY,name text,region text);
+CREATE TABLE profiles(id uuid PRIMARY KEY,name text,role text,store_id uuid,region text,active bool DEFAULT true,extra_roles text[] DEFAULT '{}');
+CREATE FUNCTION auth_user_level() RETURNS int LANGUAGE sql STABLE SECURITY DEFINER AS $$SELECT CASE role WHEN 'staff' THEN 1 WHEN 'store_manager' THEN 2 WHEN 'regional_manager' THEN 3 WHEN 'superadmin' THEN 5 ELSE 0 END FROM profiles WHERE id=auth.uid()$$;
+CREATE TABLE customers(id uuid PRIMARY KEY,phone text,created_at timestamptz);
+CREATE TABLE orders(id uuid PRIMARY KEY,order_no text,store_id uuid,staff_id uuid,customer_id uuid,amount numeric,payment_status text,status text,currency text,draft_pending bool DEFAULT false,created_at timestamptz);
+CREATE TABLE order_items(order_id uuid,product_type text,quantity numeric,unit_price numeric);
+CREATE TABLE order_payments(id uuid DEFAULT gen_random_uuid(),order_id uuid,method text,amount numeric,paid_at timestamptz,verified_at timestamptz);
+CREATE TABLE renovation_projects(id uuid PRIMARY KEY,store_id uuid,sales_by uuid,customer_phone text,state text,snapshot jsonb,accepted_on date,current_total numeric,created_at timestamptz);
+CREATE TABLE renovation_payments(project_id uuid,kind text,amount numeric,method text,paid_on date,verified_at timestamptz,voided_at timestamptz);
+CREATE FUNCTION get_dashboard_kpis(p_month date) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER AS $$DECLARE m date:=date_trunc('month',p_month);p profiles;BEGIN SELECT * INTO p FROM profiles WHERE id=auth.uid();
+ RETURN jsonb_build_object('current',_dash_kpi_period(m,(m+interval '1 month')::date,auth_user_level(),p.store_id,p.region));END$$;

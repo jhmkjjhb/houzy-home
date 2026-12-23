@@ -1,0 +1,29 @@
+// 为什么：三个数要一眼分清，切换月份不能显示错的那个月，手机不能撑宽；店员看不到。
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),root=path.join(__dirname,'..');let n=0;const ok=(c,m)=>{assert(c,m);n++;};
+const stub=({role,old})=>{const calls=window.__calls=[];const cols=old?{}:{product_model:null,customer_note:null};
+ const mk=(id,name,extra)=>({id,order_id:'o1',product_name:name,quantity:2,unit:'平方米',unit_price:1100,total_price:2200,product_type:'门窗',fulfillment_type:'custom',item_status:'pending',...cols,...extra});
+ const it=(id,ty,extra)=>mk(id,'门窗'+id,{product_type:ty,model_spec:'位置:客厅',supplier_id:null,...extra});
+ const T={orders:[{id:'o1',order_no:'T-1',status:'paid',payment_status:'partial',amount:8800,currency:'MYR',store_id:'s1',created_at:'2026-12-22T00:00:00Z',customers:{name:'测试',phone:'60123456789'},stores:{name:'A',code:'1'}}],
+  order_items:[it('a','MZ'),it('b','MZ'),it('c','MZ'),it('d','MZ'),it('e','XX'),it('f','MZ',{supplier_id:'f3',item_status:'in_production'})],
+  suppliers:[{id:'f1',name:'甲厂',active:true,product_types:['MZ']},{id:'f2',name:'乙厂',active:true,product_types:['XX']},{id:'f3',name:'丙厂',active:true,product_types:['MZ']}],stores:[{id:'s1',name:'A',active:true}]};
+ const q=t=>{const e={};let up,one;const f=new Proxy({},{get:(_,k)=>k==='then'?(a,b)=>{let d=(T[t]||[]).filter(r=>Object.entries(e).every(([k,v])=>!(k in r)||r[k]===v));if(up){calls.push([t,e.id,up]);d.forEach(r=>Object.assign(r,up));}return Promise.resolve({data:one?d[0]||null:structuredClone(d),error:null,count:0}).then(a,b);}:k==='eq'?(k,v)=>{e[k]=v;return f;}:k==='update'?v=>{up=v;return f;}:k==='single'||k==='maybeSingle'?()=>{one=1;return f;}:()=>f});return f;};
+ const ch={on:()=>ch,subscribe:()=>ch};
+ window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{user:{id:'u1'}}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},from:q,channel:()=>ch,removeChannel(){},functions:{invoke:async()=>({data:null})},storage:{from:()=>({getPublicUrl:()=>({data:{publicUrl:''}})})},
+  rpc:async(f,a)=>{if(f==='get_my_profile')return {data:{id:'u1',name:'Amy',role,store_id:'s1',active:true}};if(f==='quote_share_create'){calls.push(['share',a.p_data.payload]);return {data:{id:'430943ea-2e98-4e59-9fe1-43d4eb10df20',token:'f9bb9d0b-96bc-4ca8-9442-72a475d8c54f'}};}return {data:null,error:null};}})};};
+const serve=(p,body)=>p.route('**/*',r=>{const u=new URL(r.request().url());if(u.pathname.includes('supabase')&&body&&u.pathname.endsWith('.js'))return r.fulfill({contentType:'application/javascript',body});if(u.hostname!=='houzyhome.com')return r.abort();const f=path.join(root,decodeURIComponent(u.pathname));return fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({body:fs.readFileSync(f),contentType:{'.html':'text/html','.js':'application/javascript','.css':'text/css','.webp':'image/webp'}[path.extname(f)]||'text/plain'}):r.fulfill({status:404,body:''});});
+(async()=>{const b=await chromium.launch({channel:'chrome',headless:true});try{
+ const D={deal_goods:3000.5,deal_reno:2000,cnt_goods:3,cnt_reno:1,got_goods:1500.25,got_reno:1000,owe_goods:1500.25,owe_reno:4000,other_currency:0,staff:[{name:'Amy',cnt:3,deal:3000.5,got:1500.25},{name:'<b>Ben</b>',cnt:1,deal:2000,got:1000}]};
+ const open=async(role,w,res)=>{const p=await (await b.newContext({viewport:{width:w,height:1100},timezoneId:'Asia/Kuala_Lumpur'})).newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));await p.clock.setFixedTime(new Date('2026-12-23T04:00:00Z'));await serve(p,`(${stub.toString()})(${JSON.stringify({role})})`);
+  await p.goto('https://houzyhome.com/portal/staff.html');await p.waitForFunction(()=>typeof loadSalesSummary==='function');await p.waitForTimeout(700);
+  await p.evaluate(r=>{window.__s=[];const old=sb.rpc.bind(sb);sb.rpc=(n,a)=>n==='get_sales_summary'?(window.__s.push([a.p_start,a.p_end]),new Promise(k=>setTimeout(()=>k(r),a.p_start==='2026-02-01'?500:20))):old(n,a);goto('dashboard');renderDashboard();},res);await p.waitForTimeout(400);return p;};
+ for(const w of [390,1280]){const p=await open('superadmin',w,{data:D,error:null}),box=p.locator('#sales-box'),last=()=>p.evaluate(()=>__s.at(-1).join());
+  const x=await box.innerText();ok(x.includes('5,000.50')&&x.includes('2,500.25')&&x.includes('5,500.25'),w+' 三个总数');ok(x.includes('1,500.25')&&x.includes('2026 年 12 月'),w+' 分商品整装、写明月份');ok(await last()==='2026-12-01,2026-12-31',w+' 本月范围');
+  ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),w+' 不撑宽');ok(await box.locator('td b').count()===0&&x.includes('<b>Ben</b>'),w+' 名字不当网页代码');
+  if(process.env.SHOT){await box.scrollIntoViewIfNeeded();await p.screenshot({path:process.env.SHOT+'-sales-'+w+'.png'});}
+  await box.getByRole('button',{name:'今年'}).click();await p.waitForTimeout(80);ok(await last()==='2026-01-01,2026-12-23',w+' 今年');await box.getByRole('button',{name:'全部'}).click();await p.waitForTimeout(80);ok(await last()===',',w+' 全部不限日期');
+  await box.locator('input[type=month]').fill('2026-02');await p.waitForTimeout(50);ok(await last()==='2026-02-01,2026-02-28',w+' 二月到 28 号');
+  await p.evaluate(()=>setSalesPick('year'));await p.waitForTimeout(700);ok((await box.innerText()).includes('业绩 · 今年'),w+' 慢的旧结果不能盖掉新的');ok(!p.errs.length,p.errs.join());}
+ let p=await open('staff',390,{data:D,error:null});ok(await p.locator('#sales-box').isHidden()&&(await p.evaluate(()=>__s.length))===0,'店员不显示也不查');
+ p=await open('superadmin',390,{data:null,error:{code:'PGRST202',message:'x'}});ok(await p.locator('#sales-box').isHidden()&&!p.errs.length,'数据库没开通时不显示');
+ p=await open('superadmin',390,{data:null,error:{code:'500',message:'timeout'}});ok((await p.locator('#sales-box').innerText()).includes('读取失败'),'读不到要说，不能显示 0');
+ console.log(`sales summary browser: ${n} checks passed`);}finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1)});
