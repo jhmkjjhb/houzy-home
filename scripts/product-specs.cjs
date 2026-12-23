@@ -18,6 +18,11 @@ for(const [cat,list] of Object.entries(S))for(const m of list){if(HIDE.has(m.c))
 specs['HZ-T02']={cat:'island',name:['岛台','Kitchen island'],desc:['岛台与餐桌连成一体，先选喜欢的款式。','An island with a joined dining table. Pick the style you like first.'],
  swatches:Array.from({length:12},(_,i)=>{if(!fs.existsSync(path.join(root,`images/kitchen/isl-${i+1}.webp`)))throw new Error('缺岛台图 '+(i+1));return [`款式 ${i+1}`,`Style ${i+1}`,'isl-'+(i+1)];}),
  foot:['图片为款式参考，岩板纹路和颜色以实物样板为准。尺寸、材料、伸缩方式、水槽、酒柜、灯带等配置和最终价格，选定款式后由顾问与您确认；椅子和摆设不包含。','Photos are for style reference; confirm stone pattern and colour on a real sample. Size, materials, extension, sink, wine storage, lighting and the final price are confirmed with your consultant after you choose. Chairs and props are not included.']};
+// 车棚款式图：用户 2026-12-23 提供（图里是门上雨棚，只作外观参考）
+if(!fs.existsSync(path.join(root,'images/kitchen/canopy-1.webp')))throw new Error('缺车棚图');
+specs['HZ-T03']={cat:'canopy',name:['车棚','Car porch canopy'],desc:['外观参考：深色铝框，底面木纹格栅。','Look for reference: dark aluminium frame with a wood-look slatted underside.'],
+ swatches:[['深色铝框 + 木纹格栅底面','Dark frame, wood-look slats','canopy-1']],
+ foot:['图片只作外观参考，图里是门上方的小雨棚；您的车棚按报价尺寸另外设计。立柱、排水水槽、顶面材料、颜色和格栅是否包含，以确认的图纸和报价为准。','For appearance only: the photo shows a small canopy above a door. Your car porch is designed separately to the quoted size. Posts, gutter, roofing, colour and whether slats are included follow the confirmed drawing and quotation.']};
 const text='// 自动生成，不要手改：node scripts/product-specs.cjs（来源：windows.html、kitchen.html）\nwindow.HOUZY_PRODUCT_SPECS = '+JSON.stringify(specs)+';\n';
 if(process.argv.includes('--check')){if(fs.readFileSync(out,'utf8')!==text){console.error('portal/product-specs.js 和官网不一致，请重跑 node scripts/product-specs.cjs');process.exit(1);}console.log(`product specs match the website: ${Object.keys(specs).length} models`);}
 else{fs.writeFileSync(out,text);console.log('written',Object.keys(specs).length);}

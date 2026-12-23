@@ -14,7 +14,7 @@ const serve=(p,body)=>p.route('**/*',r=>{const u=new URL(r.request().url());if(u
   await p.goto('https://houzyhome.com/portal/staff.html');await p.waitForFunction(()=>typeof openDetail==='function');await p.waitForTimeout(700);await p.evaluate(()=>openDetail('o1'));await p.waitForSelector('[data-label="货品名称"]',{state:'attached',timeout:8000});return p;};
  const f=(p,id,k)=>p.locator(`[data-item-id="${id}"][data-field="${k}"]`),calls=p=>p.evaluate(()=>window.__calls);
  const p=await staff({role:'store_manager'});
- ok(await p.locator('.item-model-sel').count()===4&&await f(p,'a','product_model').locator('option').count()===27,'每行可选官网 24 款门窗 + 岩板台面 + 岛台');
+ ok(await p.locator('.item-model-sel').count()===4&&await f(p,'a','product_model').locator('option').count()===28,'每行可选官网 24 款门窗 + 岩板台面 + 岛台 + 车棚');
  await p.evaluate(()=>document.querySelectorAll('.fold').forEach(x=>x.classList.add('open')));
  await p.evaluate(()=>{for(const i of ['a','b'])document.querySelector(`.item-model-same[data-item-id=${i}]`).checked=true;const set=(i,v)=>{const s=document.querySelector(`.item-model-sel[data-item-id=${i}]`);s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}));};set('a','HZ-D09');set('c','HZ-C02');document.querySelector('[data-item-id=d][data-field=customer_note]').value=' 12 mm 岩板 <b>圆边</b> ';});
  ok(await f(p,'b','product_model').inputValue()==='HZ-D09'&&await f(p,'d','product_model').inputValue()==='','勾了同款的一起改，没勾的不动');
@@ -47,6 +47,9 @@ const serve=(p,body)=>p.route('**/*',r=>{const u=new URL(r.request().url());if(u
  ok((await see.locator('.it-see').allInnerTexts()).join()==='看花色 ↓,看花色 ↓,看款式 ↓','按钮只在有图的项目');if(process.env.SHOT)await see.screenshot({path:process.env.SHOT+'-see.png',fullPage:false});
  for(const [n,m] of [[1,'HZ-T01'],[2,'HZ-T02']]){await see.locator('.it-see').nth(n).click();await see.waitForTimeout(1300);const y=await see.locator(`[data-pd="${m}"]`).evaluate(x=>x.getBoundingClientRect().top);ok(y>=0&&y<300,`按钮跳到 ${m}：${y}`);await see.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await see.waitForTimeout(100);}
  ok(await see.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)&&!see.errs.length,'按钮不撑宽手机页面');await see.click('#lang-toggle');await see.waitForTimeout(300);ok(/See colours/.test(await see.innerText('#app')),'按钮英文');
+ // 图里是门上小雨棚：必须写明只是外观参考，不能让客户以为车棚就包含图里的东西
+ const cp=await client({...pay,specs:{'HZ-T03':sp['HZ-T03']},items:[{product_name:'车棚（含水槽）',quantity:1,unit:'项',unit_price:1,total_price:1,model:'HZ-T03'}]});if(!/用在/.test(await cp.innerText('#app')))await cp.click('#lang-toggle');await cp.waitForTimeout(500);t=await cp.innerText('#app');
+ ok(await cp.locator('.pd-one img').evaluateAll(a=>a.length===1&&a[0].naturalWidth>0)&&/看款式/.test(t)&&/只作外观参考/.test(t)&&/以确认的图纸和报价为准/.test(t)&&!cp.errs.length,'车棚图和说明 '+cp.errs);if(process.env.SHOT)await cp.locator('.pd').screenshot({path:process.env.SHOT+'-cp.png'});
  const old=await client({...pay,specs:undefined,items:pay.items.map(({model,note,...i})=>i)});ok(await old.locator('.pd').count()===0&&!/产品说明|Product details/.test(await old.innerText('#app')),'旧报价链接照旧');
  console.log(`order product info: ${n} checks passed`);
 }finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1);});
