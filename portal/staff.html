@@ -5251,8 +5251,11 @@ async function openDetail(id, backView) {
       ${o.status === 'pending_payment' ? `
         <button type="button" onclick="moveOrderToDraft('${o.id}')" class="ow-secondary-action w-full">${o.draft_pending ? '继续转草稿' : '转为草稿并暂停付款'}</button>
       ` : `
+        <label class="label" for="draft-discount-percent">优惠比例（%）</label>
+        <input id="draft-discount-percent" type="number" min="0" max="100" step="0.01" class="input" style="margin-bottom:10px" placeholder="例如：5" oninput="updateDraftDiscountFromPercent(${Number(o.amount||0)+Number(o.order_discount_amount||0)})">
+        <p class="ow-panel-desc" style="margin:-3px 0 12px">按优惠前金额 RM ${(Number(o.amount||0)+Number(o.order_discount_amount||0)).toFixed(2)} 计算；也可直接填写优惠金额。</p>
         <div class="ow-price-grid">
-          <div><label class="label">优惠金额（RM）</label><input id="draft-discount-amount" type="number" min="0" step="0.01" class="input" value="${Number(o.order_discount_amount||0).toFixed(2)}" oninput="updateDraftPricePreview(${Number(o.amount||0)+Number(o.order_discount_amount||0)})"></div>
+          <div><label class="label" for="draft-discount-amount">优惠金额（RM）</label><input id="draft-discount-amount" type="number" min="0" step="0.01" class="input" value="${Number(o.order_discount_amount||0).toFixed(2)}" oninput="updateDraftPercentFromAmount(${Number(o.amount||0)+Number(o.order_discount_amount||0)})"></div>
           <div><label class="label">优惠后金额</label><output id="draft-price-preview" class="ow-price-result">RM ${Number(o.amount||0).toFixed(2)}</output></div>
         </div>
         <label class="label">优惠原因</label>
@@ -5291,9 +5294,10 @@ async function shareDraftOrderQuote(orderId) {
   // 报价链接是生成那一刻的内容：页面上填了优惠却没点「保存优惠」，先保存，否则客户看不到优惠（用户 2026-12-06）
   const dRaw = document.getElementById('draft-discount-amount')?.value?.trim();
   if (dRaw !== undefined) {
+    const draftInput = draftDiscountInput();
+    if (!draftInput) return;
     const { data: cur } = await sb.from('orders').select('order_discount_amount,order_discount_reason').eq('id',orderId).single();
-    const dReason = document.getElementById('draft-discount-reason')?.value.trim() || '';
-    if (cur && (Number(dRaw || 0) !== Number(cur.order_discount_amount || 0) || (Number(dRaw) > 0 && dReason !== String(cur.order_discount_reason || '')))) {
+    if (cur && (draftInput.amount !== Number(cur.order_discount_amount || 0) || (draftInput.amount > 0 && draftInput.reason !== String(cur.order_discount_reason || '')))) {
       if (!confirm('页面上的优惠还没保存。先保存优惠，再生成报价链接？\n（不保存的话，客户在链接里看不到这次优惠）')) return;
       if (!(await saveDraftDiscount(orderId, true))) return;
     }
@@ -7702,7 +7706,12 @@ async function moveOrderToDraft(orderId) {
 function draftDiscountInput() {
   const rawAmount = document.getElementById('draft-discount-amount')?.value?.trim();
   const amount = Number(rawAmount);
+  const rawPercent = document.getElementById('draft-discount-percent')?.value?.trim();
+  const percent = Number(rawPercent);
   const reason = document.getElementById('draft-discount-reason')?.value.trim() || '';
+  if (rawPercent && (!Number.isFinite(percent) || percent < 0 || percent >= 100)) {
+    alert('优惠比例须在 0% 到 100% 之间，且优惠后金额须大于零。'); return null;
+  }
   if (!rawAmount || !Number.isFinite(amount) || amount < 0 || Math.abs(Math.round(amount * 100) - amount * 100) > 0.000001) {
     alert('请输入非负的优惠金额，最多两位小数。'); return null;
   }
@@ -7713,12 +7722,39 @@ function draftDiscountInput() {
 function updateDraftPricePreview(baseAmount) {
   const out = document.getElementById('draft-price-preview');
   const raw = document.getElementById('draft-discount-amount')?.value?.trim();
+  const rawPercent = document.getElementById('draft-discount-percent')?.value?.trim();
   if (!out) return;
   const amount = Number(raw);
   const finalAmount = Number(baseAmount) - amount;
-  out.textContent = raw && Number.isFinite(finalAmount) && finalAmount > 0
+  const validPercent = !rawPercent || (Number.isFinite(Number(rawPercent)) && Number(rawPercent) >= 0 && Number(rawPercent) < 100);
+  const valid = raw && validPercent && Number.isFinite(finalAmount) && finalAmount > 0;
+  out.textContent = valid
     ? 'RM ' + finalAmount.toFixed(2) : '金额无效';
-  out.style.color = raw && Number.isFinite(finalAmount) && finalAmount > 0 ? '' : '#b45342';
+  out.style.color = valid ? '' : '#b45342';
+}
+
+function updateDraftDiscountFromPercent(baseAmount) {
+  const percentInput = document.getElementById('draft-discount-percent');
+  const amountInput = document.getElementById('draft-discount-amount');
+  if (!percentInput || !amountInput) return;
+  const raw = percentInput.value.trim();
+  const percent = Number(raw);
+  if (raw && (!Number.isFinite(percent) || percent < 0 || percent >= 100)) {
+    updateDraftPricePreview(baseAmount); return;
+  }
+  amountInput.value = (Math.round(Number(baseAmount) * (raw ? percent : 0)) / 100).toFixed(2);
+  updateDraftPricePreview(baseAmount);
+}
+
+function updateDraftPercentFromAmount(baseAmount) {
+  const percentInput = document.getElementById('draft-discount-percent');
+  const amountInput = document.getElementById('draft-discount-amount');
+  if (percentInput && amountInput) {
+    const amount = Number(amountInput.value);
+    percentInput.value = amountInput.value.trim() && Number.isFinite(amount) && amount >= 0 && Number(baseAmount) > 0
+      ? (Math.round(amount / Number(baseAmount) * 1000000) / 10000).toString() : '';
+  }
+  updateDraftPricePreview(baseAmount);
 }
 
 async function saveDraftDiscount(orderId, quiet) {
