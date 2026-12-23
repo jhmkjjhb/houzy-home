@@ -1,0 +1,20 @@
+// 为什么：订单转给店员跟，工厂的消息却只到店长，跟单的人就会漏掉；没转的单照旧，也不能吵到已停用的人。
+import fs from 'node:fs';import assert from 'node:assert/strict';
+const {PGlite}=await import(process.env.RENO_PGLITE_MODULE||'@electric-sql/pglite');
+const db=new PGlite();let n=0;const ok=(v,m)=>{assert(v,m);n++;};
+const u=k=>`20000000-0000-4000-8000-00000000000${k}`,[mgr,amy,gone,l1,l2,l3,l4,o1,o2,o3,o4]=[1,2,3,4,5,6,7,8,9].map(u).concat(['30000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000002']);
+await db.exec(`CREATE TABLE profiles(id uuid,name text,active bool);CREATE TABLE suppliers(id uuid,name text);
+CREATE TABLE orders(id uuid,order_no text,store_id uuid,follower_id uuid,status text);CREATE TABLE order_factory_links(id uuid,order_id uuid,supplier_id uuid);
+CREATE TABLE order_logs(order_id uuid,status text,operator_id uuid,operator_role text,operator_name text,notes text);CREATE TABLE sent(who uuid,title text,body text);
+CREATE FUNCTION _push_managers(uuid) RETURNS uuid[] LANGUAGE sql AS $$SELECT ARRAY['${mgr}'::uuid]$$;
+CREATE FUNCTION _push_send(p uuid[],t text,b text,url text,tag text) RETURNS void LANGUAGE sql AS $$INSERT INTO sent SELECT DISTINCT x,t,b FROM unnest(p) x WHERE x IS NOT NULL$$;
+INSERT INTO profiles VALUES('${mgr}','店长',true),('${amy}','Amy',true),('${gone}','停用',false);INSERT INTO suppliers VALUES('${amy}','甲厂');
+INSERT INTO orders VALUES('${o1}','T-1',null,'${amy}','paid'),('${o2}','T-2',null,null,'paid'),('${o3}','T-3',null,'${gone}','paid'),('${o4}','T-4',null,'${mgr}','paid');
+INSERT INTO order_factory_links VALUES('${l1}','${o1}','${amy}'),('${l2}','${o2}','${amy}'),('${l3}','${o3}','${amy}'),('${l4}','${o4}','${amy}');`);
+const mig=fs.readFileSync('supabase/order_follower_notify_migration.sql','utf8');await db.exec(mig);await db.exec(mig);
+const go=async(l,push)=>{await db.exec('DELETE FROM sent');await db.query(`SELECT _factory_log(x,'已签名',$1) FROM order_factory_links x WHERE id=$2`,[push,l]);return (await db.query('SELECT who,title FROM sent ORDER BY 1')).rows;};
+let r=await go(l1,'工厂已接单');ok(r.length===2&&r.some(x=>x.who===amy)&&r.some(x=>x.who===mgr),'跟单店员和店长都收到');ok(r[0].title.includes('T-1'),'写明订单号');
+r=await go(l2,'工厂已发货');ok(r.length===1&&r[0].who===mgr,'没转的单照旧，不能因为没人跟就发不出去');
+r=await go(l3,'工厂已发货');ok(r.length===1&&r[0].who===mgr,'停用的人不发');r=await go(l4,'工厂已发货');ok(r.length===1,'店长自己跟单只收一次');
+ok((await go(l1,null)).length===0,'进度照片本来就不通知，照旧');ok((await db.query('SELECT count(*)::int c FROM order_logs')).rows[0].c===5,'每次都有记录');
+console.log(`order follower notify: ${n} checks passed`);await db.close();
