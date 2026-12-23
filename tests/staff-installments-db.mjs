@@ -1,4 +1,4 @@
-// 开 3–5 期付款要按人开通：没开通的店员绕过页面直接写也不行；首期太低不行；收过款的单不能由店员改；店长和系统照旧。
+// 开 3–5 期付款要按人开通：没开通的店员绕过页面直接写也不行；每期低于 5% 不行；收过款的单不能由店员改；店长和系统照旧。
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const { PGlite } = await import(process.env.PGLITE_MODULE || '@electric-sql/pglite');
@@ -29,7 +29,8 @@ await no(open(U.no, 4, null), /分 4 期要店长/, 'nor by leaving the split em
 await no(as(U.no, `INSERT INTO orders(id,installments,pay_splits) VALUES(900,3,'[50,40,10]')`), /店长/, 'nor on insert');
 await no(open(U.off, 3, [50, 40, 10]), /店长/, 'a disabled account has no permission');
 for (const [k, s] of [[3, [50, 40, 10]], [4, [40, 30, 20, 10]], [5, [30, 20, 20, 20, 10]]]) { await open(U.yes, k, s); n++; }
-await no(open(U.yes, 4, [29, 31, 20, 20]), /30%/, 'first instalment under 30%');
+await open(U.yes, 5, [5, 20, 25, 25, 25]); n++;
+await no(open(U.yes, 4, [4, 36, 30, 30]), /5%/, 'first instalment under 5%');
 await open(U.yes, 5, [30, 55, 5, 5, 5]); n++;
 await no(open(U.yes, 5, [30, 30, 30, 6, 4]), /每期不能低于 5%/, 'each instalment at least 5%');
 await open(U.yes, 2, [50, 50]); await db.query(`INSERT INTO order_payments VALUES(${id})`);

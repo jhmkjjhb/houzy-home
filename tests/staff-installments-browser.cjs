@@ -34,8 +34,9 @@ try{
    await five();ok(await set(1,40)===(st?'40,20,20,15,5':'40,20,20,19,1'),k+': raising one takes from the last, then the one before');
    await five();ok(await set(5,25)==='30,20,20,5,25',k+': changing the last takes from the one before');
    await five();ok(await set(3,2)===(st?'30,20,5,20,25':'30,20,2,20,28'),k+': floor for one instalment');
-   await five();ok(await set(1,10)===(st?'30,20,20,20,10':'10,20,20,20,30'),k+': staff first stays at 30');
-   await five();ok(await set(2,99)===(st?'30,55,5,5,5':'1,96,1,1,1'),k+': too much is capped, total stays 100');
+   await five();ok(await set(1,5)==='5,20,20,20,35',k+': first can go down to 5');
+   await five();ok(await set(1,2)===(st?'5,20,20,20,35':'2,20,20,20,38'),k+': staff first stops at 5');
+   await five();ok(await set(2,99)===(st?'5,80,5,5,5':'1,96,1,1,1'),k+': too much is capped, total stays 100');
    await five();ok(await set(4,'')===(st?'30,20,20,5,25':'30,20,20,1,29'),k+': empty box becomes the floor');}
  }));
  const gm=await open('/portal/staff.html',{role:'general_manager',extra_roles:[]});await gm.waitForFunction(()=>typeof saveUser==='function'&&window.__calls?.some(c=>c.rpc==='get_my_profile'));
