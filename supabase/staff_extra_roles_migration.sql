@@ -8,7 +8,7 @@
 
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS extra_roles text[] NOT NULL DEFAULT '{}';
 ALTER TABLE public.profiles DROP CONSTRAINT IF EXISTS profiles_extra_roles_check;
-ALTER TABLE public.profiles ADD CONSTRAINT profiles_extra_roles_check CHECK (extra_roles <@ ARRAY['staff','finance','supervisor']::text[]);  -- staff 见 staff_extra_staff_migration.sql
+ALTER TABLE public.profiles ADD CONSTRAINT profiles_extra_roles_check CHECK (extra_roles <@ ARRAY['staff','finance','supervisor','installments']::text[]);  -- staff 见 staff_extra_staff_migration.sql
 
 -- 只有总经理及以上（或在 SQL 后台）能改职位 / 兼任
 CREATE OR REPLACE FUNCTION public._guard_profile_roles()

@@ -494,6 +494,18 @@ window.STAFF_PHRASE_EXTRA = {
 "Item lain",
 "รายการอื่นๆ"
 ],
+"开 3–5 期付款": [
+"開 3–5 期付款",
+"Allow 3–5 instalments",
+"Benarkan 3–5 ansuran",
+"เปิดแบ่งจ่าย 3–5 งวดได้"
+],
+"店员开 3 期及以上，首期不能低于 30%": [
+"店員開 3 期及以上，首期不能低於 30%",
+"For 3 or more instalments opened by staff, the first must be at least 30%",
+"Bagi 3 ansuran atau lebih yang dibuka oleh staf, ansuran pertama mestilah sekurang-kurangnya 30%",
+"พนักงานเปิด 3 งวดขึ้นไป งวดแรกต้องไม่ต่ำกว่า 30%"
+],
 "兼任（可多选，主职位之外再加的权限）": [
 "兼任（可多選，主職位之外再加的權限）",
 "Extra roles (multiple allowed, on top of the main role)",

@@ -1140,7 +1140,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-<script src="ui-lang.js?v=20261221c"></script><script src="staff-i18n-more.js?v=20261130"></script><script src="staff-i18n-phrases.js?v=ai-20261221c"></script>
+<script src="ui-lang.js?v=20261221c"></script><script src="staff-i18n-more.js?v=20261223"></script><script src="staff-i18n-phrases.js?v=ai-20261221c"></script>
 <script src="renovation/store-performance.js?v=store-performance-20261025"></script><script src="renovation/order-list.js?v=status-del-20261203"></script>
 <script>
 // Excel、PDF、扫码这几个大工具很少用，用到时才下载，不拖慢打开后台
@@ -1822,6 +1822,8 @@ const FIELD_MIN_LEVEL = {
 
 // 兼任店员：主职位之外再给店员（L1）权限，能用报价器、开单、看自己的客户
 const extraStaff = () => (profile?.extra_roles || []).includes('staff');
+// 按人开通：店员开单可选 3–5 期，首期至少 30%（数据库 trg_guard_order_multi_installments 同样检查）
+const canOpenMulti = () => canDo(2) || (profile?.extra_roles || []).includes('installments');
 const isStaffScope = () => profile?.role === 'staff' || (extraStaff() && (ROLE_LEVEL[profile?.role] ?? 0) < 1);
 function myLevel() { return Math.max(ROLE_LEVEL[profile?.role] ?? 0, extraStaff() ? 1 : 0); }
 function canDo(min) { return myLevel() >= min; }
@@ -4586,8 +4588,8 @@ async function lookupCustomer() {
 }
 
 function setInstallments(n) {
-  // Step C：3 期及以上付款模式创建需店长(L2)及以上；1/2 期店员可
-  if (n >= 3 && !canDo(2)) {
+  // Step C：3 期及以上付款模式创建需店长(L2)及以上，或按人开通的店员；1/2 期店员可
+  if (n >= 3 && !canOpenMulti()) {
     alert(`${n} 期付款模式需「店长」及以上权限创建，已为你切回 2 期。\n如需 ${n} 期请让店长操作。`);
     return setInstallments(2);
   }
@@ -4796,6 +4798,7 @@ async function submitOrder() {
     if (instCount > 1 && splits.reduce((a, b) => a + b, 0) !== 100) {
       showCreateErr('各期百分比之和必须等于 100%'); return;
     }
+    if (instCount >= 3 && !canDo(2) && splits[0] < 30) { showCreateErr('店员开 3 期及以上，首期不能低于 30%'); return; }
     const stages = splits.map((_, i) => i === 0 ? null : document.getElementById(`stage-${i + 1}`)?.value || defaultPayStages(instCount)[i]);
     if (!payStagesInOrder(stages)) { showCreateErr('后一期不能比前一期更早收'); return; }
 
@@ -9192,7 +9195,7 @@ const ROLE_OPTIONS = [
 ];
 
 let suppliersMap = {};
-const EXTRA_ROLE_LABEL = { staff: '店员', finance: '公司财务', supervisor: '施工监理' };
+const EXTRA_ROLE_LABEL = { staff: '店员', finance: '公司财务', supervisor: '施工监理', installments: '开 3–5 期付款' };
 
 function switchUserTab(tab) {
   const tabs = ['staff', 'supplier'];

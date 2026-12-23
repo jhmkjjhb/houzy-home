@@ -7,7 +7,7 @@
 -- 1) 兼任可选「店员」
 ALTER TABLE public.profiles DROP CONSTRAINT IF EXISTS profiles_extra_roles_check;
 ALTER TABLE public.profiles ADD CONSTRAINT profiles_extra_roles_check
-  CHECK (extra_roles <@ ARRAY['staff','finance','supervisor']::text[]);
+  CHECK (extra_roles <@ ARRAY['staff','finance','supervisor','installments']::text[]);
 
 -- 2) 权限级别：兼任店员至少算 L1
 CREATE OR REPLACE FUNCTION public.auth_user_level()
