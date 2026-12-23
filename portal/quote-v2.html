@@ -453,7 +453,7 @@
   .headToggle:hover { background:#245640; }
   .headInfo { display:none; color:#e4cf9b; font-size:13px; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   body.head-min .top .in { min-height:0; padding-top:6px; padding-bottom:6px; }
-  body.head-min .top .return-system, body.head-min .top .newQuote, body.head-min .top .cust, body.head-min .top [data-save-client], body.head-min .top [data-client-save-status], body.head-min .top .lang-switch, body.head-min .top .demoBtn, body.head-min .top .brandtitle small { display:none !important; }
+  body.head-min .top .return-system, body.head-min .top .newQuote, body.head-min .top [data-aiorder], body.head-min .top .cust, body.head-min .top [data-save-client], body.head-min .top [data-client-save-status], body.head-min .top .lang-switch, body.head-min .top .demoBtn, body.head-min .top .brandtitle small { display:none !important; }
   body.head-min .top .headInfo { display:block; }
   body.head-min .top .sum small { display:none; }
   body.head-min .top .sum b { font-size:17px; }
@@ -538,6 +538,7 @@
     <input class="cust" data-info="address" placeholder="住宅地址 *" aria-label="住宅地址" aria-required="true" required>
     <button type="button" class="btn" data-save-client>保存到云端客户档案</button><span class="hint" data-client-save-status role="status" aria-live="polite" style="margin:0"></span>
     <div class="lang-switch" role="group" aria-label="Language / 语言"><button type="button" data-lang="zh" aria-pressed="true">中文</button><button type="button" data-lang="en" aria-pressed="false">EN</button><button type="button" data-lang="zh-TW" aria-pressed="false">繁</button><button type="button" data-lang="ms" aria-pressed="false">BM</button><button type="button" data-lang="th" aria-pressed="false">ไทย</button></div>
+    <button type="button" class="btn noprint" data-aiorder="">🤖 AI 开单</button>
     <button class="btn pri demoBtn" data-demo="open"><span id="playIc"></span> 演示给客户</button>
     <span class="headInfo" id="headInfo"></span>
     <div class="sum"><small>报价总额</small><b class="mono" id="grand">RM 0</b></div>
@@ -561,7 +562,8 @@
 <script src="quote-v2-tile-products.js?v=1"></script>
 <script src="quote-v2-pricebook.js?v=20261126onelay"></script>
 <script src="order-pdf-company.js?v=20261206"></script>
-<script src="quote-v2-rules.js?v=20261130cost"></script>
+<script src="quote-v2-rules.js?v=20261223ai"></script>
+<script src="quote-v2-ai.js?v=20261223"></script>
 <script src="quote-v2-plan.js?v=20261120restore"></script>
 <script src="html2pdf.bundle.min.js?v=0.14.0"></script>
 <script src="quote-v2-i18n.js?v=20261221"></script>
@@ -2047,10 +2049,26 @@
     return ex.map(([x, i]) => `<div class="card" style="padding:10px 12px"><div class="item" style="border:none;padding:0;align-items:flex-start">
         <label class="fld">名称<input class="cust" style="min-width:180px" data-extra="${i}" data-ek="name" value="${esc(x.name)}" placeholder="例如：屋顶瓦片翻新"></label>
         <label class="fld">材料/规格<input class="cust" style="min-width:180px" data-extra="${i}" data-ek="spec" value="${esc(x.spec || '')}" placeholder="例如：8 mm 钢化玻璃 + 铝框"></label>
-        <label class="fld">单位<select class="cust" data-extra="${i}" data-ek="unit">${Q.EXTRA_UNITS.map(u => `<option ${x.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></label>
+        <label class="fld">单位<select class="cust" data-extra="${i}" data-ek="unit">${[...new Set([...Q.EXTRA_UNITS, x.unit || '项'])].map(u => `<option ${x.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></label>
         <label class="fld">归属阶段<select class="cust" data-extra="${i}" data-ek="stage">${STAGES.map(st => `<option value="${st.id}" ${x.stage === st.id ? 'selected' : ''}>${st.no}. ${st.name}</option>`).join('')}</select></label>
         <button class="x" style="margin-left:auto" data-delextra="${i}" title="删除">✕</button><div class="pkbreak"></div>${x.unit === '平方尺' ? `${field('宽', '尺', stepper(`data-extra="${i}" data-ek="w"`, x.w ?? '', 0.5))}${field('高', '尺', stepper(`data-extra="${i}" data-ek="h"`, x.h ?? '', 0.5))}${field('块/樘数', '', stepper(`data-extra="${i}" data-ek="n"`, x.n ?? 1, 1))}<label class="fld">面积<span class="mono" style="padding:10px 0;font-weight:700;white-space:nowrap">${nf(num(x.qty))} 平方尺</span></label>` : field('数量', esc(x.unit || '项'), stepper(`data-extra="${i}" data-ek="qty"`, x.qty ?? 1, 1))}${field('成本（员工看）', 'RM/' + esc(x.unit || '项'), stepper(`data-extra="${i}" data-ek="cost"`, x.cost ?? 0, 50))}${field('单价', 'RM/' + esc(x.unit || '项'), stepper(`data-extra="${i}" data-ek="price"`, x.price ?? 0, 50))}
-        <span class="mono" style="margin-left:auto;align-self:center;color:var(--accent);font-weight:700">${rm(num(x.qty) * num(x.price))}</span></div></div>`).join('') + (which === 'done' ? '' : `<button class="btn" data-addextra="${rid || ''}">＋ 人工增加项</button>`);
+        <span class="mono" style="margin-left:auto;align-self:center;color:var(--accent);font-weight:700">${rm(num(x.qty) * num(x.price))}</span></div></div>`).join('') + (which === 'done' ? '' : `<button class="btn" data-addextra="${rid || ''}">＋ 人工增加项</button> <button type="button" class="btn" data-aiorder="${rid || ''}">🤖 AI 开单</button>`);
+  }
+  // AI 开单（用户 2026-12-23）：截图 / 文字读成明细，核对后放进人工增加项；rid = 从哪一间点的，认不出房间的就放那一间
+  function openAiOrder(rid) {
+    if (!P.houseType) { alert('请先在「① 户型」选好房屋类型，再用 AI 开单。'); return; }
+    const st = compute().T.settings;
+    QV2_AI.open({
+      client: sbClient, at: rid, units: Q.EXTRA_UNITS, stages: STAGES.map(x => ({ id: x.id, name: `${x.no}. ${x.name}` })), rooms: P.rooms.map(r => ({ id: r.id, name: r.name, label: Q.roomLabel(r, P) })),
+      autoFee: num(st.mgmtRate) > 0 ? `填进去后，报价器会照常另加管理费 ${num(st.mgmtRate)}%，所以报价总额会比图上高。不想加的话，在「③ 全屋 → 收费」里改。` : '',
+      onFill: ({ rows, customer }) => {
+        const got = QV2_AI.toQuote(rows, () => crypto.randomUUID().slice(0, 8));
+        P.extras = [...(P.extras || []), ...got.items];
+        if (got.discounts.length) plan().discounts = [...(pget('discounts', []) || []).map(x => ({ ...x })), ...got.discounts];
+        ['name', 'phone', 'address'].forEach(k => { if (customer[k] && !String(P.info[k] || '').trim()) P.info[k] = customer[k]; });
+        tab = 'quote'; render(); window.scrollTo(0, 0);
+      }
+    });
   }
   // ---------- ③ 全屋 ----------
   let allDoneMsg = null;
@@ -3395,6 +3413,7 @@
       (ds.adddoor ? ins[ins.length - 1] : ins[0])?.focus(); return;
     }
     if (b.hasAttribute('data-additem')) { const r = room(roomId); (r.items = r.items || []).push({ name: '', qty: 1, price: 0 }); render(); const ins = document.querySelectorAll('[data-ik="name"]'); ins[ins.length - 1]?.focus(); return; }
+    if (ds.aiorder !== undefined) { openAiOrder(ds.aiorder); return; }
     if (b.hasAttribute('data-addextra')) { const rid = ds.addextra || ''; (P.extras = P.extras || []).push({ ...(rid ? { roomId: rid } : {}), name: '', unit: '项', stage: rid ? 'custom' : 'outdoor', qty: 1, price: 0 }); render(); const ins = document.querySelectorAll('[data-ek="name"]'); ins[ins.length - 1]?.focus(); return; }
     if (ds.delextra !== undefined) { P.extras.splice(+ds.delextra, 1); render(); return; }
     if (ds.delitem !== undefined) { room(roomId).items.splice(+ds.delitem, 1); render(); return; }

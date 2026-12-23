@@ -897,7 +897,7 @@
     if (lines.some(l => l.code === 'struct') && !lines.some(l => l.code === 'engineer')) push(null, 'engineer', 1, '动承重墙必须有（整单一次）', '结构');
     // 人工增加项：挂在某个房间（roomId）或全屋
     if (project.rooms.some(r => r.ext) || (hs.extension && hs.extension.on)) push(null, 'ext_permit', 1, '有加建就要先申请批准（整单一次）', '加建');
-    (project.extras || []).forEach(x => push(project.rooms.find(r => r.id === x.roomId) || null, 'custom_item', x.qty, '人工增加', '人工增加项', 'extra', x));
+    (project.extras || []).forEach(x => push(project.rooms.find(r => r.id === x.roomId) || null, 'custom_item', x.qty, '人工增加', '人工增加项', x.id ? 'extra:' + x.id : 'extra', x)); // 有编号的（AI 开单填的）各算各的，报价单上改名、改价不会一起变
     // 报价单上「＋ 复制一组」：同一间同一项目再加一组（同样的材料，数量单独填）
     (qp.dups || []).forEach(d => { const room = d.roomId ? project.rooms.find(r => r.id === d.roomId) : null; if (d.roomId && !room) return; const n = lines.length; push(room, d.code, d.qty, '复制增加一组', '复制增加', d.pack, null, d); if (lines.length <= n) return;
       // 放回所在房间的位置：紧跟这间同一项目，没有就跟在这间（或排在它前面的房间）最后一行后面

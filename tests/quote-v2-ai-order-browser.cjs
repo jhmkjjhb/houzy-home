@@ -1,0 +1,32 @@
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),root=path.join(__dirname,'..'),Q=require('../portal/quote-v2-rules.js');let n=0;const ok=(c,m)=>{assert(c,m);n++;};
+const stub=()=>{window.__login=true;window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:window.__login?{user:{id:'u'},access_token:'x'}:null}}),onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}}},rpc:async()=>({data:[]}),functions:{invoke:async(f,o)=>{window.__sent={f,...o.body};return {data:window.__ai};}},from(){const q=new Proxy({},{get:(_,k)=>k==='then'?(a,b)=>Promise.resolve({data:[]}).then(a,b):()=>q});return q}})};};
+(async()=>{const b=await chromium.launch({channel:'chrome',headless:true});try{
+ const rooms=[{...Q.newRoom('kitchen',1,1),id:'k1',name:'厨房',packs:['floor']},{...Q.newRoom('living',1,1),id:'l1',name:'客厅',packs:['floor']}];
+ const project={houseType:'terrace',info:{name:'已填',phone:'',address:''},rooms,house:{},extras:[],discount:0,plans:[{id:'A',name:'方案 A',specs:{},roomSpecs:{}}],planId:'A',prices:{}};
+ const run=async(w,h,shot)=>{const p=await (await b.newContext({viewport:{width:w,height:h}})).newPage(),errs=[],alerts=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>{alerts.push(d.message());d.accept();});
+  await p.route('**/*',r=>{const u=new URL(r.request().url());if(u.pathname.endsWith('supabase.min.js'))return r.fulfill({contentType:'application/javascript',body:`(${stub})()`});if(u.hostname!=='houzyhome.com')return r.abort();const f=path.join(root,decodeURIComponent(u.pathname));if(!fs.existsSync(f))return r.fulfill({status:404,body:''});r.fulfill({body:fs.readFileSync(f),contentType:f.endsWith('.html')?'text/html':f.endsWith('.css')?'text/css':'application/javascript'});});
+  await p.addInitScript(x=>{if(!sessionStorage.x){localStorage.setItem('houzy-quote-v2',x);sessionStorage.x=1;}},JSON.stringify(project));
+  await p.goto('https://houzyhome.com/portal/quote-v2.html');await p.waitForFunction(()=>window.__qv2);
+  const get=()=>p.evaluate(()=>JSON.parse(JSON.stringify(window.__qv2.get())));
+  await p.evaluate(()=>document.querySelector('[data-goroom="l1"]')?.click());await p.waitForTimeout(200);
+  const btn=p.locator('[data-aiorder="l1"]');ok(await btn.count()===1,'房间里有按钮');await btn.click();
+  await p.fill('#qv-ai [data-text]','报价');await p.evaluate(()=>{window.__ai={items:[]};});
+  const ai={items:[{name:'厨房地柜',spec:'铝',quantity:10,unit:'尺',unit_text:'尺',unit_price:300,amount:3000},{name:'拉手',spec:'',quantity:5,unit:'件',unit_text:'件',unit_price:20,amount:100},{name:'优惠',spec:'',quantity:1,unit:'项',unit_text:'',unit_price:-100,amount:-100}],total:3000,customer:{name:'别人',phone:'012-3456789',address:'1 Jalan Demo'}};
+  await p.click('#qv-ai [data-ai=read]');await p.waitForFunction(()=>/没读到/.test(document.querySelector('#qv-ai [role=alert]')?.textContent||''));
+  await p.evaluate(()=>window.__login=false);await p.click('#qv-ai [data-ai=read]');await p.waitForFunction(()=>/登录/.test(document.querySelector('#qv-ai [role=alert]')?.textContent||''));ok(true,'没登录会说明');
+  await p.evaluate(a=>{window.__login=true;window.__ai=a;},ai);await p.click('#qv-ai [data-ai=read]');await p.waitForSelector('#qv-ai [data-ai=fill]');
+  ok((await p.evaluate(()=>window.__sent.f))==='order-draft-ai','用现有识别函数');ok(/对得上/.test(await p.textContent('#qv-ai [data-sum]')),'总计核对');
+  ok(await p.evaluate(()=>{const d=document.querySelector('#qv-ai');return d.scrollWidth<=d.clientWidth;}),'不左右滑');if(shot)await p.screenshot({path:shot});
+  ok((await get()).extras.length===0,'核对前不改报价');
+  await p.fill('#qv-ai [data-i="0"][data-k=price]','310');ok(/相差/.test(await p.textContent('#qv-ai [data-sum]')),'改了会提示对不上');await p.fill('#qv-ai [data-i="0"][data-k=price]','300');
+  await p.click('#qv-ai [data-ai=fill]');await p.waitForTimeout(400);const P=await get();
+  ok(P.extras.length===2&&P.extras[0].roomId==='k1'&&P.extras[1].roomId==='l1','认出厨房；认不出的放点按钮那间');ok(P.plans[0].discounts.length===1&&P.plans[0].discounts[0].amt===100,'优惠');
+  ok(P.info.name==='已填'&&P.info.phone==='012-3456789'&&P.info.address==='1 Jalan Demo','客户资料只补空格');
+  ok(/tab on|class="tab on/.test(await p.evaluate(()=>document.querySelector('.tab.on').outerHTML))&&await p.evaluate(()=>document.querySelector('.tab.on').dataset.tab==='quote'),'填完到报价单');
+  await p.evaluate(()=>document.querySelector('[data-goroom="l1"]')?.click()||0);
+  ok(!alerts.length&&!errs.length,'无弹窗无报错 '+alerts+errs);
+  if(w>1000){await p.evaluate(()=>window.scrollTo(0,0));await p.locator('.top [data-aiorder]').click();ok(await p.isVisible('#qv-ai'),'页头按钮');await p.click('#qv-ai [data-ai=close]');if(process.env.SHOT)await p.screenshot({path:process.env.SHOT.replace('.png','-top.png')});
+   await p.locator('.tab[data-tab=room]').click();await p.waitForTimeout(200);await p.evaluate(()=>document.querySelector('[data-goroom="l1"]')?.click());await p.waitForTimeout(200);ok(await p.locator('select[data-ek=unit]').evaluateAll(a=>a.some(x=>x.value==='件')),'单位「件」保留');}
+ };
+ await Promise.all([run(1300,900),run(390,844,process.env.SHOT)]);console.log(`quote AI order browser: ${n} checks passed`);
+}finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1);});

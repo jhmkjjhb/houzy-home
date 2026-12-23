@@ -1,0 +1,21 @@
+// 报价器 AI 开单：填进去的金额必须等于图上的，每项各自独立，转整装订单仍能对平。
+const A=require('../portal/quote-v2-ai.js'),Q=require('../portal/quote-v2-rules.js'),C=require('../portal/renovation/core.js'),assert=require('node:assert/strict');let n=0;const ok=(c,m)=>{assert(c,m);n++;};
+const it=(name,quantity,unit_price,amount,o={})=>({name,spec:'',quantity,unit:'项',unit_text:'',unit_price,amount,...o});
+const k={...Q.newRoom('kitchen',1,1),id:'k1',name:'厨房',packs:[]},rooms=[{id:'m',name:'主卧'},{id:'mb',name:'主卧卫生间'},{id:'k1',name:'厨房'}];
+let id=0;const nid=()=>'e'+(++id);
+let d=A.fromAi({items:[it('厨房地柜',12,350,4200,{unit:'尺',unit_text:'尺'}),it('主卧卫生间贴砖',100,18,1800,{unit:'平方尺',unit_text:'sqft'}),it('拆除旧墙',1,1500,1500),it('窗户',2,300,600,{unit:'个',unit_text:'樘'}),it('开业优惠',1,-500,-500)],total:7600},rooms);
+ok(d.rows[0].roomId==='k1'&&d.rows[0].stage==='kcab'&&d.rows[0].unit==='延尺','厨房地柜：厨房、橱柜、延尺');ok(d.rows[1].roomId==='mb'&&d.rows[1].stage==='tile','主卧卫生间不会错归主卧');
+ok(d.rows[2].roomId===''&&d.rows[2].stage==='prep','没写房间放全屋');ok(d.rows[3].unit==='樘','樘按原文');
+const g=A.toQuote(d.rows,nid);ok(g.items.length===4&&g.discounts[0].amt===500,'折扣进自定义优惠');
+const stages=new Set(Q.STAGES.map(s=>s.id));ok(g.items.every(x=>stages.has(x.stage)),'阶段都存在');
+const P={houseType:'terrace',info:{},rooms:[k],house:{},extras:g.items.map(x=>x.roomId==='mb'?{...x,roomId:undefined}:x),plans:[{id:'A',name:'方案 A',specs:{},roomSpecs:{},discounts:g.discounts,settings:{mgmtRate:0}}],planId:'A',prices:{}};
+const calc=()=>{const L=Q.buildLines(P,'A').filter(l=>l.code==='custom_item');return {L,T:Q.totals(P,Q.buildLines(P,'A'),'A')};};
+ok(calc().L.reduce((s,l)=>s+l.total,0)-calc().T.manualOff===7600,'填进去的合计 = 图上总计');
+ok(new Set(calc().L.map(Q.lineKey)).size===4,'每项有自己的编号');
+P.plans[0].nameFix={[Q.lineKey(calc().L[1])]:'改名'};ok(calc().L.filter(l=>l.name==='改名').length===1,'报价单上改一项的名，其他不变');
+assert.deepEqual(C.validate(Q.toReno(P,'A')).errors,[]);n++;
+P.extras=[{name:'旧项',unit:'项',stage:'custom',qty:1,price:1}];ok(Q.lineKey(calc().L[0])==='|custom_item|extra|','旧报价的人工增加项键不变，已改的名不会丢');
+d=A.fromAi({items:[it('瓷砖',3,null,1000)]});ok(d.rows[0].price===1000&&/3/.test(d.rows[0].spec),'除不尽时金额不变');
+d=A.fromAi({items:[it('赠品',1,0,0)]});ok(/单价是 0/.test(A.problem(d.rows)),'零元项目要拦下');d=A.fromAi({items:[it('看不清',null,null,null)]});ok(/还缺/.test(A.problem(d.rows)),'缺数字要拦下');
+ok(A.fromAi({items:[it('灯',1,1,1)]},[],'k1').rows[0].roomId==='k1','从房间里点的默认放这间');
+console.log(`quote AI order rules: ${n} checks passed`);
