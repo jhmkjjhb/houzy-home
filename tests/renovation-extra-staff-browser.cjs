@@ -1,0 +1,12 @@
+// 兼任「店员」的监理 / 财务要能开整装单（数据库 12-17 已放行，页面当时漏改）；没勾兼任的仍然不能进。
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),root=path.join(__dirname,'..');
+const stub=me=>{window.__cmd=[];window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{user:{id:'u'}}}})},rpc:async(n,a)=>{if(n==='get_my_profile')return {data:me};if(n==='renovation_command'){window.__cmd.push(a);return {data:{id:a.p_id,revision:1,state:'draft',snapshot:{},created_by:'u',...a.p_data}};}if(n==='renovation_my_todos')return {data:{items:[],handovers:[]}};return {data:null};},from(t){const q={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,single:()=>Promise.resolve({data:null}),then:(a,b)=>Promise.resolve({data:t==='stores'?[{id:'s0',name:'别的店'},{id:'s1',name:'本店'}]:[]}).then(a,b)};return q;}})};};
+(async()=>{const b=await chromium.launch({channel:'chrome',headless:true});try{await Promise.all([['supervisor',['staff'],true],['finance',['staff'],true],['supervisor',[],false],['finance',['installments'],false],['staff',[],true]].map(async([role,extra_roles,can])=>{
+ const p=await (await b.newContext()).newPage(),me={id:'u',name:'测试',role,extra_roles,store_id:'s1',active:true},tag=role+'+'+extra_roles;
+ await p.route('**/*',r=>{const u=new URL(r.request().url());if(u.pathname.endsWith('supabase.min.js'))return r.fulfill({contentType:'application/javascript',body:`(${stub})(${JSON.stringify(me)})`});if(u.hostname!=='houzyhome.com')return r.abort();const f=path.join(root,u.pathname);return fs.existsSync(f)?r.fulfill({body:fs.readFileSync(f),contentType:f.endsWith('.html')?'text/html':f.endsWith('.css')?'text/css':'application/javascript'}):r.fulfill({status:404,body:''});});
+ await p.goto('https://houzyhome.com/portal/renovation.html?new=1');
+ if(!can){await p.waitForFunction(()=>/仅供门店员工/.test(document.body.innerText));return;}
+ await p.waitForSelector('#create',{state:'visible'});assert.equal(await p.inputValue('#store'),'s1',tag+' 默认自己的门店');
+ for(const [k,v] of Object.entries({'contract-no':'T-1','customer-name':'客户','customer-phone':'+60123456789',address:'地址'}))await p.fill('#'+k,v);
+ await p.click('#create');await p.waitForFunction(()=>window.__cmd.length===1);assert.equal(await p.evaluate(()=>window.__cmd[0].p_action+window.__cmd[0].p_data.store_id),'creates1',tag+' 能保存草稿');
+}));console.log('renovation extra staff: 5 roles passed');}finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1);});

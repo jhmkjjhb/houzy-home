@@ -313,7 +313,7 @@ $('print-checklist').onclick=()=>guarded(async()=>{if(!snapshot.lines.length)thr
  {const h=location.hash.slice(1);if(/^[0-9a-f-]{36}$/i.test(h))prefetchProject(h);}
  const [result,sr]=await Promise.all([sb.rpc('get_my_profile'),sb.from('stores').select('id,name').eq('active',true)]);
  if(result.error||!result.data)throw new Error('无法读取员工身份');actor=result.data;
- if(!['staff','store_manager','regional_manager','general_manager','admin','superadmin'].includes(actor.role))throw new Error('此入口仅供门店员工及管理人员使用');
+ if(!['staff','store_manager','regional_manager','general_manager','admin','superadmin'].includes(actor.role)&&!(actor.extra_roles||[]).includes('staff'))throw new Error('此入口仅供门店员工及管理人员使用');
  if(sr.error)throw sr.error;stores=sr.data;
  $('store').innerHTML=stores.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');if(actor.store_id)$('store').value=actor.store_id;
  if(window.RenoSchedule)RenoSchedule.crewAdmin($('crew-admin'),{sb,manager:()=>['store_manager','regional_manager','general_manager','admin','superadmin'].includes(actor?.role)});
