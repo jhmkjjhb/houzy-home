@@ -83,7 +83,7 @@ function render(){
  $('contract-file').disabled=!!locked;$('gen-contract').disabled=!!locked;$('contract-lang').disabled=!!locked;
  $('view-contract').textContent=upload?'预览所选合同PDF':'查看归档合同';
  $('view-contract').disabled=!upload&&!snapshot.contract_path;
- $('confirm').disabled=!project||locked;$('split').disabled=!project||!['confirmed','executing'].includes(project.state);
+ renderConfirmReq();$('split').disabled=!project||!['confirmed','executing'].includes(project.state);
  {const missing=project&&['confirmed','executing'].includes(project.state)?[...new Set((snapshot.lines||[]).map(l=>l.group).filter(Boolean))].filter(g=>!(work||[]).some(w=>w.group_name===g)):[];
   $('split').hidden=!!project&&(work||[]).length>0&&!missing.length;
   $('split').textContent=(work||[]).length&&missing.length?`补生成缺少的子订单（${missing.length} 组：${missing.join('、')}）`:'按确认清单生成子订单';}
@@ -96,12 +96,38 @@ function render(){
  RenoContractEsign.render({project,sb,isDirty:()=>dirty||!!upload,onChange:async()=>{await openProject(project.id);loadList().catch(()=>{});}}).catch(e=>message(e.message,true));
  renderLines();renderPayments();updateTotals();renderWarranty();
 }
+// 「确认合同」提交审批（2026-12-23）：店员提交，店长或上级批准（=确认合同）或退回。confirmReq：undefined 还没读到 / false 功能未开通 / null 没提交过
+let confirmReq;
+const canConfirm=()=>['store_manager','regional_manager','general_manager','admin','superadmin'].includes(actor?.role);
+async function loadConfirmReq(id){
+ confirmReq=undefined;renderConfirmReq();if(project?.state!=='draft')return;
+ let r;try{const {data,error}=await sb.rpc('renovation_confirm_request_view',{p_id:id});if(error)throw error;r=data||null;}catch(e){r=false;}
+ if(project?.id===id){confirmReq=r;renderConfirmReq();}
+}
+function renderConfirmReq(){
+ const box=$('confirm-request'),r=confirmReq,mgr=canConfirm(),btn=$('confirm'),draft=project?.state==='draft',wait=draft&&r?.status==='pending';
+ btn.textContent=mgr?(wait?'批准：确认合同并锁定版本':'确认合同并锁定版本'):wait?'已提交，等待审批':'提交店长审批';
+ btn.disabled=!draft||(wait&&!mgr);
+ if(!draft||!r||r.status==='withdrawn'||r.status==='approved'){box.innerHTML='';return;}
+ const at=t=>new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}),note=r.note?`<br>备注：${esc(r.note)}`:'';
+ box.innerHTML=`<div class="warning" data-status="${esc(r.status)}">`+(wait?`<b>⏳ ${mgr?`${esc(r.requested_name)} 提交了合同，等你审批`:'已提交，等店长或上级审批'}</b><br>${esc(r.requested_name)} · ${at(r.requested_at)}${note}<div class="actions">${mgr?'<button type="button" class="secondary" data-creq="reject">退回修改</button>':'<button type="button" class="secondary" data-creq="withdraw">撤回</button>'}</div>${mgr?'核对清单和合同原件后，勾选上面两项，再点「批准」。':'等待期间如果改了内容，要重新提交。'}`
+  :r.status==='rejected'?`<b>↩️ 合同被退回，改好后重新提交</b><br>${esc(r.decided_name||'店长')} · ${at(r.decided_at)}<br>原因：${esc(r.reason)}`
+  :'<b>提交审批后又改过内容，上次提交已失效，请重新提交</b>')+'</div>';
+}
+async function confirmRequest(action,data){
+ const {data:r,error}=await sb.rpc('renovation_confirm_request',{p_id:project.id,p_revision:project.revision,p_action:action,p_data:data});
+ if(error)throw new Error(/function|schema cache/i.test(error.message)&&!/[\u3400-\u9fff]/.test(error.message)?'提交审批功能还没开通，请先联系店长打开本项目核对并确认':error.message);
+ confirmReq=r;renderConfirmReq();loadList().catch(()=>{});
+}
+const confirmTodos=async()=>{try{const {data}=await sb.rpc('renovation_confirm_todos');return data||{};}catch(e){return {};}};
 async function loadList(){
  // 列表只要合同总额：只取 snapshot 里的 net，不下载整份合同清单（项目多时省很多流量）
- const {data,error}=await sb.from('renovation_projects').select('id,contract_no,customer_name,address,state,revision,net:snapshot->net,additions_total,current_total,created_at').order('created_at',{ascending:false}).limit(200);
+ const [{data,error},todo]=await Promise.all([sb.from('renovation_projects').select('id,contract_no,customer_name,address,state,revision,net:snapshot->net,additions_total,current_total,created_at').order('created_at',{ascending:false}).limit(200),confirmTodos()]);
  if(error)throw new Error('整装档案暂不可用，请联系管理员完成整装功能部署。原商品订单仍可使用。');
  (data||[]).forEach(p=>{if(!p.snapshot)p.snapshot={net:p.net};});
- $('list').innerHTML=(data||[]).map(p=>`<article class="project" data-project-state="${esc(p.state)}" data-search="${esc([p.contract_no,p.customer_name,p.address].join(' ').toLocaleLowerCase())}"><div class="project-identity"><div class="project-topline"><span class="type renovation">整装主单</span><span class="project-status" data-state="${esc(p.state)}">${esc(states[p.state]||p.state)}</span><small>合同 · 履约 · 质保</small></div><h2>${esc(p.contract_no)} · ${esc(p.customer_name)}</h2><p class="project-address">${esc(p.address)}</p></div><div class="project-side"><b class="project-amount"><small>RM</small>${fmt(p.current_total??p.snapshot?.net)}</b><button class="secondary" data-open="${esc(p.id)}">查看项目档案 →</button></div></article>`).join('')||'<div class="empty-state"><span class="empty-symbol" aria-hidden="true">⌂</span><h3>建立第一份整装项目档案</h3><p>点击“新建整装订单”，填写客户资料并归档合同。</p></div>';
+ const wait=new Set(todo.wait||[]),back=new Set(todo.back||[]),label=p=>p.state!=='draft'?'':wait.has(p.id)?'⏳ 合同待审批':back.has(p.id)?'↩️ 合同被退回':'';
+ if(data)data.sort((a,b)=>!!label(b)-!!label(a)); // 等审批、被退回的排最前
+ $('list').innerHTML=(data||[]).map(p=>`<article class="project" data-project-state="${esc(p.state)}" data-search="${esc([p.contract_no,p.customer_name,p.address].join(' ').toLocaleLowerCase())}"><div class="project-identity"><div class="project-topline"><span class="type renovation">整装主单</span><span class="project-status" data-state="${esc(p.state)}">${esc(label(p)||states[p.state]||p.state)}</span><small>合同 · 履约 · 质保</small></div><h2>${esc(p.contract_no)} · ${esc(p.customer_name)}</h2><p class="project-address">${esc(p.address)}</p></div><div class="project-side"><b class="project-amount"><small>RM</small>${fmt(p.current_total??p.snapshot?.net)}</b><button class="secondary" data-open="${esc(p.id)}">查看项目档案 →</button></div></article>`).join('')||'<div class="empty-state"><span class="empty-symbol" aria-hidden="true">⌂</span><h3>建立第一份整装项目档案</h3><p>点击“新建整装订单”，填写客户资料并归档合同。</p></div>';
  window.RenoWorkspace?.update(data||[]);
 }
 // 打开项目要读的东西一次全部同时发出；从链接直接打开项目时，和读员工身份同时进行
@@ -117,12 +143,12 @@ async function openProject(id){
  const {data,error}=pr;if(error)throw error;
  project=data;snapshot=Object.assign(blank(),data.snapshot);if(notesFor!==data.id)loadNotes(data.id).catch(()=>{});draftPaymentWeights=snapshot.payments.map(p=>Number(p.amount)||0);dirty=false;upload=null;$('signed').checked=false;$('reviewed').checked=false;
  for(const r of results)if(r.error)throw r.error;
- work=results[0].data;additionData=results[2].data;deductionData=results[3].data;render();
+ work=results[0].data;additionData=results[2].data;deductionData=results[3].data;render();loadConfirmReq(id);
  const tracking=results[4].data;scheduleTracking=tracking;
  if(window.RenoSchedule)RenoSchedule.render($('schedule'),scheduleData());
  $('work-orders').innerHTML=RenoWorkView.render(work,effectiveSnapshot(),project.state==='accepted',tracking,{lazy:true,open:openCards(),manager:['store_manager','regional_manager','general_manager','admin','superadmin'].includes(actor?.role)});
  if(project.state==='accepted')$('work-orders').querySelectorAll('input,select').forEach(e=>e.disabled=true);
- const actionNames={fulfillment_request_signature:'发起业主签名',fulfillment_customer_signed:'业主签名确认',fulfillment_void_signature:'撤销确认单',fulfillment_submit_paper:'提交纸质确认单',fulfillment_review_paper:'审核纸质确认单',fulfillment_place_order:'下单',fulfillment_legacy_order:'登记上线前已下单',fulfillment_correct_batch:'更正下单记录',fulfillment_arrive:'登记到货',fulfillment_schedule:'施工排期',fulfillment_start_work:'开工',fulfillment_finish:'登记完成',fulfillment_flag_issue:'标记问题',fulfillment_resolve_issue:'解决问题',handover:'项目交接',save:'保存合同核对版本',confirm:'确认并锁定合同',split:'生成子订单',work:'更新履约进度',accept:'确认竣工验收',rotate_link:'撤销旧客户链接',payment_add:'登记实际收退款',payment_verify:'核对现金到账',payment_void:'作废收退款记录',payment_set_date:'财务更正收款日期',payment_assign:'调整收退款所属期数',addition_add:'新增工项／材料',addition_void:'撤销增项',addition_customer_signed:'客户电子签署新增单',deduction_add:'登记原合同减项',deduction_void:'撤销待签减项',deduction_customer_signed:'客户电子签署减项',line_note:'修改清单备注',installments_final_ratio_corrected:'更正各期金额（尾款按总额比例）'};
+ const actionNames={confirm_submit:'提交合同审批',confirm_withdraw:'撤回合同审批',confirm_reject:'退回合同审批',fulfillment_request_signature:'发起业主签名',fulfillment_customer_signed:'业主签名确认',fulfillment_void_signature:'撤销确认单',fulfillment_submit_paper:'提交纸质确认单',fulfillment_review_paper:'审核纸质确认单',fulfillment_place_order:'下单',fulfillment_legacy_order:'登记上线前已下单',fulfillment_correct_batch:'更正下单记录',fulfillment_arrive:'登记到货',fulfillment_schedule:'施工排期',fulfillment_start_work:'开工',fulfillment_finish:'登记完成',fulfillment_flag_issue:'标记问题',fulfillment_resolve_issue:'解决问题',handover:'项目交接',save:'保存合同核对版本',confirm:'确认并锁定合同',split:'生成子订单',work:'更新履约进度',accept:'确认竣工验收',rotate_link:'撤销旧客户链接',payment_add:'登记实际收退款',payment_verify:'核对现金到账',payment_void:'作废收退款记录',payment_set_date:'财务更正收款日期',payment_assign:'调整收退款所属期数',addition_add:'新增工项／材料',addition_void:'撤销增项',addition_customer_signed:'客户电子签署新增单',deduction_add:'登记原合同减项',deduction_void:'撤销待签减项',deduction_customer_signed:'客户电子签署减项',line_note:'修改清单备注',installments_final_ratio_corrected:'更正各期金额（尾款按总额比例）'};
  $('audit').innerHTML=results[1].data.map(a=>`<p>${esc(new Date(a.created_at).toLocaleString())} · ${esc(actionNames[a.action]||a.action)}</p>`).join('')||'<p>尚无操作记录</p>';
  await RenoFinance.load({sb,project,actor,onChange:async()=>{await openProject(id);loadList().catch(()=>{});},canSave:()=>!dirty&&!busy&&!RenoAdditions.isDirty()&&!RenoDeductions.isDirty()});
  window.RenoSiteStaff?.load({sb,project,actor}).catch(()=>{});
@@ -182,7 +208,7 @@ function fromQuote(){
  try{localStorage.removeItem('houzy-quote-to-reno');}catch(e){}
  message((x.contract?'【生成电子合同】':'')+`已从报价「${x.snapshot.from_quote?.plan||''}」带入 ${snapshot.lines.length} 项，合同价 RM ${fmt(snapshot.net)}。请选门店、填合同编号，点「保存项目草稿」；再点「按清单生成电子合同」，发给业主在线签名（纸质已签的合同也可以直接上传）。`);
 }
-function reset(){RenoAdditions.clear();RenoDeductions.clear();additionData=null;deductionData=null;draftPaymentWeights=[];project=null;snapshot=blank();dirty=false;upload=null;work=[];for(const id of ['contract-no','customer-name','customer-phone','address','signed-on','contract-file'])$(id).value='';$('signed').checked=$('reviewed').checked=false;$('work-orders').innerHTML='';$('audit').innerHTML='';history.replaceState(null,'',location.pathname);render();}
+function reset(){confirmReq=undefined;RenoAdditions.clear();RenoDeductions.clear();additionData=null;deductionData=null;draftPaymentWeights=[];project=null;snapshot=blank();dirty=false;upload=null;work=[];for(const id of ['contract-no','customer-name','customer-phone','address','signed-on','contract-file'])$(id).value='';$('signed').checked=$('reviewed').checked=false;$('work-orders').innerHTML='';$('audit').innerHTML='';history.replaceState(null,'',location.pathname);render();}
 window.addEventListener('beforeunload',e=>{if(dirty||RenoAdditions.isDirty()||RenoDeductions.isDirty()){e.preventDefault();e.returnValue='';}});
 $('back-list').onclick=()=>guarded(async()=>{
  if((dirty||RenoAdditions.isDirty()||RenoDeductions.isDirty())&&!confirm('当前核对内容尚未保存，确定返回主订单列表？'))return;
@@ -273,15 +299,23 @@ $('save').onclick=()=>guarded(async()=>{
 });
 $('confirm').onclick=()=>guarded(async()=>{
  if(dirty||!project?.snapshot?.lines?.length)throw new Error('合同尚未保存归档，请先点击上方“保存核对版本”，成功后再确认合同');
- if(!['store_manager','regional_manager','general_manager','admin','superadmin'].includes(actor.role))throw new Error('合同需由店长或上级确认，请联系店长打开本项目核对并确认');
  const esign=RenoContractEsign.active();
  if(!esign&&!snapshot.signed_on)throw new Error('请先填写签约日期并保存核对版本，再确认合同');
  if(!$('signed').checked||!$('reviewed').checked)throw new Error('请完成签署及清单核对确认');
+ if(!canConfirm()){
+  const note=prompt('提交后由店长或上级审批，批准后合同锁定。\n要给店长的备注（可以不填）：','');if(note===null)return;
+  await confirmRequest('submit',{signed:true,reviewed:true,note:note.trim()});message('已提交审批。店长批准或退回后，这里会显示结果。');return;
+ }
  if(!confirm(esign?'将把业主签名和您的会签附到合同PDF末尾归档，并锁定合同清单与质保；后续不得直接覆盖，确定？':'确认后锁定合同清单与质保；后续不得直接覆盖，确定？'))return;
  // Countersigning bumps the project revision; reload it before the existing confirm command.
  if(await RenoContractEsign.beforeConfirm({project,sb})){const {data,error}=await sb.from('renovation_projects').select('revision').eq('id',project.id).single();if(error)throw error;project.revision=data.revision;}
  await rpc('confirm',{signed:true,reviewed:true});await openProject(project.id);await loadList();
 });
+$('confirm-request').onclick=e=>{const a=e.target.closest('[data-creq]')?.dataset.creq;if(!a||!project)return;guarded(async()=>{
+ if(a==='withdraw'){if(!confirm('撤回这次提交？撤回后可以修改，再重新提交。'))return;await confirmRequest('withdraw',{});message('已撤回。');return;}
+ const reason=prompt('退回原因（提交的人会看到）：','');if(reason===null)return;if(!reason.trim())throw new Error('请写退回原因');
+ await confirmRequest('reject',{reason:reason.trim()});message('已退回，提交的人会看到原因。');
+});};
 $('split').onclick=()=>guarded(async()=>{await rpc('split',{});await openProject(project.id);await loadList();message('子订单已生成，未增加客户应收。');});
 $('work-orders').onclick=e=>guarded(async()=>{const b=e.target.closest('[data-work]');if(!b)return;const i=+b.dataset.work;await rpc('work',{id:work[i].id,assignee:$('assignee-'+i).value,status:$('assignee-'+i).value.trim()?'assigned':'draft'});await refreshWork(project.id);const c=$('assignee-'+i)?.closest('details.work');if(c)c.open=true;});
 $('view-contract').onclick=()=>guarded(async()=>{

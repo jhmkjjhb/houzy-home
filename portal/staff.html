@@ -2729,6 +2729,8 @@ function drawToday(t, stale) {
   const box = document.getElementById('today-box'); if (!box) return;
   if (!t) { box.innerHTML = ''; return; }
   const items = [
+    ['contract_wait', '📝', '份整装合同等你审批', 'renovation.html'],
+    ['contract_back', '↩️', '份你提交的整装合同被退回', 'renovation.html'],
     ['approve', '🧾', '笔请款待你批准', 'finance.html?tab=approve'],
     ['cash', '💵', '笔现金收款待你核对', 'renovation.html'],
     ['issue_confirm', '✅', '个工地问题已处理，等你确认', 'site-feed.html'],
@@ -2752,8 +2754,9 @@ setTimeout(() => { let m = 'auto'; try { const tk = JSON.parse(localStorage.getI
 async function loadToday() {
   try { const c = JSON.parse(localStorage.getItem(TODAY_CACHE) || 'null'); if (c && c.uid === profile?.id) drawToday(c.t, true); } catch (e) {}
   if (todayAt && Date.now() - todayAt < 60000) return;
-  const { data, error } = await sb.rpc('staff_today');
+  const [{ data, error }, ct] = await Promise.all([sb.rpc('staff_today'), sb.rpc('renovation_confirm_todos')]);
   if (error) { drawToday(null); return; }
+  if (data && ct?.data) { data.contract_wait = ct.data.for_me; data.contract_back = (ct.data.back || []).length; }
   todayAt = Date.now(); drawToday(data, false);
   try { localStorage.setItem(TODAY_CACHE, JSON.stringify({ uid: profile?.id, t: data })); } catch (e) {}
 }
