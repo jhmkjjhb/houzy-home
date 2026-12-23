@@ -13,7 +13,7 @@ for(const [cat,list] of Object.entries(S))for(const m of list){if(HIDE.has(m.c))
 {const K=JSON.parse(/type="application\/json" id="[^"]*">(.*?)<\/script>/s.exec(fs.readFileSync(path.join(root,'kitchen.html'),'utf8'))[1]),both=k=>['zh-CN','en'].map(l=>{if(!K[l][k])throw new Error(`kitchen.html 缺文案 ${l} ${k}`);return K[l][k];});
  if(both('wt_1')[0]!=='岩板')throw new Error('wt_1 不是岩板');
  const swatches=[1,2,3,4,5,6,7,8].map(i=>{if(!fs.existsSync(path.join(root,`images/kitchen/wt-s${i}.webp`)))throw new Error('缺花色图 '+i);return [...both('wt_s'+i),'wt-s'+i];});
- specs['HZ-T01']={cat:'stone',name:['岩板台面','Sintered stone worktop'],desc:both('wt_1d'),swatches};}
+ specs['HZ-T01']={cat:'stone',name:['岩板台面','Sintered stone worktop'],swatches};}
 // 岛台款式图：用户 2026-12-23 提供；不写出厂价、厂名。能否伸缩厂家未确认，页面上不承诺
 specs['HZ-T02']={cat:'island',name:['岛台','Kitchen island'],desc:['岛台与餐桌连成一体，先选喜欢的款式。','An island with a joined dining table. Pick the style you like first.'],
  swatches:Array.from({length:12},(_,i)=>{if(!fs.existsSync(path.join(root,`images/kitchen/isl-${i+1}.webp`)))throw new Error('缺岛台图 '+(i+1));return [`款式 ${i+1}`,`Style ${i+1}`,'isl-'+(i+1)];}),
@@ -24,7 +24,7 @@ specs['HZ-T03']={cat:'canopy',name:['车棚','Car porch canopy'],desc:['外观�
  swatches:[['深色铝框 + 木纹格栅底面','Dark frame, wood-look slats','canopy-1']],
  foot:['图片只作外观参考，图里是门上方的小雨棚；您的车棚按报价尺寸另外设计。立柱、排水水槽、顶面材料、颜色和格栅是否包含，以确认的图纸和报价为准。','For appearance only: the photo shows a small canopy above a door. Your car porch is designed separately to the quoted size. Posts, gutter, roofing, colour and whether slats are included follow the confirmed drawing and quotation.']};
 // 卖点（用户 2026-12-23）：只写查得到或用户给的；不写「不会裂 / 不变形 / 防白蚁」
-specs['HZ-T01'].points=[['耐热：高温烧制，不含树脂','耐刮：表面硬，日常使用不易刮花','好清洁：几乎不吸水，酱油、咖啡、油渍容易擦掉','不易变色：晒到太阳也不容易发黄'],['Heat resistant: fired at high temperature, no resin','Scratch resistant: a hard surface for everyday use','Easy to clean: absorbs almost no water, so sauce, coffee and oil wipe off easily','Colour-stable: does not yellow easily in sunlight']];
+specs['HZ-T01'].points=[['耐热：高温烧制，不含树脂','耐刮：表面硬，日常使用不易刮花','好清洁：几乎不吸水，酱油、咖啡、油渍容易擦掉','不易变色：晒到太阳也不容易发黄','纹路统一：台面、后挡水、岛台侧面可以做同一款'],['Heat resistant: fired at high temperature, no resin','Scratch resistant: a hard surface for everyday use','Easy to clean: absorbs almost no water, so sauce, coffee and oil wipe off easily','Colour-stable: does not yellow easily in sunlight','Matching veins: worktop, splashback and island sides can share one pattern']];
 specs['HZ-T02'].points=[['一台两用：备餐台连餐桌，家人客人都坐得下','伸缩款平时收起省地方，来客人再拉开','柜体用 ENF 级板材，甲醛释放量低','岩板台面耐热、耐刮、好清洁','水槽、酒柜、插座、灯带可按需要选配'],['Two in one: a prep counter joined to a dining table','Extending styles stay compact day to day and pull out for guests','ENF-grade cabinet board with low formaldehyde emission','Sintered stone top: handles heat and scratches, easy to clean','Sink, wine storage, sockets and lighting are optional']];
 specs['HZ-T02'].facts=[['柜体','Cabinet','品牌多层板','Branded plywood'],['环保等级','Emission grade','ENF 级','ENF'],['台面','Top','品牌岩板，12–15 mm','Branded sintered stone, 12–15 mm']];
 specs['HZ-T03'].points=[['铝合金框架，不像铁那样生红锈，适合多雨天气','遮阳挡雨：车和门口少晒少淋','可配排水水槽，雨水集中排走','日常冲水就能清洁'],['Aluminium frame: no red rust like iron, suited to rainy weather','Shade and rain cover for the car and entrance','Optional gutter carries rainwater away','Simply hose down to clean']];
