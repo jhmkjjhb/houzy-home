@@ -6162,7 +6162,7 @@ function goItemsFold(key = 'items') {
   const f = document.querySelector(`[data-fold-key="${key}"]`); if (!f) return;
   const body = f.querySelector('.fold-body');
   if (body?.classList.contains('hidden')) f.querySelector('button').click();
-  const target = [...f.querySelectorAll('.item-sup-sel')].find(s => !s.value) || f;
+  const target = f.querySelector('#sup-bulk') || [...f.querySelectorAll('.item-sup-sel')].find(s => !s.value) || f;
   target.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
@@ -6214,6 +6214,20 @@ function renderItemsCard(items, o, supList) {
       <input class="item-edit-field" data-item-id="${item.id}" data-field="customer_note" data-saved="${escHtml(item.customer_note||'')}" value="${escHtml(item.customer_note||'')}" maxlength="300" placeholder="补充说明（客户会看到，选填）" aria-label="补充说明">
     </div>`;
   };
+  // 同类产品一次选好工厂（2026-12-23）：只填还没选的；手动改过的那几项不覆盖
+  const canSaveSup = canAssign && o.status !== 'draft' && !o.draft_pending;
+  const noSupItems = items.filter(i => !i._fromStock && !i.supplier_id);
+  const supTypes   = [...new Set(noSupItems.map(i => i.product_type || ''))];
+  const bulkBar = canSaveSup && noSupItems.length > 1 ? `
+    <div id="sup-bulk" class="mb-3 rounded-lg px-3 py-3" style="background:#eef6f0;border:1px solid #aed0b8">
+      <div class="text-sm font-semibold" style="color:var(--st-g)">一次选好工厂</div>
+      <div class="text-xs text-gray-500 mb-2">选一次，下面同类的全部填上。有几项要派给别家，在下面那一行单独改。</div>
+      ${supTypes.map(ty => `<label class="flex items-center gap-2 flex-wrap text-sm mb-2">
+        <span>${ty ? escHtml(ptLabel(ty)) : '未设类型'} · ${noSupItems.filter(i => (i.product_type || '') === ty).length} 项</span>
+        <select class="sup-bulk-sel border border-gray-200 rounded px-2 py-2 text-sm" style="flex:1 1 200px;min-width:0;max-width:360px" data-type="${escHtml(ty)}" onchange="fillItemSuppliers(this)">${supOpts('', ty)}</select>
+      </label>`).join('')}
+      <button type="button" onclick="saveItemSuppliers(event,'${o.id}')" class="px-4 py-2 bg-hg text-white text-sm font-semibold rounded-lg">保存供应商分配</button>
+    </div>` : '';
   const rows = items.map(item => {
     const sub     = Number(item.total_price || (item.quantity * item.unit_price));
     const supName = (supList||[]).find(s => s.id === item.supplier_id)?.name;
@@ -6243,7 +6257,7 @@ function renderItemsCard(items, o, supList) {
             ? `<span class="text-xs px-1.5 py-0.5 rounded-full font-semibold" style="background:#d1fae5;color:#065f46">现货 · 可发${item._stockQty}（已留样品），走仓库出库</span>`
             : itemCanAssign
             ? `<select class="item-sup-sel border border-gray-200 rounded px-1 py-1 text-xs" style="max-width:140px"
-                       data-item-id="${item.id}">
+                       data-item-id="${item.id}" data-type="${escHtml(item.product_type || '')}" data-saved="${item.supplier_id || ''}" onchange="delete this.dataset.bulk">
                  ${supOpts(item.supplier_id, item.product_type)}
                </select>`
             : canAssign
@@ -6277,6 +6291,7 @@ function renderItemsCard(items, o, supList) {
         </svg>
       </div>
       <div id="${uid}" class="${collapsed?'hidden':''}">
+        ${bulkBar}
         <div class="overflow-x-auto -mx-2 px-2">
           <table class="w-full min-w-max text-left">
             <thead>
@@ -6606,6 +6621,15 @@ async function recalculateOrderItemsAmount(orderId, order) {
 }
 
 document.addEventListener('input', ev => { const el=ev.target.closest?.('.item-calc-input'); if(el) updateOrderItemPreview(el.dataset.itemId); });
+
+// 「一次选好工厂」：填同类、还没派过的；手动选过的不动，改主意重选会跟着换
+function fillItemSuppliers(bulk) {
+  document.querySelectorAll('.item-sup-sel').forEach(s => {
+    if (s.dataset.saved !== '' || s.dataset.type !== bulk.dataset.type || (s.value && !s.dataset.bulk)) return;
+    s.value = bulk.value;
+    if (bulk.value) s.dataset.bulk = '1'; else delete s.dataset.bulk;
+  });
+}
 
 // ── Checklist actions ──
 async function saveItemSuppliers(ev, orderId) {
