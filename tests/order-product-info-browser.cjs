@@ -37,6 +37,9 @@ const serve=(p,body)=>p.route('**/*',r=>{const u=new URL(r.request().url());if(u
  const sl=await client({...pay,specs:{'HZ-T01':sp['HZ-T01']},items:['厨房 1 岩板台面','厨房 2 岩板台面'].map(x=>({product_name:x,quantity:12,unit:'尺',unit_price:280,total_price:3360,model:'HZ-T01',note:'花色按样板确认'}))});if(!/用在/.test(await sl.innerText('#app')))await sl.click('#lang-toggle');await sl.waitForTimeout(500);
  t=await sl.innerText('#app');ok(await sl.locator('.pd').count()===1&&await sl.locator('.pd-sw img').count()===8&&await sl.locator('.pd-sw img').evaluateAll(a=>a.every(i=>i.complete&&i.naturalWidth>0)),'8 款花色图都打得开，两处台面只出现一次');ok(/鱼肚白/.test(t)&&/厨房 1 岩板台面、厨房 2 岩板台面/.test(t)&&/以实物样板为准/.test(t)&&!/undefined|石英石/.test(t),'花色名和用在哪里');ok(await sl.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)&&!sl.errs.length,'花色页手机正常 '+sl.errs);if(process.env.SHOT)await sl.locator('.pd').screenshot({path:process.env.SHOT+'-slab.png'});
  await sl.click('#lang-toggle');await sl.waitForTimeout(300);ok(/Calacatta white/.test(await sl.innerText('.pd')),'花色英文名');
+ // 店员页面没刷新 → 链接只有型号、没有资料：客户页要自己补上；不认识的型号不能让报价打不开
+ const late=await client({...pay,specs:{'HZ-D09':sp['HZ-D09']},items:[['厨房 1 岩板台面','HZ-T01'],['折叠门','HZ-D09'],['其他','HZ-X99']].map(([product_name,model])=>({product_name,quantity:1,unit:'项',unit_price:1,total_price:1,model}))});await late.waitForTimeout(600);
+ ok(await late.locator('.pd-sw img').count()===8&&await late.locator('.pd').count()===2&&!late.errs.length,'链接缺资料时自动补上 '+late.errs);
  const old=await client({...pay,specs:undefined,items:pay.items.map(({model,note,...i})=>i)});ok(await old.locator('.pd').count()===0&&!/产品说明|Product details/.test(await old.innerText('#app')),'旧报价链接照旧');
  console.log(`order product info: ${n} checks passed`);
 }finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1);});

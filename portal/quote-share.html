@@ -138,7 +138,17 @@
     if (r.status === 'locked') return say(L('为了安全，暂时不能再输入，请 15 分钟后再试。', 'For your security, please wait 15 minutes before trying again.'), true);
     if (r.status === 'bad_code') { try { sessionStorage.removeItem(KEY); } catch (e) {} return gate(L(`号码好像不太对，请再核对一下${r.left ? `（还可以试 ${r.left} 次）` : ''}。`, `That doesn't seem to match — please check again.${r.left ? ` (${r.left} attempt(s) left)` : ''}`)); }
     try { sessionStorage.setItem(KEY, code); } catch (e) {}
+    await fillSpecs(r.payload);
     data = r; if (!langPicked) en = data.payload?.lang === 'en'; headFor(headKind(data)); watermark(); render();
+  }
+  // 店员后台页面没刷新时，发出的链接会缺新型号的资料：这里从官网资料补上；补不到也照常显示报价
+  async function fillSpecs(p) {
+    if (p?.kind !== 'sales_order_quote') return;
+    const miss = [...new Set((p.items || []).map(i => i.model).filter(m => m && !Object.hasOwn(p.specs || {}, m)))];
+    if (!miss.length) return;
+    await new Promise(done => { const s = document.createElement('script'); s.src = 'product-specs.js?t=' + Date.now(); s.onload = s.onerror = done; setTimeout(done, 5000); document.head.append(s); });
+    const all = window.HOUZY_PRODUCT_SPECS || {}; p.specs = { ...p.specs };
+    miss.forEach(m => { if (Object.hasOwn(all, m)) p.specs[m] = all[m]; });
   }
   function watermark() {
     const t1 = `${data.customer_name} · ${data.phone_mask}`, t2 = `${new Date().toLocaleDateString('en-CA')} · ${L('仅供本人查看', 'For recipient only')} · HOUZY HOME`;
