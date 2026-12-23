@@ -3492,7 +3492,8 @@ function renderOrdersTable(orders) {
     const alarmBadge = alarming
       ? `<span class="row-overdue-badge text-xs px-1.5 py-0.5 rounded-full font-bold ml-1" style="background:#dc2626;color:#fff">⚠ ${t('overdue')}</span>`
       : '';
-    const followBadge = o.follower_id ? `<span class="text-xs px-1.5 py-0.5 rounded-full font-semibold ml-1" style="background:#eff6ff;color:#1e40af;display:inline-block;white-space:nowrap">${o.follower_id === profile?.id ? '转给我跟' : '已转跟单'}</span>` : '';
+    const followTip = o.follower_id === profile?.id ? '转给我跟' : '已转给别人跟';
+    const followBadge = o.follower_id ? `<span class="text-xs font-semibold ml-1" style="color:#8a6d3b" title="${followTip}" aria-label="${followTip}">转</span>` : '';
     return { o, cd, cdHtml, alarmBadge: alarmBadge + followBadge, alarming };
   });
   const fkey = ['f-search','f-status','f-store','f-date','f-month'].map(id => document.getElementById(id)?.value || '').join('|') + '|' + overdueOrderFilter;
