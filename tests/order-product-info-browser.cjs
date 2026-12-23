@@ -14,7 +14,7 @@ const serve=(p,body)=>p.route('**/*',r=>{const u=new URL(r.request().url());if(u
   await p.goto('https://houzyhome.com/portal/staff.html');await p.waitForFunction(()=>typeof openDetail==='function');await p.waitForTimeout(700);await p.evaluate(()=>openDetail('o1'));await p.waitForSelector('[data-label="货品名称"]',{state:'attached',timeout:8000});return p;};
  const f=(p,id,k)=>p.locator(`[data-item-id="${id}"][data-field="${k}"]`),calls=p=>p.evaluate(()=>window.__calls);
  const p=await staff({role:'store_manager'});
- ok(await p.locator('.item-model-sel').count()===4&&await f(p,'a','product_model').locator('option').count()===25,'每行可选官网 24 款');
+ ok(await p.locator('.item-model-sel').count()===4&&await f(p,'a','product_model').locator('option').count()===26,'每行可选官网 24 款门窗 + 岩板台面');
  await p.evaluate(()=>document.querySelectorAll('.fold').forEach(x=>x.classList.add('open')));
  await p.evaluate(()=>{for(const i of ['a','b'])document.querySelector(`.item-model-same[data-item-id=${i}]`).checked=true;const set=(i,v)=>{const s=document.querySelector(`.item-model-sel[data-item-id=${i}]`);s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}));};set('a','HZ-D09');set('c','HZ-C02');document.querySelector('[data-item-id=d][data-field=customer_note]').value=' 12 mm 岩板 <b>圆边</b> ';});
  ok(await f(p,'b','product_model').inputValue()==='HZ-D09'&&await f(p,'d','product_model').inputValue()==='','勾了同款的一起改，没勾的不动');
@@ -33,6 +33,10 @@ const serve=(p,body)=>p.route('**/*',r=>{const u=new URL(r.request().url());if(u
  let t=await c.innerText('#app');ok(await c.locator('.pd').count()===2,'同一款只出现一次');ok(/用在：二楼推拉门、卧室推拉门/.test(t)&&/6063-T5/.test(t)&&/5\+20A\+5/.test(t)&&/折叠全开/.test(t),'折叠门资料');ok(/可选范围，量尺后确认/.test(t),'玻璃是范围时说明清楚');ok(t.includes('12 mm 岩板 <b>圆边</b>'),'手写说明原样显示，不当成代码');
  ok(await c.locator('.pd img').evaluateAll(a=>a.every(i=>i.complete&&i.naturalWidth>0)),'图片打得开');ok(await c.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'手机不横向溢出');if(process.env.SHOT)await c.screenshot({path:process.env.SHOT+'-client.png',fullPage:true});
  await c.click('#lang-toggle');await c.waitForTimeout(300);t=await c.locator('.pd').first().innerText();ok(/JueYing III 68/.test(t)&&/Folding/.test(t)&&/Folds fully open/.test(t),'英文版');ok(!c.errs.length,c.errs.join());
+ const sp=JSON.parse(/= (.*);/.exec(fs.readFileSync(path.join(root,'portal/product-specs.js'),'utf8'))[1]);
+ const sl=await client({...pay,specs:{'HZ-T01':sp['HZ-T01']},items:['厨房 1 岩板台面','厨房 2 岩板台面'].map(x=>({product_name:x,quantity:12,unit:'尺',unit_price:280,total_price:3360,model:'HZ-T01',note:'花色按样板确认'}))});if(!/用在/.test(await sl.innerText('#app')))await sl.click('#lang-toggle');await sl.waitForTimeout(500);
+ t=await sl.innerText('#app');ok(await sl.locator('.pd').count()===1&&await sl.locator('.pd-sw img').count()===8&&await sl.locator('.pd-sw img').evaluateAll(a=>a.every(i=>i.complete&&i.naturalWidth>0)),'8 款花色图都打得开，两处台面只出现一次');ok(/鱼肚白/.test(t)&&/厨房 1 岩板台面、厨房 2 岩板台面/.test(t)&&/以实物样板为准/.test(t)&&!/undefined|石英石/.test(t),'花色名和用在哪里');ok(await sl.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)&&!sl.errs.length,'花色页手机正常 '+sl.errs);if(process.env.SHOT)await sl.locator('.pd').screenshot({path:process.env.SHOT+'-slab.png'});
+ await sl.click('#lang-toggle');await sl.waitForTimeout(300);ok(/Calacatta white/.test(await sl.innerText('.pd')),'花色英文名');
  const old=await client({...pay,specs:undefined,items:pay.items.map(({model,note,...i})=>i)});ok(await old.locator('.pd').count()===0&&!/产品说明|Product details/.test(await old.innerText('#app')),'旧报价链接照旧');
  console.log(`order product info: ${n} checks passed`);
 }finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1);});
