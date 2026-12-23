@@ -1861,7 +1861,7 @@ async function buildOrdersQuery() {
       id, order_no, status, prod_stage,
       amount, payment_status, draft_pending, hitpay_status, hitpay_paid_at, hitpay_payment_id, hitpay_payment_url,
       created_at, updated_at, deadline_at,
-      store_id, staff_id, parent_order_id, description,
+      store_id, staff_id, follower_id, parent_order_id, description,
       designer_id, designer_commission_amount, designer_commission_pct, designer_settled_at,
       stores(name), customers(name,phone)
     `)
@@ -1877,13 +1877,12 @@ function scopeOrdersQuery(q) {
   } else if (lvl === 3 && profile?.region) {
     const regionIds = stores.filter(s => s.region === profile.region).map(s => s.id);
     if (regionIds.length) q = q.in('store_id', regionIds);
+  } else if (isStaffScope()) {
+    // 店员：自己开的单（本店）+ 别人转给我跟的单（可能是别的店）
+    q = q.or(`${profile.store_id ? `and(store_id.eq.${profile.store_id},staff_id.eq.${profile.id})` : `staff_id.eq.${profile.id}`},follower_id.eq.${profile.id}`);
   } else if (profile?.store_id) {
-    q = q.eq('store_id', profile.store_id);
-  }
-  // 店员(staff) 叠加 staff_id=自己 —— 提成模式只看自己签的单
-  // (店长/区域/总经理 不叠加,看全店/区/公司)
-  if (isStaffScope()) {
-    q = q.eq('staff_id', profile.id);
+    // 店长：本店全部 + 别店转给我跟的单
+    q = q.or(`store_id.eq.${profile.store_id},follower_id.eq.${profile.id}`);
   }
   return q;
 }
@@ -2971,7 +2970,7 @@ async function loadOverdueOrders() {
   overdueOrdersError = false;
   if (overdueOrderFilter) filterOrders();
   const q = scopeOrdersQuery(sb.from('orders')
-    .select('id,order_no,status,prod_stage,amount,payment_status,created_at,updated_at,deadline_at,store_id,staff_id,parent_order_id,description,stores(name),customers(name,phone)')
+    .select('id,order_no,status,prod_stage,amount,payment_status,created_at,updated_at,deadline_at,store_id,staff_id,follower_id,parent_order_id,description,stores(name),customers(name,phone)')
     .lt('deadline_at', new Date().toISOString())
     .not('status', 'in', '(completed,closed,cancelled,after_sales,draft)')
     .order('deadline_at', { ascending: true })
@@ -3493,7 +3492,8 @@ function renderOrdersTable(orders) {
     const alarmBadge = alarming
       ? `<span class="row-overdue-badge text-xs px-1.5 py-0.5 rounded-full font-bold ml-1" style="background:#dc2626;color:#fff">⚠ ${t('overdue')}</span>`
       : '';
-    return { o, cd, cdHtml, alarmBadge, alarming };
+    const followBadge = o.follower_id ? `<span class="text-xs px-1.5 py-0.5 rounded-full font-semibold ml-1" style="background:#eff6ff;color:#1e40af">${o.follower_id === profile?.id ? '转给我跟' : '已转跟单'}</span>` : '';
+    return { o, cd, cdHtml, alarmBadge: alarmBadge + followBadge, alarming };
   });
   const fkey = ['f-search','f-status','f-store','f-date','f-month'].map(id => document.getElementById(id)?.value || '').join('|') + '|' + overdueOrderFilter;
   if (fkey !== _ordersFilterKey) { _ordersFilterKey = fkey; _ordersShown = ORDERS_PAGE; }
@@ -5068,6 +5068,8 @@ async function openDetail(id, backView) {
   const { data: _drawings } = await sb.rpc('drawing_get_for_order', { p_order_id: id });
   // 各厂家发货流水(按 order×supplier；本厂家只动自己,店面汇总查看)
   const { data: _shipments } = await sb.rpc('supplier_shipments_for_order', { p_order_id: id });
+  // 跟单店员（没开通时返回 null，不显示）
+  const { data: _follow } = await sb.rpc('order_follow_info', { p_order: id });
   // 工厂免登录链接（没开通时返回 null，画面照旧）
   const { data: _facLinks } = await sb.rpc('factory_link_list', { p_order: id });
   await facLoadFiles(_drawings, _facLinks);
@@ -5200,7 +5202,7 @@ async function openDetail(id, backView) {
       <div class="ow-meta-cell"><span class="ow-meta-label">客户${o.customer_id ? ` <button type="button" onclick="document.getElementById('cust-edit-${o.id}').classList.toggle('hidden')" class="text-xs text-hg underline ml-1">修改</button>` : ''}</span><span class="ow-meta-value">${escHtml(o.customers?.name || '—')}<small>${escHtml(o.customers?.phone || '未留电话')}</small></span>
         ${o.customer_id ? `<div id="cust-edit-${o.id}" class="hidden mt-2 space-y-2"><input id="ce-name-${o.id}" class="input" maxlength="100" placeholder="客户名" value="${escHtml(o.customers?.name || '')}"><input id="ce-addr-${o.id}" class="input" maxlength="500" placeholder="配送地址" value="${escHtml(o.customers?.address || '')}"><p class="text-xs text-gray-400">这位客户的其他订单也会一起改。</p><button type="button" class="btn-gold px-3 py-1 text-sm" onclick="saveOrderCustomer('${o.id}','${o.customer_id}')">保存</button></div>` : ''}</div>
       <div class="ow-meta-cell"><span class="ow-meta-label">配送地址</span><span class="ow-meta-value">${escHtml(o.customers?.address || '未填写')}</span></div>
-      <div class="ow-meta-cell"><span class="ow-meta-label">负责店员</span><span class="ow-meta-value">${escHtml(o.profiles?.name || '—')}<small>${o.payment_method ? escHtml(pmLabels[o.payment_method]||o.payment_method) : '付款方式待确认'}</small></span></div>
+      <div class="ow-meta-cell"><span class="ow-meta-label">负责店员</span><span class="ow-meta-value">${escHtml(o.profiles?.name || '—')}<small>${o.payment_method ? escHtml(pmLabels[o.payment_method]||o.payment_method) : '付款方式待确认'}</small></span>${followBlock(o, _follow)}</div>
       <div class="ow-meta-cell"><span class="ow-meta-label">交付方式</span><span class="ow-meta-value">${o.needs_install===false?'无需安装':(o.fulfillment_mode==='phased'?'分批安装':'等齐安装')}
         ${o.needs_install!==false && !['installing','after_sales','completed','closed','cancelled'].includes(o.status) ? `<button onclick="toggleFulfillmentMode('${o.id}','${o.fulfillment_mode||'all_together'}')" class="text-xs text-hg underline ml-1">切换</button>` : ''}
         <small>${o.install_date ? '预约 '+new Date(o.install_date+'T00:00:00').toLocaleDateString('zh-CN') : '日期待定'}</small></span></div>
@@ -5318,6 +5320,32 @@ async function openDetail(id, backView) {
 // 销售报价给客户时去掉品名里的尺寸（如 600×1200mm），避免客户拿去比价（用户 2026-12-06）
 const _qsU='(?:mm|cm|m|毫米|厘米|米)',_qsN='(?:[长宽高深厚LWHDlwhd]\\s*[:：]?\\s*)?\\d+(?:\\.\\d+)?\\s*'+_qsU+'?',_qsRE=new RegExp('[(（\\[【]?\\s*'+_qsN+'(?:\\s*[×xX*✕＊]\\s*'+_qsN+')+\\s*[)）\\]】]?','g');
 const stripSize=s=>{const o=String(s||''),r=o.replace(_qsRE,' ').replace(/[(（]?\d+(?:\.\d+)?\s*(?:mm|cm|毫米|厘米)(?![A-Za-z])[)）]?/gi,' ').replace(/[(（\[【]\s*[)）\]】]/g,'').replace(/\s{2,}/g,' ').replace(/^[\s·\-—,，/|]+|[\s·\-—,，/|]+$/g,'').trim();return r||o.replace(/\d.*$/,'').trim()||'—';};
+// 转给别人跟（2026-12-23）：只换跟单的人，业绩提成仍算开单人；谁能转、能转给谁由数据库决定
+function followBlock(o, f) {
+  if (!f) return '';
+  const people = f.people || [], many = new Set(people.map(p => p.store || '')).size > 1;
+  return `${f.follower_name ? `<div class="text-sm mt-1">跟单：<b>${escHtml(f.follower_name)}</b></div>` : ''}
+    ${f.can_set ? `<button type="button" onclick="document.getElementById('follow-box').classList.toggle('hidden')" class="text-sm text-hg underline mt-1" style="min-height:32px">${f.follower_id ? '换人跟 / 收回' : '转给别人跟'}</button>
+    <div id="follow-box" class="hidden mt-2 space-y-2">
+      <select id="follow-to" class="input" aria-label="转给谁跟"><option value="">— 选同事 —</option>${people.map(p => `<option value="${escHtml(p.id)}" ${p.id === f.follower_id ? 'selected' : ''}>${escHtml(p.name || '未填姓名')}${many ? `（${escHtml(p.store || '未设门店')}）` : ''}</option>`).join('')}</select>
+      <input id="follow-note" class="input" maxlength="300" placeholder="交代一句（选填），如：等客户选花色" aria-label="交代">
+      <p class="text-xs text-gray-400">${people.length ? '对方会收到通知，能看到并跟进这张单。业绩和提成还是算开单人的。' : '没有可以转的同事：要在职，而且在同一家店。'}</p>
+      <button type="button" class="btn-gold px-3 py-1 text-sm" onclick="setFollower('${o.id}',document.getElementById('follow-to').value,this)">确定转</button>
+      ${f.follower_id ? `<button type="button" class="px-3 py-1 text-sm border border-gray-300 rounded-lg" onclick="setFollower('${o.id}',null,this)">收回，不用别人跟</button>` : ''}
+    </div>` : f.can_return ? `<button type="button" onclick="setFollower('${o.id}',null,this)" class="text-sm text-hg underline mt-1" style="min-height:32px">交回给开单人</button>` : ''}`;
+}
+async function setFollower(orderId, to, btn) {
+  if (to === '') { alert('请先选一位同事。'); return; }
+  const back = !document.getElementById('follow-box');
+  if (to === null && !confirm(back ? '把这张单交回给开单人？交回后你就看不到它了。' : '收回这张单？对方就看不到它了。')) return;
+  btn.disabled = true;
+  const { error } = await sb.rpc('order_set_follower', { p_order: orderId, p_to: to, p_note: document.getElementById('follow-note')?.value || null });
+  btn.disabled = false;
+  if (error) { alert('没有转成功：' + error.message); return; }
+  await loadOrders();
+  if (back) goto('orders'); else openDetail(orderId);
+}
+
 async function shareDraftOrderQuote(orderId) {
   if (!canDo(1)) { alert(t('err_no_permission')); return; }
   // 报价链接是生成那一刻的内容：页面上填了优惠却没点「保存优惠」，先保存，否则客户看不到优惠（用户 2026-12-06）
