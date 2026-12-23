@@ -17,12 +17,19 @@ for(const [cat,list] of Object.entries(S))for(const m of list){if(HIDE.has(m.c))
 // 岛台款式图：用户 2026-12-23 提供；不写出厂价、厂名。能否伸缩厂家未确认，页面上不承诺
 specs['HZ-T02']={cat:'island',name:['岛台','Kitchen island'],desc:['岛台与餐桌连成一体，先选喜欢的款式。','An island with a joined dining table. Pick the style you like first.'],
  swatches:Array.from({length:12},(_,i)=>{if(!fs.existsSync(path.join(root,`images/kitchen/isl-${i+1}.webp`)))throw new Error('缺岛台图 '+(i+1));return [`款式 ${i+1}`,`Style ${i+1}`,'isl-'+(i+1)];}),
- foot:['图片为款式参考，岩板纹路和颜色以实物样板为准。尺寸、材料、伸缩方式、水槽、酒柜、灯带等配置和最终价格，选定款式后由顾问与您确认；椅子和摆设不包含。','Photos are for style reference; confirm stone pattern and colour on a real sample. Size, materials, extension, sink, wine storage, lighting and the final price are confirmed with your consultant after you choose. Chairs and props are not included.']};
+ foot:['图片为款式参考，岩板纹路和颜色以实物样板为准。尺寸、伸缩方式、水槽、酒柜、灯带等配置和最终价格，选定款式后由顾问与您确认；椅子和摆设不包含。','Photos are for style reference; confirm stone pattern and colour on a real sample. Size, extension, sink, wine storage, lighting and the final price are confirmed with your consultant after you choose. Chairs and props are not included.']};
 // 车棚款式图：用户 2026-12-23 提供（图里是门上雨棚，只作外观参考）
 if(!fs.existsSync(path.join(root,'images/kitchen/canopy-1.webp')))throw new Error('缺车棚图');
 specs['HZ-T03']={cat:'canopy',name:['车棚','Car porch canopy'],desc:['外观参考：深色铝框，底面木纹格栅。','Look for reference: dark aluminium frame with a wood-look slatted underside.'],
  swatches:[['深色铝框 + 木纹格栅底面','Dark frame, wood-look slats','canopy-1']],
  foot:['图片只作外观参考，图里是门上方的小雨棚；您的车棚按报价尺寸另外设计。立柱、排水水槽、顶面材料、颜色和格栅是否包含，以确认的图纸和报价为准。','For appearance only: the photo shows a small canopy above a door. Your car porch is designed separately to the quoted size. Posts, gutter, roofing, colour and whether slats are included follow the confirmed drawing and quotation.']};
+// 卖点（用户 2026-12-23）：只写查得到或用户给的；不写「不会裂 / 不变形 / 防白蚁」
+specs['HZ-T01'].points=[['耐热：高温烧制，不含树脂','耐刮：表面硬，日常使用不易刮花','好清洁：几乎不吸水，酱油、咖啡、油渍容易擦掉','不易变色：晒到太阳也不容易发黄'],['Heat resistant: fired at high temperature, no resin','Scratch resistant: a hard surface for everyday use','Easy to clean: absorbs almost no water, so sauce, coffee and oil wipe off easily','Colour-stable: does not yellow easily in sunlight']];
+specs['HZ-T02'].points=[['一台两用：备餐台连餐桌，家人客人都坐得下','伸缩款平时收起省地方，来客人再拉开','柜体用 ENF 级板材，甲醛释放量低','岩板台面耐热、耐刮、好清洁','水槽、酒柜、插座、灯带可按需要选配'],['Two in one: a prep counter joined to a dining table','Extending styles stay compact day to day and pull out for guests','ENF-grade cabinet board with low formaldehyde emission','Sintered stone top: handles heat and scratches, easy to clean','Sink, wine storage, sockets and lighting are optional']];
+specs['HZ-T02'].facts=[['柜体','Cabinet','品牌多层板','Branded plywood'],['环保等级','Emission grade','ENF 级','ENF'],['台面','Top','品牌岩板，12–15 mm','Branded sintered stone, 12–15 mm']];
+specs['HZ-T03'].points=[['遮阳挡雨：车和门口少晒少淋','可配排水水槽，雨水集中排走','日常冲水就能清洁'],['Shade and rain cover for the car and entrance','Optional gutter carries rainwater away','Simply hose down to clean']];
+specs['HZ-T04']={cat:'glass',name:['Low-E 玻璃','Low-E glass'],points:[['挡热：减少太阳热量进屋，西晒房间最有用','省冷气：冷气负担更小','不影响采光：屋里还是亮的'],['Cuts solar heat coming indoors, most useful in west-facing rooms','Eases the load on your air conditioning','Keeps rooms bright']]};
+specs['HZ-T05']={cat:'bed',name:['实木床','Solid wood bed'],points:[['实木床架，结实耐用','天然木纹，每张都不一样','用旧了可以打磨翻新'],['Solid, long-lasting wooden frame','Natural grain, so no two are the same','Can be sanded and refinished later on']]};
 const text='// 自动生成，不要手改：node scripts/product-specs.cjs（来源：windows.html、kitchen.html）\nwindow.HOUZY_PRODUCT_SPECS = '+JSON.stringify(specs)+';\n';
 if(process.argv.includes('--check')){if(fs.readFileSync(out,'utf8')!==text){console.error('portal/product-specs.js 和官网不一致，请重跑 node scripts/product-specs.cjs');process.exit(1);}console.log(`product specs match the website: ${Object.keys(specs).length} models`);}
 else{fs.writeFileSync(out,text);console.log('written',Object.keys(specs).length);}

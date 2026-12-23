@@ -14,7 +14,7 @@ const serve=(p,body)=>p.route('**/*',r=>{const u=new URL(r.request().url());if(u
   await p.goto('https://houzyhome.com/portal/staff.html');await p.waitForFunction(()=>typeof openDetail==='function');await p.waitForTimeout(700);await p.evaluate(()=>openDetail('o1'));await p.waitForSelector('[data-label="货品名称"]',{state:'attached',timeout:8000});return p;};
  const f=(p,id,k)=>p.locator(`[data-item-id="${id}"][data-field="${k}"]`),calls=p=>p.evaluate(()=>window.__calls);
  const p=await staff({role:'store_manager'});
- ok(await p.locator('.item-model-sel').count()===4&&await f(p,'a','product_model').locator('option').count()===28,'每行可选官网 24 款门窗 + 岩板台面 + 岛台 + 车棚');
+ ok(await p.locator('.item-model-sel').count()===4&&await f(p,'a','product_model').locator('option').count()===30,'每行可选官网 24 款门窗 + 岩板、岛台、车棚、Low-E、实木床');
  await p.evaluate(()=>document.querySelectorAll('.fold').forEach(x=>x.classList.add('open')));
  await p.evaluate(()=>{for(const i of ['a','b'])document.querySelector(`.item-model-same[data-item-id=${i}]`).checked=true;const set=(i,v)=>{const s=document.querySelector(`.item-model-sel[data-item-id=${i}]`);s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}));};set('a','HZ-D09');set('c','HZ-C02');document.querySelector('[data-item-id=d][data-field=customer_note]').value=' 12 mm 岩板 <b>圆边</b> ';});
  ok(await f(p,'b','product_model').inputValue()==='HZ-D09'&&await f(p,'d','product_model').inputValue()==='','勾了同款的一起改，没勾的不动');
@@ -50,6 +50,10 @@ const serve=(p,body)=>p.route('**/*',r=>{const u=new URL(r.request().url());if(u
  // 图里是门上小雨棚：必须写明只是外观参考，不能让客户以为车棚就包含图里的东西
  const cp=await client({...pay,specs:{'HZ-T03':sp['HZ-T03']},items:[{product_name:'车棚（含水槽）',quantity:1,unit:'项',unit_price:1,total_price:1,model:'HZ-T03'}]});if(!/用在/.test(await cp.innerText('#app')))await cp.click('#lang-toggle');await cp.waitForTimeout(500);t=await cp.innerText('#app');
  ok(await cp.locator('.pd-one img').evaluateAll(a=>a.length===1&&a[0].naturalWidth>0)&&/看款式/.test(t)&&/只作外观参考/.test(t)&&/以确认的图纸和报价为准/.test(t)&&!cp.errs.length,'车棚图和说明 '+cp.errs);if(process.env.SHOT)await cp.locator('.pd').screenshot({path:process.env.SHOT+'-cp.png'});
+ // 卖点：五样都有；不能出现会变成承诺的话
+ const pts=await client({...pay,specs:Object.fromEntries([1,2,3,4,5].map(n=>['HZ-T0'+n,sp['HZ-T0'+n]])),items:['岩板台面','伸缩岛台','车棚','Low-E 玻璃','实木床'].map((product_name,i)=>({product_name,quantity:1,unit:'项',unit_price:1,total_price:1,model:'HZ-T0'+(i+1)}))});if(!/用在/.test(await pts.innerText('#app')))await pts.click('#lang-toggle');await pts.waitForTimeout(500);t=await pts.innerText('#app');
+ ok(await pts.locator('.pd').count()===5&&await pts.locator('.pd').evaluateAll(a=>a.every(x=>x.querySelectorAll('ul li').length>=3)),'五样都有卖点');ok(/品牌多层板/.test(t)&&/ENF 级/.test(t)&&/12–15 mm/.test(t),'岛台材料');ok(!/不会裂|不变形|防白蚁|防水|undefined|null/.test(t)&&!pts.errs.length,'没有夸大的话 '+pts.errs);ok(await pts.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'卖点页手机不撑宽');
+ if(process.env.SHOT){await pts.locator('.pd').nth(1).screenshot({path:process.env.SHOT+'-p2.png'});await pts.locator('.pd').nth(4).screenshot({path:process.env.SHOT+'-p5.png'});}await pts.click('#lang-toggle');await pts.waitForTimeout(300);ok(!/[\u3400-\u9fff]/.test((await pts.locator('.pd ul, .pd dl').allInnerTexts()).join('')),'英文版卖点没有中文');
  const old=await client({...pay,specs:undefined,items:pay.items.map(({model,note,...i})=>i)});ok(await old.locator('.pd').count()===0&&!/产品说明|Product details/.test(await old.innerText('#app')),'旧报价链接照旧');
  console.log(`order product info: ${n} checks passed`);
 }finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1);});
