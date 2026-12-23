@@ -195,6 +195,9 @@ header{position:relative}
 }
 @media(max-width:899px){.fx-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.fx-row{grid-template-columns:1fr}}
 .fx-bar{height:7px;border-radius:9px;background:#e6ebe5;overflow:hidden;display:flex;min-width:70px}.fx-bar i{display:block;height:100%;background:var(--green)}.fx-bar i.w{background:#d9b867}
+.pc-bar{height:8px;border-radius:9px;background:#e6ebe5;overflow:hidden;display:flex;margin:6px 0}.pc-bar i{display:block;height:100%;background:var(--green)}.pc-bar i.w{background:#d9b867}.pc-bar i.x{background:#e8c98a}
+.pc-sum{background:#f7f9f6;border-color:#d8e5dc;margin:0 0 10px;padding:10px 12px}.pc-sum .g{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-variant-numeric:tabular-nums;font-size:14px}.pc-sum .left{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-weight:650}.pc-sum .left b{font-size:18px}
+.pc-over{background:#fdeaea;border:1px solid #efc2bd;border-radius:10px;padding:10px 12px;margin:0 0 10px}.pc-over>b{color:var(--red)}.pc-line{margin:6px 0 2px;padding:8px 10px;border-radius:8px;background:#f7f9f6;font-size:13px;font-variant-numeric:tabular-nums}.pc-line summary{cursor:pointer;color:var(--muted)}
 .fx-inst{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:11px 15px;border-top:1px solid var(--line)}.fx-inst small{color:var(--muted);font-size:11px}.fx-inst .fx-bar{grid-column:1/-1}
 .fx-rsw{display:none;gap:6px;overflow-x:auto;margin:2px 0 10px}.fx-rsw button{flex:0 0 auto;border:1px solid var(--line);background:var(--surface,#fff);border-radius:999px;padding:6px 12px;font:inherit;font-size:12px;color:var(--muted)}.fx-rsw button.on{background:var(--green);border-color:var(--green);color:#fff}
 .fx-back{all:unset;cursor:pointer;color:var(--green);font-weight:650;font-size:13px;margin:4px 0 6px;display:inline-block}
@@ -412,7 +415,7 @@ function fxTotal() {
 }
 function blankForm() {
   const one = T.projects.length === 1 && T.role === 'supervisor' ? { ...T.projects[0] } : null;
-  return { sel: one, q: '', all: false, hits: null, cur: 'MYR', fx: '', fx_rate: '', parts: [{ wo: '', amount: '' }], category: '', payee: '', bank: '', bank_type: '', payee_id: '', sst: '', doc_type: isSup() ? 'claim' : '', doc_no: '', spent_on: today(), note: '', files: [], paid: false, paid_on: today(), paid_ref: '', proof: null, ai: null, aiBusy: false, aiHits: null };
+  return { sel: one, q: '', all: false, hits: null, cur: 'MYR', fx: '', fx_rate: '', parts: [{ wo: '', amount: '' }], category: '', payee: '', bank: '', bank_type: '', payee_id: '', sst: '', doc_type: isSup() ? 'claim' : '', doc_no: '', spent_on: today(), note: '', files: [], paid: false, paid_on: today(), paid_ref: '', proof: null, ai: null, aiBusy: false, aiHits: null, pc: '', pcReason: '', pcNew: null };
 }
 function pickHTML(list, attr) { return list.map((s, i) => `<button type="button" class="btn sec" ${attr}="${i}" style="display:block;width:100%;text-align:left;margin:0 0 6px;min-height:0;padding:8px 10px"><span class="tag">${KIND[s.kind]}</span> <b>${selLabel(s)}</b><small style="display:block;color:var(--muted);font-size:12px">${selSub(s)}</small></button>`).join(''); }
 function drawHits() {
@@ -431,6 +434,7 @@ function choose(s) {
   f.category = s.kind === 'store' ? 'overhead' : (f.category === 'overhead' ? '' : f.category);
   if (s.kind === 'order' && s.supplier && !f.payee) { f.payee = s.supplier; if (!f.category) f.category = 'subcontract'; }
   if (s.kind === 'store') f.cur = /国内|合屋整装/.test(s.name) ? 'CNY' : /singapore|新加坡|\bsg\b/i.test(s.name) ? 'SGD' : 'MYR';
+  f.pc = ''; f.pcReason = ''; f.pcNew = null;
   drawNew();
 }
 // ---------- AI 读单据：读出收款人、单据号、日期、金额等，只填还空着的格子；用单据上的单号 / 客户名 / 地址 / 电话推荐挂哪一单 ----------
@@ -477,6 +481,66 @@ async function readByAI() {
   } catch (e) { say(e.message || String(e), true); }
   finally { f.aiBusy = false; if (form === f && tab === 'new') drawNew(); }
 }
+// ---------- 付款合同：跟供应商 / 师傅谈好的总价（例：油漆 · 阿明师傅 · RM 12,500），分期请款时显示 已付 / 待付 / 还剩 ----------
+const PC = {}, PC_LOADING = {};
+async function pcLoad(pid, force) {
+  if (PC[pid] && !force) return PC[pid];
+  try { PC[pid] = (await rpc('pay_contract_list', { p_project: pid })) || { contracts: [], unlinked: [] }; }
+  catch (e) { PC[pid] = { err: /function|schema/i.test(e.message || '') ? '付款合同的数据库脚本还没运行' : (e.message || String(e)), contracts: [], unlinked: [] }; }
+  return PC[pid];
+}
+const pcNum = v => Math.round((Number(String(v ?? '').replace(/[,\s]/g, '')) || 0) * 100) / 100;
+const pcName = c => `${E(c.item)} · ${E(c.payee)}`;
+const pcTag = c => c.status === 'draft' ? '<span class="tag pending">待店长确认</span>' : '';
+function pcBar(c, extra = 0) { const t = Number(c.total) || 1, w = v => Math.max(0, Math.min(100, Number(v) / t * 100)); return `<div class="pc-bar" aria-hidden="true"><i style="width:${w(c.paid)}%"></i><i class="w" style="width:${w(c.pending)}%"></i>${extra ? `<i class="x" style="width:${w(extra)}%"></i>` : ''}</div>`; }
+const PC_CATS = ['labour', 'material', 'subcontract', 'transport', 'misc', 'commission'];
+function pcNewHTML(n, pre) {
+  return `<div class="card" style="margin:0 0 10px;padding:10px 12px;background:#fffdf7">
+   <div class="row"><label>做什么<input data-${pre}="item" value="${E(n.item)}" maxlength="60" placeholder="例：油漆"></label><label>付给谁<input data-${pre}="payee" value="${E(n.payee)}" maxlength="120" placeholder="例：阿明师傅 / 厂家名"></label></div>
+   <div class="row"><label>类别<select data-${pre}="category">${PC_CATS.map(k => `<option value="${k}"${n.category === k ? ' selected' : ''}>${CAT[k]}</option>`).join('')}</select></label><label>谈好的总价 RM<input data-${pre}="total" inputmode="decimal" value="${E(n.total)}" placeholder="12500"></label></div>
+   <button type="button" class="btn" data-${pre}-save style="width:100%">保存付款合同</button>
+   <p class="hint" style="margin:6px 0 0">${isMgr() ? '你是店长，保存后直接算确认。' : '保存后就能挂请款；店长确认后才算正式总价。'}</p></div>`;
+}
+// 请款表单里的「付给哪条合同」+ 汇总（总价 / 已付 / 已申请待付 / 本次 / 付完还剩 / 第几期）
+function pcFormHTML(f, proj) {
+  const d = PC[proj.id];
+  if (!d) { if (!PC_LOADING[proj.id]) { PC_LOADING[proj.id] = 1; pcLoad(proj.id).then(() => { delete PC_LOADING[proj.id]; if (tab === 'new' && form.sel?.id === proj.id) drawNew(); }); } return '<p class="hint">正在读取这一单的付款合同…</p>'; }
+  if (d.err) return `<p class="hint" style="color:var(--red)">付款合同读不到：${E(d.err)}</p>`;
+  const cs = d.contracts;
+  return `<label>付给哪一条付款合同<select data-pc>
+    <option value="">${cs.length ? '请选择…' : '这一单还没有付款合同（分几期付的请新建）'}</option>
+    ${cs.map(x => `<option value="${x.id}"${x.id === f.pc ? ' selected' : ''}>${pcName(x)} · 总价 ${RM(x.total)}${x.status === 'draft' ? '（待确认）' : ''}</option>`).join('')}
+    <option value="none"${f.pc === 'none' ? ' selected' : ''}>不属于任何合同（零星开支）</option>
+    <option value="new"${f.pc === 'new' ? ' selected' : ''}>＋ 新建付款合同（分几期付的都要建）</option></select></label>
+   ${f.pc === 'new' ? pcNewHTML(f.pcNew, 'pcn') : ''}
+   <div id="pc-sum">${pcSumHTML(f, proj)}</div>`;
+}
+function pcSumHTML(f, proj) {
+  const c = (PC[proj.id]?.contracts || []).find(x => x.id === f.pc); if (!c) return '';
+  const now = f.parts.reduce((t, p) => t + pcNum(p.amount), 0) * (f.fx ? (fxToRate(f.fx, f.fx_rate) || 0) : 1);
+  const after = Number(c.total) - Number(c.paid) - Number(c.pending) - now, over = after < -0.004;
+  return `<div class="card pc-sum"><div style="font-size:13px;color:var(--muted);margin-bottom:6px">${pcName(c)} 的付款情况 ${pcTag(c)}</div>
+   <div class="g"><span>谈好的总价</span><b>${RM(c.total)}</b><span>已付（${c.rows.filter(r => r.status === 'paid').length} 期）</span><span>${RM(c.paid)}</span>
+    <span>已申请、还没付</span><span style="color:#9a6700">${RM(c.pending)}</span><span>本次申请</span><b style="color:${over ? 'var(--red)' : 'inherit'}">${RM(now)}</b></div>
+   ${pcBar(c, now)}
+   <div class="left"><span>付完这次还剩</span><b style="color:${over ? 'var(--red)' : 'var(--green)'}">${over ? '超出 ' + RM(-after) : RM(after)}</b></div>
+   <small style="color:var(--muted)">这是第 ${c.rows.length + 1} 期</small></div>
+   ${over ? `<div class="pc-over"><b>超出谈好的总价 ${RM(-after)}</b><label style="margin:8px 0 0">请写超出原因（必填，店长审批时看得到）<input data-f="pcReason" value="${E(f.pcReason)}" maxlength="300" placeholder="例如：业主加刷外墙，已签增项"></label></div>` : ''}`;
+}
+// 列表里每笔挂了合同的请款：显示这条合同的总价 / 已付 / 待付 / 还剩 / 第几期
+let pcTimer = 0;
+new MutationObserver(() => { clearTimeout(pcTimer); pcTimer = setTimeout(pcFill, 80); }).observe(document.getElementById('view') || document.body, { childList: true, subtree: true });
+async function pcFill() {
+  const els = [...document.querySelectorAll('[data-pcl]:not([data-done])')]; if (!els.length) return;
+  els.forEach(el => el.dataset.done = '1');
+  let m = {}; try { m = await rpc('pay_contract_brief', { p_ids: [...new Set(els.map(el => el.dataset.pcl))] }) || {}; } catch (e) { els.forEach(el => el.textContent = '付款合同读取失败'); return; }
+  els.forEach(el => {
+    const c = m[el.dataset.pcl]; if (!c) { el.remove(); return; }
+    const i = c.rows.findIndex(r => r.id === el.dataset.pcx), left = Number(c.total) - Number(c.paid) - Number(c.pending);
+    el.innerHTML = `<b>付款合同 ${pcName(c)}</b> ${pcTag(c)}${i >= 0 ? ` · 第 ${i + 1} 期` : ''}<br>总价 ${RM(c.total)} · 已付 ${RM(c.paid)} · 已申请待付 ${RM(c.pending)} · <b style="color:${left < -0.004 ? 'var(--red)' : 'var(--green)'}">${left < -0.004 ? '超出 ' + RM(-left) : '全部付完还剩 ' + RM(left)}</b>
+     ${pcBar(c)}<details><summary>看每一期（${c.rows.length}）</summary>${c.rows.map((r, j) => `<div style="display:flex;justify-content:space-between;gap:8px;${r.id === el.dataset.pcx ? 'font-weight:650' : ''}"><span>第 ${j + 1} 期 · ${E(String(r.spent_on || ''))} · ${ST[r.status] || E(r.status)}${r.id === el.dataset.pcx ? '（这笔）' : ''}</span><span>${RM(r.amount)}</span></div>`).join('')}</details>`;
+  });
+}
 function drawNew() {
   const f = form, s = f.sel, proj = s?.kind === 'project' ? s : null, wos = proj ? proj.work_orders : [], total = f.parts.reduce((t, p) => t + (Number(p.amount) || 0), 0), C = cur();
   const cats = s?.kind === 'store' ? [] : Object.keys(CAT).filter(k => k !== 'overhead');
@@ -493,6 +557,7 @@ function drawNew() {
       ${T.stores.length ? `<p class="hint" style="margin-top:8px">不属于任何订单：</p>${pickHTML(T.stores.map(x => ({ kind: 'store', id: x.id, name: x.name })), 'data-store')}` : ''}`}
    ${s ? `
    ${cats.length ? `<label>类别<div class="pick">${cats.map(k => `<button type="button" data-cat="${k}" class="${f.category === k ? 'on' : ''}">${CAT[k]}</button>`).join('')}</div></label>` : s.kind === 'store' ? otypeHTML(f, '') : ''}
+   ${proj ? pcFormHTML(f, proj) : ''}
    ${C !== 'CNY' ? `<div class="row"><label>付款币种（国外买材料用外币付就改这里）<select data-f="fx"><option value="">${C === 'MYR' ? 'RM 马币' : C}（和这一单一样）</option>${FX_CUR.filter(c => c !== C).map(c => `<option value="${c}"${f.fx === c ? ' selected' : ''}>${FX_NAME[c] || c}</option>`).join('')}</select></label>
     ${f.fx ? `<label>汇率：${fxAsk(f.fx, C)}<input data-f="fx_rate" inputmode="decimal" value="${E(f.fx_rate)}" placeholder="${fxHint(f.fx)}"></label>` : ''}</div>
     ${f.fx ? `<p class="hint" style="margin-top:-4px"><span data-fx-total>${fxTotal()}</span>${f.paid ? '已付款请填付款当天的实际汇率。' : '这里先填预估汇率；财务付款时按付款当天实际汇率重算。'}</p>` : ''}` : ''}
@@ -538,6 +603,8 @@ $('view').addEventListener('input', e => {
   if (t.matches('[data-ostaff]')) form.ostaff = t.value; if (t.matches('[data-omonth]')) form.omonth = t.value; if (t.matches('[data-ocny]')) form.ocny = t.value; if (t.matches('[data-ocnyacct]')) form.ocnyacct = t.value;
   if (t.dataset.f) { form[t.dataset.f] = t.value; if (t.dataset.f === 'cur' || t.dataset.f === 'fx' || t.dataset.f === 'acct' || t.dataset.f === 'bank_type') drawNew(); }
   else if (t.dataset.part !== undefined) form.parts[+t.dataset.part][t.dataset.k] = t.value;
+  else if (t.dataset.pcn) form.pcNew[t.dataset.pcn] = t.value;
+  if ((t.dataset.part !== undefined || t.dataset.f === 'fx_rate') && form.sel?.kind === 'project') { const b = $('pc-sum'), keep = form.pcReason; if (b) { const was = !!b.querySelector('.pc-over'); b.innerHTML = pcSumHTML(form, form.sel); form.pcReason = keep; if (was !== !!b.querySelector('.pc-over')) t.focus(); } }
   const ft = document.querySelector('[data-fx-total]'); if (ft && form.fx) ft.innerHTML = fxTotal();
 });
 $('view').addEventListener('change', e => {
@@ -545,6 +612,10 @@ $('view').addEventListener('change', e => {
   if (t.matches('[data-all]')) { form.all = t.checked; runSearch(); return; }
   if (t.matches('[data-paid]')) { form.paid = t.checked; drawNew(); return; }
   if (t.matches('[data-proof]')) { form.proof = t.files[0] || null; drawNew(); return; }
+  if (t.matches('[data-pc]')) { const f = form; f.pc = t.value; f.pcReason = ''; const c = (PC[f.sel.id]?.contracts || []).find(x => x.id === f.pc);
+    if (f.pc === 'new') f.pcNew = { item: '', payee: f.payee, category: f.category || 'labour', total: '' };
+    if (c) { if (!f.payee.trim()) f.payee = c.payee; if (!f.category) f.category = c.category; }
+    drawNew(); return; }
   if (!t.matches('[data-shot]')) return;
   const add = [...t.files].slice(0, 8 - form.files.length).map(file => ({ file, url: /^image\//.test(file.type) ? URL.createObjectURL(file) : '' }));
   form.files.push(...add); t.value = ''; drawNew();
@@ -562,11 +633,21 @@ $('view').addEventListener('click', e => {
   else if (b.hasAttribute('data-split')) { e.preventDefault(); form.parts.push({ wo: '', amount: '' }); drawNew(); }
   else if (b.dataset.unsplit !== undefined) { form.parts.splice(+b.dataset.unsplit, 1); drawNew(); }
   else if (b.hasAttribute('data-submit')) submitForm(b);
+  else if (b.hasAttribute('data-pcn-save')) pcCreate(b);
   else if (b.hasAttribute('data-ai')) { if (!form.aiBusy) readByAI(); }
   else if (b.dataset.aihit !== undefined) choose({ ...form.aiHits[+b.dataset.aihit] });
 });
 // 照片指纹（SHA-256）：同一张照片换个人再报也能认出来
 async function fingerprint(file) { try { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join(''); } catch (e) { return null; } }
+async function pcCreate(btn) {
+  const f = form, n = f.pcNew; btn.disabled = true;
+  await guarded(async () => {
+    const c = await rpc('pay_contract_save', { p_data: { project_id: f.sel.id, item: n.item, payee: n.payee, category: n.category, total: n.total } });
+    await pcLoad(f.sel.id, true); f.pc = c.id; f.pcNew = null; if (!f.payee.trim()) f.payee = c.payee; if (!f.category) f.category = c.category;
+    drawNew(); say(c.status === 'draft' ? '付款合同已保存（待店长确认），已选上。' : '付款合同已保存，已选上。');
+  });
+  btn.disabled = false;
+}
 async function submitForm(btn) {
   const f = form, s = f.sel;
   const parts = f.parts.map(p => ({ ...p, amount: Math.round((Number(String(p.amount).replace(/,/g, '')) || 0) * 100) / 100 }));
@@ -579,6 +660,10 @@ async function submitForm(btn) {
   if (f.paid && !(f.acct || (f.fx ? '国内银行' : 'UOB 马币'))) return say('请选从哪个户口付的', true);
   if (f.paid && f.acct === '个人垫付' && !String(f.who || '').trim()) return say('个人垫付请写是谁垫的', true);
   if (parts.length > 1 && new Set(parts.map(p => p.wo)).size < parts.length) return say('分到的子订单有重复，请合并成一行', true);
+  const pcd = s.kind === 'project' ? PC[s.id] : null, pcC = pcd && !pcd.err ? pcd.contracts.find(x => x.id === f.pc) : null;
+  if (s.kind === 'project' && !pcd) return say('这一单的付款合同还在读取，请等一两秒再提交', true);
+  if (pcd && !pcd.err && (f.pc === 'new' || (!f.pc && pcd.contracts.length))) return say(f.pc === 'new' ? '请先保存新的付款合同，或改选别的' : '请选付给哪一条付款合同（零星开支选「不属于任何合同」）', true);
+  if (pcC) { const now = parts.reduce((t, p) => t + p.amount, 0) * (f.fx ? fxRate : 1); if (Number(pcC.total) - Number(pcC.paid) - Number(pcC.pending) - now < -0.004 && !f.pcReason.trim()) return say('超出谈好的总价，请写超出原因', true); }
   btn.disabled = true;
   await guarded(async () => {
     say('正在上传单据…'); const docs = [], hashes = [];
@@ -593,8 +678,10 @@ async function submitForm(btn) {
       if (s.kind === 'store') await otypeSave(r.id, f);
       if (f.fx) await rpc('renovation_expense_fx', { p_id: r.id, p_currency: f.fx, p_orig: p.orig, p_rate: fxRate, p_final: false });
       if (f.paid && isFin() && f.otype !== 'fx_cny') await rpc('renovation_expense_set_account', { p_id: r.id, p_account: f.acct || (f.fx ? '国内银行' : 'UOB 马币'), p_who: f.acct === '个人垫付' ? String(f.who || '').trim() : null });
+      if (pcC && r?.id) await rpc('pay_contract_link', { p_expense: r.id, p_contract: pcC.id, p_reason: f.pcReason.trim() || null }).catch(e => { idWarn += ' 付款合同没挂上：' + (e.message || e) + '（可让店长在整装单看板补挂）'; });
       if (r.status === 'pending') pending++;
     }
+    if (s.kind === 'project') delete PC[s.id];
     const wasRecord = f.record; form = blankForm(); if (wasRecord) { form.paid = true; form.record = true; recentPaid = null; } drawNew(); refreshCounts();
     say(s.kind === 'store' && f.otype === 'fx_cny' ? '已记为兑换人民币（换汇）：不算门店开销，公司总账里马币转出和人民币转入已配成一对。' : f.paid ? '已登记为已付，算进这一单的支出。' : pending ? '已提交。超过 500，等店长批准后交给财务付款。' : '已提交给公司财务，付款后会在「我的请款」显示已付。');
     if (idWarn) say($('msg').textContent + ' ' + idWarn, true);
@@ -635,6 +722,7 @@ function itemHTML(x, acts = '') {
    ${docCheckHTML(x)}
    ${x.orig_currency ? `<small>原币 <b>${money(x.orig_amount, x.orig_currency)}</b> · 汇率 ${FX_WEAK.includes(x.orig_currency) ? `1 马币 = ${fxFromRate(x.orig_currency, x.fx_rate)} ${FX_ZH[x.orig_currency]}` : `1 ${FX_ZH[x.orig_currency] || x.orig_currency} = ${Number(x.fx_rate)} 马币`}${x.fx_final ? '（付款当天实际）' : '（预估，付款时按实际汇率重算）'}</small>` : ''}
    ${x.note ? `<small>备注：${E(x.note)}</small>` : ''}
+   ${x.contract_id ? `<div class="pc-line" data-pcl="${E(x.contract_id)}" data-pcx="${E(x.id)}">读取付款合同…</div>` : ''}${x.over_reason ? `<small style="color:var(--red)">超出总价原因：${E(x.over_reason)}</small>` : ''}
    ${x.status === 'paid' ? `<small style="color:var(--ok)">${E(x.paid_on)} 已付${x.paid_account ? ' · 从 ' + E(x.paid_account) + (x.advanced_by ? '（' + E(x.advanced_by) + '）' : '') : ''}${x.paid_ref ? ' · 参考号 ' + E(x.paid_ref) : ''}${x.payer ? ' · ' + E(x.payer) : ''}</small>` : ''}
    ${x.closed_reason ? `<small style="color:var(--red)">${E(x.closed_reason)}</small>` : ''}
    ${movesLine(x)}
@@ -1279,7 +1367,7 @@ let projId = null;
 const PST = { draft: '草稿', confirmed: '已签约', executing: '施工中', accepted: '已验收' }, EST = { pending: '待批准', approved: '待付款', paid: '已付款' };
 VIEWS.project = async () => {
   if (!projId) { tab = 'profit'; return VIEWS.profit(); }
-  const [d, ov] = await Promise.all([rpc('renovation_finance_project', { p_id: projId }), getOV()]);
+  const [d, ov, pcd] = await Promise.all([rpc('renovation_finance_project', { p_id: projId }), getOV(), pcLoad(projId, true)]);
   OV = ov; const op = (OV.projects || []).find(x => x.id === projId) || { work_orders: [], shared: 0 };
   const pays = d.payments || [], exps = (d.expenses || []).filter(x => (x.currency || 'MYR') === 'MYR'), inst = (d.installments || []).filter(x => !x.cancelled && !x.merged);
   const received = pays.filter(x => x.verified).reduce((t, x) => t + (x.kind === 'refund' ? -1 : 1) * Number(x.amount), 0);
@@ -1312,6 +1400,7 @@ VIEWS.project = async () => {
      ${Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="fx-inst"><span>${CAT[k] || E(k)}</span><span style="text-align:right"><b>${RM(v)}</b></span><div class="fx-bar"><i style="width:${v / maxCat * 100}%"></i></div></div>`).join('') || '<p class="hint" style="padding:0 15px">还没有支出。</p>'}
      ${op.work_orders.length ? `<div class="fx-ph" style="border-top:1px solid var(--line)"><b>各子订单</b><span>合同额按清单原价</span></div>${op.work_orders.map(o => { const over = o.committed > o.contract && o.contract > 0; return `<div class="fx-inst"><span>${E(o.name)}</span><span style="text-align:right" class="${over ? 'bad' : ''}">已花 ${RM(o.committed)}${over ? ' 超支' : ''}</span><small>合同 ${RM(o.contract)} · 毛利率 ${pct(o.contract - o.committed, o.contract)}</small></div>`; }).join('')}<div class="fx-inst"><span>整单公共（清运、运费等）</span><span style="text-align:right">已花 ${RM(op.shared)}</span></div>` : ''}</article>
    </section>
+   ${pcPanelHTML(pcd)}
    <section class="fx-panel" style="margin-bottom:12px"><div class="fx-ph"><b>收款记录</b><span>${pays.length} 笔</span></div><div style="overflow:auto"><table class="fx-table fx-t6"><thead><tr><th>日期</th><th>类型</th><th>期数</th><th>方式 / 参考号</th><th>状态</th><th style="text-align:right">金额</th></tr></thead><tbody>
     ${pays.map(x => `<tr><td>${E(String(x.paid_on || ''))}</td><td><span class="fx-pill ${x.kind === 'refund' ? 'p-refund' : 'p-ok'}">${x.kind === 'refund' ? '退款' : '收款'}</span></td><td>${x.installment ? '第 ' + x.installment + ' 期' : '多期合并'}</td><td>${E(PMETHOD[x.method] || x.method)}<span class="sub">${E(x.reference || '')}${x.by ? ' · ' + E(x.by) : ''}</span></td><td>${payState(x)}</td><td class="amt">${x.kind === 'refund' ? '− ' : '+ '}${RM(x.amount)}</td></tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted)">还没有收款。</td></tr>'}
    </tbody></table></div></section>
@@ -1321,6 +1410,39 @@ VIEWS.project = async () => {
    <p class="hint" style="margin:10px 1px 0">已收款只算已核对的（现金要店长核对后才算）。总支出 = 已批准 + 已付款，待批准的不算。</p>`;
 };
 $('view').addEventListener('click', e => { if (tab === 'project' && e.target.closest('[data-back]')) { tab = 'profit'; show(); } });
+
+// ---------- 整装单看板：付款合同（录总价、店长确认 / 改 / 作废、把没挂合同的旧请款补挂上） ----------
+const PCE = { edit: null, add: null, msg: '' };
+function pcPanelHTML(d) {
+  if (!d || d.err) return `<section class="fx-panel" style="margin-bottom:12px"><div class="fx-ph"><b>付款合同</b></div><p class="hint" style="padding:0 15px 10px;color:var(--red)">${E(d?.err || '读取失败')}</p></section>`;
+  const cs = d.contracts, sum = k => cs.reduce((t, c) => t + Number(c[k]), 0), mgr = d.can_manage;
+  return `<section class="fx-panel" style="margin-bottom:12px" id="pc-panel"><div class="fx-ph"><b>付款合同（跟供应商 / 师傅谈好的总价）</b><span>总价 ${RM(sum('total'))} · 已付 ${RM(sum('paid'))} · 还要付 ${RM(sum('total') - sum('paid'))}</span></div>
+   ${PCE.msg ? `<p class="hint" style="padding:0 15px;color:var(--red)">${E(PCE.msg)}</p>` : ''}
+   ${cs.map(c => { const left = Number(c.total) - Number(c.paid) - Number(c.pending);
+     if (PCE.edit === c.id) return `<div style="padding:8px 15px;border-top:1px solid var(--line)">${pcNewHTML(PCE.form, 'pce')}<button type="button" class="btn sec" data-pce-cancel style="width:100%">取消</button></div>`;
+     return `<div class="fx-inst"><span><b>${pcName(c)}</b> <small>${CAT[c.category] || ''}</small> ${pcTag(c)}</span><span style="text-align:right"><b>${RM(c.total)}</b></span>
+      <small>已付 ${RM(c.paid)}（${c.rows.filter(r => r.status === 'paid').length} 期） · 已申请待付 ${RM(c.pending)}${c.creator ? ' · 录入 ' + E(c.creator) : ''}</small><small style="text-align:right;color:${left < -0.004 ? 'var(--red)' : 'inherit'}">${left < -0.004 ? '超出 ' + RM(-left) : '还剩 ' + RM(left)}</small>
+      <div style="grid-column:1/-1">${pcBar(c)}</div>
+      ${mgr ? `<div style="grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap">${c.status === 'draft' ? `<button type="button" class="btn" data-pc-act="confirm" data-id="${c.id}" style="min-height:36px;padding:4px 12px;font-size:13px">确认总价</button>` : ''}<button type="button" class="btn sec" data-pc-edit="${c.id}" style="min-height:36px;padding:4px 12px;font-size:13px">改</button>${c.rows.length ? '' : `<button type="button" class="btn red" data-pc-act="void" data-id="${c.id}" style="min-height:36px;padding:4px 12px;font-size:13px">作废</button>`}</div>` : ''}</div>`; }).join('') || '<p class="hint" style="padding:0 15px">还没有付款合同。分几期付给同一家的（油漆、电工、门窗厂……）都建一条，以后请款就能看到已付和还剩。</p>'}
+   <div style="padding:8px 15px 12px;border-top:1px solid var(--line)">${PCE.add ? pcNewHTML(PCE.add, 'pca') + '<button type="button" class="btn sec" data-pca-cancel style="width:100%">取消</button>' : '<button type="button" class="btn sec" data-pca-open style="width:100%">＋ 加一条付款合同</button>'}</div>
+   ${mgr && d.unlinked.length && cs.length ? `<div class="fx-ph" style="border-top:1px solid var(--line)"><b>还没挂合同的请款（旧账补挂）</b><span>${d.unlinked.length} 笔</span></div>
+    ${d.unlinked.slice(0, 60).map(x => `<div class="fx-inst"><span>${E(String(x.spent_on || ''))} · ${E(x.payee)} <small>${CAT[x.category] || ''} · ${ST[x.status] || ''}</small></span><span style="text-align:right">${RM(x.amount)}</span>
+     <div style="grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap"><select data-pcu="${x.id}" style="flex:1 1 200px;min-height:36px">${cs.map(c => `<option value="${c.id}"${c.payee.toLowerCase() === String(x.payee).toLowerCase() ? ' selected' : ''}>${pcName(c)}</option>`).join('')}</select><input data-pcr="${x.id}" placeholder="超出总价时写原因" maxlength="300" style="flex:1 1 160px;min-height:36px"><button type="button" class="btn sec" data-pc-link="${x.id}" style="min-height:36px;padding:4px 12px;font-size:13px">挂上</button></div></div>`).join('')}` : ''}
+  </section>`;
+}
+$('view').addEventListener('input', e => { if (tab !== 'project') return; const t = e.target; if (t.dataset.pca && PCE.add) PCE.add[t.dataset.pca] = t.value; if (t.dataset.pce && PCE.form) PCE.form[t.dataset.pce] = t.value; });
+$('view').addEventListener('click', async e => {
+  if (tab !== 'project') return; const b = e.target.closest('button'); if (!b || !b.closest('#pc-panel')) return;
+  const run = async fn => { b.disabled = true; PCE.msg = ''; try { await fn(); } catch (err) { PCE.msg = err.message || String(err); } b.disabled = false; show(); };
+  if (b.hasAttribute('data-pca-open')) { PCE.add = { item: '', payee: '', category: 'labour', total: '' }; show(); }
+  else if (b.hasAttribute('data-pca-cancel')) { PCE.add = null; show(); }
+  else if (b.hasAttribute('data-pce-cancel')) { PCE.edit = null; show(); }
+  else if (b.dataset.pcEdit) { const c = PC[projId].contracts.find(x => x.id === b.dataset.pcEdit); PCE.edit = c.id; PCE.form = { item: c.item, payee: c.payee, category: c.category, total: String(c.total) }; show(); }
+  else if (b.hasAttribute('data-pca-save')) run(async () => { await rpc('pay_contract_save', { p_data: { project_id: projId, ...PCE.add } }); PCE.add = null; });
+  else if (b.hasAttribute('data-pce-save')) run(async () => { await rpc('pay_contract_save', { p_data: { id: PCE.edit, ...PCE.form } }); PCE.edit = null; });
+  else if (b.dataset.pcAct) run(() => rpc('pay_contract_act', { p_id: b.dataset.id, p_act: b.dataset.pcAct }));
+  else if (b.dataset.pcLink) { const id = b.dataset.pcLink, sel = document.querySelector(`[data-pcu="${id}"]`), why = document.querySelector(`[data-pcr="${id}"]`); run(() => rpc('pay_contract_link', { p_expense: id, p_contract: sel.value, p_reason: why.value.trim() || null })); }
+});
 
 // ---------- 财务总览（首页）：先处理要你确认的款项，再看本月收支、趋势和支出构成 ----------
 // 数字全部来自现有数据：renovation_finance_overview（和看板同一份）+ 待对账 / 待批准 / 待付款列表。马币以外的币种不相加。
