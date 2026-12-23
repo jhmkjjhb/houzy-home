@@ -28,7 +28,7 @@ function input(value,attrs=''){return `<input value="${esc(value)}" ${attrs}>`;}
 function options(map,val){return Object.entries(map).map(([v,n])=>`<option value="${esc(v)}" ${v===val?'selected':''}>${esc(n)}</option>`).join('');}
 function effectiveSnapshot(){return project&&project.state!=='draft'&&additionData?{...snapshot,lines:additionData.lines,net:additionData.total,payments:additionData.plan.filter(p=>!p.cancelled&&!p.pending_signature),has_additions:additionData.additions_total>0,has_deductions:Number(deductionData?.deductions_total)>0,original_net:snapshot.net,additions_total:additionData.additions_total,deductions_total:deductionData?.deductions_total||0,deductions:(deductionData?.entries||[]).filter(d=>d.status==='signed'),warnings:[...(snapshot.warnings||[]),...(additionData.additions_total>0?['本清单包含单独登记的新增工项／材料，原合同PDF未改写。']:[]),...(Number(deductionData?.deductions_total)>0?['本清单已扣除客户签署的减项，原合同PDF及减项确认凭据保留。']:[])]}:snapshot;}
 function updateTotals(recalculate=false){const result=C.validate(snapshot);
- if(recalculate&&project?.state==='draft'&&Number.isFinite(result.total)&&result.total>=Number(snapshot.discount)){
+ if(recalculate&&(!project||project.state==='draft')&&Number.isFinite(result.total)&&result.total>=Number(snapshot.discount)){
   const next=Math.round((result.total-Number(snapshot.discount))*100);
   if(next!==Math.round(Number(snapshot.net)*100)){
    snapshot.net=next/100;$('net').value=snapshot.net;
@@ -80,7 +80,7 @@ function render(){
  $('raw').textContent=snapshot.source_text||'暂无提取原文';
  {const wasOpen=$('warnings').querySelector('details')?.open;$('warnings').innerHTML=(snapshot.warnings||[]).length?`<details class="warning" ${wasOpen?'open':''}><summary style="cursor:pointer"><b>导入核对提醒（${snapshot.warnings.length} 条）</b> <span style="font-weight:normal;opacity:.75">点开查看 / 收起</span></summary><ul>`+snapshot.warnings.map(w=>`<li>${esc(w)}</li>`).join('')+'</ul></details>':'';}
  for(const id of ['discount','net','signed-on','add-line','add-material','add-payment','save'])$(id).disabled=!project||locked;
- $('contract-file').disabled=!!locked;$('gen-contract').disabled=!!locked;$('contract-lang').disabled=!!locked;
+ $('contract-file').disabled=!!locked;$('ai-order').disabled=!!locked;$('gen-contract').disabled=!!locked;$('contract-lang').disabled=!!locked;
  $('view-contract').textContent=upload?'预览所选合同PDF':'查看归档合同';
  $('view-contract').disabled=!upload&&!snapshot.contract_path;
  $('confirm').disabled=!project||locked;$('split').disabled=!project||!['confirmed','executing'].includes(project.state);
@@ -217,7 +217,7 @@ $('contract-file').onchange=()=>guarded(async()=>{
  const file=$('contract-file').files[0];if(!file)return;
  if(file.size>20*1024*1024||!(/\.pdf$/i.test(file.name)))throw new Error('请选择20MB以内的PDF合同');
  // 报价转入的清单已经核对过金额：上传的签署合同只归档，不再读 PDF 覆盖清单
- if(snapshot.from_quote){upload=file;dirty=true;render();message('签署合同已选好。核对清单和付款计划后，点「保存核对版本」归档。');return;}
+ if(snapshot.from_quote||snapshot.from_ai){upload=file;dirty=true;render();message('签署合同已选好。核对清单和付款计划后，点「保存核对版本」归档。');return;}
  message('正在读取PDF文字与表格…');const {customer_name,customer_phone,...parsed}=await parsePDF(file);
  if(project&&parsed.contract_no&&parsed.contract_no!==project.contract_no)throw new Error('合同编号与当前项目不一致，请先核对，不会导入到其他项目');
  if(snapshot.lines.length&&!confirm('导入将替换尚未锁定的清单，是否继续？'))return;
@@ -260,6 +260,16 @@ $('lines').addEventListener('click',async e=>{const b=e.target.closest('[data-no
 });
 $('lines').onclick=e=>{if(project?.state!=='draft')return;const b=e.target.closest('button');if(!b)return;const line=b.closest('[data-line]'),i=Number(line?.dataset.line);if(b.dataset.delete!==undefined)snapshot.lines.splice(i,1);else if(b.dataset.addWarranty!==undefined)snapshot.lines[i].warranties.push({component:'',years:null,source:''});else if(b.dataset.deleteWarranty!==undefined)snapshot.lines[i].warranties.splice(+b.dataset.deleteWarranty,1);else return;dirty=true;renderLines();updateTotals(true);};
 function addDraftLine(kind='work'){snapshot.lines.push({id:'M-'+crypto.randomUUID().slice(0,8),name:'',spec:'',qty:1,unit:'lot',rate:0,kind,group:kind==='stock'?'新增材料':'新增工项',warranties:[{component:'质保待核对',years:null,source:'待补充合同条款'}]});dirty=true;renderLines();updateTotals(true);}
+// AI 开单：读出来的清单只填进草稿，不保存；客户资料只填空着的格子
+$('ai-order').onclick=()=>{if(project&&project.state!=='draft')return;RenoAiOrder.open({sb,mode:'contract',has:snapshot.lines.length,onFill:({rows,customer,how})=>{
+ const replace=how==='replace',next=RenoAiOrder.toContract(rows,replace?[]:snapshot.lines);
+ snapshot.lines=replace?next.lines:[...snapshot.lines,...next.lines];snapshot.discount=Math.round(((replace?0:Number(snapshot.discount)||0)+next.discount)*100)/100;snapshot.from_ai={at:new Date().toISOString()};dirty=true;
+ if(!project){const put=(id,v)=>{if(v&&!$(id).value.trim())$(id).value=v;};put('customer-name',customer.name);put('address',customer.address);
+  const ph=String(customer.phone||'').trim(),n=C.normalizePhone(ph,ph.startsWith('+')?'':'60');put('customer-phone',n?'+'+n:ph);
+  if(!$('contract-no').value.trim()){const d=new Date(),p2=n=>String(n).padStart(2,'0');$('contract-no').value=`HZ-RC-${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}-${$('customer-phone').value.replace(/\D/g,'').slice(-4)||'0000'}`;}}
+ render();updateTotals(true);$('discount').value=snapshot.discount;$('checklist-details').open=true;
+ message(`AI 开单已填入 ${next.lines.length} 项，合同价 RM ${fmt(snapshot.net)}，还没保存。${project?'':'请补齐客户资料，点「保存项目草稿」；'}${snapshot.payments.length?'核对付款计划':'填好付款计划'}后点「保存核对版本」。`);
+}});};
 $('add-line').onclick=()=>addDraftLine('work');$('add-material').onclick=()=>addDraftLine('stock');
 for(const [id,key] of [['discount','discount'],['net','net'],['signed-on','signed_on']])$(id).oninput=()=>{snapshot[key]=id==='signed-on'?$(id).value:Number($(id).value);dirty=true;updateTotals(id==='discount');};
 $('payments').oninput=e=>{const r=e.target.closest('[data-payment]');if(!r)return;const k=e.target.dataset.pkey;if(k){snapshot.payments[+r.dataset.payment][k]=k==='amount'?Number(e.target.value):e.target.value;dirty=true;draftPaymentWeights=snapshot.payments.map(p=>Number(p.amount)||0);}};
