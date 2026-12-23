@@ -14,7 +14,7 @@ const serve=(p,body)=>p.route('**/*',r=>{const u=new URL(r.request().url());if(u
   await p.goto('https://houzyhome.com/portal/staff.html');await p.waitForFunction(()=>typeof openDetail==='function');await p.waitForTimeout(700);await p.evaluate(()=>openDetail('o1'));await p.waitForSelector('[data-label="货品名称"]',{state:'attached',timeout:8000});return p;};
  const f=(p,id,k)=>p.locator(`[data-item-id="${id}"][data-field="${k}"]`),calls=p=>p.evaluate(()=>window.__calls);
  const p=await staff({role:'store_manager'});
- ok(await p.locator('.item-model-sel').count()===4&&await f(p,'a','product_model').locator('option').count()===26,'每行可选官网 24 款门窗 + 岩板台面');
+ ok(await p.locator('.item-model-sel').count()===4&&await f(p,'a','product_model').locator('option').count()===27,'每行可选官网 24 款门窗 + 岩板台面 + 岛台');
  await p.evaluate(()=>document.querySelectorAll('.fold').forEach(x=>x.classList.add('open')));
  await p.evaluate(()=>{for(const i of ['a','b'])document.querySelector(`.item-model-same[data-item-id=${i}]`).checked=true;const set=(i,v)=>{const s=document.querySelector(`.item-model-sel[data-item-id=${i}]`);s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}));};set('a','HZ-D09');set('c','HZ-C02');document.querySelector('[data-item-id=d][data-field=customer_note]').value=' 12 mm 岩板 <b>圆边</b> ';});
  ok(await f(p,'b','product_model').inputValue()==='HZ-D09'&&await f(p,'d','product_model').inputValue()==='','勾了同款的一起改，没勾的不动');
@@ -40,6 +40,8 @@ const serve=(p,body)=>p.route('**/*',r=>{const u=new URL(r.request().url());if(u
  // 店员页面没刷新 → 链接只有型号、没有资料：客户页要自己补上；不认识的型号不能让报价打不开
  const late=await client({...pay,specs:{'HZ-D09':sp['HZ-D09']},items:[['厨房 1 岩板台面','HZ-T01'],['折叠门','HZ-D09'],['其他','HZ-X99']].map(([product_name,model])=>({product_name,quantity:1,unit:'项',unit_price:1,total_price:1,model}))});await late.waitForTimeout(600);
  ok(await late.locator('.pd-sw img').count()===8&&await late.locator('.pd').count()===2&&!late.errs.length,'链接缺资料时自动补上 '+late.errs);
+ const isl=await client({...pay,specs:{'HZ-T02':sp['HZ-T02']},items:[{product_name:'厨房 2 伸缩岛台',quantity:1,unit:'项',unit_price:1,total_price:1,model:'HZ-T02'}]});await isl.waitForTimeout(500);if(!/用在/.test(await isl.innerText('#app')))await isl.click('#lang-toggle');await isl.waitForTimeout(300);t=await isl.innerText('.pd');
+ ok(await isl.locator('.pd-is img').evaluateAll(a=>a.length===12&&a.every(i=>i.naturalWidth>0))&&/岛台 · 款式/.test(t)&&/款式参考/.test(t)&&/椅子和摆设不包含/.test(t),'岛台 12 款图和说明');ok(!/出厂|工厂|小红书|RM|¥/.test(JSON.stringify(sp['HZ-T02'])+t),'岛台不带价格和来源');ok(await isl.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)&&!isl.errs.length,'岛台手机正常 '+isl.errs);if(process.env.SHOT)await isl.locator('.pd').screenshot({path:process.env.SHOT+'-isl.png'});
  const old=await client({...pay,specs:undefined,items:pay.items.map(({model,note,...i})=>i)});ok(await old.locator('.pd').count()===0&&!/产品说明|Product details/.test(await old.innerText('#app')),'旧报价链接照旧');
  console.log(`order product info: ${n} checks passed`);
 }finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1);});

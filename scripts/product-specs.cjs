@@ -14,6 +14,10 @@ for(const [cat,list] of Object.entries(S))for(const m of list){if(HIDE.has(m.c))
  if(both('wt_1')[0]!=='岩板')throw new Error('wt_1 不是岩板');
  const swatches=[1,2,3,4,5,6,7,8].map(i=>{if(!fs.existsSync(path.join(root,`images/kitchen/wt-s${i}.webp`)))throw new Error('缺花色图 '+i);return [...both('wt_s'+i),'wt-s'+i];});
  specs['HZ-T01']={cat:'stone',name:['岩板台面','Sintered stone worktop'],desc:both('wt_1d'),swatches};}
+// 岛台款式图：用户 2026-12-23 提供；不写出厂价、厂名。能否伸缩厂家未确认，页面上不承诺
+specs['HZ-T02']={cat:'island',name:['岛台','Kitchen island'],desc:['岛台与餐桌连成一体，先选喜欢的款式。','An island with a joined dining table. Pick the style you like first.'],
+ swatches:Array.from({length:12},(_,i)=>{if(!fs.existsSync(path.join(root,`images/kitchen/isl-${i+1}.webp`)))throw new Error('缺岛台图 '+(i+1));return [`款式 ${i+1}`,`Style ${i+1}`,'isl-'+(i+1)];}),
+ foot:['图片为款式参考，岩板纹路和颜色以实物样板为准。尺寸、材料、伸缩方式、水槽、酒柜、灯带等配置和最终价格，选定款式后由顾问与您确认；椅子和摆设不包含。','Photos are for style reference; confirm stone pattern and colour on a real sample. Size, materials, extension, sink, wine storage, lighting and the final price are confirmed with your consultant after you choose. Chairs and props are not included.']};
 const text='// 自动生成，不要手改：node scripts/product-specs.cjs（来源：windows.html、kitchen.html）\nwindow.HOUZY_PRODUCT_SPECS = '+JSON.stringify(specs)+';\n';
 if(process.argv.includes('--check')){if(fs.readFileSync(out,'utf8')!==text){console.error('portal/product-specs.js 和官网不一致，请重跑 node scripts/product-specs.cjs');process.exit(1);}console.log(`product specs match the website: ${Object.keys(specs).length} models`);}
 else{fs.writeFileSync(out,text);console.log('written',Object.keys(specs).length);}
