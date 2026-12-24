@@ -25,7 +25,7 @@ window.HouzyPushDetail = (() => {
   async function entry(sb, e) {
     const p = await project(sb, e.project_id), d = e.data || {};
     let h = row('工地', E(p ? `${p.contract_no} · ${p.address || ''}` : '')) + row('类型', E(KIND[e.kind] || e.kind)) + row('日期', E(day(e.on_date))) + row('内容', E(e.note));
-    if (e.kind === 'issue') h += row('处理人', E(d.responsible)) + row('期限', E(day(d.due_on))) + row('状态', E(ISSUE[e.status] || e.status)) + (d.rejected ? row('退回原因', E(d.rejected.note)) : '');
+    if (e.kind === 'issue') h += row('处理人', E(d.responsible)) + row('期限', E(day(d.due_on))) + row('状态', E(ISSUE[e.status] || e.status)) + (d.closed ? row('关闭原因', E(d.closed.note)) : d.rejected ? row('退回原因', E(d.rejected.note)) : '');
     if (e.kind === 'delay') h += row('延误', E(`${d.days || ''} 天 · ${REASON[d.reason] || ''}`)) + row('状态', E(e.status === 'confirmed' ? '店长已确认' : e.status === 'rejected' ? '店长已驳回' : '等店长确认'));
     if (e.kind === 'pause') h += row('停工', E(`${day(d.from)} 至 ${day(d.to)}`)) + row('状态', E(e.status === 'confirmed' ? '店长已确认' : e.status === 'rejected' ? '店长已驳回' : '等店长确认'));
     if (e.kind === 'inspection') h += row('节点', E(d.milestone)) + row('结果', E(d.pass ? '通过' : '不合格')) + row('检查项', (d.checks || []).map(c => `${c.ok ? '✓' : '✗'} ${E(c.item)}`).join('<br>'));
@@ -93,7 +93,7 @@ window.HouzyPushDetail = (() => {
     ['⚠ 工地问题 / ⏳ 延误 / ⏸ 停工 / ❌ 验收不合格', '监理在工地记了这些', '本店店长、区域经理、总经理 / 管理员', '工地、监理、内容、处理人和期限 / 延误天数和原因 / 停工日期 / 不合格项'],
     ['✅ 问题已处理，请确认', '监理拍照点了「已处理」', '本店店长、区域经理、总经理 / 管理员', '问题、监理处理说明、照片张数'],
     ['↩️ 店长说问题没解决', '店长把问题退回', '负责的监理（内部账号）', '问题、退回原因、退回人'],
-    ['⏰ 问题过期未处理', '每天早上 9:00 检查', '监理 + 店长', '几个问题过期、哪个工地'],
+    ['⏰ 问题过期未处理', '每天早上 9:00 检查：过了期限，或没填期限满 3 天；竣工的工地不提醒', '现在的监理 + 店长', '几个问题过期、哪个工地'],
     ['🔔 问题等你确认', '每天早上 9:00 检查：监理处理了超过 1 天还没确认', '店长', '几个问题、哪个工地'],
     ['📅 今天要去 N 个工地', '每天早上 8:00', '监理本人', '上午 / 下午、去哪个工地、做什么'],
   ];
