@@ -43,6 +43,13 @@ try{
   return out;});
  ok(amt.draft===2500,'草稿加负数优惠行后金额降到 2500，实际 '+amt.draft);
  ok(amt.paid===3000,'正式订单补录不往下调，实际 '+amt.paid);
+ // 收款后补录 6000：后面三期各加 2000，和付款链接的金额（order-addon-spread-db.mjs）一样
+ const panel=await page.evaluate(()=>{const o={id:'o1',status:'paid',payment_status:'partial',currency:'MYR',amount:45000.30,installments:4,pay_splits:[20,30,30,20],pay_stages:[null,'before_ship','on_arrival','on_completion']};
+  const pays=[{seq:1,pct:20,amount:7800.06,method:'transfer',paid_at:'2026-12-23T00:00:00Z'}];const read=x=>{const d=document.createElement('div');d.innerHTML=renderPaymentPanel(x,pays);return d.textContent.replace(/\s+/g,' ');};
+  return {spread:read({...o,pay_adjust:[0,2000,2000,2000]}),plain:read(o)};});
+ ok((panel.spread.match(/应收 RM 13,700\.09/g)||[]).length===2&&panel.spread.includes('应收 RM 9,800.06')&&panel.spread.includes('RM 7,800.06'),'每期各加 2000：'+panel.spread);
+ ok((panel.spread.match(/含补录加的 RM 2,000\.00/g)||[]).length===3,'每期写明含补录加的 2000');
+ ok(panel.plain.includes('应收 RM 13,500.09')&&!panel.plain.includes('含补录'),'没分摊的旧单照旧');
  ok(!errors.length,'no page errors: '+errors.join(' | '));
  console.log('order draft add items: '+checks+' checks passed');
 }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exit(1);});

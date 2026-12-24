@@ -7359,12 +7359,15 @@ function renderPaymentPanel(o, payments) {
   const planMissing = paidCnt > 0 && totalPaidPct < 100 && (o.installments || 1) === 1 && !(o.pay_splits?.length > 1);
   const canStage = canRec && !planMissing && !['draft', 'cancelled', 'closed', 'completed', 'after_sales'].includes(o.status) && payStatus !== 'paid';
   const unpaid   = [];
+  // 收款后补录加的钱，平均分到还没收的几期（数据库 _spread_order_addon 写入；算法和 _order_payment_quote 一致）
+  const adjust   = Array.isArray(o.pay_adjust) && o.pay_adjust.length === n ? o.pay_adjust.map(Number) : Array(n).fill(0);
+  const baseAmt  = Number(o.amount) - adjust.reduce((a, b) => a + b, 0);
   let recordedSoFar = 0;
   const rows = Array.from({ length: n }, (_, i) => {
     const seq     = i + 1;
     const pct     = splits[i] ?? Math.floor(100 / n);
     const rec     = payments?.find(p => p.seq === seq);
-    const instAmt = rec?.amount != null ? Number(rec.amount) : i === n - 1 ? cents(o.amount - recordedSoFar) : cents(o.amount * pct / 100);
+    const instAmt = rec?.amount != null ? Number(rec.amount) : i === n - 1 ? cents(o.amount - recordedSoFar) : cents(cents(baseAmt * pct / 100) + adjust[i]);
     recordedSoFar += instAmt;
     if (!rec) unpaid.push({ seq, amt: instAmt, stage: stages[i] });
     const paid    = payments?.find(p => p.seq === seq);
@@ -7399,6 +7402,7 @@ function renderPaymentPanel(o, payments) {
           <div>
             <div class="text-sm font-medium text-gray-800">${n > 1 ? `第${seq}期 · ${pct}%` : '全款'}</div>
             <div class="text-xs text-gray-400">应收 ${fmtAmt(instAmt, currency)}</div>
+            ${adjust[i] > 0 ? `<div class="text-xs" style="color:#b45309">含补录加的 ${fmtAmt(adjust[i], currency)}</div>` : ''}
             ${seq > 1 && stages[i] ? (canStage
               ? `<label class="text-xs text-gray-500 flex items-center gap-1 mt-1 whitespace-nowrap">什么时候收
                    <select id="pay-stage-${seq}" onchange="savePayStage('${o.id}',${seq})" class="border border-gray-200 rounded px-1 py-1 text-xs">${payStageOptions(seq, stages[i])}</select></label>`
