@@ -73,7 +73,8 @@
 .ads-changes{list-style:none;padding:0;margin:0;font-size:14px}.ads-changes li{display:flex;gap:14px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}.ads-changes time{color:var(--muted);font-variant-numeric:tabular-nums;min-width:44px;white-space:nowrap}.ads-changes span{overflow-wrap:anywhere}
 .renovation-workspace .ads-link{background:none;border:0;color:var(--muted);text-decoration:underline;padding:4px;min-height:0;font-weight:400;font-size:13px;margin-left:auto}.renovation-workspace .ads-link:hover:not(:disabled){background:none;color:var(--v-stop)}
 .ads-form{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:14px 0}
-.ads-form label{flex:0 1 180px}.ads-form label.grow{flex:1 1 260px}
+.ads-form label{flex:0 1 180px}.renovation-workspace .ads-form input,.renovation-workspace .ads-form select{height:44px}.renovation-workspace #freshness{max-width:none;font-size:13px}
+.ads-form label.grow{flex:1 1 260px}
 .ads-funnel{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:16px}
 .ads-funnel>div{padding:0 18px;border-left:1px solid var(--line)}.ads-funnel>div:first-child{padding-left:0;border:0}
 .ads-funnel span{font-size:13px;color:var(--muted)}.ads-funnel strong{display:block;font-size:22px;color:var(--hz-green)}.ads-funnel small{font-size:12px;color:var(--muted)}

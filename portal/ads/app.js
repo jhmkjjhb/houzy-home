@@ -38,6 +38,7 @@
     $('table').innerHTML = V.table(list, state.level, { more: state.more, platform: state.platform, multi: b.active.length > 1, tracked: b.sourced > 0, filtered: !!state.verdict });
     const cover = rows.reduce((t, x) => t + Number(x.cost), 0) / (b.now.cost || 1);
     $('table-note').textContent = state.level === 'search_term' ? `Google 出于隐私只公开一部分搜索。这里看得到的占总花费 ${Math.round(cover * 100)}%，其余 Google 不给看。` + (list.length > 60 ? ' 只列花费最高的 60 个。' : '') : state.level === 'keyword' && rows.some(x => x.rest) ? '「没有对应广告词」是 Google 按你的网页内容自动匹配的搜索。' : '';
+    if (!b.sourced && state.level !== 'search_term') $('table-note').textContent += '「真实客户」显示 — 是因为还没有客户登记来源码，不是没有客户。';
   }
   function drawCharts() {
     const box = $('charts'); box.innerHTML = V.charts(board, Math.max(340, Math.min(1100, box.clientWidth || 960)));

@@ -17,7 +17,7 @@ ok(k.find(x=>x.rest).cost===80&&k.reduce((t,x)=>t+x.cost,0)===400,'unassigned sp
 // A real customer counts only when traced; clicks are never presented as customers.
 const jb=k.find(x=>x.name==='jb renovation');ok(jb.leads===1&&jb.won===1,'traced customer counted, invalid one ignored');ok(b.sourced===1&&b.unknown===1&&b.valid.length===2,'unknown source kept separate');
 ok(/1 位对得上广告，1 位还对不上/.test(V.kpis(b))&&V.kpis(b).includes('¥400'),'cost per customer uses traced customers only');
-const none=V.board(data({leads:[]}),{platform:'all'});ok(V.kpis(none).includes('还没登记')&&!/真实客户<\/th>/.test(V.table(none.rows('keyword'),'keyword',{tracked:none.sourced>0})),'no customers registered: says so instead of showing zeros or clicks');
+const none=V.board(data({leads:[]}),{platform:'all'});ok(V.kpis(none).includes('还没登记')&&/data-h="真实客户">—</.test(V.table(none.rows('keyword'),'keyword',{tracked:none.sourced>0})),'no customers registered: says so instead of showing zeros or clicks');
 ok(V.funnel(none).includes('还没对上')&&V.insights(none).some(i=>/真实客户/.test(i.title)),'missing attribution is raised');
 // Text typed by strangers or read from Google is shown as text.
 ok(!V.table(k,'keyword',{}).includes('<img')&&!V.charts(b).includes('<b>改预算'),'names and notes escaped');

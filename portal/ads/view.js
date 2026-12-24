@@ -109,7 +109,7 @@ window.AdsView = (() => {
   const label = x => x.level === 'campaign' ? x.campaign : x.level === 'adgroup' ? x.adgroup : x.name;
   function table(rows, level, opt) {
     if (!rows.length) return `<p class="ads-empty">${opt.filtered ? '这个结论下没有内容。' : level === 'search_term' ? '这段时间没有读到客户搜的字。' : '这段时间没有数据。'}</p>`;
-    const tracked = opt.tracked && level !== 'search_term';
+    const tracked = level !== 'search_term', known = opt.tracked;
     const head = ['<th scope="col">' + LEVELS[level] + '</th>', '<th scope="col">结论</th>', '<th scope="col" class="n">花费</th>', tracked ? '<th scope="col" class="n">真实客户</th><th scope="col" class="n">每个客户</th>' : '', '<th scope="col" class="n">WhatsApp 点击</th>', '<th scope="col" class="n">每次点击 WhatsApp</th>',
       opt.more ? '<th scope="col" class="n">展示</th><th scope="col" class="n">广告点击</th><th scope="col" class="n">点击率</th><th scope="col" class="n">每次广告点击</th><th scope="col" class="n">上期每次 WhatsApp</th>' : ''].join('');
     const body = rows.slice(0, opt.limit || 60).map(x => {
@@ -117,7 +117,7 @@ window.AdsView = (() => {
       const status = STATUS[x.status] || '';
       return `<tr class="${x.live ? '' : 'off'}"><th scope="row"><b>${esc(label(x))}</b>${status ? ` <span class="ads-off">${status}</span>` : ''}<small>${esc(place)}</small></th>
        <td><span class="ads-tag v-${x.verdict.key}">${VERDICT[x.verdict.key]}</span><small>${esc(x.verdict.why)}</small></td><td class="n" data-h="花费">${money(x.cost, c, 2)}</td>
-       ${tracked ? `<td class="n" data-h="真实客户">${x.leads || '0'}</td><td class="n" data-h="每个客户">${x.leads ? money(x.cost / x.leads, c) : '—'}</td>` : ''}<td class="n" data-h="WhatsApp 点击">${conv(x.conversions)}</td><td class="n" data-h="每次点击 WhatsApp">${money(div(x.cost, x.conversions >= 1 ? x.conversions : 0), c, 2)}</td>
+       ${tracked ? `<td class="n" data-h="真实客户">${known ? x.leads : '—'}</td><td class="n" data-h="每个客户">${x.leads ? money(x.cost / x.leads, c) : '—'}</td>` : ''}<td class="n" data-h="WhatsApp 点击">${conv(x.conversions)}</td><td class="n" data-h="每次点击 WhatsApp">${money(div(x.cost, x.conversions >= 1 ? x.conversions : 0), c, 2)}</td>
        ${opt.more ? `<td class="n" data-h="展示">${num(x.impressions)}</td><td class="n" data-h="广告点击">${num(x.clicks)}</td><td class="n" data-h="点击率">${pct(div(x.clicks, x.impressions))}</td><td class="n" data-h="每次广告点击">${money(div(x.cost, x.clicks), c, 2)}</td><td class="n" data-h="上期每次 WhatsApp">${money(div(x.p_cost, x.p_conversions >= 1 ? x.p_conversions : 0), c, 2)}</td>` : ''}</tr>`;
     }).join('');
     return `<table class="ads-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
@@ -131,7 +131,7 @@ window.AdsView = (() => {
     const roll = d => { const s = shift(d, -6), w = b.daily.filter(x => x.day >= s && x.day <= d); return b.prevFrom > s ? null : sum(w, 'conversions') >= 1 ? sum(w, 'cost') / sum(w, 'conversions') : null; };
     const pts = days.map(d => ({ d, cost: sum(at(d), 'cost'), conv: sum(at(d), 'conversions'), roll: roll(d), notes: b.changes.filter(c => c.day === d) }));
     const L = 52, R = 78, W = width, slot = (W - L - R) / pts.length, x = i => L + slot * (i + .5);
-    const nice = v => { const p = 10 ** Math.floor(Math.log10(v || 1)); return [1, 2, 2.5, 5, 10].map(k => k * p).find(k => k >= v); };
+    const nice = v => { const p = 10 ** Math.floor(Math.log10(v || 1)); return [1, 1.2, 1.5, 2, 3, 4, 5, 6, 8, 10].map(k => k * p).find(k => k >= v); };
     const every = Math.ceil(pts.length / (W < 560 ? 5 : 10));
     const axis = (top, h, y) => [0, .5, 1].map(f => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y - h * f}" y2="${y - h * f}"/><text x="${L - 8}" y="${y - h * f + 4}" text-anchor="end">${money(top * f, cur)}</text>`).join('');
     const dates = y => pts.map((p, i) => i % every ? '' : `<text x="${x(i)}" y="${y}" text-anchor="middle">${md(p.d)}</text>`).join('');
