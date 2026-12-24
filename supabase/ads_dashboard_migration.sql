@@ -278,7 +278,7 @@ BEGIN
   'changes',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',id,'platform',platform,'day',day,'summary',summary,'campaign',campaign,'origin',origin) ORDER BY day DESC,created_at DESC),'[]') FROM ads_changes WHERE day BETWEEN least(p1,p_to-59) AND p_to),
   'leads',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',l.id,'day',l.day,'name',l.name,'code',l.code,'stage',l.stage,'amount',l.amount,'currency',l.currency,'note',l.note,
      'platform',coalesce(t.platform,l.platform),'campaign_id',t.campaign_id,'campaign',t.campaign,'adgroup_id',t.adgroup_id,'adgroup',t.adgroup,'keyword',t.keyword,'mapped',t.mapped_at IS NOT NULL) ORDER BY l.day DESC,l.created_at DESC),'[]')
-     FROM ads_leads l LEFT JOIN ads_touches t ON t.code=l.code WHERE l.day BETWEEN p1 AND p_to),
+     FROM ads_leads l LEFT JOIN ads_touches t ON t.code=l.code WHERE l.day BETWEEN least(p1,p_to-59) AND p_to),
   'touches',(SELECT jsonb_build_object('first',min(at)::date,'count',count(*) FILTER(WHERE (at AT TIME ZONE 'Asia/Kuala_Lumpur')::date BETWEEN p_from AND p_to),
      'mapped',count(*) FILTER(WHERE mapped_at IS NOT NULL AND (at AT TIME ZONE 'Asia/Kuala_Lumpur')::date BETWEEN p_from AND p_to)) FROM ads_touches WHERE kind='click'),
   'codes',(SELECT coalesce(jsonb_agg(jsonb_build_object('code',code,'platform',platform,'campaign',campaign,'ad',keyword) ORDER BY at DESC),'[]') FROM ads_touches WHERE kind='ad'));

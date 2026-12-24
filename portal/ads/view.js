@@ -80,7 +80,7 @@ window.AdsView = (() => {
     const total = list => ({ impressions: sum(list, 'impressions'), clicks: sum(list, 'clicks'), cost: sum(list, 'cost'), conversions: sum(list, 'conversions') });
     return { from: data.from, to: data.to, prevFrom: data.prev_from, platform: opt.platform, pf, cur, rule, active, currencies, currency: currencies.length === 1 ? currencies[0] : null, rows, now: total(now), before: total(before), hasBefore: before.length > 0, daily,
       leads, valid, sourced: valid.filter(l => l.code && l.platform).length, won: valid.filter(l => l.stage === 'won').length, unknown: valid.filter(l => !l.platform).length,
-      items, history: (data.history || []).filter(pick), breakdown: (data.breakdown || []).filter(pick), spans: data.spans || {}, shareSpan: data.share_span || null, todo: data.todo || [], live: items.filter(x => x.level === 'campaign' && live(x)),
+      raw: data, allLeads: data.leads || [], items, history: (data.history || []).filter(pick), breakdown: (data.breakdown || []).filter(pick), spans: data.spans || {}, shareSpan: data.share_span || null, todo: data.todo || [], live: items.filter(x => x.level === 'campaign' && live(x)),
       changes: (data.changes || []).filter(pick), touches: data.touches || {}, days: (Date.parse(data.to) - Date.parse(data.from)) / 864e5 + 1 };
   }
 
@@ -97,12 +97,12 @@ window.AdsView = (() => {
     const spark = f => { const d = []; for (let x = b.from; x <= b.to; x = shift(x, 1)) d.push(f(b.daily.filter(y => y.day === x))); const top = Math.max(...d, 0); if (!(top > 0) || d.length < 3) return ''; return `<svg class="ads-spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="${d.map((v, i) => (i ? 'L' : 'M') + (i / (d.length - 1) * 100).toFixed(1) + ' ' + (22 - v / top * 20).toFixed(1)).join('')}"/></svg>`; };
     const cell = (label, value, note, line = '') => `<div><span>${label}</span><strong>${value}</strong><small>${note}</small>${line}</div>`;
     const cvr = div(n.conversions, n.clicks), cvr0 = div(p.conversions, p.clicks);
-    return cell('花费', money(n.cost, c), delta(n.cost, p.cost) || '没有上期数据', spark(l => sum(l, 'cost'))) +
+    return cell('真实客户', real ? num(real) : '还没登记', real ? `${b.sourced} 位对得上广告，${real - b.sourced} 位还对不上` : 'WhatsApp 点击不等于客户') +
+      cell('每个客户花多少', b.sourced ? money(div(n.cost, b.sourced), c) : '—', b.sourced ? (b.touches.first && b.touches.first > b.from ? `来源码 ${md(b.touches.first)} 才开始记，之前的花费也算在内` : '花费 ÷ 对得上广告的客户') : '登记客户后才算得出') +
+      cell('花费', money(n.cost, c), delta(n.cost, p.cost) || '没有上期数据', spark(l => sum(l, 'cost'))) +
       cell('WhatsApp 点击', conv(n.conversions), delta(n.conversions, p.conversions, false) || '没有上期数据', spark(l => sum(l, 'conversions'))) +
       cell('每次 WhatsApp 点击', money(each, c, 2), (r ? `标准 ${money(r.win, c)} 以内；` : '') + (delta(each, was, true) || '没有上期数据')) +
-      cell('进官网后点 WhatsApp', pct(cvr), delta(cvr, cvr0, false) || '没有上期数据') +
-      cell('真实客户', real ? num(real) : '还没登记', real ? `${b.sourced} 位对得上广告，${real - b.sourced} 位还对不上` : 'WhatsApp 点击不等于客户') +
-      cell('每个客户花多少', b.sourced ? money(div(n.cost, b.sourced), c) : '—', b.sourced ? (b.touches.first && b.touches.first > b.from ? `来源码 ${md(b.touches.first)} 才开始记，之前的花费也算在内` : '花费 ÷ 对得上广告的客户') : '登记客户后才算得出');
+      cell('进官网后点 WhatsApp', pct(cvr), delta(cvr, cvr0, false) || '没有上期数据');
   }
 
   function spendBar(rows, currency) {

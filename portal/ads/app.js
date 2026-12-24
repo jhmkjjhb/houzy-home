@@ -3,7 +3,7 @@
   if (typeof document === 'undefined' || !document.getElementById('board')) return;
   const V = window.AdsView, P = window.AdsPro, $ = id => document.getElementById(id), esc = V.esc;
   const URL_BASE = 'https://csabbxiijzghooppayae.supabase.co', KEY = 'sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH';
-  const state = { tab: 'today', platform: 'all', from: '', to: '', level: 'keyword', verdict: '', sort: 'cost', desc: true, groups: [], find: '', campaign: null, adgroup: null, size: 1, heat: 'conversions', plan: {}, moreActs: false };
+  const state = { tab: 'boss', days: 7, platform: 'all', from: '', to: '', level: 'keyword', verdict: '', sort: 'cost', desc: true, groups: [], find: '', campaign: null, adgroup: null, size: 1, heat: 'conversions', plan: {}, moreActs: false };
   let sb, data, board;
   const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }).format(new Date());
   const message = (t, error = false) => { $('message').textContent = t; $('message').hidden = !t; $('message').classList.toggle('error', error); };
@@ -16,9 +16,10 @@
     $('platforms').innerHTML = [['all', '全部'], ...Object.entries(V.PLATFORMS)].map(([k, n]) => { const on = k === 'all' || any.some(p => p.platform === k); return `<button type="button" data-platform="${k}" aria-pressed="${state.platform === k}">${n}${on ? '' : '<small>未接入</small>'}</button>`; }).join('');
     $('from').value = data.from; $('to').value = data.to;
     const synced = any.filter(p => p.last_sync_at).map(p => `${V.PLATFORMS[p.platform]} 更新到 ${V.md(p.last_day)}（${time(p.last_sync_at)} 同步）`);
-    $('freshness').textContent = synced.length ? synced.join('；') + '。最近两三天的 WhatsApp 点击，Google 之后还可能补上。' : '哪个广告带来客户，花了多少钱，值不值得继续。';
+    $('freshness').textContent = synced.length ? synced.join('；') + '。最近两三天的 WhatsApp 点击，Google 之后还可能补上。' : '目标：花最少的钱，找更多的客户。';
     const empty = !b.active.length;
     $('alerts').innerHTML = V.alerts(b).map(a => `<p class="ads-alert">${esc(a)}</p>`).join('') + (empty && !['leads', 'sources'].includes(state.tab) ? `<p class="ads-empty">${state.platform === 'all' ? '还没有广告数据。请在「平台与数据」接上 Google Ads。' : any.some(p => p.platform === state.platform) ? '这段时间没有投放。' : `${V.PLATFORMS[state.platform]} 还没有接入，所以这里没有数字。怎么接见「平台与数据」。`}</p>` : '');
+    $('board').dataset.tab = state.tab;
     document.querySelectorAll('[data-view]').forEach(v => { v.hidden = v.dataset.view !== state.tab || (empty && !['leads', 'sources'].includes(state.tab)); });
     document.querySelectorAll('.ads-tabs [data-tab], .ads-toc [data-tab]').forEach(t => { const on = t.dataset.tab === state.tab; t.toggleAttribute('aria-current', on); if (on) t.setAttribute('aria-current', 'page'); });
     document.querySelectorAll('[data-span]').forEach(n => { n.textContent = P.spanNote(b, n.dataset.span); });
@@ -26,6 +27,7 @@
   }
   const width = id => Math.max(330, Math.min(1100, $(id).clientWidth || 960));
   const VIEWS = {
+    boss() { $('boss').innerHTML = P.bossView(board, state.days === 30 ? 30 : 7); },
     today() {
       const b = board, one = b.active.length === 1 ? b.active[0] : null, r = one && b.rule(one), m = v => V.money(v, b.currency);
       $('rule-line').textContent = r ? `你的标准：每次 WhatsApp 点击 ${m(r.win)} 以内有用；${m(r.win)} 到 ${m(r.stop)} 再跑一周；超过 ${m(r.stop)}，或花满 ${m(r.max)} 还没有就停。` : one ? '还没定标准，先不下结论。请到「平台与数据」里填。' : '请在上面选一个平台分开看。';
@@ -106,7 +108,7 @@
     data = d; $('board').hidden = false; render(); message('');
   }
   const drawIfReady = () => { if (!board?.active.length) return; if (state.tab === 'today') drawCharts(); else if (state.tab === 'detail') renderTable(); };
-  const range = days => { state.to = V.shift(today(), -1); state.from = V.shift(state.to, 1 - days); };
+  const range = days => { state.days = days; press('periods', 'days', days); state.to = V.shift(today(), -1); state.from = V.shift(state.to, 1 - days); };
   const guard = fn => async e => { try { await fn(e); } catch (err) { message(err.message || '操作失败，请再试一次。', true); } };
   const check = r => { if (r.error) throw new Error(r.error.message); return r.data; };
   const codeOf = s => { const t = s.trim().toUpperCase(); if (!t) return null; const m = t.match(/HZ-([A-Z0-9]{3,10})/) || t.match(/^([A-Z0-9]{3,10})$/); if (!m) throw new Error('来源码看起来不对。它像 HZ-7K2QF3。'); return m[1]; };
@@ -114,9 +116,9 @@
   document.addEventListener('click', guard(async e => {
     const b = e.target.closest('button, a[data-tab]'); if (!b) return;
     const d = b.dataset, to = level => { state.level = level; state.verdict = ''; renderTable(); };
-    if (d.tab) { e.preventDefault(); go(d.tab); }
+    if (d.tab) { e.preventDefault(); await go(d.tab); }
     else if (d.platform) { Object.assign(state, { platform: d.platform, verdict: '', campaign: null, adgroup: null }); render(); }
-    else if (d.days) { range(Number(d.days)); press('periods', 'days', d.days); await load(); }
+    else if (d.days) { range(Number(d.days)); await load(); }
     else if (d.level) { if (d.level === 'campaign') state.campaign = state.adgroup = null; if (d.level === 'adgroup') state.adgroup = null; to(d.level); }
     else if (d.drill) { state[d.drill] = { id: d.id, name: d.name }; to(P.NEXT[d.drill]); }
     else if (d.up) { state.adgroup = null; if (d.up === 'all') state.campaign = null; to(d.up === 'all' ? 'campaign' : 'adgroup'); }
@@ -132,7 +134,7 @@
     else if (b.dataset.dropChange) { check(await sb.from('ads_changes').delete().eq('id', b.dataset.dropChange)); await load(); }
     else if (b.id === 'google-token') await copyScript(b);
   }));
-  function go(tab, push = true) { if (!P.TAB[tab]) return; state.tab = tab; if (push) try { history.replaceState(null, '', '#' + tab); } catch { /* 地址改不了也照样切换 */ } render(); if (push) $('platforms').scrollIntoView({ block: 'nearest' }); document.querySelector('.ads-tabs [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+  async function go(tab, push = true) { if (!P.TAB[tab]) return; state.tab = tab; const reload = tab === 'boss' && ![7, 30].includes(state.days); if (push) try { history.replaceState(null, '', '#' + tab); } catch { /* 地址改不了也照样切换 */ } if (reload) { range(7); await load(); } else render(); if (push) $('platforms').scrollIntoView({ block: 'nearest' }); document.querySelector('.ads-tabs [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
   addEventListener('hashchange', () => { if (board) go(location.hash.slice(1), false); });
   function save() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([P.csv(board, state)], { type: 'text/csv' })); a.download = `HOUZY 广告 ${V.LEVELS[state.level]} ${state.from} 到 ${state.to}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -146,7 +148,7 @@
     if (data.platforms.find(p => p.platform === 'google').has_token && !confirm('更换后，Google Ads 里现在的脚本会停用，要重新贴一次。确定？')) return;
     b.disabled = true;
     try {
-      const res = await fetch('ads/google-ads-script.js?v=ads-20261224p'); if (!res.ok) throw new Error('脚本读不到，请刷新再试。');
+      const res = await fetch('ads/google-ads-script.js?v=ads-20261224q'); if (!res.ok) throw new Error('脚本读不到，请刷新再试。');
       const token = check(await sb.rpc('ads_new_token', { p_platform: 'google' }));
       const text = (await res.text()).replace('__URL__', URL_BASE).replace('__KEY__', KEY).replace('__TOKEN__', token);
       try { await navigator.clipboard.writeText(text); $('token-note').textContent = '已复制。贴进 Google Ads → 工具 → 批量操作 → 脚本，授权后先运行一次，再设为每天运行。'; }
@@ -168,7 +170,7 @@
     if (t.dataset.group) { state.groups = t.checked ? [...state.groups, t.dataset.group] : state.groups.filter(g => g !== t.dataset.group); drawTable(); }
     else if (t.dataset.plan) { state.plan[t.dataset.plan] = Math.max(0, Number(t.value) || 0); VIEWS.plan(); }
     else if (t.id === 'rate') { try { localStorage.setItem('houzy-ads-rate', t.value); } catch { /* 不记也能用 */ } VIEWS.leads(); }
-    else if (t.id === 'from' || t.id === 'to') { if (!$('from').value || !$('to').value) return; if ($('to').value < $('from').value) { message('结束日期要在开始日期之后。', true); return; } state.from = $('from').value; state.to = $('to').value; press('periods', 'days', ''); await load(); }
+    else if (t.id === 'from' || t.id === 'to') { if (!$('from').value || !$('to').value) return; if ($('to').value < $('from').value) { message('结束日期要在开始日期之后。', true); return; } state.from = $('from').value; state.to = $('to').value; state.days = 0; press('periods', 'days', ''); await load(); }
     else if (t.dataset.stage) { check(await sb.from('ads_leads').update({ stage: t.value }).eq('id', t.dataset.stage)); await load(); }
     else if (t.dataset.amount) { check(await sb.from('ads_leads').update({ amount: t.value === '' ? null : Number(t.value) }).eq('id', t.dataset.amount)); await load(); }
   }));
@@ -183,6 +185,6 @@
     if (!session) { location.replace('login.html?next=ads.html'); return; }
     const me = await sb.rpc('get_my_profile'); if (me.error || !me.data) throw new Error('无法读取员工身份');
     if (me.data.active === false || !['general_manager', 'admin', 'superadmin'].includes(me.data.role)) throw new Error('广告看板仅限总经理和管理员查看。');
-    if (P.TAB[location.hash.slice(1)]) state.tab = location.hash.slice(1); range(14); await load();
+    if (P.TAB[location.hash.slice(1)]) state.tab = location.hash.slice(1); range(7); await load();
   } catch (err) { message(err.message || '广告看板暂时读不到。', true); } })();
 })();
