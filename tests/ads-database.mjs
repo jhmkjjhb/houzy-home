@@ -14,7 +14,7 @@ const rpc=async(name,...a)=>(await db.query(`select ${name}(${a.map((_,i)=>'$'+(
 
 // Spend and results are internal: visitors, store managers and people who left see nothing.
 await actor('','anon');
-for(const t of ['ads_platforms','ads_daily','ads_changes','ads_touches','ads_leads'])await reject(()=>db.query('select * from '+t),/permission denied/);
+for(const t of ['ads_platforms','ads_daily','ads_changes','ads_touches','ads_leads','ads_breakdown','ads_todo'])await reject(()=>db.query('select * from '+t),/permission denied/);
 await reject(()=>rpc('ads_report','2026-12-01','2026-12-07'),/permission denied/);await reject(()=>rpc('ads_new_token','google'),/permission denied/);
 for(const who of [manager,former]){await actor(who);await reject(()=>rpc('ads_report','2026-12-01','2026-12-07'),/仅限总经理/);await reject(()=>rpc('ads_new_token','google'),/只有总经理/);
  ok((await db.query('select * from ads_leads')).rows.length===0,'no leads for '+who);await reject(()=>db.query("insert into ads_leads(day,name) values('2026-12-01','x')"),/row-level security/);}
@@ -61,6 +61,20 @@ await db.query("insert into ads_leads(day,name,code) values('2026-12-12','Demo C
 await db.query("insert into ads_changes(platform,day,summary) values('google','2026-12-12','改预算')");await reject(()=>db.query("insert into ads_changes(platform,day,summary,origin,key) values('google','2026-12-12','x','auto','k')"),/row-level security/);
 await rpc('ads_rule_save','meta',30,50,100);await reject(()=>rpc('ads_rule_save','meta',50,30,100),/标准无效/);
 ok((await rpc('ads_report','2026-12-08','2026-12-14')).platforms.find(p=>p.platform==='meta').rule.win===30,'rule saved per platform');
+// Breakdowns: replace per day, snapshots keep only the newest, hours are grouped by weekday.
+const part=(day,key,o={})=>({day,key,campaign_id:'1',impressions:10,clicks:2,cost:5,conversions:1,...o});
+await actor('','anon');await reject(()=>rpc('ads_ingest',token,pack({breakdown:{secret:[]}})),/数据分项无效/);
+const bd=()=>pack({breakdown:{hour:[part('2026-12-08','14'),part('2026-12-09','14'),part('2026-12-02','14')],device:[part('2026-12-08','MOBILE')],quality:[part('2026-12-14','11~5',{extra:{qs:4}})],negative:[part('2026-12-14','job~BROAD',{extra:{text:'job'}})]},changes:[{key:'k1',day:'2026-12-10',summary:'主系列：修改预算',campaign:'主系列'}]});
+await rpc('ads_ingest',token,bd());await rpc('ads_ingest',token,bd());await actor(boss);r=await rpc('ads_report','2026-12-08','2026-12-14');
+ok(r.breakdown.filter(x=>x.kind==='hour').map(x=>x.key).sort().join()==='2~14,3~14'&&Number(r.breakdown.find(x=>x.kind==='device').cost)===5,'hours by weekday, not doubled, only the chosen dates');ok(r.spans['google:hour'].from==='2026-12-08'&&r.spans['google:quality'].to==='2026-12-13','dates covered are reported');
+await actor('','anon');await rpc('ads_ingest',token,pack({breakdown:{negative:[part('2026-12-14','used~BROAD',{extra:{text:'used'}})]}}));await actor(boss);r=await rpc('ads_report','2026-12-08','2026-12-14');
+ok(r.breakdown.filter(x=>x.kind==='negative').map(x=>x.extra.text).join()==='used'&&r.breakdown.some(x=>x.kind==='quality'),'a new list replaces the old one, parts not sent stay');ok(r.changes.find(c=>c.origin==='auto').campaign==='主系列','a change knows its campaign');
+await rpc('ads_ingest',token,pack({levels:{adgroup:[row('2026-12-10','11')]}}));ok((await rpc('ads_report','2026-12-08','2026-12-14')).history[0].adgroup==='全屋','daily history for the last 60 days');
+await db.query("insert into ads_todo(key,state,until) values('google:x','skip',current_date+14),('google:old','done',current_date-1)");ok((await rpc('ads_report','2026-12-08','2026-12-14')).todo.map(t=>t.key).join()==='google:x','dismissed advice returns after two weeks');
+await db.query("insert into ads_leads(day,name,stage) values('2026-12-12','Demo D','visited')");await reject(()=>db.query("insert into ads_leads(day,name,stage) values('2026-12-12','x','maybe')"),/ads_leads_stage_check/);
+await actor(manager);ok(!(await db.query('select * from ads_todo')).rows.length,'store managers see no advice');await reject(()=>db.query("insert into ads_todo(key,state,until) values('y','done',current_date)"),/row-level security/);await actor(boss);
+// Upgrading a database that already ran the first version keeps its rows.
+await db.exec('RESET ROLE');const before=(await db.query('select count(*)::int n from ads_daily')).rows[0].n;await db.exec(migration);ok((await db.query('select count(*)::int n from ads_daily')).rows[0].n===before,'re-running keeps the data');await actor(boss);
 // A new key switches the old one off.
 const second=await rpc('ads_new_token','google');await actor('','anon');await reject(()=>rpc('ads_ingest',token,pack()),/同步密钥无效/);ok((await rpc('ads_ingest',second,{ping:'1'})).ok,'new key works');
 console.log('PASS',checks,'ads dashboard database checks: access, key handling, replace-not-add sync, partial sync, source codes, leads, flood limit, rules');await db.close();

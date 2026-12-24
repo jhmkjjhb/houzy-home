@@ -1,7 +1,7 @@
 /* HOUZY 广告看板 · Google Ads 每日同步
  * 只读取广告数据并写进 HOUZY 后台，不改任何广告、预算或关键词。
  * 在 Google Ads：工具 → 批量操作 → 脚本 → 新建，整段贴上，授权后设为每天运行。
- * 请从看板的「数据来源」里复制，那里会自动填好同步密钥。不要把填好密钥的版本发给别人。 */
+ * 请从看板的「平台与数据」里复制，那里会自动填好同步密钥。不要把填好密钥的版本发给别人。 */
 var CONFIG = {
   url: '__URL__',
   key: '__KEY__',
@@ -22,13 +22,20 @@ function main() {
     read(levels, errors, 'adgroup', function () { return adgroups(where); });
     read(levels, errors, 'keyword', function () { return keywords(where); });
     read(levels, errors, 'search_term', function () { return searchTerms(where); });
-    var extra = {};
+    var extra = {}, breakdown = {};
+    Object.keys(DAILY).forEach(function (k) { read(breakdown, errors, k, function () { return DAILY[k](where); }); });
     // 改动记录 Google 只给最近 30 天；点击对应的广告词要一天一天查
     if (i === windows.length - 1) {
       read(extra, errors, 'changes', function () { return changes(tz); });
       read(extra, errors, 'clicks', function () { return clicks(Math.min(span, 14), tz); });
+      // 快照：最近 30 天，记在今天名下
+      var recent = " AND segments.date BETWEEN '" + day(30, tz) + "' AND '" + day(1, tz) + "'";
+      read(breakdown, errors, 'quality', function () { return quality(recent, to); });
+      read(breakdown, errors, 'negative', function () { return negatives(to); });
+      // 同行竞价不是每个账户都开放给脚本，读不到不算出错
+      read(breakdown, [], 'auction', function () { return auction(recent, to); });
     }
-    var out = send({ from: from, to: to, currency: AdsApp.currentAccount().getCurrencyCode(), levels: levels, changes: extra.changes || [], clicks: extra.clicks || [], errors: errors });
+    var out = send({ from: from, to: to, currency: AdsApp.currentAccount().getCurrencyCode(), levels: levels, breakdown: breakdown, changes: extra.changes || [], clicks: extra.clicks || [], errors: errors });
     Logger.log(from + ' 到 ' + to + '：写入 ' + out.rows + ' 行' + (errors.length ? '，有 ' + errors.length + ' 项没读到：' + errors.join('；') : ''));
   });
 }
@@ -90,6 +97,56 @@ function searchTerms(where) {
   });
 }
 
+// 分项数据：同一天里按时段、设备、地区、人群、落地页、文案拆开
+function part(r, key, extra) {
+  var b = base(r), o = { day: b.day, campaign_id: b.campaign_id, key: String(key), impressions: b.impressions, clicks: b.clicks, cost: b.cost, conversions: b.conversions };
+  if (extra) o.extra = extra;
+  return o;
+}
+function parts(fields, from, where, key, extra) {
+  return rows('SELECT campaign.id, campaign.name, ' + fields + ', ' + METRICS + ' FROM ' + from + ' WHERE metrics.impressions > 0' + where).map(function (r) { return part(r, key(r), extra && extra(r)); });
+}
+var DAILY = {
+  hour: function (w) { return parts('segments.hour', 'campaign', w, function (r) { return r.segments.hour; }); },
+  device: function (w) { return parts('segments.device', 'campaign', w, function (r) { return r.segments.device; }); },
+  age: function (w) { return parts('ad_group_criterion.age_range.type', 'age_range_view', w, function (r) { return r.adGroupCriterion.ageRange.type; }); },
+  gender: function (w) { return parts('ad_group_criterion.gender.type', 'gender_view', w, function (r) { return r.adGroupCriterion.gender.type; }); },
+  landing: function (w) { return parts('landing_page_view.unexpanded_final_url', 'landing_page_view', w, function (r) { return String(r.landingPageView.unexpandedFinalUrl || '').split(/[?#]/)[0]; }); },
+  geo: function (w) {
+    var list = parts('segments.geo_target_city, geographic_view.country_criterion_id', 'geographic_view', w, function (r) { return r.segments.geoTargetCity || 'other'; }), ids = {}, names = {};
+    list.forEach(function (x) { if (x.key !== 'other') ids[x.key] = 1; });
+    var all = Object.keys(ids);
+    for (var i = 0; i < all.length; i += 200) rows("SELECT geo_target_constant.resource_name, geo_target_constant.name FROM geo_target_constant WHERE geo_target_constant.resource_name IN ('" + all.slice(i, i + 200).join("','") + "')").forEach(function (r) { names[r.geoTargetConstant.resourceName] = r.geoTargetConstant.name; });
+    list.forEach(function (x) { x.key = names[x.key] || 'other'; });
+    return list;
+  },
+  ad: function (w) {
+    return parts('campaign.status, ad_group.id, ad_group.name, ad_group.status, ad_group_ad.ad.id, ad_group_ad.status, ad_group_ad.ad_strength, ad_group_ad.ad.final_urls, ad_group_ad.ad.responsive_search_ad.headlines', 'ad_group_ad', w, function (r) { return r.adGroupAd.ad.id; }, function (r) {
+      var a = r.adGroupAd, live = r.campaign.status === 'ENABLED' && r.adGroup.status === 'ENABLED';
+      return { title: (((a.ad.responsiveSearchAd || {}).headlines) || []).slice(0, 3).map(function (h) { return h.text; }).join(' / '), campaign: r.campaign.name, adgroup: r.adGroup.name, status: live ? a.status : 'PAUSED', strength: a.adStrength || '', url: String((a.ad.finalUrls || [])[0] || '').split(/[?#]/)[0] };
+    });
+  }
+};
+function quality(where, today) {
+  return rows('SELECT campaign.id, campaign.status, ad_group.id, ad_group.name, ad_group.status, ad_group_criterion.criterion_id, ad_group_criterion.keyword.text, ad_group_criterion.status, ad_group_criterion.quality_info.quality_score, ad_group_criterion.quality_info.creative_quality_score, ad_group_criterion.quality_info.post_click_quality_score, ad_group_criterion.quality_info.search_predicted_ctr, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions, metrics.search_impression_share, metrics.search_rank_lost_impression_share FROM keyword_view WHERE metrics.impressions > 0' + where).map(function (r) {
+    var c = r.adGroupCriterion, q = c.qualityInfo || {}, m = r.metrics, live = r.campaign.status === 'ENABLED' && r.adGroup.status === 'ENABLED';
+    return { day: today, campaign_id: String(r.campaign.id), key: r.adGroup.id + '~' + c.criterionId, impressions: Number(m.impressions || 0), clicks: Number(m.clicks || 0), cost: Math.round(Number(m.costMicros || 0) / 10000) / 100, conversions: Math.round(Number(m.conversions || 0) * 100) / 100,
+      extra: { name: c.keyword.text, adgroup: r.adGroup.name, status: live ? c.status : 'PAUSED', qs: Number(q.qualityScore || 0) || null, rel: q.creativeQualityScore || '', page: q.postClickQualityScore || '', ctr: q.searchPredictedCtr || '', share: Number(m.searchImpressionShare || 0) || null, lost_rank: Number(m.searchRankLostImpressionShare || 0) } };
+  });
+}
+function negatives(today) {
+  return rows("SELECT campaign.id, campaign_criterion.criterion_id, campaign_criterion.keyword.text, campaign_criterion.keyword.match_type FROM campaign_criterion WHERE campaign_criterion.negative = TRUE AND campaign_criterion.type = 'KEYWORD' AND campaign.status != 'REMOVED'").map(function (r) {
+    var k = r.campaignCriterion.keyword;
+    return { day: today, campaign_id: String(r.campaign.id), key: k.text + '~' + k.matchType, extra: { match: k.matchType, text: k.text } };
+  });
+}
+function auction(where, today) {
+  return rows('SELECT campaign.id, segments.auction_insight_domain, metrics.auction_insight_search_impression_share, metrics.auction_insight_search_overlap_rate, metrics.auction_insight_search_position_above_rate, metrics.auction_insight_search_outranking_share, metrics.auction_insight_search_top_impression_percentage, metrics.auction_insight_search_absolute_top_impression_percentage FROM campaign WHERE campaign.status = \'ENABLED\'' + where).map(function (r) {
+    var m = r.metrics;
+    return { day: today, campaign_id: String(r.campaign.id), key: r.segments.auctionInsightDomain, extra: { share: m.auctionInsightSearchImpressionShare, overlap: m.auctionInsightSearchOverlapRate, above: m.auctionInsightSearchPositionAboveRate, win: m.auctionInsightSearchOutrankingShare, top: m.auctionInsightSearchTopImpressionPercentage, abs: m.auctionInsightSearchAbsoluteTopImpressionPercentage } };
+  });
+}
+
 var KINDS = { CAMPAIGN: '广告系列设置', CAMPAIGN_BUDGET: '预算', AD_GROUP: '广告组', AD_GROUP_AD: '广告', AD: '广告文案', AD_GROUP_CRITERION: '关键词', CAMPAIGN_CRITERION: '否定词或定位', ASSET: '素材', CAMPAIGN_ASSET: '素材', AD_GROUP_ASSET: '素材' };
 var OPS = { CREATE: '新增', UPDATE: '修改', REMOVE: '删除' };
 function changes(tz) {
@@ -97,10 +154,10 @@ function changes(tz) {
   rows("SELECT change_event.change_date_time, change_event.change_resource_type, change_event.resource_change_operation, campaign.name FROM change_event WHERE change_event.change_date_time >= '" + from + "' AND change_event.change_date_time <= '" + to + " 23:59:59' ORDER BY change_event.change_date_time DESC LIMIT 2000").forEach(function (r) {
     var c = r.changeEvent, d = String(c.changeDateTime).slice(0, 10), name = (r.campaign || {}).name || '账户';
     var key = [d, c.changeResourceType, c.resourceChangeOperation, name].join('|');
-    if (!seen[key]) seen[key] = { key: key, day: d, n: 0, text: name + '：' + (OPS[c.resourceChangeOperation] || '改动') + (KINDS[c.changeResourceType] || '其他设置') };
+    if (!seen[key]) seen[key] = { key: key, day: d, n: 0, campaign: (r.campaign || {}).name || '', text: name + '：' + (OPS[c.resourceChangeOperation] || '改动') + (KINDS[c.changeResourceType] || '其他设置') };
     seen[key].n++;
   });
-  return Object.keys(seen).map(function (k) { var s = seen[k]; return { key: s.key, day: s.day, summary: s.text + (s.n > 1 ? '（' + s.n + ' 处）' : '') }; });
+  return Object.keys(seen).map(function (k) { var s = seen[k]; return { key: s.key, day: s.day, campaign: s.campaign, summary: s.text + (s.n > 1 ? '（' + s.n + ' 处）' : '') }; });
 }
 
 // 点击编号对应的广告词。后台只会用它更新官网记过来源码的点击，其他的不保存。

@@ -1,15 +1,15 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>HOUZY · 广告看板</title><meta name="theme-color" content="#153927"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@500;700&amp;display=swap" rel="stylesheet"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="houzy-brand.css?v=5"><link rel="stylesheet" href="renovation/style.css?v=work-details-20261024"><link rel="stylesheet" href="renovation/workspace.css?v=theme-20261204"><link rel="stylesheet" href="ads/style.css?v=ads-20261224"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script><script defer src="ads/view.js?v=ads-20261224"></script><script defer src="ads/app.js?v=ads-20261224"></script></head>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>HOUZY · 广告看板</title><meta name="theme-color" content="#153927"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@500;700&amp;display=swap" rel="stylesheet"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="houzy-brand.css?v=5"><link rel="stylesheet" href="renovation/style.css?v=work-details-20261024"><link rel="stylesheet" href="renovation/workspace.css?v=theme-20261204"><link rel="stylesheet" href="ads/style.css?v=ads-20261224p"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script><script defer src="ads/view.js?v=ads-20261224p"></script><script defer src="ads/pro.js?v=ads-20261224p"></script><script defer src="ads/app.js?v=ads-20261224p"></script></head>
 <body class="renovation-workspace"><a class="workspace-skip" href="#main-content">跳转到主要内容</a>
 <aside class="workspace-sidebar" aria-label="员工后台导航">
 <a class="workspace-brand" href="staff.html"><img src="/favicon.svg" alt="" width="40" height="40"><span><strong>HOUZY HOME</strong><small>合屋 · 员工工作台</small></span></a>
 <div class="sidebar-caption">工作空间</div>
 <nav class="workspace-nav"><a href="staff.html?view=dashboard"><span aria-hidden="true">◫</span>工作总览</a><a href="staff.html?view=orders"><span aria-hidden="true">▤</span>商品订单</a><a href="renovation.html"><span aria-hidden="true">⌂</span>整装订单<small>项目</small></a><a href="ads.html" class="selected" aria-current="page"><span aria-hidden="true">◎</span>广告看板</a><a href="lead-radar.html"><span aria-hidden="true">⌖</span>需求雷达</a></nav>
-<div class="sidebar-project"><span class="sidebar-caption">本页内容</span><nav class="ads-toc"><a href="#answer">哪个广告有用</a><a href="#insights">智能分析</a><a href="#trend">每天走势</a><a href="#leads">真实客户</a><a href="#sources">数据来源</a></nav></div>
+<div class="sidebar-project"><span class="sidebar-caption">本页内容</span><nav class="ads-toc" aria-label="看板分页"><a href="#today" data-tab="today">总览</a><a href="#detail" data-tab="detail">广告明细</a><a href="#terms" data-tab="terms">搜索词</a><a href="#segments" data-tab="segments">时段·地区·人群</a><a href="#creative" data-tab="creative">文案与页面</a><a href="#compete" data-tab="compete">竞争</a><a href="#leads" data-tab="leads">客户与回本</a><a href="#changes" data-tab="changes">改动效果</a><a href="#plan" data-tab="plan">预算试算</a><a href="#sources" data-tab="sources">平台与数据</a></nav></div>
 <a class="sidebar-return" href="staff.html">← 返回员工后台</a>
 </aside>
 <header class="workspace-topbar"><a class="mobile-brand" href="staff.html"><img src="/favicon.svg" alt="" width="28" height="28">HOUZY HOME</a><nav aria-label="面包屑"><a href="staff.html">员工后台</a><span aria-hidden="true">/</span><span>广告看板</span></nav><span class="workspace-module"><i></i>获客</span><a class="mobile-return" href="staff.html">返回后台 ↗</a></header>
 <main id="main-content">
-<div class="heading"><div><h1>广告看板</h1><p class="heading-description" id="freshness">哪个广告带来客户，花了多少钱，值不值得继续。</p></div></div>
+<div class="heading"><div><h1>广告看板</h1><p class="heading-description" id="freshness">哪个广告带来客户，花了多少钱，下一步该动哪里。</p></div></div>
 <p id="message" role="status" aria-live="polite">正在验证登录…</p>
 
 <div id="board" hidden>
@@ -18,31 +18,71 @@
   <div class="ads-seg" id="periods" role="group" aria-label="时间"><button type="button" data-days="7" aria-pressed="false">近 7 天</button><button type="button" data-days="14" aria-pressed="true">近 14 天</button><button type="button" data-days="30" aria-pressed="false">近 30 天</button></div>
   <label class="ads-date">从<input type="date" id="from"></label><label class="ads-date">到<input type="date" id="to"></label>
  </div>
+ <nav class="ads-tabs" aria-label="看板分页"><button type="button" data-tab="today">总览</button><button type="button" data-tab="detail">广告明细</button><button type="button" data-tab="terms">搜索词</button><button type="button" data-tab="segments">时段·地区·人群</button><button type="button" data-tab="creative">文案与页面</button><button type="button" data-tab="compete">竞争</button><button type="button" data-tab="leads">客户与回本</button><button type="button" data-tab="changes">改动效果</button><button type="button" data-tab="plan">预算试算</button><button type="button" data-tab="sources">平台与数据</button></nav>
  <div id="alerts"></div>
- <div id="kpis" class="ads-kpis"></div>
 
- <section id="answer" class="panel" aria-labelledby="answer-h">
-  <div class="ads-head"><h2 id="answer-h">哪个广告有用</h2><div class="ads-seg" id="levels" role="group" aria-label="按什么看"><button type="button" data-level="keyword" aria-pressed="true">广告词</button><button type="button" data-level="adgroup" aria-pressed="false">广告组</button><button type="button" data-level="campaign" aria-pressed="false">广告系列</button><button type="button" data-level="search_term" aria-pressed="false">客户搜的字</button></div></div>
-  <p id="rule-line" class="ads-note"></p>
-  <div id="spend-bar"></div>
-  <div class="ads-tools"><div id="verdicts" class="ads-chips" role="group" aria-label="按结论筛选"></div><label class="ads-check"><input type="checkbox" id="more"> 显示更多指标</label></div>
-  <div class="ads-scroll" id="table"></div>
-  <p id="table-note" class="ads-note"></p>
- </section>
+ <div data-view="today">
+  <div id="kpis" class="ads-kpis"></div>
+  <section class="panel" aria-labelledby="h-act"><h2 id="h-act">今天该做什么</h2><p class="ads-note" id="rule-line"></p><div id="actions"></div></section>
+  <section class="panel" aria-labelledby="h-pace"><h2 id="h-pace">这个月的预算进度</h2><div id="pacing"></div></section>
+  <section class="panel" aria-labelledby="h-trend"><h2 id="h-trend">每天走势</h2><div id="charts"></div></section>
+  <section class="panel" aria-labelledby="h-why"><h2 id="h-why">为什么变了</h2><div id="why"></div></section>
+  <section class="panel" aria-labelledby="h-funnel"><h2 id="h-funnel">从看到广告到成交</h2><div id="funnel-steps" class="ads-funnel"></div><p class="ads-note">「点 WhatsApp」只代表按了官网的 WhatsApp 按钮，不代表真的发了消息。</p></section>
+ </div>
 
- <section id="insights" class="panel" aria-labelledby="insights-h"><h2 id="insights-h">智能分析</h2><p class="ads-note">按你定的标准从上面的数据算出来，只给建议，不会自动改广告。</p><div id="insight-list"></div></section>
+ <div data-view="detail" hidden>
+  <section class="panel" aria-labelledby="h-detail">
+   <div class="ads-head"><h2 id="h-detail">哪个广告有用</h2><div class="ads-seg" id="levels" role="group" aria-label="按什么看"><button type="button" data-level="campaign" aria-pressed="false">广告系列</button><button type="button" data-level="adgroup" aria-pressed="false">广告组</button><button type="button" data-level="keyword" aria-pressed="true">广告词</button><button type="button" data-level="search_term" aria-pressed="false">客户搜的字</button></div></div>
+   <p id="crumbs" class="ads-crumbs"></p>
+   <div id="spend-bar"></div>
+   <div id="bubble" class="ads-plot"></div>
+   <div class="ads-tools"><div id="verdicts" class="ads-chips" role="group" aria-label="按结论筛选"></div><div class="ads-tools-right"><input type="search" id="find" placeholder="找一个词或广告" aria-label="找一个词或广告"><button type="button" class="secondary" id="export">导出表格</button></div></div>
+   <div id="columns" class="ads-columns" role="group" aria-label="多看几列"></div>
+   <div class="ads-scroll" id="table"></div>
+   <p id="table-note" class="ads-note"></p>
+  </section>
+ </div>
 
- <section id="trend" class="panel" aria-labelledby="trend-h"><h2 id="trend-h">每天走势</h2><div id="charts"></div><div id="changes"></div></section>
+ <div data-view="terms" hidden>
+  <section class="panel" aria-labelledby="h-neg"><h2 id="h-neg">该否掉的字，该加的词</h2><div id="negatives"></div></section>
+  <section class="panel" aria-labelledby="h-terms"><div class="ads-head"><h2 id="h-terms">客户搜的字拆开看</h2><div class="ads-seg" id="sizes" role="group" aria-label="几个字一组"><button type="button" data-size="1" aria-pressed="true">单个字</button><button type="button" data-size="2" aria-pressed="false">两个字</button><button type="button" data-size="3" aria-pressed="false">三个字</button></div></div><p class="ads-note" id="terms-note"></p><div class="ads-scroll" id="terms"></div></section>
+ </div>
 
- <section id="funnel" class="panel" aria-labelledby="funnel-h"><h2 id="funnel-h">从看到广告到成交</h2><div id="funnel-steps" class="ads-funnel"></div><p id="funnel-note" class="ads-note"></p></section>
+ <div data-view="segments" hidden>
+  <section class="panel" aria-labelledby="h-heat"><div class="ads-head"><h2 id="h-heat">星期几、几点</h2><div class="ads-seg" id="heats" role="group" aria-label="看什么数"></div></div><p class="ads-note" data-span="hour"></p><div id="heat"></div></section>
+  <section class="panel" aria-labelledby="h-parts"><h2 id="h-parts">设备、地区、人群</h2><p class="ads-note">每一行都和平均比过；写「看不出差别」的，次数太少，先别照它改。<span data-span="device"></span></p><div class="ads-two" id="parts"></div></section>
+ </div>
 
- <section id="leads" class="panel" aria-labelledby="leads-h">
-  <h2 id="leads-h">真实客户</h2><p class="ads-note">真的在 WhatsApp 发来消息的人。消息里有 [HZ-…] 来源码就填进来，会自动对上是哪个广告词带来的。</p>
+ <div data-view="creative" hidden>
+  <section class="panel" aria-labelledby="h-ads"><h2 id="h-ads">哪条文案有用</h2><p class="ads-note" data-span="ad"></p><div class="ads-scroll" id="ads-list"></div></section>
+  <section class="panel" aria-labelledby="h-pages"><h2 id="h-pages">客户进到哪一页</h2><p class="ads-note" data-span="landing"></p><div class="ads-scroll" id="pages"></div></section>
+  <section class="panel" aria-labelledby="h-qs"><h2 id="h-qs">Google 给每个词打几分</h2><p class="ads-note">满分 10。分数低，同样的位置要付更多钱，也更少展示。<span data-span="quality"></span></p><div class="ads-scroll" id="quality"></div></section>
+ </div>
+
+ <div data-view="compete" hidden>
+  <section class="panel" aria-labelledby="h-share"><h2 id="h-share">有人搜的时候，你出现了几次</h2><p class="ads-note" id="share-note"></p><div id="share"></div></section>
+  <section class="panel" aria-labelledby="h-auction"><h2 id="h-auction">和你抢位置的同行</h2><p class="ads-note" data-span="auction"></p><div class="ads-scroll" id="auction"></div></section>
+ </div>
+
+ <div data-view="leads" hidden>
+  <section class="panel" aria-labelledby="h-back"><div class="ads-head"><h2 id="h-back">每个客户花了多少，回本没有</h2><label class="ads-date">1 RM 等于 ¥<input type="number" id="rate" min="0" step="0.01" inputmode="decimal"></label></div><div id="payback"></div><div class="ads-scroll" id="lead-sources"></div></section>
+  <section class="panel" aria-labelledby="h-leads"><h2 id="h-leads">真实客户</h2><p class="ads-note">真的在 WhatsApp 发来消息的人。消息里有 [HZ-…] 来源码就填进来，会自动对上是哪个广告词带来的。</p>
   <form id="lead-form" class="ads-form"><label>客户称呼<input id="lead-name" maxlength="60" required autocomplete="off"></label><label>联系日期<input id="lead-day" type="date" required></label><label>来源码<input id="lead-code" placeholder="例如 HZ-7K2QF3" autocomplete="off"></label><label>没有来源码时<select id="lead-platform"><option value="">未知来源</option><option value="google">客户说是 Google</option><option value="meta">客户说是 Facebook</option><option value="xhs">客户说是小红书</option></select></label><button type="submit">登记客户</button></form>
-  <div id="lead-list"></div>
- </section>
+  <div id="lead-list"></div></section>
+ </div>
 
- <section id="sources" class="panel" aria-labelledby="sources-h"><h2 id="sources-h">数据来源</h2><div id="source-list"></div></section>
+ <div data-view="changes" hidden>
+  <section class="panel" aria-labelledby="h-changes"><h2 id="h-changes">每次改动，后来变好还是变差</h2><p class="ads-note">拿改动前 7 天和后 7 天比，改动当天不算。一次只改一项，才看得出是谁的功劳。</p><div id="change-box"></div><div class="ads-scroll" id="impacts"></div></section>
+ </div>
+
+ <div data-view="plan" hidden>
+  <section class="panel" aria-labelledby="h-plan"><h2 id="h-plan">改预算会多几个 WhatsApp 点击</h2><p class="ads-note">在表里改每天预算，右边马上重算。</p><div id="plan"></div></section>
+ </div>
+
+ <div data-view="sources" hidden>
+  <section class="panel" aria-labelledby="h-platforms"><h2 id="h-platforms">各平台放在一起看</h2><div class="ads-scroll" id="platform-table"></div></section>
+  <section class="panel" aria-labelledby="h-sources"><h2 id="h-sources">数据来源和判断标准</h2><div id="source-list"></div></section>
+ </div>
 </div>
 </main>
 <script src="ui-lang.js?v=20261221c"></script>

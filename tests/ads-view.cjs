@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const ctx={window:{},Intl,Date};vm.runInNewContext(fs.readFileSync('portal/ads/view.js','utf8'),ctx);const V=ctx.window.AdsView;let checks=0;const ok=(v,m)=>{assert(v,m);checks++;};
+const ctx={window:{},Intl,Date};for(const f of ['view','pro'])vm.runInNewContext(fs.readFileSync(`portal/ads/${f}.js`,'utf8'),ctx);const V=ctx.window.AdsView,P2=ctx.window.AdsPro,G=(b,level,groups=['lead'])=>P2.grid(b,{level,groups,sort:'cost'});let checks=0;const ok=(v,m)=>{assert(v,m);checks++;};
 const rule={win:40,stop:70,max:120},v=(cost,conversions)=>V.verdict({cost,conversions},rule);
 // The owner's rule, at its edges: at the win line it wins, at the stop line it gets another week, above it stops, max spent with nothing stops.
 ok(v(400,10).key==='good'&&v(401,10).key==='watch'&&v(700,10).key==='watch'&&v(701,10).key==='stop','cost per conversion limits');
@@ -17,17 +17,16 @@ ok(k.find(x=>x.rest).cost===80&&k.reduce((t,x)=>t+x.cost,0)===400,'unassigned sp
 // A real customer counts only when traced; clicks are never presented as customers.
 const jb=k.find(x=>x.name==='jb renovation');ok(jb.leads===1&&jb.won===1,'traced customer counted, invalid one ignored');ok(b.sourced===1&&b.unknown===1&&b.valid.length===2,'unknown source kept separate');
 ok(/1 位对得上广告，1 位还对不上/.test(V.kpis(b))&&V.kpis(b).includes('¥400'),'cost per customer uses traced customers only');
-const none=V.board(data({leads:[]}),{platform:'all'});ok(V.kpis(none).includes('还没登记')&&/data-h="真实客户">—</.test(V.table(none.rows('keyword'),'keyword',{tracked:none.sourced>0})),'no customers registered: says so instead of showing zeros or clicks');
-ok(V.funnel(none).includes('还没对上')&&V.insights(none).some(i=>/真实客户/.test(i.title)),'missing attribution is raised');
+const none=V.board(data({leads:[]}),{platform:'all'});ok(V.kpis(none).includes('还没登记')&&/data-h="真实客户">—</.test(G(none,'keyword')),'no customers registered: says so instead of showing zeros or clicks');
+ok(V.funnel(none).includes('还没对上')&&P2.actions(none).some(i=>/真实客户/.test(i.title)),'missing attribution is raised');
 // Text typed by strangers or read from Google is shown as text.
-ok(!V.table(k,'keyword',{}).includes('<img')&&!V.charts(b).includes('<b>改预算'),'names and notes escaped');
+ok(!G(b,'keyword').includes('<img')&&!V.charts(b).includes('<b>改预算'),'names and notes escaped');
 // Platforms that are not connected show nothing at all, and currencies are never added together.
 const meta=V.board(data(),{platform:'meta'});ok(!meta.active.length&&!meta.rows('campaign').length&&meta.now.cost===0,'unconnected platform has no numbers');
 const mixed=V.board(data({items:[...data().items,{...it('campaign','m',{}),platform:'meta'}],platforms:P().map(p=>p.platform==='meta'?{...p,first_day:'2026-12-10'}:p)}),{platform:'all'});ok(mixed.currency===null&&/不能直接相加/.test(V.kpis(mixed)),'different currencies are not summed');
 ok(mixed.rows('campaign').find(x=>x.platform==='meta').verdict.key==='none','a new platform needs its own rule first');
-// Paused items never get a “stop it” suggestion; waste words exclude what is being advertised.
-const paused=V.board(data({items:[it('adgroup','11',{cost:400,conversions:1,status:'PAUSED'}),it('campaign','1',{cost:400,conversions:1})]}),{platform:'all'});ok(!V.insights(paused).some(i=>/该停的线/.test(i.title)),'paused ads are not suggested for pausing');
-const terms=['sink a1','sink b2','sink c3','kitchen a','kitchen b','kitchen c'].map(name=>({name,cost:5,conversions:0}));ok(V.wastedWords(terms,['kitchen cabinet jb']).map(w=>w.word).join()==='sink','own keywords are not called waste');
+// Paused items never get a “stop it” suggestion.
+const paused=V.board(data({items:[it('adgroup','11',{cost:400,conversions:1,status:'PAUSED'}),it('campaign','1',{cost:400,conversions:1})]}),{platform:'all'});ok(!P2.actions(paused).some(i=>/该停的线/.test(i.title)),'paused ads are not suggested for pausing');
 // Stale or partial data is announced.
 ok(V.alerts(b,Date.parse('2026-12-17T00:00:00Z')).length===1&&!V.alerts(b,Date.parse('2026-12-15T12:00:00Z')).length,'stale data warning after 36 hours');
 ok(V.alerts(V.board(data({platforms:P({last_status:'partial'})}),{platform:'all'}),Date.parse('2026-12-15T01:00:00Z')).length===1,'partial sync warning');

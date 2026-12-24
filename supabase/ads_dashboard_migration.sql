@@ -77,10 +77,39 @@ CREATE TABLE IF NOT EXISTS public.ads_leads(
  name text NOT NULL CHECK(length(trim(name)) BETWEEN 1 AND 60),
  code text REFERENCES public.ads_touches(code) ON DELETE SET NULL,
  platform text REFERENCES public.ads_platforms(platform),   -- 没有来源码时，客户自己说的平台；空 = 未知来源
- stage text NOT NULL DEFAULT 'inquiry' CHECK(stage IN ('inquiry','quoted','won','invalid')),
+ stage text NOT NULL DEFAULT 'inquiry',
  amount numeric(12,2) CHECK(amount>=0),
  currency text NOT NULL DEFAULT 'MYR' CHECK(currency IN ('MYR','SGD','CNY')),
  note text CHECK(length(note)<=300),
+ created_by uuid REFERENCES public.profiles(id) DEFAULT auth.uid(),
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.ads_leads DROP CONSTRAINT IF EXISTS ads_leads_stage_check;
+ALTER TABLE public.ads_leads ADD CONSTRAINT ads_leads_stage_check CHECK(stage IN ('inquiry','visited','quoted','won','invalid'));
+ALTER TABLE public.ads_changes ADD COLUMN IF NOT EXISTS campaign text CHECK(length(campaign)<=200);  -- 改的是哪个广告系列；空 = 整个账户
+
+-- 分项数据。按天：hour 时段 / device 设备 / geo 地区 / age 年龄 / gender 性别 / landing 落地页 / ad 广告文案
+-- 只留最新一份（day = 读取日，内容是最近 30 天）：quality 质量得分 / auction 同行竞价 / negative 已有否定词
+CREATE TABLE IF NOT EXISTS public.ads_breakdown(
+ platform text NOT NULL REFERENCES public.ads_platforms(platform),
+ kind text NOT NULL CHECK(kind IN ('hour','device','geo','age','gender','landing','ad','quality','auction','negative')),
+ day date NOT NULL,
+ campaign_id text NOT NULL DEFAULT '',
+ key text NOT NULL CHECK(length(key) BETWEEN 1 AND 400),
+ impressions integer NOT NULL DEFAULT 0 CHECK(impressions>=0),
+ clicks integer NOT NULL DEFAULT 0 CHECK(clicks>=0),
+ cost numeric(12,2) NOT NULL DEFAULT 0 CHECK(cost>=0),
+ conversions numeric(10,2) NOT NULL DEFAULT 0 CHECK(conversions>=0),
+ extra jsonb NOT NULL DEFAULT '{}'::jsonb,
+ PRIMARY KEY(platform,kind,day,campaign_id,key)
+);
+
+-- 「今天该做什么」里哪一条已经做了、哪一条先不管，免得天天重复提醒
+CREATE TABLE IF NOT EXISTS public.ads_todo(
+ key text PRIMARY KEY CHECK(length(key) BETWEEN 1 AND 300),
+ state text NOT NULL CHECK(state IN ('done','skip')),
+ until date NOT NULL,
  created_by uuid REFERENCES public.profiles(id) DEFAULT auth.uid(),
  created_at timestamptz NOT NULL DEFAULT now()
 );
@@ -90,11 +119,14 @@ ALTER TABLE public.ads_daily ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ads_changes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ads_touches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ads_leads ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.ads_platforms,public.ads_daily,public.ads_changes,public.ads_touches,public.ads_leads FROM anon,authenticated;
+ALTER TABLE public.ads_breakdown ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ads_todo ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.ads_platforms,public.ads_daily,public.ads_changes,public.ads_touches,public.ads_leads,public.ads_breakdown,public.ads_todo FROM anon,authenticated;
 -- 看板通过 ads_report() 读数据；直接读写只开放手工登记的部分
 GRANT SELECT,INSERT,DELETE ON public.ads_changes TO authenticated;
 GRANT SELECT,INSERT,UPDATE,DELETE ON public.ads_leads TO authenticated;
 GRANT SELECT ON public.ads_touches TO authenticated;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.ads_todo TO authenticated;
 DROP POLICY IF EXISTS ads_changes_read ON public.ads_changes;
 CREATE POLICY ads_changes_read ON public.ads_changes FOR SELECT TO authenticated USING(public._ads_level()>=4);
 DROP POLICY IF EXISTS ads_changes_add ON public.ads_changes;
@@ -103,6 +135,8 @@ DROP POLICY IF EXISTS ads_changes_drop ON public.ads_changes;
 CREATE POLICY ads_changes_drop ON public.ads_changes FOR DELETE TO authenticated USING(public._ads_level()>=4 AND origin='manual');
 DROP POLICY IF EXISTS ads_leads_all ON public.ads_leads;
 CREATE POLICY ads_leads_all ON public.ads_leads FOR ALL TO authenticated USING(public._ads_level()>=4) WITH CHECK(public._ads_level()>=4);
+DROP POLICY IF EXISTS ads_todo_all ON public.ads_todo;
+CREATE POLICY ads_todo_all ON public.ads_todo TO authenticated USING(public._ads_level()>=4) WITH CHECK(public._ads_level()>=4);
 DROP POLICY IF EXISTS ads_touches_read ON public.ads_touches;
 CREATE POLICY ads_touches_read ON public.ads_touches FOR SELECT TO authenticated USING(public._ads_level()>=4);
 
@@ -153,8 +187,20 @@ BEGIN
    WHERE r.day BETWEEN d1 AND d2 AND coalesce(r.key,'')<>'' GROUP BY r.day,left(r.key,400);
   GET DIAGNOSTICS n=ROW_COUNT; total:=total+n;
  END LOOP;
- INSERT INTO ads_changes(platform,key,day,summary,origin)
-  SELECT pf.platform,pf.platform||':'||left(c.key,300),c.day,left(c.summary,300),'auto' FROM jsonb_to_recordset(coalesce(p_data->'changes','[]'::jsonb)) c(key text,day date,summary text)
+ -- 分项：按天的整段替换；快照类只留这一次的。没送来的分项保留旧数据
+ FOR lv IN SELECT jsonb_object_keys(coalesce(p_data->'breakdown','{}'::jsonb)) LOOP
+  IF lv IN ('quality','auction','negative') THEN DELETE FROM ads_breakdown WHERE platform=pf.platform AND kind=lv;
+  ELSIF lv IN ('hour','device','geo','age','gender','landing','ad') THEN DELETE FROM ads_breakdown WHERE platform=pf.platform AND kind=lv AND day BETWEEN d1 AND d2;
+  ELSE RAISE EXCEPTION '数据分项无效'; END IF;
+  INSERT INTO ads_breakdown(platform,kind,day,campaign_id,key,impressions,clicks,cost,conversions,extra)
+   SELECT pf.platform,lv,r.day,coalesce(r.campaign_id,''),left(r.key,400),sum(coalesce(r.impressions,0)),sum(coalesce(r.clicks,0)),sum(coalesce(r.cost,0)),sum(coalesce(r.conversions,0)),
+    coalesce((array_agg(r.extra) FILTER(WHERE r.extra IS NOT NULL))[1],'{}'::jsonb)
+   FROM jsonb_to_recordset(p_data->'breakdown'->lv) r(day date,campaign_id text,key text,impressions integer,clicks integer,cost numeric,conversions numeric,extra jsonb)
+   WHERE r.day BETWEEN d1 AND d2 AND coalesce(r.key,'')<>'' GROUP BY r.day,coalesce(r.campaign_id,''),left(r.key,400);
+  GET DIAGNOSTICS n=ROW_COUNT; total:=total+n;
+ END LOOP;
+ INSERT INTO ads_changes(platform,key,day,summary,campaign,origin)
+  SELECT pf.platform,pf.platform||':'||left(c.key,300),c.day,left(c.summary,300),nullif(left(c.campaign,200),''),'auto' FROM jsonb_to_recordset(coalesce(p_data->'changes','[]'::jsonb)) c(key text,day date,summary text,campaign text)
   WHERE coalesce(c.key,'')<>'' AND c.day IS NOT NULL AND trim(coalesce(c.summary,''))<>'' ON CONFLICT(key) DO NOTHING;
  -- 平台告诉我们每个点击属于哪个广告词；只更新官网记过来源码的那些点击，其他的不保存
  UPDATE ads_touches t SET campaign_id=k.campaign_id,campaign=left(k.campaign,200),adgroup_id=k.adgroup_id,adgroup=left(k.adgroup,200),keyword=left(k.keyword,300),mapped_at=now()
@@ -219,7 +265,17 @@ BEGIN
      sum((extra->>'eligible')::numeric*(extra->>'lost_rank')::numeric) FILTER(WHERE day>=p_from) lost_rank,
      sum(impressions) FILTER(WHERE day>=p_from AND extra ? 'eligible') share_impressions
     FROM ads_daily WHERE day BETWEEN p1 AND p_to GROUP BY platform,level,key) x),
-  'changes',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',id,'platform',platform,'day',day,'summary',summary,'origin',origin) ORDER BY day DESC,created_at DESC),'[]') FROM ads_changes WHERE day BETWEEN p1 AND p_to),
+  -- 分项：时段按「星期~小时」合计，其他按项目合计；span 是数据真正覆盖的日期
+  'breakdown',(SELECT coalesce(jsonb_agg(x),'[]') FROM (SELECT platform,kind,campaign_id,CASE WHEN kind='hour' THEN extract(dow FROM day)::int||'~'||key ELSE key END AS key,
+     sum(impressions) impressions,sum(clicks) clicks,sum(cost) cost,sum(conversions) conversions,(array_agg(extra ORDER BY day DESC))[1] extra
+    FROM ads_breakdown WHERE kind IN ('quality','auction','negative') OR day BETWEEN p_from AND p_to GROUP BY 1,2,3,4) x),
+  'spans',(SELECT coalesce(jsonb_object_agg(k,jsonb_build_object('from',f,'to',t)),'{}') FROM (SELECT platform||':'||kind k,CASE WHEN kind IN ('quality','auction','negative') THEN max(day)-30 ELSE min(day) END f,CASE WHEN kind IN ('quality','auction','negative') THEN max(day)-1 ELSE max(day) END t
+    FROM ads_breakdown WHERE kind IN ('quality','auction','negative') OR day BETWEEN p_from AND p_to GROUP BY platform,kind) z),
+  -- 最近 60 天每个广告组每天的数：算改动前后、预算进度和预算试算
+  'history',(SELECT coalesce(jsonb_agg(x ORDER BY x.day),'[]') FROM (SELECT platform,day,campaign_id,campaign,adgroup_id,adgroup,sum(impressions) impressions,sum(clicks) clicks,sum(cost) cost,sum(conversions) conversions
+    FROM ads_daily WHERE level='adgroup' AND day BETWEEN p_to-59 AND p_to GROUP BY 1,2,3,4,5,6) x),
+  'todo',(SELECT coalesce(jsonb_agg(jsonb_build_object('key',key,'state',state,'until',until)),'[]') FROM ads_todo WHERE until>=current_date),
+  'changes',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',id,'platform',platform,'day',day,'summary',summary,'campaign',campaign,'origin',origin) ORDER BY day DESC,created_at DESC),'[]') FROM ads_changes WHERE day BETWEEN least(p1,p_to-59) AND p_to),
   'leads',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',l.id,'day',l.day,'name',l.name,'code',l.code,'stage',l.stage,'amount',l.amount,'currency',l.currency,'note',l.note,
      'platform',coalesce(t.platform,l.platform),'campaign_id',t.campaign_id,'campaign',t.campaign,'adgroup_id',t.adgroup_id,'adgroup',t.adgroup,'keyword',t.keyword,'mapped',t.mapped_at IS NOT NULL) ORDER BY l.day DESC,l.created_at DESC),'[]')
      FROM ads_leads l LEFT JOIN ads_touches t ON t.code=l.code WHERE l.day BETWEEN p1 AND p_to),
