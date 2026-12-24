@@ -122,9 +122,11 @@ ol.ads-acts .ads-act p{margin-left:31px}
 .ads-share{padding:14px 0 4px}.ads-share .ads-bar{height:18px;margin:8px 0 6px}.ads-share small{font-size:13px;color:var(--muted)}
 .renovation-workspace #rate{width:90px}
 .renovation-workspace .ads-plan small{white-space:normal}.ads-plan td:nth-child(2){min-width:190px}
+.renovation-workspace #table .ads-table th:first-child{position:sticky;left:0;background:white;z-index:1}
+@media(max-width:850px){.ads-tabs{top:60px}}
 @media(max-width:1250px){.ads-kpis>div{padding:0 14px}.ads-kpis strong{font-size:21px}}
 @media(max-width:1250px){.ads-kpis{grid-template-columns:repeat(3,minmax(0,1fr));padding:0}.ads-kpis>div{padding:16px 18px}.ads-kpis>div:nth-child(4){border-left:0}.ads-kpis>div:nth-child(n+4){border-top:1px solid var(--line)}}
-@media(max-width:1000px){.ads-kpis{grid-template-columns:repeat(2,minmax(0,1fr));padding:0}.ads-kpis>div{padding:16px 18px}.ads-kpis>div+div{border-left:0}.ads-kpis>div:nth-child(even){border-left:1px solid var(--line)}.ads-kpis>div:nth-child(n+3){border-top:1px solid var(--line)}.ads-kpis>div:last-child:nth-child(odd){grid-column:1/-1}.ads-two{grid-template-columns:1fr}}
+@media(max-width:1000px){.ads-kpis{grid-template-columns:repeat(2,minmax(0,1fr));padding:0}.ads-kpis>div{padding:16px 18px}.ads-kpis>div+div{border-left:0}.ads-kpis>div:nth-child(even){border-left:1px solid var(--line)}.ads-kpis>div:nth-child(n+3){border-top:1px solid var(--line)}.ads-kpis>div:last-child:nth-child(odd){grid-column:1/-1}.ads-two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){
  .ads-controls .ads-seg,.ads-head .ads-seg{display:flex;width:100%}.renovation-workspace .ads-seg button{flex:1;padding:8px 6px}.ads-seg small{display:block;margin:0;font-size:11px}
  .ads-date{flex:1}.renovation-workspace .ads-date input{width:100%;min-width:0;font-size:14px}
@@ -134,7 +136,9 @@ ol.ads-acts .ads-act p{margin-left:31px}
  .ads-pace,.ads-pace.two,.ads-slots{grid-template-columns:repeat(2,minmax(0,1fr))}.ads-pace>div:last-child:nth-child(odd){grid-column:1/-1}.ads-pace strong,.ads-slots strong{font-size:19px}
  .ads-tools-right{width:100%}.renovation-workspace .ads-tools-right input{flex:1;width:auto;min-width:0}
  .ads-funnel.four{grid-template-columns:1fr}
+ .renovation-workspace .ads-bars{table-layout:fixed;min-width:0}.renovation-workspace .ads-bars th:first-child,.renovation-workspace .ads-bars th:nth-child(2){width:25%;min-width:0}.renovation-workspace .ads-bars th:nth-child(3){width:20%}.ads-mini{min-width:0}.renovation-workspace .ads-bars th,.renovation-workspace .ads-bars td{padding-inline:6px}
  /* 手机上每一行变成一张小卡，不用左右滑 */
+ .renovation-workspace #table .ads-table th:first-child{position:static}
  .ads-table.cards,.ads-table.cards tbody,.ads-table.cards tfoot{display:block}.ads-table.cards thead{display:none}
  .ads-table.cards tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;padding:14px 0;border-bottom:1px solid var(--line)}
  .renovation-workspace .ads-table.cards th,.renovation-workspace .ads-table.cards td{border:0;padding:3px 0;display:block;min-width:0}
