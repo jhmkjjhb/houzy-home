@@ -4,7 +4,7 @@
 // 网页只会发出 ui-keys.json 清单里的界面文字；商品表和订单商品行由云端自己从数据库读（已滤掉客户资料）。姓名、电话、地址、备注永远保持原样。
 (function () {
   const BASE = 'https://csabbxiijzghooppayae.supabase.co', KEY = 'sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH';
-  const PHRASES = ['staff-i18n-more.js?v=20261130', 'staff-i18n-phrases.js?v=ai-20261221c'];
+  const PHRASES = ['staff-i18n-more.js?v=20261130', 'staff-i18n-phrases.js?v=ai-20261224b'];
   let own = {};   // 页面自带词典（中文 → 当前语言），比 AI 的优先
   const LANGS = { 'zh-CN': '简体中文', 'zh-TW': '繁體中文', en: 'English', ms: 'Bahasa Melayu', th: 'ภาษาไทย' };
   const STORE = 'houzy-ui-pack', HAN = /[\u4e00-\u9fff]/, HANS = /[\u4e00-\u9fff]/g;
@@ -114,7 +114,7 @@
   }
   async function load(next) {
     if (next === lang) return;
-    lang = next; ready = false; rows = {}; at = null; asked.clear(); misses.clear(); memo.clear();
+    lang = next; ready = false; rows = {}; at = null; asked.clear(); misses.clear(); memo.clear(); notes.clear();
     document.documentElement.lang = lang;
     if (lang === 'zh-CN') return;
     try { const c = JSON.parse(localStorage.getItem(STORE)); if (c?.lang === lang) { at = c.at; signed = !!c.signed; merge(c.rows); ready = true; } } catch { /* 没有存过 */ }
@@ -142,6 +142,30 @@
     } catch { /* 网络不通：用上次存的 */ }
   }
   // 商品表、订单商品行还没翻的：请云端一批批翻完，再读回来换上。翻不成的这次登录不再重试
+  // 员工点了「AI 翻译」才翻的备注、留言：只留在这个页面的记忆里，不写进设备
+  const notes = new Map();
+  const note = s => notes.size ? notes.get(norm(s)) || null : null;
+  async function translateNotes(list, token) {
+    const mine = lang, todo = [...new Set(list.map(norm))].filter(s => HAN.test(s) && !notes.has(s)), got = new Map(), batches = [];
+    const cut = s => s.length <= 480 ? [s] : s.match(/.{1,479}[。；！？，]|.{1,480}/g);
+    let size = 0, limit = false;
+    for (const x of new Set(todo.flatMap(cut).filter(x => HAN.test(x)))) {
+      if (!batches.length || batches.at(-1).length >= 15 || size + x.length > 1200) { batches.push([]); size = 0; }
+      batches.at(-1).push(x); size += x.length;
+    }
+    while (batches.length && !limit) await Promise.all(batches.splice(0, 3).map(async texts => {
+      try {
+        const r = await fetch(BASE + '/functions/v1/ui-translate', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + (token || jwt()) }, body: JSON.stringify({ notes: true, texts }) });
+        if (r.status === 429) limit = true;
+        if (r.ok) for (const [k, v] of Object.entries((await r.json()).rows || {})) if (v[mine]) got.set(k, v[mine]);
+      } catch { /* 网络不通：保持中文 */ }
+    }));
+    if (mine !== lang) return { done: 0, failed: 0, limit };
+    let done = 0;
+    for (const s of todo) { const bits = cut(s); if (bits.every(b => got.has(b) || !HAN.test(b))) { notes.set(s, bits.map(b => got.get(b) || b).join(' ')); done++; } }
+    if (done) redraw();
+    return { done, failed: todo.length - done, limit };
+  }
   let signed = false, waiting = false, working = false, checkedAt = 0;
   async function products() {
     if (!waiting || working || sessionStorage.getItem('houzy-ui-products-stop')) return;
@@ -157,11 +181,12 @@
     working = false;
     if (got && lang !== 'zh-CN') { const mine = lang; await pull(mine); if (mine === lang) redraw(); }
   }
-  async function moreProducts() {
-    if (working || !jwt() || Date.now() - checkedAt < 60000) return;
+  async function moreProducts(now) {
+    if (now === true) sessionStorage.removeItem('houzy-ui-products-stop');
+    if (working || !jwt() || now !== true && Date.now() - checkedAt < 60000) return;
     checkedAt = Date.now(); const mine = lang;
     await pull(mine); if (mine !== lang) return;
-    redraw(); products();
+    redraw(); await products();
   }
 
   // 弹窗里的字也翻
@@ -181,7 +206,7 @@
     if (next !== 'zh-CN' || window.StaffPhrases) await engine();
     window.StaffPhrases?.apply(next);
   }
-  window.HouzyUiLang = { load, lookup, set };
+  window.HouzyUiLang = { load, lookup, set, note, translateNotes, more: () => moreProducts(true) };
   if (document.querySelector('#lang-label, #lang-sel') || document.documentElement.hasAttribute('data-own-lang')) return;
   const saved = localStorage.getItem('houzy-lang') || 'zh-CN';
   const box = document.createElement('label');

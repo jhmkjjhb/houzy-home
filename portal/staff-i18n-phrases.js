@@ -728,6 +728,8 @@
   function translate(text) {
     const col = LANG_COL[lang];
     if (col === undefined || !/[一-鿿]/.test(text)) return text;
+    const note = window.HouzyUiLang?.note?.(text);   // 员工点「AI 翻译」翻好的整段
+    if (note) return text.replace(text.trim(), () => note);
     // 中文日期(2026年10月20日 / 10月20日)改成日/月/年,免得"年""月"被当成单字翻译
     if (lang !== 'zh-TW') text = text
       .replace(/(\d{4})年(\d{1,2})月(\d{1,2})日/g, '$3/$2/$1')
@@ -834,6 +836,7 @@
       observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     },
     translate: text => translate(text),
+    source: node => original.has(node) && written.get(node) === node.nodeValue ? original.get(node) : node.nodeValue,
     keys: () => [...Object.keys(EXACT), ...Object.keys(WORDS), ...Object.keys(window.STAFF_PHRASE_PATTERNS || {})],
   };
 })();

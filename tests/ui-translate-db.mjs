@@ -40,4 +40,11 @@ await as('anon');ok(!(await pack()).rows['折叠门·大'],'the public cannot re
 await as('authenticated',F);ok(!(await pack()).rows['折叠门·大'],'factory login cannot read it either');
 await as('authenticated',S);p=await pack();ok(p.rows['折叠门·大']==='Folding door, large'&&p.pending_products===1,'staff read it');
 await assert.rejects(db.query('SELECT ui_translation_pending_products(5)'),/permission denied/);n++;
+await db.exec('RESET ROLE');await db.exec(`CREATE TABLE profiles(name text);INSERT INTO profiles VALUES('李店员');CREATE TABLE referrers(name text);INSERT INTO referrers VALUES('王介绍')`);
+const noteMig=await readFile(new URL('../supabase/ui_translation_notes_migration.sql',import.meta.url),'utf8');await db.exec(noteMig);await db.exec(noteMig);await as('service_role');
+const priv=(await db.query('SELECT ui_translation_private_words($1) w',[['请李店员联系陈大文，送到百合花园 12 号，门宽 39']])).rows.map(r=>r.w).sort();
+assert.deepEqual(priv,['李店员','百合花园 12 号','陈大文'].sort(),'names and address found, numbers are not names');n++;
+await db.exec(`INSERT INTO ui_translations VALUES('note:请联系 {1}','note','請聯繫 {1}','Please contact {1}','Hubungi {1}','ติดต่อ {1}')`);
+for(const r of [['anon',''],['authenticated',S]]){await as(...r);ok(!Object.keys((await pack()).rows).some(k=>k.startsWith('note:')),'notes are never handed out in the pack');
+ await assert.rejects(db.query(`SELECT ui_translation_private_words(ARRAY['陈大文'])`),/permission denied/);n++;}
 console.log(n+' checks ok');process.exit(0);
