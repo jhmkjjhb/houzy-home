@@ -148,7 +148,7 @@
     if (data.platforms.find(p => p.platform === 'google').has_token && !confirm('更换后，Google Ads 里现在的脚本会停用，要重新贴一次。确定？')) return;
     b.disabled = true;
     try {
-      const res = await fetch('ads/google-ads-script.js?v=ads-20261224q'); if (!res.ok) throw new Error('脚本读不到，请刷新再试。');
+      const res = await fetch('ads/google-ads-script.js?v=ads-20261224r'); if (!res.ok) throw new Error('脚本读不到，请刷新再试。');
       const token = check(await sb.rpc('ads_new_token', { p_platform: 'google' }));
       const text = (await res.text()).replace('__URL__', URL_BASE).replace('__KEY__', KEY).replace('__TOKEN__', token);
       try { await navigator.clipboard.writeText(text); $('token-note').textContent = '已复制。贴进 Google Ads → 工具 → 批量操作 → 脚本，授权后先运行一次，再设为每天运行。'; }
