@@ -247,8 +247,9 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
   .mbar.show{transform:none}
   .mbar a{height:44px;display:flex;align-items:center;justify-content:center;border:1px solid var(--ink)}
   .mbar a.k{background:var(--ink);color:var(--bg)}
-  .mbar.has-auto-wa{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .mbar.has-auto-wa a{font-size:11px;letter-spacing:.02em;text-align:center;padding:0 3px}
+  .mbar.has-auto-wa{grid-template-columns:minmax(0,1.9fr) repeat(2,minmax(0,1fr))}
+  .mbar.has-auto-wa a{font-size:12px;letter-spacing:.02em;text-align:center;padding:0 3px}
+  .mbar a.go{background:#008069;border-color:#008069;color:#fff;font-size:14px;font-weight:600;gap:7px}.mbar a.go svg{width:18px;height:18px;fill:currentColor;flex:none}
   .mnav{display:block;position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;padding:calc(var(--hd) + 8px) var(--pad) 40px;transform:translateX(100%);visibility:hidden;transition:transform .5s cubic-bezier(.2,.7,.2,1),visibility 0s .5s}
   .mnav.open{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
   .mnav .mportal{display:block;margin:0 0 26px;padding:14px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);font:400 17px/1 var(--serif);letter-spacing:.16em}
@@ -471,7 +472,7 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
 </footer>
 
 <nav class="mnav" id="mnav" aria-label="Menu"><button class="x" id="mclose" type="button" aria-label="Close">×</button><a class="mportal" href="/portal/login.html" data-i18n="nav_portal">Customer Portal</a><div id="mnavBody"></div><div class="mlang s"><button type="button" onclick="setLanguage('en')">EN</button><button type="button" onclick="setLanguage('zh-CN')">简</button><button type="button" onclick="setLanguage('zh-TW')">繁</button><button type="button" onclick="setLanguage('ms')">BM</button><button type="button" onclick="setLanguage('th')">ไทย</button></div></nav>
-<div class="mbar s" id="mbar"><a class="hidden" data-auto-wa target="_blank" rel="noopener" data-i18n="wa_auto_short">Enquire</a><a href="https://wa.me/60105898786" target="_blank" rel="noopener" data-i18n="wa_human_short">WhatsApp staff</a><a class="k" href="#contact" data-i18n="nav_book">Book</a></div>
+<div class="mbar s show" id="mbar"><a class="go" href="https://wa.me/60105898786" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg><span data-i18n="wa_human_short">WhatsApp us</span></a><a class="hidden" data-auto-wa target="_blank" rel="noopener" data-i18n="wa_auto_short">Enquire</a><a href="#contact" data-i18n="nav_book">Book</a></div>
 
     <!-- i18n -->
     <script>
@@ -881,7 +882,7 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
 /* New homepage strings (5 languages), merged into the existing i18n table. */
 const homeV7Translations = {
   en:{pkg_quote:'Priced by area & style',pkg_est:'Get a free estimate',h7_h1:'A home worth living in, beyond the render',h7_tag_sub:'HOUZY HOME · One-stop home renovation, Johor Bahru',
-      wa_auto_title:'Renovation enquiry',wa_auto_desc:'Send a message with your home type and renovation needs',wa_human_title:'Talk to our team',wa_human_desc:'Speak directly with HOUZY staff',wa_send_hint:'Please send your message after WhatsApp opens.',wa_auto_short:'Enquire',wa_human_short:'WhatsApp staff',
+      wa_auto_title:'Renovation enquiry',wa_auto_desc:'Send a message with your home type and renovation needs',wa_human_title:'Talk to our team',wa_human_desc:'Speak directly with HOUZY staff',wa_send_hint:'Please send your message after WhatsApp opens.',wa_auto_short:'Enquire',wa_human_short:'WhatsApp us',
       h7_morning:'Morning — it starts with a kitchen that just works',h7_afternoon:'Afternoon — a place for everyone at home',h7_evening:'After work — the light you want to hurry home to',h7_night:'Late at night — time for the home to grow quiet',
       h7_open:'Showroom open · until 7:30 pm',h7_before:'Showroom opens at 10:00 am',h7_closed:'Showroom closed · opens 10:00 am tomorrow',
       h7_lead:'Design, materials and build —<br>one team, all the way home.',h7_b1:'Materials direct from our Foshan factory',h7_b2:'10 build stages · 43 checkpoints',h7_b3:'20 years of full-home renovation',
@@ -891,7 +892,7 @@ const homeV7Translations = {
       h7_hening:'',h7_kayu:'',h7_krim:'',h7_senja:'',h7_serambi:'',h7_batu:'',
       h7_f_showroom:'Showroom',h7_f_follow:'Follow',h7_f_contact:'Contact',h7_f_more:'More',h7_hours:'Daily 10:00 – 19:30',h7_from:'From {p}'},
   'zh-CN':{pkg_quote:'按面积与风格报价',pkg_est:'发户型图免费估价',h7_h1:'家，不该只活在效果图里',h7_tag_sub:'HOUZY HOME · 新山一站式家居整装',
-      wa_auto_title:'装修咨询',wa_auto_desc:'发送消息，说明房型与装修需求',wa_human_title:'联系人工客服',wa_human_desc:'直接与 HOUZY 员工沟通',wa_send_hint:'打开 WhatsApp 后，请按发送开始咨询。',wa_auto_short:'装修咨询',wa_human_short:'人工客服',
+      wa_auto_title:'装修咨询',wa_auto_desc:'发送消息，说明房型与装修需求',wa_human_title:'联系人工客服',wa_human_desc:'直接与 HOUZY 员工沟通',wa_send_hint:'打开 WhatsApp 后，请按发送开始咨询。',wa_auto_short:'装修咨询',wa_human_short:'WhatsApp 咨询',
       h7_morning:'早晨，从一个顺手好用的厨房开始',h7_afternoon:'午后，让家里每个人都有自己的位置',h7_evening:'下班了，总有一盏想早点回去的灯',h7_night:'夜深了，家该安静下来',
       h7_open:'展厅营业中 · 至 19:30',h7_before:'展厅 10:00 开门',h7_closed:'展厅已打烊 · 明早 10:00',
       h7_lead:'设计、选材到施工，<br>一个团队陪你住进去。',h7_b1:'佛山工厂直供材料',h7_b2:'10 道工序 · 43 个验收点',h7_b3:'20 年全案整装经验',
@@ -901,7 +902,7 @@ const homeV7Translations = {
       h7_hening:'静白',h7_kayu:'原木',h7_krim:'奶油',h7_senja:'暮金',h7_serambi:'廊下',h7_batu:'石墨',
       h7_f_showroom:'展厅',h7_f_follow:'关注',h7_f_contact:'联系',h7_f_more:'更多',h7_hours:'每天 10:00 – 19:30',h7_from:'{p} 起'},
   'zh-TW':{pkg_quote:'按面積與風格報價',pkg_est:'發戶型圖免費估價',h7_h1:'家，不該只活在效果圖裡',h7_tag_sub:'HOUZY HOME · 新山一站式家居整裝',
-      wa_auto_title:'裝修諮詢',wa_auto_desc:'傳送訊息，說明房型與裝修需求',wa_human_title:'聯絡人工客服',wa_human_desc:'直接與 HOUZY 員工溝通',wa_send_hint:'開啟 WhatsApp 後，請按傳送開始諮詢。',wa_auto_short:'裝修諮詢',wa_human_short:'人工客服',
+      wa_auto_title:'裝修諮詢',wa_auto_desc:'傳送訊息，說明房型與裝修需求',wa_human_title:'聯絡人工客服',wa_human_desc:'直接與 HOUZY 員工溝通',wa_send_hint:'開啟 WhatsApp 後，請按傳送開始諮詢。',wa_auto_short:'裝修諮詢',wa_human_short:'WhatsApp 諮詢',
       h7_morning:'早晨，從一個順手好用的廚房開始',h7_afternoon:'午後，讓家裡每個人都有自己的位置',h7_evening:'下班了，總有一盞想早點回去的燈',h7_night:'夜深了，家該安靜下來',
       h7_open:'展廳營業中 · 至 19:30',h7_before:'展廳 10:00 開門',h7_closed:'展廳已打烊 · 明早 10:00',
       h7_lead:'設計、選材到施工，<br>一個團隊陪你住進去。',h7_b1:'佛山工廠直供材料',h7_b2:'10 道工序 · 43 個驗收點',h7_b3:'20 年全案整裝經驗',
@@ -911,7 +912,7 @@ const homeV7Translations = {
       h7_hening:'靜白',h7_kayu:'原木',h7_krim:'奶油',h7_senja:'暮金',h7_serambi:'廊下',h7_batu:'石墨',
       h7_f_showroom:'展廳',h7_f_follow:'關注',h7_f_contact:'聯絡',h7_f_more:'更多',h7_hours:'每天 10:00 – 19:30',h7_from:'{p} 起'},
   ms:{pkg_quote:'Harga ikut keluasan & gaya',pkg_est:'Dapatkan anggaran percuma',h7_h1:'Rumah untuk didiami, bukan sekadar render',h7_tag_sub:'HOUZY HOME · Ubah suai rumah sehenti, Johor Bahru',
-      wa_auto_title:'Pertanyaan ubah suai',wa_auto_desc:'Hantar mesej tentang jenis rumah dan keperluan anda',wa_human_title:'Hubungi pasukan kami',wa_human_desc:'Berbual terus dengan kakitangan HOUZY',wa_send_hint:'Sila hantar mesej selepas WhatsApp dibuka.',wa_auto_short:'Tanya kami',wa_human_short:'Staf WhatsApp',
+      wa_auto_title:'Pertanyaan ubah suai',wa_auto_desc:'Hantar mesej tentang jenis rumah dan keperluan anda',wa_human_title:'Hubungi pasukan kami',wa_human_desc:'Berbual terus dengan kakitangan HOUZY',wa_send_hint:'Sila hantar mesej selepas WhatsApp dibuka.',wa_auto_short:'Tanya kami',wa_human_short:'WhatsApp kami',
       h7_morning:'Pagi — bermula dengan dapur yang mudah digunakan',h7_afternoon:'Petang — ruang untuk setiap ahli keluarga',h7_evening:'Selepas kerja — lampu yang membuat anda mahu cepat pulang',h7_night:'Lewat malam — masa untuk rumah menjadi tenang',
       h7_open:'Bilik pameran dibuka · hingga 7:30 mlm',h7_before:'Bilik pameran dibuka 10:00 pagi',h7_closed:'Bilik pameran ditutup · dibuka 10:00 pagi esok',
       h7_lead:'Reka bentuk, bahan dan pembinaan —<br>satu pasukan hingga anda berpindah masuk.',h7_b1:'Bahan terus dari kilang Foshan kami',h7_b2:'10 peringkat kerja · 43 titik semakan',h7_b3:'20 tahun pengalaman ubah suai penuh',
@@ -921,7 +922,7 @@ const homeV7Translations = {
       h7_hening:'',h7_kayu:'',h7_krim:'',h7_senja:'',h7_serambi:'',h7_batu:'',
       h7_f_showroom:'Bilik Pameran',h7_f_follow:'Ikuti',h7_f_contact:'Hubungi',h7_f_more:'Lagi',h7_hours:'Setiap hari 10:00 – 19:30',h7_from:'Dari {p}'},
   th:{pkg_quote:'ราคาตามพื้นที่และสไตล์',pkg_est:'ขอประเมินราคาฟรี',h7_h1:'บ้านที่อยู่ได้จริง ไม่ใช่แค่ภาพเรนเดอร์',h7_tag_sub:'HOUZY HOME · รีโนเวทบ้านครบวงจร ยะโฮร์บาห์รู',
-      wa_auto_title:'ปรึกษาเรื่องรีโนเวท',wa_auto_desc:'ส่งข้อความเกี่ยวกับประเภทบ้านและความต้องการ',wa_human_title:'คุยกับทีมงาน',wa_human_desc:'ติดต่อพนักงาน HOUZY โดยตรง',wa_send_hint:'กรุณาส่งข้อความหลังจากเปิด WhatsApp',wa_auto_short:'สอบถาม',wa_human_short:'คุยกับทีมงาน',
+      wa_auto_title:'ปรึกษาเรื่องรีโนเวท',wa_auto_desc:'ส่งข้อความเกี่ยวกับประเภทบ้านและความต้องการ',wa_human_title:'คุยกับทีมงาน',wa_human_desc:'ติดต่อพนักงาน HOUZY โดยตรง',wa_send_hint:'กรุณาส่งข้อความหลังจากเปิด WhatsApp',wa_auto_short:'สอบถาม',wa_human_short:'WhatsApp หาเรา',
       h7_morning:'ยามเช้า เริ่มจากครัวที่ใช้งานง่าย',h7_afternoon:'ยามบ่าย ให้ทุกคนในบ้านมีมุมของตัวเอง',h7_evening:'เลิกงานแล้ว มีไฟดวงหนึ่งที่อยากรีบกลับไปหา',h7_night:'ดึกแล้ว ถึงเวลาที่บ้านจะเงียบสงบ',
       h7_open:'โชว์รูมเปิดอยู่ · ถึง 19:30 น.',h7_before:'โชว์รูมเปิด 10:00 น.',h7_closed:'โชว์รูมปิดแล้ว · เปิดพรุ่งนี้ 10:00 น.',
       h7_lead:'ออกแบบ เลือกวัสดุ จนถึงก่อสร้าง<br>ทีมเดียวดูแลจนคุณย้ายเข้าอยู่',h7_b1:'วัสดุส่งตรงจากโรงงานฝอซาน',h7_b2:'10 ขั้นตอน · 43 จุดตรวจรับ',h7_b3:'ประสบการณ์รีโนเวททั้งหลัง 20 ปี',
@@ -1049,14 +1050,14 @@ function renderShop() {
 const baseSetLanguage = setLanguage;
 setLanguage = function (lang) { baseSetLanguage(lang); applyTime(); shopLang = lang; renderShop(); loadShopNames(lang); };
 
-/* ---------- Phone: menu reuses the side column; quiet bottom bar after the first picture ---------- */
+/* ---------- Phone: menu reuses the side column; WhatsApp bar from the first screen until the contact block ---------- */
 $('mnavBody').innerHTML = $('side').innerHTML;
 const mnav = $('mnav'), setM = o => { mnav.classList.toggle('open', o); document.body.style.overflow = o ? 'hidden' : ''; $('burger').setAttribute('aria-expanded', o); };
 $('burger').onclick = () => setM(true); $('mclose').onclick = () => setM(false);
 mnav.addEventListener('click', e => { if (e.target.closest('a') || e.target.closest('.mlang button')) setM(false); });
 addEventListener('keydown', e => { if (e.key === 'Escape') setM(false); });
 const bar = $('mbar'), hero = $('hero'), contact = $('contact');
-addEventListener('scroll', () => bar.classList.toggle('show', hero.getBoundingClientRect().bottom < 0 && contact.getBoundingClientRect().top > innerHeight * .6), { passive: true });
+addEventListener('scroll', () => bar.classList.toggle('show', contact.getBoundingClientRect().top > innerHeight * .6), { passive: true });
 
 /* Sea network: draw the routes once, the first time the block is on screen (straight to the end state with reduced motion). */
 { const sea = $('sea'), go = () => sea.classList.add('go');
