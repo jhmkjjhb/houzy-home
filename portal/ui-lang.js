@@ -4,7 +4,7 @@
 // 网页只会发出 ui-keys.json 清单里的界面文字；商品表和订单商品行由云端自己从数据库读（已滤掉客户资料）。姓名、电话、地址、备注永远保持原样。
 (function () {
   const BASE = 'https://csabbxiijzghooppayae.supabase.co', KEY = 'sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH';
-  const PHRASES = ['staff-i18n-more.js?v=20261130', 'staff-i18n-phrases.js?v=ai-20261224d'];
+  const PHRASES = ['staff-i18n-more.js?v=20261130', 'staff-i18n-phrases.js?v=ai-20261224e'];
   let own = {};   // 页面自带词典（中文 → 当前语言），比 AI 的优先
   const LANGS = { 'zh-CN': '简体中文', 'zh-TW': '繁體中文', en: 'English', ms: 'Bahasa Melayu', th: 'ภาษาไทย' };
   const STORE = 'houzy-ui-pack', HAN = /[\u4e00-\u9fff]/, HANS = /[\u4e00-\u9fff]/g;
@@ -155,7 +155,7 @@
     }
     // 翻好一批就先换上一批，清单长的整装合同不用等到最后
     const put = () => { let n = 0; for (const s of todo) { if (notes.has(s)) continue; const bits = cut(s); if (bits.every(b => got.has(b) || !HAN.test(b))) { notes.set(s, bits.map(b => got.get(b) || b).join(' ')); n++; } } if (n) { done += n; redraw(); } };
-    await Promise.all([1, 2, 3].map(async () => { for (let texts; !limit && mine === lang && (texts = batches.shift());) {
+    await Promise.all([1, 2, 3, 4, 5].map(async () => { for (let texts; !limit && mine === lang && (texts = batches.shift());) {
       try {
         const r = await fetch(BASE + '/functions/v1/ui-translate', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + jwt() }, body: JSON.stringify({ notes: true, texts }) });
         if (r.status === 429) limit = true;

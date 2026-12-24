@@ -217,7 +217,7 @@ window.RenoFulfillment=(()=>{
   }
   return html?`<div class="work-terms"><b>对方已签字，确认后更新进度</b>${html}</div>`:'';
  }
- const soHead=x=>{const ls=x.terms?.lines||[],n=(x.line_ids||[]).length;const g=String(x.terms?.group_name||'').replace(/^增项-[0-9a-fA-F-]{36} · ?/,'增项 ').replace(/^【[^】]*】\s*/,'').trim();return `<b>${E(PURPOSES[x.purpose])}</b>${g?` · ${E(g)}`:''} · ${E(x.party)} · ${n<=2&&ls.length?ls.map(l=>E(l.name)).join('、'):`${n} 项`}`;}; // 清单在链接里，这里只写项数
+ const soHead=x=>{const ls=x.terms?.lines||[],n=(x.line_ids||[]).length;const g=String(x.terms?.group_name||'').replace(/^增项-[0-9a-fA-F-]{36} · ?/,'增项 ').replace(/^【[^】]*】\s*/,'').trim();return `<b>${E(PURPOSES[x.purpose])}</b>${g?` · <ai-tr>${E(g)}</ai-tr>`:''} · ${E(x.party)} · ${n<=2&&ls.length?ls.map(l=>`<ai-tr>${E(l.name)}</ai-tr>`).join('、'):`${n} 项`}`;}; // 清单在链接里，这里只写项数
  // 等待对方签字的链接放在操作区（要用验证码）
  // 记录：业主签名、下单、已签的转发签字，默认收起
  function records(w,items,t,o){

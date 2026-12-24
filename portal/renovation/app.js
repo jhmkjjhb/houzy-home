@@ -78,7 +78,7 @@ function render(){
  $('title').textContent=project?project.contract_no:'新建整装订单';
  $('discount').value=snapshot.discount;$('net').value=snapshot.net;$('signed-on').value=snapshot.signed_on||'';
  $('raw').textContent=snapshot.source_text||'暂无提取原文';
- {const wasOpen=$('warnings').querySelector('details')?.open;$('warnings').innerHTML=(snapshot.warnings||[]).length?`<details class="warning" ${wasOpen?'open':''}><summary style="cursor:pointer"><b>导入核对提醒（${snapshot.warnings.length} 条）</b> <span style="font-weight:normal;opacity:.75">点开查看 / 收起</span></summary><ul>`+snapshot.warnings.map(w=>`<li>${esc(w)}</li>`).join('')+'</ul></details>':'';}
+ {const wasOpen=$('warnings').querySelector('details')?.open;$('warnings').innerHTML=(snapshot.warnings||[]).length?`<details class="warning" ${wasOpen?'open':''}><summary style="cursor:pointer"><b>导入核对提醒（${snapshot.warnings.length} 条）</b> <span style="font-weight:normal;opacity:.75">点开查看 / 收起</span></summary><ul>`+snapshot.warnings.map(w=>`<li><ai-tr>${esc(w)}</ai-tr></li>`).join('')+'</ul></details>':'';}
  for(const id of ['discount','net','signed-on','add-line','add-material','add-payment','save'])$(id).disabled=!project||locked;
  $('contract-file').disabled=!!locked;$('gen-contract').disabled=!!locked;$('contract-lang').disabled=!!locked;
  $('view-contract').textContent=upload?'预览所选合同PDF':'查看归档合同';
