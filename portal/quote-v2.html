@@ -564,6 +564,7 @@
 <script src="order-pdf-company.js?v=20261206"></script>
 <script src="quote-v2-rules.js?v=20261223ai"></script>
 <script src="quote-v2-ai.js?v=20261223"></script>
+<script src="quote-v2-measure.js?v=20261224b"></script>
 <script src="quote-v2-plan.js?v=20261120restore"></script>
 <script src="html2pdf.bundle.min.js?v=0.14.0"></script>
 <script src="quote-v2-i18n.js?v=20261221"></script>
@@ -1840,6 +1841,7 @@
     if (!P.houseType) return h;
     const levels = Math.max(HOUSES[P.houseType].levels, ...P.rooms.map(r => r.level || 1));
     h += layoutCard() + planCard() + recogCard();
+    h += `<div class="card noprint"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><span><b>量尺照片</b><br><span class="hint">现场标好尺寸的照片一次全选，AI 读数字、按房间分好；核对后填进下面的房间。</span></span><button type="button" class="btn pri" data-measure>上传量尺照片</button></div></div>`;
     h += `<h2>平面示意 <span class="hint" style="font-weight:400">· 方块大小按面积 · 蓝色 = 已选工程 · 红框 = 有待处理</span></h2>`;
     for (let lv = 1; lv <= levels; lv++) {
       const rs = P.rooms.filter(r => (r.level || 1) === lv);
@@ -2067,6 +2069,26 @@
         if (got.discounts.length) plan().discounts = [...(pget('discounts', []) || []).map(x => ({ ...x })), ...got.discounts];
         ['name', 'phone', 'address'].forEach(k => { if (customer[k] && !String(P.info[k] || '').trim()) P.info[k] = customer[k]; });
         tab = 'quote'; render(); window.scrollTo(0, 0);
+      }
+    });
+  }
+  // 量尺照片（用户 2026-12-24）：核对好的房间填进来；to = 填到哪一间，空 = 新加。填之前先自动备份一份
+  function openMeasure() {
+    QV2_MEASURE.open({
+      client: sbClient, types: Object.fromEntries(Object.entries(ROOMS).map(([k, t]) => [k, t.label])),
+      quote: () => P.rooms.map(r => ({ id: r.id, name: r.name, type: r.type, level: r.level || 1, measured: !!r.measured, packs: r.packs, label: `${levelName(r.level || 1)} ${r.name}` })),
+      onFill: async list => {
+        const pics = await Promise.all(list.map(x => Promise.all(x.photos.slice(0, ROOM_PHOTO_MAX).map(async p => ({ name: p.name, img: await QV2_MEASURE.small(p.img) })))));
+        backupNow(true);
+        const miss = [], to = {}; let full = 0;
+        list.forEach((x, i) => {
+          let q = x.to && room(x.to); if (!q) { q = Q.newRoom(x.room.type, x.room.level, 1); P.rooms.push(q); }
+          to[x.room.id] = q.id; QV2_MEASURE.fillRoom(x.room, q, ROOMS).forEach(m => miss.push(`${x.room.name} — ${m}`));
+          const had = IMG.rooms[q.id] || [], names = new Set(had.map(p => p.name)), add = pics[i].filter(p => !names.has(p.name)).slice(0, ROOM_PHOTO_MAX - had.length);
+          if (add.length) { IMG.rooms[q.id] = [...had, ...add]; if (!saveImg(false)) { full += add.length; if (had.length) IMG.rooms[q.id] = had; else delete IMG.rooms[q.id]; saveImg(false); } }
+        });
+        if (full) miss.push(`有 ${full} 张照片放不下（浏览器空间满了），尺寸不受影响`);
+        saveImg(); tab = 'house'; render(); return { miss, to };
       }
     });
   }
@@ -3413,6 +3435,7 @@
       (ds.adddoor ? ins[ins.length - 1] : ins[0])?.focus(); return;
     }
     if (b.hasAttribute('data-additem')) { const r = room(roomId); (r.items = r.items || []).push({ name: '', qty: 1, price: 0 }); render(); const ins = document.querySelectorAll('[data-ik="name"]'); ins[ins.length - 1]?.focus(); return; }
+    if (b.hasAttribute('data-measure')) { openMeasure(); return; }
     if (ds.aiorder !== undefined) { openAiOrder(ds.aiorder); return; }
     if (b.hasAttribute('data-addextra')) { const rid = ds.addextra || ''; (P.extras = P.extras || []).push({ ...(rid ? { roomId: rid } : {}), name: '', unit: '项', stage: rid ? 'custom' : 'outdoor', qty: 1, price: 0 }); render(); const ins = document.querySelectorAll('[data-ek="name"]'); ins[ins.length - 1]?.focus(); return; }
     if (ds.delextra !== undefined) { P.extras.splice(+ds.delextra, 1); render(); return; }
