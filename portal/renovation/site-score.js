@@ -2,7 +2,7 @@
 // 施工监理考核分（试行，只显示，不和管理费挂钩）。规则 2026-11-20 用户定：
 // 工期 30%：只扣店长确认为「施工方」原因的延误；店长驳回的延误也算施工方（报的原因不属实）。每天扣 5 分。
 // 验收一次通过 25%：每个验收节点第一次验收就合格、且没被店长抽查驳回，才算一次通过。
-// 问题处理 15%：按期限处理（没填期限按 7 天）；还没到期的未处理问题不算；自己发现问题本身不扣分。
+// 问题处理 15%：按期限处理（没填期限按 7 天）；还没到期的未处理问题不算；自己发现问题本身不扣分；店长确认后照样计分；店长直接关闭的（没有处理时间）不计。
 // 日志 15%：监理在任期内每个工作日（周一到周六，不含今天、不含店长确认的停工）有没有交日志。
 // 业主评价 15%：还没有收集业主评价的地方，暂不计；没有数据的项不计，其余按权重折算成百分制。
 (function(root){
@@ -32,7 +32,7 @@
   let onTime=0,late=0;
   for(const e of mine.filter(e=>e.kind==='issue')){
    const due=e.data?.due_on||addDays(e.on_date,7);
-   if(e.status==='resolved'&&e.resolved_at){(String(e.resolved_at).slice(0,10)<=due)?onTime++:late++;}
+   if(['resolved','confirmed'].includes(e.status)&&e.resolved_at){(String(e.resolved_at).slice(0,10)<=due)?onTime++:late++;}
    else if(e.status==='open'&&due<today)late++;
   }
   if(onTime+late)parts.issues={score:Math.round(onTime/(onTime+late)*100),detail:`按期处理 ${onTime} 个，超期 ${late} 个`};

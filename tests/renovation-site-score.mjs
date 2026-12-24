@@ -39,6 +39,9 @@ eq(score(sup,[insp('泥水',true,'2026-11-05T01:00','rejected')],today).parts.in
 const issue=(on,due,status,resolved)=>({supervisor_id:'s1',kind:'issue',on_date:on,status,resolved_at:resolved,data:due?{due_on:due}:{}});
 r=score(sup,[issue('2026-11-02','2026-11-04','resolved','2026-11-04T09:00'),issue('2026-11-02','2026-11-04','resolved','2026-11-05T09:00'),issue('2026-11-02','2026-11-20','open')],today);
 eq(r.parts.issues.score,50,'超期处理扣分、未到期不计');
+r=score(sup,[issue('2026-11-02','2026-11-04','confirmed','2026-11-04T09:00'),issue('2026-11-02','2026-11-04','confirmed','2026-11-05T09:00')],today);
+eq(r.parts.issues?.score,50,'店长确认后，按期和超期都照样计分，不能确认了反而没分');
+eq(score(sup,[issue('2026-11-01','2026-11-02','confirmed',null)],today).parts.issues,undefined,'店长直接关闭的不算按期也不算超期');
 eq(score(sup,[issue('2026-11-01',null,'open')],today).parts.issues.score,0,'没填期限 7 天后算超期');
 
 // 别的监理的记录不算到这个人头上
