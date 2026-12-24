@@ -133,6 +133,7 @@
   .ow-main .fold[data-fold-key="items"] .fold-body > .card > div:first-child {display:none;}
   .ow-main .fold[data-fold-key="items"] table {font-size:12px;}
   .item-edit-field,.item-edit-unit {width:100%;min-width:72px;box-sizing:border-box;border:1px solid #dfe6df;border-radius:7px;padding:7px 8px;background:#fff;color:#1d3028;font:inherit;}
+  .item-tr {margin-top:3px;font-size:12px;line-height:1.4;color:#65736a;} html[lang="zh-CN"] .item-tr {display:none;}
   .item-info {display:grid;gap:6px;margin-top:8px;max-width:340px;font-size:12px;}
   .item-info label {display:flex;align-items:center;gap:5px;color:#65736a;}
   .item-edit-field:focus,.item-edit-unit:focus {outline:2px solid #b2925b;outline-offset:1px;}
@@ -1148,7 +1149,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-<script src="ui-lang.js?v=20261221c"></script><script src="staff-i18n-more.js?v=20261223c"></script><script src="staff-i18n-phrases.js?v=ai-20261221c"></script>
+<script src="ui-lang.js?v=20261224"></script><script src="staff-i18n-more.js?v=20261223c"></script><script src="staff-i18n-phrases.js?v=ai-20261221c"></script>
 <script src="renovation/store-performance.js?v=store-performance-20261025"></script><script src="renovation/order-list.js?v=status-del-20261203"></script>
 <script>
 // Excel、PDF、扫码这几个大工具很少用，用到时才下载，不拖慢打开后台
@@ -6250,17 +6251,19 @@ function renderItemsCard(items, o, supList) {
 
   // 产品型号 + 补充说明（2026-12-23）：资料取自官网，生成报价链接时附给客户。SQL 没跑时（没有这两格）不显示
   const specs = window.HOUZY_PRODUCT_SPECS || {};
+  // 可编辑的格子保留中文原文（存的就是它），译文另外显示在下面；看简体时不显示
+  const itemTr = v => /[\u4e00-\u9fff]/.test(v || '') ? `<div class="item-tr">${escHtml(v)}</div>` : '';
   const itemInfo = item => {
     if (isSupplier || !('product_model' in item)) return '';
     const m = specs[item.product_model], code = item.product_model || '';
-    if (!canEditInfo) return (code || item.customer_note) ? `<div class="text-xs text-gray-500 mt-1">${code ? `型号：${escHtml(m?.name[0] || code)}` : ''}${code && item.customer_note ? '<br>' : ''}${item.customer_note ? `说明：${escHtml(item.customer_note)}` : ''}</div>` : '';
+    if (!canEditInfo) return (code || item.customer_note) ? `<div class="text-xs text-gray-500 mt-1">${code ? `型号：${escHtml(m?.name[0] || code)}` : ''}${code && item.customer_note ? '<br>' : ''}${item.customer_note ? `<span>说明：</span><span>${escHtml(item.customer_note)}</span>` : ''}</div>` : '';
     const group = (cat, label) => `<optgroup label="${label}">${Object.entries(specs).filter(([,x]) => x.cat === cat).map(([c,x]) => `<option value="${c}" ${c===code?'selected':''}>${escHtml(x.name[0])}</option>`).join('')}</optgroup>`;
     return `<div class="item-info">
       <select class="item-edit-field item-model-sel" data-item-id="${item.id}" data-field="product_model" data-saved="${escHtml(code)}" onchange="syncItemModel(this)" aria-label="产品型号">
         <option value="">— 产品型号（客户会看到资料）—</option>${code && !m ? `<option value="${escHtml(code)}" selected>${escHtml(code)}</option>` : ''}
         ${group('door','门')}${group('case','平开窗')}${group('slide','推拉 / 升降窗')}${group('room','阳光房 / 天窗')}${group('stone','台面')}${group('island','岛台')}${group('canopy','车棚')}${group('glass','玻璃')}${group('bed','床')}</select>
       <label><input type="checkbox" class="item-model-same" data-item-id="${item.id}"> 同款一起选</label>
-      <input class="item-edit-field" data-item-id="${item.id}" data-field="customer_note" data-saved="${escHtml(item.customer_note||'')}" value="${escHtml(item.customer_note||'')}" maxlength="300" placeholder="补充说明（客户会看到，选填）" aria-label="补充说明">
+      <input class="item-edit-field" data-item-id="${item.id}" data-field="customer_note" data-saved="${escHtml(item.customer_note||'')}" value="${escHtml(item.customer_note||'')}" maxlength="300" placeholder="补充说明（客户会看到，选填）" aria-label="补充说明">${itemTr(item.customer_note)}
     </div>`;
   };
   // 同类产品一次选好工厂（2026-12-23）：只填还没选的；手动改过的那几项不覆盖
@@ -6284,7 +6287,7 @@ function renderItemsCard(items, o, supList) {
     return `
       <tr class="border-b border-gray-50">
         <td data-label="货品名称" class="py-2 pr-3">
-          ${canEditItems ? `<input class="item-edit-field" data-item-id="${item.id}" data-field="product_name" value="${escHtml(item.product_name||'')}" aria-label="货品名称">` : `<div class="text-sm text-gray-800">${escHtml(item.product_name||'')}</div>`}
+          ${canEditItems ? `<input class="item-edit-field" data-item-id="${item.id}" data-field="product_name" value="${escHtml(item.product_name||'')}" aria-label="货品名称">${itemTr(item.product_name)}` : `<div class="text-sm text-gray-800">${escHtml(item.product_name||'')}</div>`}
           ${item.product_code ? `<div class="text-xs font-mono text-gray-500 mt-0.5">${escHtml(item.product_code)}</div>` : ''}
           <div class="mt-0.5 flex items-center gap-1 flex-wrap">
             ${item.section ? `<span class="text-xs px-1.5 py-0.5 rounded-full font-semibold" style="background:var(--st-g);color:var(--st-on)">${item.section}</span>` : ''}
@@ -6295,7 +6298,7 @@ function renderItemsCard(items, o, supList) {
           </div>
           ${itemInfo(item)}
         </td>
-        <td data-label="型号规格" class="py-2 pr-3 text-xs text-gray-500">${canEditItems ? `<input class="item-edit-field" data-item-id="${item.id}" data-field="model_spec" value="${escHtml(item.model_spec||'')}" aria-label="型号规格">` : escHtml(item.model_spec||'—')}</td>
+        <td data-label="型号规格" class="py-2 pr-3 text-xs text-gray-500">${canEditItems ? `<input class="item-edit-field" data-item-id="${item.id}" data-field="model_spec" value="${escHtml(item.model_spec||'')}" aria-label="型号规格">${itemTr(item.model_spec)}` : escHtml(item.model_spec||'—')}</td>
         <td data-label="数量" class="py-2 pr-3 text-sm text-center whitespace-nowrap">${canEditItems ? `<div class="item-qty-wrap"><input class="item-edit-field item-calc-input" data-item-id="${item.id}" data-field="quantity" type="number" min="0" step="0.01" value="${Number(item.quantity)||0}" aria-label="数量"><select class="item-edit-unit item-calc-input" data-item-id="${item.id}" data-field="unit" aria-label="单位">${['尺','平方尺','延尺','平方米','米','件','套','项','个','片','箱'].map(u=>`<option ${u===(item.unit||'项')?'selected':''}>${u}</option>`).join('')}</select></div>` : `${item.quantity} ${escHtml(item.unit||'')}`}</td>
         ${isSupplier ? '' : `
           <td data-label="单价" class="py-2 pr-3 text-sm text-right whitespace-nowrap">${canEditItems ? `<input class="item-edit-field item-calc-input item-price-input" data-item-id="${item.id}" data-field="unit_price" type="number" min="0" step="0.01" value="${Number(item.unit_price)||0}" aria-label="单价">` : fmtAmt(item.unit_price,currency)}</td>

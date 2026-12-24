@@ -1,7 +1,7 @@
 'use strict';
 // 界面语言：语言选择 + 自动补翻译（2026-12-21）
 // 人工翻译在 staff-i18n-*.js；缺的字用数据库 ui_translations 里存好的 AI 翻译，再没有才请云端函数 ui-translate 翻一次并存起来。
-// 只有 ui-keys.json 清单里的界面文字会发出去；姓名、电话、地址、备注不在清单里，永远保持原样。
+// 网页只会发出 ui-keys.json 清单里的界面文字；商品表和订单商品行由云端自己从数据库读（已滤掉客户资料）。姓名、电话、地址、备注永远保持原样。
 (function () {
   const BASE = 'https://csabbxiijzghooppayae.supabase.co', KEY = 'sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH';
   const PHRASES = ['staff-i18n-more.js?v=20261130', 'staff-i18n-phrases.js?v=ai-20261221c'];
@@ -71,12 +71,14 @@
   }
   async function fill() {
     if (!keys) await loadKeys();
-    const want = [];
+    const want = []; let other = false;
     for (const s of misses) {
       const k = keys.exact.has(s) ? s : keys.alias.get(s) || keys.pats.find(p => { const h = holes(p, s); return h && !loose(p, h); })?.k;
       if (k && !rows[k] && !asked.has(k)) { asked.add(k); want.push(k); }
+      if (!k) other = true;
     }
     misses.clear();
+    if (other) moreProducts();   // 可能是刚录入的商品名：不发这段字，只请云端看数据库里有没有新的
     const batches = []; let size = 0;
     for (const k of want) {
       if (!batches.length || batches.at(-1).length >= 20 || size + k.length > 900) { batches.push([]); size = 0; }
@@ -115,9 +117,18 @@
     lang = next; ready = false; rows = {}; at = null; asked.clear(); misses.clear(); memo.clear();
     document.documentElement.lang = lang;
     if (lang === 'zh-CN') return;
-    try { const c = JSON.parse(localStorage.getItem(STORE)); if (c?.lang === lang) { at = c.at; merge(c.rows); ready = true; } } catch { /* 没有存过 */ }
+    try { const c = JSON.parse(localStorage.getItem(STORE)); if (c?.lang === lang) { at = c.at; signed = !!c.signed; merge(c.rows); ready = true; } } catch { /* 没有存过 */ }
     index ||= compile([]);
-    const mine = lang, t = jwt();
+    const mine = lang;
+    await pull(mine);
+    if (mine !== lang) return;
+    ready = true; redraw(); products();
+  }
+  // 读数据库里存好的翻译（只拿上次之后新的）
+  async function pull(mine) {
+    const t = jwt();
+    if (t && !signed) at = null;   // 上次没登录，只拿到界面文字：登录后要整份重读，才有产品名
+    signed = !!t;
     try {
       const r = await fetch(BASE + '/rest/v1/rpc/ui_translation_pack', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, ...(t && { Authorization: 'Bearer ' + t }) }, body: JSON.stringify({ p_lang: lang, p_since: at }) });
       if (mine !== lang) return;
@@ -125,12 +136,32 @@
         const d = await r.json(), n = Object.keys(d.rows || {}).length;
         if (n) merge(d.rows);
         at = d.at || at;
-        if (n) try { localStorage.setItem(STORE, JSON.stringify({ lang, at, rows })); } catch { /* 手机空间不够就每次重新读 */ }
-        if (d.pending_products > 0 && !sessionStorage.getItem('houzy-ui-products')) { sessionStorage.setItem('houzy-ui-products', '1'); fetch(BASE + '/functions/v1/ui-translate', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY }, body: '{"products":true}' }).catch(() => {}); }
+        if (n) try { localStorage.setItem(STORE, JSON.stringify({ lang, at, signed, rows })); } catch { /* 手机空间不够就每次重新读 */ }
+        waiting = d.pending_products > 0;
       }
     } catch { /* 网络不通：用上次存的 */ }
-    if (mine !== lang) return;
-    ready = true; redraw();
+  }
+  // 商品表、订单商品行还没翻的：请云端一批批翻完，再读回来换上。翻不成的这次登录不再重试
+  let signed = false, waiting = false, working = false, checkedAt = 0;
+  async function products() {
+    if (!waiting || working || sessionStorage.getItem('houzy-ui-products-stop')) return;
+    working = true; let got = 0;
+    try {
+      for (let i = 0; i < 15; i++) {
+        const r = await fetch(BASE + '/functions/v1/ui-translate', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY }, body: '{"products":true}' });
+        const d = r.ok ? await r.json() : {};
+        if (!d.saved) { if (!r.ok || d.asked) sessionStorage.setItem('houzy-ui-products-stop', '1'); break; }
+        got += d.saved;
+      }
+    } catch { /* 网络不通：下次再翻 */ }
+    working = false;
+    if (got && lang !== 'zh-CN') { const mine = lang; await pull(mine); if (mine === lang) redraw(); }
+  }
+  async function moreProducts() {
+    if (working || !jwt() || Date.now() - checkedAt < 60000) return;
+    checkedAt = Date.now(); const mine = lang;
+    await pull(mine); if (mine !== lang) return;
+    redraw(); products();
   }
 
   // 弹窗里的字也翻
