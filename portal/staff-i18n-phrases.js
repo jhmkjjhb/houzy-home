@@ -746,6 +746,9 @@
     // 没有人工翻译的：用数据库里存好的 AI 翻译（ui-lang.js）；还没有的会自动去翻，翻好再换上
     const ai = window.HouzyUiLang?.lookup(trimmed, translate);
     if (ai) return text.replace(trimmed, () => ai);
+    // 「1 套」「3 件」：数字留着，只翻单位
+    const qty = trimmed.match(/^(\d[\d.,]*\s*)([一-鿿]{1,3})$/), unit = qty && translate(qty[2]).trim();
+    if (qty && unit !== qty[2]) return text.replace(trimmed, () => qty[1].trim() + ' ' + unit);
     // 前面有「A.」「1.」、两头有逗号、点或括号：去掉再找一次
     const head = trimmed.replace(/^(?:[·，、（×＋+\s]+|(?:[A-Z]|\d+)\.\s+)/, '');
     for (const bare of [head, head.replace(/[·，、：）\s]+$/, '')]) {

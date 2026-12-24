@@ -1151,7 +1151,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-<script src="ui-lang.js?v=20261224b"></script><script src="staff-i18n-more.js?v=20261223c"></script><script src="staff-i18n-phrases.js?v=ai-20261224b"></script>
+<script src="ui-lang.js?v=20261224c"></script><script src="staff-i18n-more.js?v=20261223c"></script><script src="staff-i18n-phrases.js?v=ai-20261224c"></script>
 <script src="renovation/store-performance.js?v=store-performance-20261025"></script><script src="renovation/order-list.js?v=status-del-20261203"></script>
 <script>
 // Excel、PDF、扫码这几个大工具很少用，用到时才下载，不拖慢打开后台
@@ -1734,7 +1734,8 @@ function setLang(lang) {
   else if (!document.getElementById('v-customers').classList.contains('hidden')) renderCustomersTable(allCustomers);
   document.getElementById('lang-drop')?.classList.add('hidden');
   document.getElementById('m-lang-drop')?.classList.add('hidden');
-  window.StaffPhrases?.apply(lang);
+  // 带上本页词典：已经打开的订单里用 t() 写出来的字也跟着换
+  if (window.HouzyUiLang) window.HouzyUiLang.set(lang, STAFF_I18N); else window.StaffPhrases?.apply(lang);
   aiPageLabel();
 }
 

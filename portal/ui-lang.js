@@ -4,7 +4,7 @@
 // 网页只会发出 ui-keys.json 清单里的界面文字；商品表和订单商品行由云端自己从数据库读（已滤掉客户资料）。姓名、电话、地址、备注永远保持原样。
 (function () {
   const BASE = 'https://csabbxiijzghooppayae.supabase.co', KEY = 'sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH';
-  const PHRASES = ['staff-i18n-more.js?v=20261130', 'staff-i18n-phrases.js?v=ai-20261224b'];
+  const PHRASES = ['staff-i18n-more.js?v=20261130', 'staff-i18n-phrases.js?v=ai-20261224c'];
   let own = {};   // 页面自带词典（中文 → 当前语言），比 AI 的优先
   const LANGS = { 'zh-CN': '简体中文', 'zh-TW': '繁體中文', en: 'English', ms: 'Bahasa Melayu', th: 'ภาษาไทย' };
   const STORE = 'houzy-ui-pack', HAN = /[\u4e00-\u9fff]/, HANS = /[\u4e00-\u9fff]/g;
@@ -203,7 +203,7 @@
   })), Promise.resolve()).catch(() => { loading = null; });
   async function set(next, dict) {
     if (dict) { const zh = dict['zh-CN'], to = dict[next] || {}; own = {}; for (const k in zh) if (typeof zh[k] === 'string' && typeof to[k] === 'string') own[norm(zh[k])] = to[k]; memo.clear(); }
-    if (next !== 'zh-CN' || window.StaffPhrases) await engine();
+    if (next !== 'zh-CN' && !window.StaffPhrases) await engine();
     window.StaffPhrases?.apply(next);
   }
   window.HouzyUiLang = { load, lookup, set, note, translateNotes, more: () => moreProducts(true) };
