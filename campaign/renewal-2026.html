@@ -52,6 +52,40 @@ body{background:#fff;color:var(--v2-ink)}.topbar{position:relative;z-index:5}.to
 .promo-hero{background:#fff0d6;color:#0c4136}.promo-overline{color:#a23b23}.promo-hero h1{color:#0b3e34}.promo-lead{color:#365247}.promo-date{color:#5f594a}.promo-hero .promo-button.primary{background:#a93a25;color:#fffdf8;box-shadow:4px 4px 0 #104b3e}.promo-hero .promo-button.primary:hover{background:#8f2e1e}.promo-hero .promo-button.secondary{border-color:#0b473a;color:#0b473a}.promo-hero .promo-button.secondary:hover{background:#0b473a;color:#fff}.hero-quick-offer{display:flex;align-items:center;gap:16px;width:fit-content;max-width:100%;border-top:1px solid #dfb57b;border-bottom:1px solid #dfb57b;padding:8px 0;margin:0 0 16px;color:#78412b}.hero-quick-offer strong{font:700 42px/.95 Georgia,serif;letter-spacing:-.06em;color:#a93a25}.hero-quick-offer span{font-size:13px;font-weight:800;line-height:1.45}.promo-hero-visual .offer-tag{background:#a93a25;color:#fffdf8;box-shadow:8px 8px 0 rgba(5,48,40,.5)}.promo-hero-visual .offer-tag small{color:#ffe2c9}
 @media(max-width:800px){.promo-hero-copy{padding-top:36px;padding-bottom:39px}.hero-quick-offer strong{font-size:37px}.hero-quick-offer span{font-size:12px}}
 </style>
+    <!-- Google Ads：统计从广告进来的客户点击 WhatsApp 咨询。只算门店号码，招聘号码不算 -->
+    <script>
+      // 在 Google Ads 建好「WhatsApp Click」转化后，把 AW- 编号和转化标签填在这里；留空就不加载任何跟踪代码
+      window.HOUZY_ADS = { id: 'AW-18514639316', whatsappLabel: 'AgCTCM7I_aIdENTzu_xE' };
+      window.HOUZY_WA_NUMBERS = ['60105898786'];  // 门店号
+      (function () {
+        var cfg = window.HOUZY_ADS;
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+        if (cfg.id) {
+          var s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(cfg.id);
+          document.head.appendChild(s);
+          gtag('js', new Date());
+          gtag('config', cfg.id);
+        }
+        // wa.me/号码、api.whatsapp.com/send?phone=号码、web.whatsapp.com/send?phone=号码 三种写法都识别
+        function waNumber(href) {
+          var m = /(?:wa\.me\/|(?:api|web)\.whatsapp\.com\/send\/?\?(?:[^#]*&)?phone=)\+?(\d+)/.exec(href || '');
+          return m ? m[1] : '';
+        }
+        // 捕获阶段监听，按钮以后改样式或加别的点击处理也照样统计
+        document.addEventListener('click', function (e) {
+          var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+          if (!a) return;
+          var number = waNumber(a.href);
+          if (!number || window.HOUZY_WA_NUMBERS.indexOf(number) < 0) return;
+          var c = window.HOUZY_ADS;
+          if (!c.id || !c.whatsappLabel) return;
+          window.gtag('event', 'conversion', { send_to: c.id + '/' + c.whatsappLabel, transport_type: 'beacon' });
+        }, true);
+      })();
+    </script>
 </head>
 <body>
   <header class="topbar"><div class="wrap"><a class="brand" href="/"><img src="/favicon.svg" alt=""><span>HOUZY HOME</span></a><div class="top-actions"><a class="back" href="/" data-i18n="back">返回首页</a><select class="language" id="language" aria-label="Language / 语言"><option value="zh-CN">简体</option><option value="zh-TW">繁體</option><option value="en">EN</option><option value="ms">BM</option><option value="th">ไทย</option></select></div></div></header>
@@ -129,5 +163,7 @@ body{background:#fff;color:var(--v2-ink)}.topbar{position:relative;z-index:5}.to
     function setLanguage(lang){const t=translations[lang]||translations['zh-CN'];document.querySelectorAll('[data-i18n]').forEach(el=>{const value=t[el.dataset.i18n];if(value!==undefined){if(el.dataset.i18n==='title')el.innerHTML=value;else el.textContent=value}});document.documentElement.lang=lang;document.title=({en:'A renovation company with a materials factory · 8% offer',ms:'Syarikat ubah suai dengan kilang bahan · Tawaran 8%',th:'บริษัทตกแต่งบ้านที่มีโรงงานวัสดุ · ลด 8%','zh-CN':'真正有材料工厂的整装公司 · 8% 装修礼遇','zh-TW':'真正有材料工廠的整裝公司 · 8% 裝修禮遇'}[lang]||'HOUZY HOME')+' | HOUZY HOME';try{localStorage.setItem('houzy-lang',lang)}catch(e){}}
     const select=document.getElementById('language');let saved='zh-CN';try{saved=localStorage.getItem('houzy-lang')||'zh-CN'}catch(e){}if(!translations[saved])saved='zh-CN';select.value=saved;select.addEventListener('change',e=>{setLanguage(e.target.value);renderAppTab()});setLanguage(saved);renderAppTab();
   </script>
+<script src="/wa-float.js?v=20261224" defer></script>
+<script src="/ad-ref.js?v=ads-20261224" defer></script>
 </body>
 </html>

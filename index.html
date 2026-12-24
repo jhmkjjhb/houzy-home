@@ -221,7 +221,7 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
 .ft .staff a{border-bottom:1px solid var(--rule);font-size:12px}
 .ft .copy{grid-column:1/-1;font-size:11px}
 
-.mbar,.mnav{display:none}
+.mnav{display:none}
 @media (max-width:1280px){.intro{grid-template-columns:1fr;gap:16px;min-height:360px;padding:40px 300px 40px 40px;--leaf:350px}}
 @media (max-width:1100px){.hr{gap:20px}}
 @media (max-width:899px){
@@ -243,13 +243,6 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
   #careers{margin:40px var(--pad) 0}
   .ft{grid-template-columns:1fr 1fr;padding-top:60px;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
   .ft .staff{grid-column:1/-1;grid-template-columns:1fr}
-  .mbar{display:grid;grid-template-columns:1fr 1fr;position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bg);border-top:1px solid var(--rule);padding:8px 16px calc(8px + env(safe-area-inset-bottom));gap:8px;transform:translateY(100%);transition:transform .4s}
-  .mbar.show{transform:none}
-  .mbar a{height:44px;display:flex;align-items:center;justify-content:center;border:1px solid var(--ink)}
-  .mbar a.k{background:var(--ink);color:var(--bg)}
-  .mbar.has-auto-wa{grid-template-columns:minmax(0,1.9fr) repeat(2,minmax(0,1fr))}
-  .mbar.has-auto-wa a{font-size:12px;letter-spacing:.02em;text-align:center;padding:0 3px}
-  .mbar a.go{text-transform:none;background:#008069;border-color:#008069;color:#fff;font-size:14px;font-weight:600;gap:7px}.mbar a.go svg{width:18px;height:18px;fill:currentColor;flex:none}
   .mnav{display:block;position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;padding:calc(var(--hd) + 8px) var(--pad) 40px;transform:translateX(100%);visibility:hidden;transition:transform .5s cubic-bezier(.2,.7,.2,1),visibility 0s .5s}
   .mnav.open{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
   .mnav .mportal{display:block;margin:0 0 26px;padding:14px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);font:400 17px/1 var(--serif);letter-spacing:.16em}
@@ -472,7 +465,6 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
 </footer>
 
 <nav class="mnav" id="mnav" aria-label="Menu"><button class="x" id="mclose" type="button" aria-label="Close">×</button><a class="mportal" href="/portal/login.html" data-i18n="nav_portal">Customer Portal</a><div id="mnavBody"></div><div class="mlang s"><button type="button" onclick="setLanguage('en')">EN</button><button type="button" onclick="setLanguage('zh-CN')">简</button><button type="button" onclick="setLanguage('zh-TW')">繁</button><button type="button" onclick="setLanguage('ms')">BM</button><button type="button" onclick="setLanguage('th')">ไทย</button></div></nav>
-<div class="mbar s show" id="mbar"><a class="go" href="https://wa.me/60105898786" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg><span data-i18n="wa_human_short">WhatsApp us</span></a><a class="hidden" data-auto-wa target="_blank" rel="noopener" data-i18n="wa_auto_short">Enquire</a><a href="#contact" data-i18n="nav_book">Book</a></div>
 
     <!-- i18n -->
     <script>
@@ -940,7 +932,6 @@ window.updateAutoWaLinks = function () {
 if (autoWaReady) {
   document.querySelectorAll('[data-auto-wa]').forEach(link => link.classList.remove('hidden'));
   document.querySelectorAll('[data-auto-wa-hint]').forEach(el => el.classList.remove('hidden'));
-  document.getElementById('mbar')?.classList.add('has-auto-wa');
 }
 const curLang = () => i18n[document.documentElement.lang] ? document.documentElement.lang : 'en';
 const tr = k => (i18n[curLang()] || i18n.en)[k] ?? i18n.en[k] ?? '';
@@ -1050,14 +1041,12 @@ function renderShop() {
 const baseSetLanguage = setLanguage;
 setLanguage = function (lang) { baseSetLanguage(lang); applyTime(); shopLang = lang; renderShop(); loadShopNames(lang); };
 
-/* ---------- Phone: menu reuses the side column; WhatsApp bar from the first screen until the contact block ---------- */
+/* ---------- Phone: menu reuses the side column ---------- */
 $('mnavBody').innerHTML = $('side').innerHTML;
 const mnav = $('mnav'), setM = o => { mnav.classList.toggle('open', o); document.body.style.overflow = o ? 'hidden' : ''; $('burger').setAttribute('aria-expanded', o); };
 $('burger').onclick = () => setM(true); $('mclose').onclick = () => setM(false);
 mnav.addEventListener('click', e => { if (e.target.closest('a') || e.target.closest('.mlang button')) setM(false); });
 addEventListener('keydown', e => { if (e.key === 'Escape') setM(false); });
-const bar = $('mbar'), hero = $('hero'), contact = $('contact');
-addEventListener('scroll', () => bar.classList.toggle('show', contact.getBoundingClientRect().top > innerHeight * .6), { passive: true });
 
 /* Sea network: draw the routes once, the first time the block is on screen (straight to the end state with reduced motion). */
 { const sea = $('sea'), go = () => sea.classList.add('go');
@@ -1072,8 +1061,9 @@ document.querySelectorAll('a[href="#careers"]').forEach(a => a.addEventListener(
 /* Apply the saved language now that the new strings exist (also renders time-of-day text). */
 setLanguage(localStorage.getItem('houzy-lang') || 'en'); setInterval(applyTime, 30000);
 </script>
-<script src="/mascot.js" defer></script>
+<script src="/mascot.js?v=20261224" defer></script>
 <script src="/photo-guard.js" defer></script>
+<script src="/wa-float.js?v=20261224" defer></script>
 <script src="/ad-ref.js?v=ads-20261224" defer></script>
 </body>
 </html>

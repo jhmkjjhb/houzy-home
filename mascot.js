@@ -29,9 +29,9 @@
     '.hz-m .hz-b b{display:block;font-weight:400}.hz-m .hz-b span{display:block;margin-top:2px;text-decoration:underline;text-underline-offset:3px;opacity:.75}' +
     '.hz-m .hz-x{position:absolute;top:2px;right:2px;width:26px;height:26px;padding:0;border:0;background:none;color:inherit;font-size:16px;line-height:1;cursor:pointer}' +
     '.hz-m a:focus-visible,.hz-m button:focus-visible{outline:2px solid currentColor;outline-offset:3px}' +
-    '.hz-m.bl{left:16px;bottom:16px;transform:translateY(calc(100% + 20px))}.hz-m.br{right:16px;bottom:16px;flex-direction:row-reverse;transform:translateY(calc(100% + 20px))}' +
+    '.hz-m.bl{left:16px;bottom:16px;transform:translateY(calc(100% + 20px))}.hz-m.br{right:104px;bottom:16px;flex-direction:row-reverse;transform:translateY(calc(100% + 20px))}' +
     '.hz-m.bm{left:58%;bottom:16px;transform:translateY(calc(100% + 20px))}' +
-    '@media(max-width:899px){.hz-m.bm{left:auto;right:12px;flex-direction:row-reverse}.hz-m.bl,.hz-m.bm,.hz-m.br{bottom:70px}.hz-m svg{width:54px}.hz-m .hz-w{margin-bottom:18px}.hz-m .hz-b{font-size:12px}}' +
+    '@media(max-width:899px){.hz-m.bm{left:auto;right:12px;flex-direction:row-reverse}.hz-m.br{right:12px}.hz-m.bl,.hz-m.bm,.hz-m.br{bottom:86px}.hz-m svg{width:54px}.hz-m .hz-w{margin-bottom:18px}.hz-m .hz-b{font-size:12px}}' +
     '@media(prefers-reduced-motion:reduce){.hz-m{transition:opacity .3s ease;transform:none!important}}';
 
   // Original cat in a Song-dynasty spirit, built only from circles, arcs and straight lines:
