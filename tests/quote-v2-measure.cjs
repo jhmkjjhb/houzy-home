@@ -30,9 +30,16 @@ x=M.applyOps(rooms,[op('merge',{text:b})],photos,T);ok(x.rooms.length===2&&x.roo
 // 填进报价
 const pre=Q.presetRooms('terrace'),kit=pre.find(q=>q.type==='kitchen'),RM=o=>({id:'a',name:'厨房',type:'kitchen',level:kit.level||1,L:3510,W:3000,H:2600,openings:[{kind:'window',w:800,h:1500}],items:[{kind:'橱柜',name:'橱柜',w:3510,h:0,d:0}],note:'地砖不拆',photos:[],on:true,...o});
 ok(M.targets([RM()],pre).a===kit.id,'自动对上还没量的同类房间');ok(M.targets([RM()],[{...kit,measured:true}]).a===''&&M.targets([RM()],[{...kit,packs:['floor']}]).a==='','量过或选过工程的不自动覆盖');
-const miss=M.fillRoom(RM(),kit,Q.ROOMS);ok(kit.L===11.52&&kit.W===9.84&&kit.H===8.53&&kit.measured&&kit.windows[0].w===2.62&&kit.packs.includes('cabinets')&&kit.vals.cabinets.low===11.52);ok(miss.some(m=>/地砖不拆/.test(m)),'放不进去的说出来');
-const bed=Q.newRoom('bedroom',2,1),L0=bed.L,m2=M.fillRoom(RM({type:'bedroom',L:0,openings:[],note:'',items:[{kind:'衣柜',name:'衣柜',w:2400,h:3000,d:600},{kind:'衣柜',name:'衣柜 B',w:1200,h:3000,d:0},{kind:'其他',name:'屏风',w:1900,h:0,d:0}]}),bed,Q.ROOMS);
-ok(bed.L===L0&&!bed.measured,'没量长就不当已量');ok(bed.vals.wardrobe.w===7.87&&bed.packNames.custom_cab==='衣柜 B'&&m2.length===1&&/屏风/.test(m2[0]),'同一间两个衣柜不互相覆盖；缺高的不乱填');
-const ba=Q.newRoom('bath',1,1);M.fillRoom(RM({type:'bath',openings:[],items:[{kind:'淋浴房',name:'淋浴房',w:1130,h:2100,d:1005}],note:''}),ba,Q.ROOMS);eq(ba.vals.shower_area,{w:113,d:100.5,h:210},'淋浴房用厘米');
+const f1=M.fillRoom(RM(),kit,Q.ROOMS,95);ok(kit.L===11.52&&kit.W===9.84&&kit.H===8.53&&kit.measured&&kit.windows[0].w===2.62&&kit.packs.includes('cabinets')&&kit.vals.cabinets.low===11.52);ok(f1.skip.some(m=>/地砖不拆/.test(m)),'放不进去的说出来');
+const bed=Q.newRoom('bedroom',2,1),L0=bed.L,m2=M.fillRoom(RM({type:'bedroom',L:0,openings:[],note:'',items:[{kind:'衣柜',name:'衣柜',w:2400,h:3000,d:600},{kind:'衣柜',name:'衣柜 B',w:1200,h:3000,d:0},{kind:'其他',name:'屏风',w:1900,h:0,d:0},{kind:'其他',name:'猫柜',w:900,h:0,d:0}]}),bed,Q.ROOMS,95);
+ok(bed.L===L0&&!bed.measured,'没量长就不当已量');ok(bed.vals.wardrobe.w===7.87&&bed.packNames.custom_cab==='衣柜 B'&&bed.vals.custom_cab.price===95&&bed.packNames.custom_cab2==='猫柜','同一间两个衣柜不互相覆盖');ok(m2.skip.length===1&&/屏风/.test(m2.skip[0]),'不是柜子的不乱套柜子价');ok(m2.assume.some(x=>/猫柜.*高没量/.test(x))&&m2.assume.some(x=>/暂按衣柜 RM95/.test(x)),'按默认值算的要说出来');
+const ba=Q.newRoom('bath',1,1);M.fillRoom(RM({type:'bath',openings:[],items:[{kind:'淋浴房',name:'淋浴房',w:1130,h:2100,d:1005}],note:''}),ba,Q.ROOMS,95);eq(ba.vals.shower_area,{w:113,d:100.5,h:210},'淋浴房用厘米');
 ok(kit.packs.length===1&&Q.geo(kit,{house:{}}).floor===Math.round(11.52*9.84*100)/100);
+// 工程：一次勾选，套到适合的房间；填完不能有红色拦住出报价
+for(const [w,x] of Object.entries(M.WORKS))for(const t of Object.keys(Q.ROOMS)){const has=x.p.some(c=>Q.ROOMS[t].packs.includes(c));ok(x.t.includes(t)===has||(['wet','kitchen'].includes(w)&&t==='extension'),`工程 ${w} 和房间 ${t} 对应`);}
+const wr=RM({type:'bedroom'});M.setWork(wr,'ceil',true);M.setWork(wr,'ceiling',true);eq(wr.works,['ceiling'],'吊顶和天花刷漆不重复收');M.setWork(wr,'bath',true);eq(wr.works,['ceiling'],'卧室不能选卫生间工程');
+x=M.applyOps([RM()],[op('work_add',{room:'a',text:'paint'}),op('work_add',{room:'a',text:'out'})],[],T);ok(x.lines.length===1&&/要做「墙面刷漆」/.test(x.lines[0])&&x.fail.length===1&&x.rooms[0].works[0]==='paint');
+const all=Object.keys(Q.ROOMS).map((t,i)=>{const r=RM({id:'z'+i,name:t,type:t,L:i%2?0:3510,H:i%3?0:2800,openings:[{kind:'window',w:900,h:0}],items:[{kind:'鞋柜',name:'鞋柜',w:2400,h:0,d:0},{kind:'鞋柜',name:'鞋柜 2',w:1000,h:0,d:0},{kind:'神台',name:'神台',w:0,h:0,d:0}]});Object.keys(M.WORKS).forEach(w=>w!=='ceil'&&M.setWork(r,w,true));return r;});
+const P={houseType:'terrace',info:{},rooms:[],house:{},extras:[],discount:0,plans:[{id:'A',name:'A',specs:{},roomSpecs:{}}],planId:'A',prices:{}},fill=()=>all.map((r,i)=>M.fillRoom(r,P.rooms[i]=P.rooms[i]||Q.newRoom(r.type,1,1),Q.ROOMS,95)),sum=()=>{const L=Q.buildLines(P);return {k:Q.checks(P,L,'estimate'),t:Q.totals(P,L).total};};
+fill();const s1=sum();eq(s1.k.red,[],'缺尺寸也能直接出报价');ok(s1.t>50000);fill();eq(sum().t,s1.t,'同一批填两次，价钱不变');all[2].items=[];fill();ok(sum().t<s1.t,'改少了再填，价钱跟着少');
 console.log(`quote measure: ${n} checks passed`);
