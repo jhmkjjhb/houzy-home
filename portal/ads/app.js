@@ -132,7 +132,7 @@
     else if (b.dataset.dropChange) { check(await sb.from('ads_changes').delete().eq('id', b.dataset.dropChange)); await load(); }
     else if (b.id === 'google-token') await copyScript(b);
   }));
-  function go(tab, push = true) { if (!P.TAB[tab]) return; state.tab = tab; if (push) history.replaceState(null, '', '#' + tab); render(); if (push) $('platforms').scrollIntoView({ block: 'nearest' }); document.querySelector('.ads-tabs [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+  function go(tab, push = true) { if (!P.TAB[tab]) return; state.tab = tab; if (push) try { history.replaceState(null, '', '#' + tab); } catch { /* 地址改不了也照样切换 */ } render(); if (push) $('platforms').scrollIntoView({ block: 'nearest' }); document.querySelector('.ads-tabs [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
   addEventListener('hashchange', () => { if (board) go(location.hash.slice(1), false); });
   function save() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([P.csv(board, state)], { type: 'text/csv' })); a.download = `HOUZY 广告 ${V.LEVELS[state.level]} ${state.from} 到 ${state.to}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
