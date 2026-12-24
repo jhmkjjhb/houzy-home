@@ -6,7 +6,7 @@ const fs=require('fs'),path=require('path'),P=path.join(__dirname,'../portal');
 const acorn=require('./vendor/acorn.js');
 const PAGES=['staff','finance','renovation','renovation-site','work-calendar','site-feed','payroll','me','budget','company-ledger',
   'login','warehouse','supplier','logistics','product-lookup','customer','academy','lead-radar','ads','supplier-price-quote','quote-v2'];
-const SKIP=/^(quote-v2-i18n|staff-i18n|ui-lang|html2pdf|product-book|client-lang|order-pdf|contract-gen|installment-statement|verified-contract|payroll-calc)/;
+const SKIP=/^(quote-v2-i18n|staff-i18n|ui-lang|html2pdf|product-book|client-lang|order-pdf|contract-gen|installment-statement|verified-contract|payroll-calc|assistant)/;
 const HAN=/[\u4e00-\u9fff]/,HOLE='\u0001',SPLIT='\u0002',cond=[],keys=new Map();
 const ent=s=>s.replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&');
 // 人工翻译过的句子
