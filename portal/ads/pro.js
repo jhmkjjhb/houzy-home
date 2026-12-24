@@ -326,7 +326,7 @@ window.AdsPro = (V => {
     // 来源码两段时间都有在记、客户也够多，才用真实客户下结论；不然先用 WhatsApp 点击代替
     const real = !!first && first <= pFrom && a.customers + z.customers >= 10, n1 = real ? a.customers : a.wa, n0 = real ? z.customers : z.wa;
     const p1 = div(a.cost, n1 >= 1 ? n1 : 0), p0 = div(z.cost, n0 >= 1 ? n0 : 0), rn = n0 > 0 ? n1 / n0 - 1 : null, rp = p0 && p1 ? p1 / p0 - 1 : null, gap = size - z.days, hN = holidayDays(from, b.to), hP = holidayDays(pFrom, pTo);
-    const o = { pf, cur, size, from, to: b.to, pFrom, pTo, a, z, n1, n0, p1, p0, rn, rp, real, registered, gap, unit: real ? '客户' : 'WhatsApp 点击', word: real ? '客户' : '来问的人' };
+    const o = { pf, cur, size, from, to: b.to, pFrom, pTo, a, z, n1, n0, p1, p0, rn, rp, real, registered, gap, unit: real ? '客户' : 'WhatsApp 点击', word: real ? '客户' : '按 WhatsApp 的人' };
     const wait = (why, next) => ({ ...o, key: 'wait', head: '还不能下结论', why, next });
     if (info.last_sync_at && now - Date.parse(info.last_sync_at) > 36 * 36e5) return wait('看板的数据超过一天半没更新，现在的数字可能不准。', '先看看每日同步有没有停。');
     if (z.days < size * .5) return wait(`上一段时间只投了 ${z.days} 天广告，没有东西可以比。`, '再投一段时间就能比。');
@@ -354,7 +354,7 @@ window.AdsPro = (V => {
   function weeks(b, v) {
     const h = b.history.filter(x => x.platform === v.pf), list = []; for (let i = 7; i >= 0; i--) { const t = shift(b.to, -7 * i), f = shift(t, -6), l = h.filter(x => x.day >= f && x.day <= t), n = sum(l, 'conversions'), c = sum(l, 'cost'); if (new Set(l.filter(x => Number(x.cost) > 0).map(x => x.day)).size >= 5) list.push({ f, t, n, c, each: div(c, n >= 1 ? n : 0) }); }
     if (list.length < 3) return ''; const top = Math.max(...list.map(x => x.n), 1);
-    return `<section class="boss-box"><h3>最近几周</h3><div class="boss-weeks">${list.map((x, i) => `<div class="${i === list.length - 1 ? 'now' : ''}"><b>${conv(x.n)}</b><span class="bar"><i style="height:${Math.max(3, x.n / top * 100)}%"></i></span><small>${x.each ? '每次 ' + money(x.each, v.cur) : '没有点击'}</small><small>${md(x.f)} 起</small></div>`).join('')}</div><p class="ads-note">柱子越高，按 WhatsApp 的人次越多；下面是每次平均多少钱。</p></section>`;
+    return `<section class="boss-box"><h3>最近几周</h3><div class="boss-weeks">${list.map((x, i) => `<div class="${i === list.length - 1 ? 'now' : ''}"><b>${conv(x.n)}</b><span class="bar"><i style="height:${Math.max(3, x.n / top * 100)}%"></i></span><small>${money(x.each, v.cur)}</small><small>${md(x.f)}</small></div>`).join('')}</div><p class="ads-note">柱子是按 WhatsApp 的人次，下面是平均每次多少钱，和那一周从哪天开始。</p></section>`;
   }
   function bossOne(b, pf, size, now, many) {
     const v = verdictOf(b, pf, size, now), other = verdictOf(b, pf, size === 7 ? 30 : 7, now), m = (x, d) => money(x, v.cur, d), why = reasons(b, v), { a, z } = v, had = z.days >= 1;
