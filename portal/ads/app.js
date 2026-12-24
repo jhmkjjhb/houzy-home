@@ -4,7 +4,9 @@
   const V = window.AdsView, P = window.AdsPro, $ = id => document.getElementById(id), esc = V.esc;
   const URL_BASE = 'https://csabbxiijzghooppayae.supabase.co', KEY = 'sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH';
   const state = { tab: 'boss', days: 7, platform: 'all', from: '', to: '', level: 'keyword', verdict: '', sort: 'cost', desc: true, groups: [], find: '', campaign: null, adgroup: null, size: 1, heat: 'conversions', plan: {}, moreActs: false };
-  let sb, data, board;
+  // 店长、区域经理只能看；数据库也是这样挡的，这里只是把用不了的按钮收起来
+  const LEVEL = { store_manager: 2, regional_manager: 3, general_manager: 4, admin: 4, superadmin: 5 };
+  let sb, data, board, level = 0;
   const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }).format(new Date());
   const message = (t, error = false) => { $('message').textContent = t; $('message').hidden = !t; $('message').classList.toggle('error', error); };
   const press = (box, attr, value) => $(box).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset[attr] === String(value)));
@@ -49,7 +51,7 @@
       $('share-note').textContent = '输在排名：要改文案、页面或出价。预算用完：加预算才有用。' + (s ? `这一块的数据是 ${V.md(s.from)} 到 ${V.md(s.to)}。` : '');
     },
     leads() { const r = Number($('rate').value) || 0; $('payback').innerHTML = P.paybackView(board, r); $('lead-sources').innerHTML = P.sourceView(board); renderLeads(); },
-    changes() { $('change-box').innerHTML = changeForm(); $('impacts').innerHTML = P.impactView(board); },
+    changes() { $('change-box').innerHTML = data.can_edit ? changeForm() : ''; $('impacts').innerHTML = P.impactView(board); },
     plan() { $('plan').innerHTML = P.planView(board, state.plan); },
     sources() { $('platform-table').innerHTML = P.platformView(board); renderSources(); }
   };
@@ -91,21 +93,24 @@
   }
   function renderSources() {
     const p = Object.fromEntries(data.platforms.map(x => [x.platform, x])), g = p.google, codes = (data.codes || []);
-    const rule = x => `<form class="ads-form ads-rule" data-rule="${x.platform}"><label>有用：每次不超过<input type="number" min="1" step="1" name="win" value="${x.rule?.win ?? ''}" required></label><label>该停：每次超过<input type="number" min="1" step="1" name="stop" value="${x.rule?.stop ?? ''}" required></label><label>没转化时最多花<input type="number" min="1" step="1" name="max" value="${x.rule?.max ?? ''}" required></label><button type="submit" class="secondary">保存标准（${esc(x.currency)}）</button></form>`;
+    const rule = x => !data.can_edit ? `<p>${x.rule ? `判断标准：每次 ${V.money(x.rule.win, x.currency)} 以内有用，超过 ${V.money(x.rule.stop, x.currency)} 或花满 ${V.money(x.rule.max, x.currency)} 还没有就停。` : '还没定判断标准。'}</p>` : `<form class="ads-form ads-rule" data-rule="${x.platform}"><label>有用：每次不超过<input type="number" min="1" step="1" name="win" value="${x.rule?.win ?? ''}" required></label><label>该停：每次超过<input type="number" min="1" step="1" name="stop" value="${x.rule?.stop ?? ''}" required></label><label>没转化时最多花<input type="number" min="1" step="1" name="max" value="${x.rule?.max ?? ''}" required></label><button type="submit" class="secondary">保存标准（${esc(x.currency)}）</button></form>`;
     const errors = x => (x.last_errors || []).length ? `<ul class="ads-errors">${x.last_errors.slice(0, 8).map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : '';
     const block = (x, name, status, body) => `<article class="ads-source"><h3>${name}<span class="${x.first_day ? 'on' : ''}">${status}</span></h3>${body}</article>`;
     $('source-list').innerHTML =
-      block(g, 'Google Ads', g.first_day ? '已接入' : '等第一次同步', `<p>「转化」= 有人在官网按了 WhatsApp 按钮。数据由 Google Ads 里的每日脚本送来，不用开电脑。</p>${errors(g)}<div class="actions"><button type="button" id="google-token" class="${g.has_token ? 'secondary' : ''}">${g.has_token ? '更换密钥并重新复制脚本' : '复制每日同步脚本'}</button></div><p class="ads-note" id="token-note">${g.has_token ? '更换后旧脚本会立刻停用，要把新脚本重新贴进 Google Ads。' : '点一下会生成密钥并复制整段脚本，贴进 Google Ads 的「脚本」页就行。'}</p>${rule(g)}`) +
+      block(g, 'Google Ads', g.first_day ? '已接入' : '等第一次同步', `<p>「转化」= 有人在官网按了 WhatsApp 按钮。数据由 Google Ads 里的每日脚本送来，不用开电脑。</p>${errors(g)}${!data.can_edit ? '' : `<div class="actions"><button type="button" id="google-token" class="${g.has_token ? 'secondary' : ''}">${g.has_token ? '更换密钥并重新复制脚本' : '复制每日同步脚本'}</button></div><p class="ads-note" id="token-note">${g.has_token ? '更换后旧脚本会立刻停用，要把新脚本重新贴进 Google Ads。' : '点一下会生成密钥并复制整段脚本，贴进 Google Ads 的「脚本」页就行。'}</p>`}${rule(g)}`) +
       block(p.meta, 'Facebook', p.meta.first_day ? '已接入' : '未接入', `<p>开投时先给每条广告定一个来源码，写进广告的 WhatsApp 预设文字，例如 [HZ-FB01]。客户一发消息就知道来自哪条广告。</p>${codeForm(codes)}${rule(p.meta)}`) +
       block(p.xhs, '小红书', p.xhs.first_day ? '已接入' : '未接入', `<p>还没有投放。官方数据接口要先有投放账户，再由小红书销售发起审批。来源码的做法和 Facebook 一样。</p>`);
   }
-  const codeForm = codes => `<form id="code-form" class="ads-form"><label>平台<select id="code-platform"><option value="meta">Facebook</option><option value="xhs">小红书</option></select></label><label>来源码<input id="code-text" maxlength="10" required placeholder="FB01"></label><label>广告系列<input id="code-campaign" maxlength="200" placeholder="例如：全屋装修"></label><label class="grow">广告名字<input id="code-ad" maxlength="300" required placeholder="例如：奶油风视频 A"></label><button type="submit" class="secondary">登记来源码</button></form>` +
+  const codeForm = codes => (!data.can_edit ? '' : `<form id="code-form" class="ads-form"><label>平台<select id="code-platform"><option value="meta">Facebook</option><option value="xhs">小红书</option></select></label><label>来源码<input id="code-text" maxlength="10" required placeholder="FB01"></label><label>广告系列<input id="code-campaign" maxlength="200" placeholder="例如：全屋装修"></label><label class="grow">广告名字<input id="code-ad" maxlength="300" required placeholder="例如：奶油风视频 A"></label><button type="submit" class="secondary">登记来源码</button></form>`) +
     (codes.length ? `<ul class="ads-changes">${codes.map(c => `<li><time>[HZ-${esc(c.code)}]</time><span>${esc([V.PLATFORMS[c.platform], c.campaign, c.ad].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul>` : '');
 
   async function load() {
     const { data: d, error } = await sb.rpc('ads_report', { p_from: state.from, p_to: state.to });
     if (error) throw new Error(/ads_report|schema cache/.test(error.message) ? '广告看板的数据库还没装好，请联系管理员。' : error.message);
-    data = d; $('board').hidden = false; render(); message('');
+    data = { ...d, can_edit: level >= 4 && d.can_edit !== false }; $('board').hidden = false; $('view-only').hidden = data.can_edit;
+    document.querySelectorAll('[data-tab="leads"]').forEach(x => { x.hidden = !data.can_edit; });
+    if (!data.can_edit && state.tab === 'leads') state.tab = 'boss';
+    render(); message('');
   }
   const drawIfReady = () => { if (!board?.active.length) return; if (state.tab === 'today') drawCharts(); else if (state.tab === 'detail') renderTable(); };
   const range = days => { state.days = days; press('periods', 'days', days); state.to = V.shift(today(), -1); state.from = V.shift(state.to, 1 - days); };
@@ -134,7 +139,7 @@
     else if (b.dataset.dropChange) { check(await sb.from('ads_changes').delete().eq('id', b.dataset.dropChange)); await load(); }
     else if (b.id === 'google-token') await copyScript(b);
   }));
-  async function go(tab, push = true) { if (!P.TAB[tab]) return; state.tab = tab; const reload = tab === 'boss' && ![7, 30].includes(state.days); if (push) try { history.replaceState(null, '', '#' + tab); } catch { /* 地址改不了也照样切换 */ } if (reload) { range(7); await load(); } else render(); if (push) $('platforms').scrollIntoView({ block: 'nearest' }); document.querySelector('.ads-tabs [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+  async function go(tab, push = true) { if (!P.TAB[tab] || (tab === 'leads' && !data?.can_edit)) return; state.tab = tab; const reload = tab === 'boss' && ![7, 30].includes(state.days); if (push) try { history.replaceState(null, '', '#' + tab); } catch { /* 地址改不了也照样切换 */ } if (reload) { range(7); await load(); } else render(); if (push) $('platforms').scrollIntoView({ block: 'nearest' }); document.querySelector('.ads-tabs [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
   addEventListener('hashchange', () => { if (board) go(location.hash.slice(1), false); });
   function save() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([P.csv(board, state)], { type: 'text/csv' })); a.download = `HOUZY 广告 ${V.LEVELS[state.level]} ${state.from} 到 ${state.to}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -148,7 +153,7 @@
     if (data.platforms.find(p => p.platform === 'google').has_token && !confirm('更换后，Google Ads 里现在的脚本会停用，要重新贴一次。确定？')) return;
     b.disabled = true;
     try {
-      const res = await fetch('ads/google-ads-script.js?v=ads-20261224r'); if (!res.ok) throw new Error('脚本读不到，请刷新再试。');
+      const res = await fetch('ads/google-ads-script.js?v=ads-20261224s'); if (!res.ok) throw new Error('脚本读不到，请刷新再试。');
       const token = check(await sb.rpc('ads_new_token', { p_platform: 'google' }));
       const text = (await res.text()).replace('__URL__', URL_BASE).replace('__KEY__', KEY).replace('__TOKEN__', token);
       try { await navigator.clipboard.writeText(text); $('token-note').textContent = '已复制。贴进 Google Ads → 工具 → 批量操作 → 脚本，授权后先运行一次，再设为每天运行。'; }
@@ -184,7 +189,8 @@
     const { data: { session }, error } = await sb.auth.getSession(); if (error) throw error;
     if (!session) { location.replace('login.html?next=ads.html'); return; }
     const me = await sb.rpc('get_my_profile'); if (me.error || !me.data) throw new Error('无法读取员工身份');
-    if (me.data.active === false || !['general_manager', 'admin', 'superadmin'].includes(me.data.role)) throw new Error('广告看板仅限总经理和管理员查看。');
+    level = me.data.active === false ? 0 : LEVEL[me.data.role] || 0;
+    if (level < 2) throw new Error('广告看板仅限店长以上查看。');
     if (P.TAB[location.hash.slice(1)]) state.tab = location.hash.slice(1); range(7); await load();
   } catch (err) { message(err.message || '广告看板暂时读不到。', true); } })();
 })();

@@ -1,13 +1,13 @@
 -- 广告看板：Google / Facebook / 小红书的每日广告数据、改动记录、广告来源码和真实客户登记。
 -- 与订单、合同、客户表完全分开，不改动任何现有表。可重复执行。
--- 谁能看：总经理、管理员、超级管理员（_ads_level() >= 4）。
+-- 谁能看：店长、区域经理（只能看，_ads_level() 2、3）；总经理、管理员、超级管理员（能看能改，>= 4）。店员和其他角色读不到。
 -- 谁能写：
 --   ads_ingest     各平台的每日同步脚本，凭看板里生成的同步密钥（库里只存密钥的哈希）
 --   ads_touch_log  官网：客户从广告进来并点 WhatsApp 时，记一个随机来源码（不含姓名、电话）
 BEGIN;
 CREATE OR REPLACE FUNCTION public._ads_level()
 RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public,pg_temp AS $$
- SELECT coalesce((SELECT CASE role WHEN 'general_manager' THEN 4 WHEN 'admin' THEN 4 WHEN 'superadmin' THEN 5 ELSE 0 END
+ SELECT coalesce((SELECT CASE role WHEN 'store_manager' THEN 2 WHEN 'regional_manager' THEN 3 WHEN 'general_manager' THEN 4 WHEN 'admin' THEN 4 WHEN 'superadmin' THEN 5 ELSE 0 END
   FROM profiles WHERE id=auth.uid() AND active=true),0);
 $$;
 REVOKE ALL ON FUNCTION public._ads_level() FROM PUBLIC,anon;
@@ -245,11 +245,11 @@ GRANT EXECUTE ON FUNCTION public.ads_code_add(text,text,text,text) TO authentica
 -- 看板一次读完：本期、上期（等长）、每日走势、改动、真实客户。
 CREATE OR REPLACE FUNCTION public.ads_report(p_from date,p_to date)
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=public,pg_temp AS $$
-DECLARE p1 date:=p_from-(p_to-p_from+1);
+DECLARE p1 date:=p_from-(p_to-p_from+1); lvl integer:=public._ads_level(); boss boolean:=lvl>=4;
 BEGIN
- IF public._ads_level()<4 THEN RAISE EXCEPTION '广告看板仅限总经理和管理员查看'; END IF;
+ IF lvl<2 THEN RAISE EXCEPTION '广告看板仅限店长以上查看'; END IF;
  IF p_from IS NULL OR p_to IS NULL OR p_to<p_from OR p_to-p_from>180 THEN RAISE EXCEPTION '日期范围无效'; END IF;
- RETURN jsonb_build_object('from',p_from,'to',p_to,'prev_from',p1,
+ RETURN jsonb_build_object('from',p_from,'to',p_to,'prev_from',p1,'can_edit',boss,
   'platforms',(SELECT jsonb_agg(jsonb_build_object('platform',platform,'currency',currency,'has_token',token_hash IS NOT NULL,'last_sync_at',last_sync_at,'last_status',last_status,'last_errors',last_errors,'last_day',last_day,'rule',rule,
     'first_day',(SELECT min(day) FROM ads_daily d WHERE d.platform=a.platform)) ORDER BY platform) FROM ads_platforms a),
   'daily',(SELECT coalesce(jsonb_agg(x ORDER BY x.day),'[]') FROM (SELECT platform,day,sum(impressions) impressions,sum(clicks) clicks,sum(cost) cost,sum(conversions) conversions
@@ -276,7 +276,8 @@ BEGIN
     FROM ads_daily WHERE level='adgroup' AND day BETWEEN p_to-59 AND p_to GROUP BY 1,2,3,4,5,6) x),
   'todo',(SELECT coalesce(jsonb_agg(jsonb_build_object('key',key,'state',state,'until',until)),'[]') FROM ads_todo WHERE until>=current_date),
   'changes',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',id,'platform',platform,'day',day,'summary',summary,'campaign',campaign,'origin',origin) ORDER BY day DESC,created_at DESC),'[]') FROM ads_changes WHERE day BETWEEN least(p1,p_to-59) AND p_to),
-  'leads',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',l.id,'day',l.day,'name',l.name,'code',l.code,'stage',l.stage,'amount',l.amount,'currency',l.currency,'note',l.note,
+  -- 店长和区域经理只拿到计数要用的部分：没有称呼、来源码、金额和备注
+  'leads',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',CASE WHEN boss THEN l.id END,'day',l.day,'name',CASE WHEN boss THEN l.name END,'code',CASE WHEN boss THEN l.code WHEN l.code IS NOT NULL THEN 'x' END,'stage',l.stage,'amount',CASE WHEN boss THEN l.amount END,'currency',l.currency,'note',CASE WHEN boss THEN l.note END,
      'platform',coalesce(t.platform,l.platform),'campaign_id',t.campaign_id,'campaign',t.campaign,'adgroup_id',t.adgroup_id,'adgroup',t.adgroup,'keyword',t.keyword,'mapped',t.mapped_at IS NOT NULL) ORDER BY l.day DESC,l.created_at DESC),'[]')
      FROM ads_leads l LEFT JOIN ads_touches t ON t.code=l.code WHERE l.day BETWEEN least(p1,p_to-59) AND p_to),
   'touches',(SELECT jsonb_build_object('first',min(at)::date,'count',count(*) FILTER(WHERE (at AT TIME ZONE 'Asia/Kuala_Lumpur')::date BETWEEN p_from AND p_to),
