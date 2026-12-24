@@ -1,0 +1,49 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>HOUZY · 广告看板</title><meta name="theme-color" content="#153927"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@500;700&amp;display=swap" rel="stylesheet"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="houzy-brand.css?v=5"><link rel="stylesheet" href="renovation/style.css?v=work-details-20261024"><link rel="stylesheet" href="renovation/workspace.css?v=theme-20261204"><link rel="stylesheet" href="ads/style.css?v=ads-20261224"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script><script defer src="ads/view.js?v=ads-20261224"></script><script defer src="ads/app.js?v=ads-20261224"></script></head>
+<body class="renovation-workspace"><a class="workspace-skip" href="#main-content">跳转到主要内容</a>
+<aside class="workspace-sidebar" aria-label="员工后台导航">
+<a class="workspace-brand" href="staff.html"><img src="/favicon.svg" alt="" width="40" height="40"><span><strong>HOUZY HOME</strong><small>合屋 · 员工工作台</small></span></a>
+<div class="sidebar-caption">工作空间</div>
+<nav class="workspace-nav"><a href="staff.html?view=dashboard"><span aria-hidden="true">◫</span>工作总览</a><a href="staff.html?view=orders"><span aria-hidden="true">▤</span>商品订单</a><a href="renovation.html"><span aria-hidden="true">⌂</span>整装订单<small>项目</small></a><a href="ads.html" class="selected" aria-current="page"><span aria-hidden="true">◎</span>广告看板</a><a href="lead-radar.html"><span aria-hidden="true">⌖</span>需求雷达</a></nav>
+<div class="sidebar-project"><span class="sidebar-caption">本页内容</span><nav class="ads-toc"><a href="#answer">哪个广告有用</a><a href="#insights">智能分析</a><a href="#trend">每天走势</a><a href="#leads">真实客户</a><a href="#sources">数据来源</a></nav></div>
+<a class="sidebar-return" href="staff.html">← 返回员工后台</a>
+</aside>
+<header class="workspace-topbar"><a class="mobile-brand" href="staff.html"><img src="/favicon.svg" alt="" width="28" height="28">HOUZY HOME</a><nav aria-label="面包屑"><a href="staff.html">员工后台</a><span aria-hidden="true">/</span><span>广告看板</span></nav><span class="workspace-module"><i></i>获客</span><a class="mobile-return" href="staff.html">返回后台 ↗</a></header>
+<main id="main-content">
+<div class="heading"><div><h1>广告看板</h1><p class="heading-description" id="freshness">哪个广告带来客户，花了多少钱，值不值得继续。</p></div></div>
+<p id="message" role="status" aria-live="polite">正在验证登录…</p>
+
+<div id="board" hidden>
+ <div class="ads-controls">
+  <div class="ads-seg" id="platforms" role="group" aria-label="平台"></div>
+  <div class="ads-seg" id="periods" role="group" aria-label="时间"><button type="button" data-days="7" aria-pressed="false">近 7 天</button><button type="button" data-days="14" aria-pressed="true">近 14 天</button><button type="button" data-days="30" aria-pressed="false">近 30 天</button></div>
+  <label class="ads-date">从<input type="date" id="from"></label><label class="ads-date">到<input type="date" id="to"></label>
+ </div>
+ <div id="alerts"></div>
+ <div id="kpis" class="ads-kpis"></div>
+
+ <section id="answer" class="panel" aria-labelledby="answer-h">
+  <div class="ads-head"><h2 id="answer-h">哪个广告有用</h2><div class="ads-seg" id="levels" role="group" aria-label="按什么看"><button type="button" data-level="keyword" aria-pressed="true">广告词</button><button type="button" data-level="adgroup" aria-pressed="false">广告组</button><button type="button" data-level="campaign" aria-pressed="false">广告系列</button><button type="button" data-level="search_term" aria-pressed="false">客户搜的字</button></div></div>
+  <p id="rule-line" class="ads-note"></p>
+  <div id="spend-bar"></div>
+  <div class="ads-tools"><div id="verdicts" class="ads-chips" role="group" aria-label="按结论筛选"></div><label class="ads-check"><input type="checkbox" id="more"> 显示更多指标</label></div>
+  <div class="ads-scroll" id="table"></div>
+  <p id="table-note" class="ads-note"></p>
+ </section>
+
+ <section id="insights" class="panel" aria-labelledby="insights-h"><h2 id="insights-h">智能分析</h2><p class="ads-note">按你定的标准从上面的数据算出来，只给建议，不会自动改广告。</p><div id="insight-list"></div></section>
+
+ <section id="trend" class="panel" aria-labelledby="trend-h"><h2 id="trend-h">每天走势</h2><div id="charts"></div><div id="changes"></div></section>
+
+ <section id="funnel" class="panel" aria-labelledby="funnel-h"><h2 id="funnel-h">从看到广告到成交</h2><div id="funnel-steps" class="ads-funnel"></div><p id="funnel-note" class="ads-note"></p></section>
+
+ <section id="leads" class="panel" aria-labelledby="leads-h">
+  <h2 id="leads-h">真实客户</h2><p class="ads-note">真的在 WhatsApp 发来消息的人。消息里有 [HZ-…] 来源码就填进来，会自动对上是哪个广告词带来的。</p>
+  <form id="lead-form" class="ads-form"><label>客户称呼<input id="lead-name" maxlength="60" required autocomplete="off"></label><label>联系日期<input id="lead-day" type="date" required></label><label>来源码<input id="lead-code" placeholder="例如 HZ-7K2QF3" autocomplete="off"></label><label>没有来源码时<select id="lead-platform"><option value="">未知来源</option><option value="google">客户说是 Google</option><option value="meta">客户说是 Facebook</option><option value="xhs">客户说是小红书</option></select></label><button type="submit">登记客户</button></form>
+  <div id="lead-list"></div>
+ </section>
+
+ <section id="sources" class="panel" aria-labelledby="sources-h"><h2 id="sources-h">数据来源</h2><div id="source-list"></div></section>
+</div>
+</main>
+<script src="ui-lang.js?v=20261221c"></script>
+</body></html>

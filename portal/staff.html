@@ -301,6 +301,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
       <div class="nav-link hidden admin-nav" data-perm="pricing" onclick="goto('pricing');toggleMobileMenu()"><span class="nav-ico" data-li="pricing" aria-hidden="true"></span><span>商品价目</span></div>
       <div class="nav-link hidden admin-nav" data-perm="designers" onclick="goto('designers');toggleMobileMenu()"><span class="nav-ico" data-li="designer" aria-hidden="true"></span><span>设计师（档案 · 对账）</span></div>
       <div class="nav-link hidden admin-nav" data-perm="reports" onclick="goto('reports');toggleMobileMenu()"><span class="nav-ico" data-li="reports" aria-hidden="true"></span><span>经营报表</span></div>
+      <div class="nav-link hidden admin-nav" data-perm="ads" onclick="location.href='ads.html'"><span class="nav-ico" data-li="inquiry" aria-hidden="true"></span><span>广告看板</span></div>
       <div class="nav-sec hidden admin-nav" data-perm="registrations">管理</div>
       <div class="nav-link hidden admin-nav" data-perm="registrations" onclick="goto('registrations');toggleMobileMenu()"><span class="nav-ico" data-li="registrations" aria-hidden="true"></span><span>注册审核</span><span id="reg-badge-m" class="hidden ml-1 bg-red-500 text-white text-xs rounded-full px-1.5">0</span></div>
       <div class="nav-link hidden admin-nav" data-perm="users" onclick="goto('users');toggleMobileMenu()"><span class="nav-ico" data-li="users" aria-hidden="true"></span><span>用户管理</span></div>
@@ -382,6 +383,9 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
       </div>
       <div class="nav-link hidden admin-nav" id="nav-reports" data-perm="reports" onclick="goto('reports')"><span class="nav-ico" data-li="reports" aria-hidden="true"></span>
         <span>经营报表</span>
+      </div>
+      <div class="nav-link hidden admin-nav" id="nav-ads" data-perm="ads" onclick="location.href='ads.html'"><span class="nav-ico" data-li="inquiry" aria-hidden="true"></span>
+        <span>广告看板</span>
       </div>
       <div class="nav-sec hidden admin-nav" data-perm="registrations">管理</div>
       <div class="nav-link hidden admin-nav" id="nav-registrations" data-perm="registrations" onclick="goto('registrations')"><span class="nav-ico" data-li="registrations" aria-hidden="true"></span>
@@ -1821,6 +1825,7 @@ const FIELD_MIN_LEVEL = {
   nav_designers:    2,   // 合作设计师档案:店长 L2+
   nav_settle:       2,   // 设计师对账:店长 L2+
   nav_reports:      2,   // 经营报表(SST/员工业绩/提成):店长 L2+
+  nav_ads:          4,   // 广告看板:只给总经理和管理员
   store_filter:     2,
 };
 
@@ -2688,7 +2693,7 @@ function saveStaffCache() {
   } catch (e) { try { localStorage.removeItem(STAFF_CACHE); } catch (e2) {} }
 }
 function unlockNav() {
-  [['registrations','nav_registrations'],['users','nav_users'],['pricing','nav_pricing'],['designers','nav_designers'],['settle','nav_settle'],['reports','nav_reports']].forEach(([perm, key]) => {
+  [['registrations','nav_registrations'],['users','nav_users'],['pricing','nav_pricing'],['designers','nav_designers'],['settle','nav_settle'],['reports','nav_reports'],['ads','nav_ads']].forEach(([perm, key]) => {
     document.querySelectorAll(`.admin-nav[data-perm="${perm}"]`).forEach(el => { if (canDo(FIELD_MIN_LEVEL[key])) el.classList.remove('hidden'); });
   });
 }
