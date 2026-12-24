@@ -813,7 +813,7 @@ async function openDetail(id) {
       </div>
       ${payQuote?.payable ? `<button type="button" onclick="startCustomerPayment('${id}')" id="customer-pay-btn"
         class="mt-4 w-full py-3 rounded-xl font-semibold text-sm" style="background:#c8a96e;color:#153927">
-        ${ct('pay_now')} · RM ${Number(payQuote.amount).toFixed(2)}${payQuote.installments > 1 ? ' · ' + ct('pay_no').replaceAll('{n}', payQuote.seq) : ''}
+        ${ct('pay_now')} · RM ${Number(payQuote.amount).toFixed(2)}${payQuote.installments > 1 ? ' · ' + (Number(payQuote.pct) === 0 ? '补录款 / Additional Items' : ct('pay_no').replaceAll('{n}', payQuote.seq)) : ''}
       </button>
       <p id="customer-pay-msg" class="mt-2 text-xs text-center" style="color:#b91c1c" role="status"></p>` : ''}
       <button type="button" onclick="downloadCustomerOrderPDF('${id}')"

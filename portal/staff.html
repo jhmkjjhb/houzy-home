@@ -7305,6 +7305,9 @@ function payStagesInOrder(stages) {
   return stages.every((k, i) => i < 2 || PAY_STAGE_ORDER[k] >= PAY_STAGE_ORDER[stages[i - 1]]);
 }
 
+// 比例 0 = 全部收齐后补录加的钱（数据库 _spread_order_addon 自动加的一期）
+const payTermName = (seq, pct) => Number(pct) === 0 ? '补录款' : `第${seq}期 · ${pct}%`;
+
 function renderPaymentPanel(o, payments) {
   if (o.status === 'draft' || o.draft_pending) return `<div class="card p-5 mb-4 text-sm text-indigo-700 bg-indigo-50">
     ${o.status === 'draft' ? '内部草稿：尚未确认正式订单，不能收款或生成付款链接。' : '正在关闭旧付款链接：暂时不能收款。'}
@@ -7369,7 +7372,7 @@ function renderPaymentPanel(o, payments) {
     const rec     = payments?.find(p => p.seq === seq);
     const instAmt = rec?.amount != null ? Number(rec.amount) : i === n - 1 ? cents(o.amount - recordedSoFar) : cents(cents(baseAmt * pct / 100) + adjust[i]);
     recordedSoFar += instAmt;
-    if (!rec) unpaid.push({ seq, amt: instAmt, stage: stages[i] });
+    if (!rec) unpaid.push({ seq, amt: instAmt, stage: stages[i], extra: pct === 0 });
     const paid    = payments?.find(p => p.seq === seq);
     const divider = i < n - 1 ? 'border-b border-gray-100' : '';
 
@@ -7388,7 +7391,7 @@ function renderPaymentPanel(o, payments) {
         <div class="flex items-center gap-3">
           <span class="${pendingVerify?'text-amber-500':'text-green-500'} text-base">${pendingVerify?'⏳':'✅'}</span>
           <div>
-            <div class="text-sm font-medium text-gray-800">${n > 1 ? `第${seq}期 · ${pct}%` : '全款'}</div>
+            <div class="text-sm font-medium text-gray-800">${n > 1 ? payTermName(seq, pct) : '全款'}</div>
             <div class="text-xs text-gray-400">${fmtAmt(instAmt, currency)} · ${pmLabel[paid.method]||paid.method||'—'} · ${fmtDate(paid.paid_at)}</div>
           </div>
         </div>
@@ -7400,10 +7403,10 @@ function renderPaymentPanel(o, payments) {
         <div class="flex items-center gap-3">
           <span class="text-gray-300 text-base">◯</span>
           <div>
-            <div class="text-sm font-medium text-gray-800">${n > 1 ? `第${seq}期 · ${pct}%` : '全款'}</div>
+            <div id="pay-term-${seq}" class="text-sm font-medium text-gray-800">${n > 1 ? payTermName(seq, pct) : '全款'}</div>
             <div class="text-xs text-gray-400">应收 ${fmtAmt(instAmt, currency)}</div>
-            ${adjust[i] > 0 ? `<div class="text-xs" style="color:#b45309">含补录加的 ${fmtAmt(adjust[i], currency)}</div>` : ''}
-            ${seq > 1 && stages[i] ? (canStage
+            ${adjust[i] > 0 && pct > 0 ? `<div class="text-xs" style="color:#b45309">含补录加的 ${fmtAmt(adjust[i], currency)}</div>` : ''}
+            ${seq > 1 && stages[i] ? (canStage && pct > 0
               ? `<label class="text-xs text-gray-500 flex items-center gap-1 mt-1 whitespace-nowrap">什么时候收
                    <select id="pay-stage-${seq}" onchange="savePayStage('${o.id}',${seq})" class="border border-gray-200 rounded px-1 py-1 text-xs">${payStageOptions(seq, stages[i])}</select></label>`
               : `<div class="text-xs text-gray-500 mt-0.5">${payStageLabel(stages[i])}</div>`) : ''}
@@ -7476,7 +7479,7 @@ function renderStageBanner(o, unpaid, currency, n) {
   const upto = { paid: 1, in_production: 1, production_complete: 1, shipped: 1, in_transit: 1, arrived: noInstall ? 3 : 2, installing: 3 }[o.status] || 0;
   const due  = unpaid.filter(u => (PAY_STAGE_ORDER[u.stage] || 1) <= upto);
   if (!due.length) return '';
-  const what = n === 1 ? '款项' : due.map(u => `第${u.seq}期款`).join('、');
+  const what = n === 1 ? '款项' : due.map(u => u.extra ? '补录款' : `第${u.seq}期款`).join('、');
   const amt  = due.reduce((s, u) => s + u.amt, 0);
   const gate = ['paid', 'in_production', 'production_complete'].includes(o.status) ? 'before_ship' : o.status === 'arrived' && !noInstall ? 'on_arrival' : null;
   // 放行只对选过阶段的单有意义；旧单照旧规则
@@ -7641,7 +7644,7 @@ async function shareHitPayLink(orderId, seq, whatsapp) {
   if (!data) { tab?.close(); return; }
   if (whatsapp) {
     const phone = String(data.customer_phone || '').replace(/\D/g, '');
-    const label = data.installments > 1 ? `第${data.seq}期` : '全款';
+    const label = data.installments > 1 ? (document.getElementById(`pay-term-${data.seq}`)?.textContent === '补录款' ? '补录款' : `第${data.seq}期`) : '全款';
     const text = `您好，这是您 HOUZY HOME 订单的付款链接（${label} RM ${Number(data.amount).toFixed(2)}）：\n${data.payment_url}`;
     if (tab) tab.location = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
     return;
@@ -7732,7 +7735,7 @@ async function handlePaymentAction(orderId, seq, pct, amount, currency) {
 async function recordPayment(orderId, seq, pct, amount, currency) {
   const method = document.getElementById(`pay-method-${seq}`)?.value || 'hitpay';
   const pmLabel = { hitpay:'HitPay', cash:'现金', transfer:'银行转账', ewallet:'电子钱包', card:'刷卡' };
-  if (!confirm(`确认收款：第${seq}期 ${pct}% · ${CURRENCY_SYMBOL[currency]||currency} ${amount}？`)) return;
+  if (!confirm(`确认收款：${payTermName(seq, pct)} · ${CURRENCY_SYMBOL[currency]||currency} ${amount}？`)) return;
 
   const nowIso = new Date().toISOString();
   const isCash = method === 'cash';
@@ -7753,7 +7756,7 @@ async function recordPayment(orderId, seq, pct, amount, currency) {
   await sb.from('order_logs').insert({
     order_id: orderId, status: '',
     operator_id: profile.id, operator_role: profile.role, operator_name: profile.name,
-    notes: `确认收款 第${seq}期 ${pct}% · ${pmLabel[method]||method}` +
+    notes: `确认收款 ${Number(pct) === 0 ? '补录款' : `第${seq}期 ${pct}%`} · ${pmLabel[method]||method}` +
            (isCash ? '（现金，待店长核对后才计入）' : ''),
   });
 
@@ -7766,7 +7769,7 @@ async function recordPayment(orderId, seq, pct, amount, currency) {
 // 两处(付款状态推进、进安装里程碑)共用，保证口径一致(Step B/C)
 async function _paymentSnapshot(orderId) {
   const [{ data: pays }, { data: ord }] = await Promise.all([
-    sb.from('order_payments').select('pct,method,verified_at').eq('order_id', orderId),
+    sb.from('order_payments').select('seq,pct,method,verified_at').eq('order_id', orderId),
     sb.from('orders').select('status,installments,pay_splits,pay_stages').eq('id', orderId).single(),
   ]);
   const counted    = (pays || []).filter(p => p.method !== 'cash' || p.verified_at);
@@ -7776,15 +7779,16 @@ async function _paymentSnapshot(orderId) {
   let splits = Array.isArray(ord?.pay_splits) && ord.pay_splits.length ? ord.pay_splits.slice() : null;
   if (!splits || !splits.length) { n = n || 1; splits = Array.from({ length: n }, () => Math.floor(100 / n)); splits[n-1] += 100 - splits.reduce((a,b)=>a+b,0); }
   n = splits.length;
+  const extraDue = splits.some((v, i) => Number(v) === 0 && !counted.some(p => p.seq === i + 1)); // 还有没收的补录款
   const firstPct = splits[0] || 100;                       // 订金(首期)
   const beforeInstallPct = n >= 3 ? (splits[0] + splits[1]) : 100; // 进安装前需收齐(2期=全款,3期=前两期)
-  return { ord, countedPct, anyRec, n, splits, firstPct, beforeInstallPct };
+  return { ord, countedPct, extraDue, anyRec, n, splits, firstPct, beforeInstallPct };
 }
 
 // 据已计入收款判断付款状态/推进（Step B Option A + Step C 分期里程碑）
 async function _recalcPaymentStatus(orderId) {
   const s = await _paymentSnapshot(orderId);
-  const newPayStatus = s.countedPct >= 100 ? 'paid' : (s.anyRec ? 'partial' : 'unpaid');
+  const newPayStatus = s.countedPct >= 100 && !s.extraDue ? 'paid' : (s.anyRec ? 'partial' : 'unpaid');
   const statusUpd = { payment_status: newPayStatus };
   // 订金(首期)收齐 → 待付款→已付款(=可进生产)；不允许手动空点(Option A)
   if (s.countedPct >= s.firstPct && s.ord?.status === 'pending_payment') {
@@ -7811,7 +7815,7 @@ async function verifyCashPayment(paymentId, orderId) {
   await sb.from('order_logs').insert({
     order_id: orderId, status: '',
     operator_id: profile.id, operator_role: profile.role, operator_name: profile.name,
-    notes: `店长核对现金收款 第${upd[0].seq}期 ${upd[0].pct}%（核对人：${profile.name}）`,
+    notes: `店长核对现金收款 ${Number(upd[0].pct) === 0 ? '补录款' : `第${upd[0].seq}期 ${upd[0].pct}%`}（核对人：${profile.name}）`,
   });
   alert('✅ 已核对，该笔现金已计入收款');
   await loadOrders();
@@ -9683,28 +9687,33 @@ async function saveAddedItems() {
   if (!rows.length) { alert(t('err_fill_product_row')); return; }
   const btn = document.getElementById('add-items-save-btn');
   btn.disabled = true; btn.textContent = '保存中…';
+  // 补录后重算订单金额：全部商品（扣设计师折扣）+ 安装费；只往上调，避免老单只补明细时重复加钱
+  const [{ data: o }, { data: all }] = await Promise.all([
+    sb.from('orders').select('amount,install_fee,designer_discount_pct,order_discount_amount,payment_status,status,draft_pending').eq('id', _addItemsOrderId).single(),
+    sb.from('order_items').select('total_price').eq('order_id', _addItemsOrderId),
+  ]);
+  const items = [...(all || []), ...rows].reduce((t, i) => t + Number(i.total_price || 0), 0);
+  // 草稿还没定价，金额按全部商品重算（加了负数优惠行也会往下调）；正式订单只往上调
+  const draft = o && (o.status === 'draft' || o.draft_pending);
+  const next  = o ? Math.round((items * (1 - Number(o.designer_discount_pct || 0) / 100) + Number(o.install_fee || 0) - Number(o.order_discount_amount || 0)) * 100) / 100 : 0;
+  const amountChanges = o && (draft ? Math.abs(next - Number(o.amount || 0)) > 0.005 : next > Number(o.amount || 0) + 0.005);
+  // 已签收或关闭的单不能再加钱收款；只补明细、金额不变的照旧可以
+  if (amountChanges && ['completed', 'after_sales', 'closed', 'cancelled'].includes(o.status)) {
+    alert('这张单已经完成或关闭，不能再加钱。请另开补件单。商品没有保存。');
+    btn.disabled = false; btn.textContent = '保存';
+    return;
+  }
   const { error } = await sb.from('order_items').insert(rows);
   if (error) {
     alert(t('err_save_failed') + error.message);
     btn.disabled = false; btn.textContent = '保存';
     return;
   }
-  // 补录后重算订单金额：全部商品（扣设计师折扣）+ 安装费；只往上调，避免老单只补明细时重复加钱
-  const [{ data: o }, { data: all }] = await Promise.all([
-    sb.from('orders').select('amount,install_fee,designer_discount_pct,order_discount_amount,payment_status,status,draft_pending').eq('id', _addItemsOrderId).single(),
-    sb.from('order_items').select('total_price').eq('order_id', _addItemsOrderId),
-  ]);
-  if (o) {
-    const items = (all || []).reduce((t, i) => t + Number(i.total_price || 0), 0);
-    const next = Math.round((items * (1 - Number(o.designer_discount_pct || 0) / 100) + Number(o.install_fee || 0) - Number(o.order_discount_amount || 0)) * 100) / 100;
-    // 草稿还没定价，金额按全部商品重算（加了负数优惠行也会往下调）；正式订单只往上调
-    const draft = o.status === 'draft' || o.draft_pending;
-    if (draft ? Math.abs(next - Number(o.amount || 0)) > 0.005 : next > Number(o.amount || 0) + 0.005) {
-      const upd = { amount: draft ? Math.max(0, next) : next };
-      if (o.payment_status === 'paid') upd.payment_status = 'partial';
-      const { error: aErr } = await sb.from('orders').update(upd).eq('id', _addItemsOrderId);
-      if (aErr) alert('商品已保存，但订单金额没更新：' + aErr.message);
-    }
+  if (amountChanges) {
+    const upd = { amount: draft ? Math.max(0, next) : next };
+    if (o.payment_status === 'paid') upd.payment_status = 'partial';
+    const { error: aErr } = await sb.from('orders').update(upd).eq('id', _addItemsOrderId);
+    if (aErr) alert('商品已保存，但订单金额没更新：' + aErr.message);
   }
   closeAddItemsPanel();
   openDetail(_addItemsOrderId, 'orders');

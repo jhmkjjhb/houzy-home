@@ -50,6 +50,18 @@ try{
  ok((panel.spread.match(/应收 RM 13,700\.09/g)||[]).length===2&&panel.spread.includes('应收 RM 9,800.06')&&panel.spread.includes('RM 7,800.06'),'每期各加 2000：'+panel.spread);
  ok((panel.spread.match(/含补录加的 RM 2,000\.00/g)||[]).length===3,'每期写明含补录加的 2000');
  ok(panel.plain.includes('应收 RM 13,500.09')&&!panel.plain.includes('含补录'),'没分摊的旧单照旧');
+ // 收齐后补录：多一期「补录款」，收了才算结清；完成的单不能再加钱
+ const ex=await page.evaluate(async()=>{const o={id:'o1',status:'paid',payment_status:'partial',currency:'MYR',amount:16000,installments:3,pay_splits:[50,50,0],pay_stages:[null,'before_ship','before_ship'],pay_adjust:[0,0,6000]};
+  const pays=[1,2].map(seq=>({seq,pct:50,amount:5000,method:'transfer',paid_at:'2026-12-23T00:00:00Z'}));const d=document.createElement('div');d.innerHTML=renderPaymentPanel(o,pays);
+  const out={text:d.textContent.replace(/\s+/g,' '),stage:!!d.querySelector('#pay-stage-3'),term:d.querySelector('#pay-term-3')?.textContent,status:[]};
+  for(const list of [pays,[...pays,{seq:3,pct:0,amount:6000,method:'cash'}],[...pays,{seq:3,pct:0,amount:6000,method:'transfer'}]]){let up;
+   sb.from=(t=>{const f={select(){return f},eq(){return f},single(){return f},update(u){up=u;return f},then(ok){return Promise.resolve({data:t==='orders'?(up?[{id:'o1'}]:o):list,error:null}).then(ok)}};return f});await _recalcPaymentStatus('o1');out.status.push(up.payment_status);}
+  let saved=0;sb.from=(t=>{const f={select(){return f},eq(){return f},single(){return f},insert(){saved++;return f},update(){saved++;return f},then(ok){return Promise.resolve({data:t==='orders'?{amount:1000,status:'after_sales',payment_status:'paid'}:[{total_price:1000}],error:null}).then(ok)}};return f});
+  openAddItemsPanel('o1','MYR');document.querySelectorAll('#add-items-list input').forEach(i=>{if(/name/.test(i.id))i.value='加购';if(/qty/.test(i.id))i.value='1';if(/price/.test(i.id))i.value='300';});await saveAddedItems();out.saved=saved;return out;});
+ ok(ex.term==='补录款'&&ex.text.includes('应收 RM 6,000.00')&&ex.text.includes('发货前要先收补录款')&&!ex.text.includes('· 0%'),'付款进度显示补录款：'+ex.text);
+ ok(!ex.stage,'补录款的收款时间由系统定，不显示选单');
+ ok(ex.status.join()==='partial,partial,paid','没收或现金没核对都是部分付款，收了才结清：'+ex.status);
+ ok(ex.saved===0&&dialogs.at(-1).includes('补件单'),'已完成的单不保存，提示开补件单');
  ok(!errors.length,'no page errors: '+errors.join(' | '));
  console.log('order draft add items: '+checks+' checks passed');
 }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exit(1);});
