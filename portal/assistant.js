@@ -23,7 +23,8 @@
   const CAT = '<svg viewBox="32 34 70 62" fill="none" stroke="#b08d57" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M38 92A24 30 0 0 1 86 92z" fill="#f6f2ea"/><path d="M86 92A15 15 0 0 0 96 70"/><path d="M38.2 54L37 39.5L45.5 47.6z" fill="#193d30"/><path d="M48.5 47.6L57 39.5L55.8 54z" fill="#193d30"/><circle cx="47" cy="58" r="12" fill="#f6f2ea"/><path d="M42 59h4M50 59h4" stroke-width="1.4"/></svg>';
   const css = el('style');
   css.textContent = `.hzc,.hzc *{box-sizing:border-box}
-.hzc-cat{position:fixed;right:16px;bottom:16px;z-index:34;width:56px;height:56px;min-height:0;margin:0;padding:7px 5px 7px 8px;border:1px solid #b08d57;border-radius:50%;background:#fffdf8;cursor:pointer;box-shadow:0 4px 14px rgba(25,61,48,.18)}
+.hzc-cat{position:fixed;right:16px;bottom:16px;z-index:34;width:56px;height:56px;min-height:0;margin:0;padding:7px 5px 7px 8px;border:1px solid #b08d57;border-radius:50%;background:#fffdf8;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;box-shadow:0 4px 14px rgba(25,61,48,.18)}
+.hzc-cat.drag{cursor:grabbing;box-shadow:0 10px 26px rgba(25,61,48,.32)}.hzc-cat svg{pointer-events:none}
 .hzc-cat svg{display:block;width:100%;height:100%}
 .hzc-box{position:fixed;right:16px;bottom:16px;z-index:9000;display:flex;flex-direction:column;width:380px;max-width:calc(100vw - 32px);height:min(600px,calc(100dvh - 32px));background:#fffdf8;color:#24312b;border:1px solid #cbb78f;border-radius:14px;box-shadow:0 16px 48px rgba(0,0,0,.24);font:400 15px/1.6 system-ui,-apple-system,"PingFang SC",sans-serif;overflow:hidden;text-align:left}
 .hzc-box[hidden],.hzc-cat[hidden]{display:none}
@@ -129,7 +130,27 @@
   }
   function show(next) { view = next; box.hidden = false; cat.hidden = true; if (view === 'chat') drawChat(); else drawList(); }
   function hide() { box.hidden = true; cat.hidden = false; cat.focus(); }
-  cat.onclick = () => { show('chat'); if (matchMedia('(min-width:900px)').matches) input.focus(); };
+  // 拖动小猫：松手记住位置（这台设备）；窗口变小时不会跑出画面
+  const SPOT = 'houzy-cat-spot', M = 6; let from = null, moved = false, spot = null;
+  try { spot = JSON.parse(localStorage.getItem(SPOT)); } catch { /* 没有存过 */ }
+  function place() {   // 位置存成比例，换横屏、改窗口大小也合适
+    if (!(spot?.x >= 0 && spot.x <= 1 && spot.y >= 0 && spot.y <= 1)) return;
+    const w = cat.offsetWidth || 56;
+    cat.style.cssText = `left:${M + spot.x * (innerWidth - w - 2 * M)}px;top:${M + spot.y * (innerHeight - w - 2 * M)}px;right:auto;bottom:auto`;
+  }
+  cat.addEventListener('pointerdown', e => { if (e.button) return; const r = cat.getBoundingClientRect(); from = { x: e.clientX, y: e.clientY, l: r.left, t: r.top }; moved = false; cat.setPointerCapture(e.pointerId); });
+  cat.addEventListener('pointermove', e => {
+    if (!from) return;
+    const dx = e.clientX - from.x, dy = e.clientY - from.y;
+    if (!moved && Math.hypot(dx, dy) < 8) return;   // 手指轻微抖动仍算点击
+    moved = true; cat.classList.add('drag');
+    const w = cat.offsetWidth, part = (v, size) => Math.min(1, Math.max(0, (v - M) / (size - w - 2 * M)));
+    spot = { x: part(from.l + dx, innerWidth), y: part(from.t + dy, innerHeight) }; place();
+  });
+  const drop = () => { if (!from) return; from = null; cat.classList.remove('drag'); if (moved) try { localStorage.setItem(SPOT, JSON.stringify(spot)); } catch { /* 存不了就只这次有效 */ } };
+  cat.addEventListener('pointerup', drop); cat.addEventListener('pointercancel', drop);
+  addEventListener('resize', place); place();
+  cat.onclick = e => { if (moved && e.detail) { moved = false; return; } show('chat'); if (matchMedia('(min-width:900px)').matches) input.focus(); };
   x.onclick = hide; tab.onclick = () => show(view === 'chat' ? 'list' : 'chat');
   fresh.onclick = () => { if (busy) return; talk = []; keep(); drawChat(); };
   box.addEventListener('keydown', e => e.stopPropagation());   // 页面自己的快捷键不受打字影响

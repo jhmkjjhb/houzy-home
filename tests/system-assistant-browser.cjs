@@ -26,5 +26,12 @@ try{
  ok(await m.p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'手机不会左右滑');
  const z=await open(390,844,{api:()=>[429,{error:'你今天问的次数到上限了，明天再来'}]});await z.p.click('.hzc-cat');await z.p.fill('.hzc-box textarea','你好');await z.p.click('.hzc-foot button');await z.p.getByText('到上限了').waitFor();ok(await z.p.inputValue('.hzc-box textarea')==='你好','失败时保留打的字');
  const e=await open(390,844,{api,expired:true});await e.p.click('.hzc-cat');await e.p.fill('.hzc-box textarea','你好');await e.p.click('.hzc-foot button');await e.p.getByText('登录已过期').waitFor();ok(e.calls.length===0,'登录过期不发送');
+ const g=await open(1280,800,{api}),G=g.p.locator('.hzc-cat'),at=()=>G.boundingBox(),drag=async(x,y)=>{const b=await at();await g.p.mouse.move(b.x+28,b.y+28);await g.p.mouse.down();await g.p.mouse.move(x,y,{steps:6});await g.p.mouse.up();};
+ await drag(300,300);let b=await at();ok(Math.abs(b.x+28-300)<2&&Math.abs(b.y+28-300)<2,'拖到哪里就在哪里');ok(await g.p.locator('.hzc-box').isHidden(),'拖动不会误开聊天');
+ await g.p.reload();b=await at();ok(Math.abs(b.x+28-300)<2&&Math.abs(b.y+28-300)<2,'刷新后记住位置');await G.click();ok(await g.p.locator('.hzc-box').isVisible(),'拖过之后点一下照样打开');await g.p.keyboard.press('Escape');
+ await drag(5000,5000);await g.p.setViewportSize({width:390,height:600});await g.p.waitForTimeout(300);b=await at();ok(b.x>=0&&b.y>=0&&b.x+b.width<=390&&b.y+b.height<=600,'不会拖出画面，窗口变小也在里面 '+JSON.stringify(b));
+ await G.focus();await g.p.keyboard.press('Enter');ok(await g.p.locator('.hzc-box').isVisible(),'键盘也能打开');
+ {const c=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true}),p=await c.newPage();await p.addInitScript(()=>localStorage.setItem('sb-csabbxiijzghooppayae-auth-token',JSON.stringify({access_token:'jwt',expires_at:9e9,user:{id:'u1'}})));await p.goto(url);const q=await p.locator('.hzc-cat').boundingBox(),s=await c.newCDPSession(p),T=(type,x,y)=>s.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
+ await T('touchStart',q.x+25,q.y+25);for(let i=1;i<=6;i++)await T('touchMove',q.x+25-i*45,q.y+25-i*60);await T('touchEnd');const r=await p.locator('.hzc-cat').boundingBox();ok(Math.abs(r.x-(q.x-270))<3&&Math.abs(r.y-(q.y-360))<3,'手机手指拖动');ok(await p.locator('.hzc-box').isHidden(),'手机拖动不误开');await p.locator('.hzc-cat').tap();ok(await p.locator('.hzc-box').isVisible(),'手机轻点打开');}
  assert.deepEqual(errors,[]);n++;console.log(n+' checks ok');
 }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exit(1);});
