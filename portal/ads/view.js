@@ -93,7 +93,7 @@ window.AdsView = (() => {
     const each = div(n.cost, n.conversions), was = div(p.cost, p.conversions), real = b.valid.length;
     const cell = (label, value, note) => `<div><span>${label}</span><strong>${value}</strong><small>${note}</small></div>`;
     return cell('真实客户', real ? num(real) : '还没登记', real ? `${b.sourced} 位对得上广告，${real - b.sourced} 位还对不上` : 'WhatsApp 点击不等于客户') +
-      cell('每个客户花多少', b.sourced ? money(div(n.cost, b.sourced), c) : '—', b.sourced ? '花费 ÷ 对得上广告的客户' : '登记客户后才算得出') +
+      cell('每个客户花多少', b.sourced ? money(div(n.cost, b.sourced), c) : '—', b.sourced ? (b.touches.first && b.touches.first > b.from ? `来源码 ${md(b.touches.first)} 才开始记，之前的花费也算在内` : '花费 ÷ 对得上广告的客户') : '登记客户后才算得出') +
       cell('花费', money(n.cost, c), delta(n.cost, p.cost) || '没有上期数据') +
       cell('WhatsApp 点击', conv(n.conversions), delta(n.conversions, p.conversions, false) || '没有上期数据') +
       cell('每次 WhatsApp 点击', money(each, c, 2), (r ? `标准 ${money(r.win, c)} 以内；` : '') + (delta(each, was, true) || '没有上期数据'));
