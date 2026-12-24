@@ -11,6 +11,7 @@ await Promise.all([1280,390].map(async W=>{
   if(u.pathname.endsWith('/ui_translation_pack'))return J({rows:{'套':'set'},at:'2026-12-24T00:00:00Z',pending_products:0});
   if(u.pathname.endsWith('/ui-translate')){const d=JSON.parse(r.request().postData());if(!d.notes)return J({rows:{}});if(mode==='bad')return J({},502);if(mode==='limit')return J({},429);sent.push({auth:r.request().headers().authorization,texts:d.texts});return J({rows:Object.fromEntries(d.texts.map((t,i)=>[t,{en:'Note '+t.length,ms:'Nota',th:'T','zh-TW':'譯'}]))});}
   if(u.pathname.includes('supabase'))return r.fulfill({contentType:'application/javascript',body:stub});return r.abort();});
+ await page.addInitScript(()=>localStorage.setItem('sb-csabbxiijzghooppayae-auth-token',JSON.stringify({access_token:'x',expires_at:Date.now()/1000+9999})));
  await page.goto(base+'/portal/staff.html');await page.waitForTimeout(1500);
  const btn=page.locator('[data-ai-page]:visible'),open=async()=>{if(W<768&&!await page.locator('#mobile-overlay').isVisible())await page.evaluate(()=>toggleMobileMenu())};
  await open();ok(await btn.count()===0,'看简体时不显示按钮');
@@ -29,4 +30,21 @@ await Promise.all([1280,390].map(async W=>{
  await page.evaluate(()=>{const x=document.getElementById('detail-content');x.innerHTML='<p id=n1 data-ai-tr>客户说颜色要再深一点</p>'});await page.waitForTimeout(200);ok(await page.textContent('#n1')==='Note 10','订单重新载入后译文还在');
  await page.evaluate(()=>setLang('zh-CN'));await page.waitForTimeout(300);ok(await page.textContent('#n1')==='客户说颜色要再深一点','切回简体还原');
  ok(!errors.length,'报错 '+errors);await page.close();}));
+// 财务、整装、工地动态：按钮在语言旁边；真实的行渲染出来，只有手写的文字送出去
+await Promise.all(['finance','renovation','site-feed'].flatMap(name=>[1280,390].map(async W=>{
+ const page=await(await b.newContext({serviceWorkers:'block',viewport:{width:W,height:844}})).newPage(),sent=[],errors=[],at=name+W+' ';page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(()=>localStorage.setItem('sb-csabbxiijzghooppayae-auth-token',JSON.stringify({access_token:'x',expires_at:Date.now()/1000+9999,user:{id:'1'}})));
+ await page.route('**/*',r=>{const u=new URL(r.request().url()),J=d=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'},body:JSON.stringify(d)});if(u.hostname==='127.0.0.1')return r.continue();if(r.request().method()==='OPTIONS')return J({});
+  if(u.pathname.endsWith('/ui_translation_pack'))return J({rows:{},at:'2026-12-24T00:00:00Z',pending_products:0});if(u.pathname.endsWith('/ui-translate')){const d=JSON.parse(r.request().postData());if(!d.notes)return J({rows:{}});sent.push(...d.texts);return J({rows:Object.fromEntries(d.texts.map(t=>[t,{en:'Note '+t.length}]))});}
+  if(u.pathname.includes('supabase-js'))return r.fulfill({contentType:'application/javascript',body:stub});return r.abort();});
+ await page.goto(`${base}/portal/${name}.html`);await page.waitForTimeout(1500);const btn=page.locator('.ui-ai');ok(!await btn.isVisible(),at+'看简体时不显示');
+ await page.evaluate(name=>{const x=document.createElement('div');x.id='T';let h='<p id=who2>陈大文 · 百合花园 12 号</p><div hidden><ai-tr>藏起来的内容</ai-tr></div>';
+  if(name==='site-feed'){D={proj:{p:{address:'百合花园 12 号'}},sup:{s:'王监理'},urls:{},entries:[],projects:[]};h+=row({id:'1',kind:'issue',status:'open',project_id:'p',supervisor_id:'s',created_at:'2026-12-24T00:00:00Z',note:'厨房地砖有两片空鼓',data:{rejected:{note:'照片看不清楚'}}});}
+  else h+='<small>备注：<ai-tr>厨房地砖有两片空鼓</ai-tr></small><small><ai-tr>照片看不清楚</ai-tr></small>';x.innerHTML=h;document.querySelector('main').append(x);},name);
+ await page.locator('.ui-lang select').selectOption('en');await page.waitForTimeout(700);ok(await btn.isVisible(),at+'英文时显示');
+ const a=await btn.boundingBox(),l=await page.locator('.ui-lang').boundingBox();ok(Math.abs(a.y-l.y)<70&&a.x>=0&&a.x+a.width<=W,at+'在语言附近、没有超出画面 '+JSON.stringify([a,l]));
+ await btn.click();await page.waitForTimeout(700);assert.deepEqual(sent.sort(),['厨房地砖有两片空鼓','照片看不清楚'].sort(),at+'只送手写的备注');n++;
+ ok(/2 translated/.test(await btn.innerText())&&/Note 9/.test(await page.textContent('#T'))&&/百合花园/.test(await page.textContent('#who2')),at+'换上译文，姓名地址不动');
+ await page.locator('.ui-lang select').selectOption('zh-CN');await page.waitForTimeout(400);ok(/厨房地砖有两片空鼓/.test(await page.textContent('#T'))&&!await btn.isVisible(),at+'切回简体还原');
+ ok(!errors.length,at+'报错 '+errors);await page.close();})));
 console.log(n+' checks ok');process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});

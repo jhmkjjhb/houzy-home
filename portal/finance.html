@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head>
+<html lang="zh-CN" data-ai-page><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="theme-color" content="#153927"><title>HOUZY HOME · 财务</title><script>/* 装在桌面的 App 窗口标题已经有「HOUZY HOME 工作台」，页面标题只留页名，免得重复 */try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)document.title=document.title.replace(/^HOUZY HOME\s*[—·-]\s*/,'')}catch(e){}</script>
 <link rel="icon" href="/favicon.svg">
 <style>
@@ -375,7 +375,7 @@ async function refreshCountsOld() {
 // 「这笔钱属于」：整装单 / 普通订单 / 门店开销。订单多了靠搜索；我负责的工地和最近请过款的单排在最前面。
 const KIND = { project: '整装单', order: '普通订单', store: '门店开销' };
 const selLabel = s => s.kind === 'store' ? (/国内|合屋整装/.test(s.name) ? `🇨🇳 国内公司开销 · ${E(s.name)}` : `门店开销 · ${E(s.name)}`) : `${E(s.no)} · ${E(s.customer_name || '')}`;
-const selSub = s => s.kind === 'project' ? E(s.address || '') : s.kind === 'order' ? [s.supplier && '厂家：' + E(s.supplier), s.description && E(s.description), s.currency !== 'MYR' && s.currency].filter(Boolean).join(' · ') : /国内|合屋整装/.test(s.name || '') ? '国内公司的采购、工资、费用等，人民币，不计入马来西亚门店' : '房租、水电、办公、员工开销等，不挂订单';
+const selSub = s => s.kind === 'project' ? E(s.address || '') : s.kind === 'order' ? [s.supplier && '厂家：' + E(s.supplier), s.description && '<ai-tr>' + E(s.description) + '</ai-tr>', s.currency !== 'MYR' && s.currency].filter(Boolean).join(' · ') : /国内|合屋整装/.test(s.name || '') ? '国内公司的采购、工资、费用等，人民币，不计入马来西亚门店' : '房租、水电、办公、员工开销等，不挂订单';
 const cur = () => form.sel?.kind === 'store' ? form.cur : (form.sel?.currency || 'MYR');
 // 汇率问法：比马币便宜的（人民币、港币）问「1 马币 = 几块外币」，其他问「1 外币 = 几马币」。内部都换成「1 外币 = ? 马币」
 const FX_WEAK = ['CNY', 'HKD'], FX_ZH = { CNY: '人民币', HKD: '港币', USD: '美元', SGD: '新币', EUR: '欧元', MYR: '马币' };
@@ -444,8 +444,8 @@ function aiHTML() {
   const a = f.ai, C = cur();
   return `<div class="card" style="background:#fbf7ee;border-color:#e6d9b8;margin:0 0 10px;padding:10px">
    <button type="button" class="btn sec" data-ai ${f.aiBusy ? 'disabled' : ''} style="width:100%">${f.aiBusy ? 'AI 正在读单据…（约 10–30 秒）' : a ? '🤖 再读一次' : '🤖 AI 读单据，帮我填'}</button>
-   ${a ? `<p class="hint" style="margin:8px 0 0">AI 读到：${[a.payee && '收款人 ' + E(a.payee), a.doc_no && '单据号 ' + E(a.doc_no), a.date && '日期 ' + E(a.date), a.total != null && '金额 ' + E(a.currency === 'SGD' ? 'SGD ' : a.currency === 'MYR' ? 'RM ' : '') + E(a.total), a.sst != null && 'SST ' + E(a.sst)].filter(Boolean).join(' · ') || '没读出内容'}${a.summary ? '<br>' + E(a.summary) : ''}</p>
-     ${a.notes ? `<p class="hint" style="margin:4px 0 0;color:#9a5b00">⚠ ${E(a.notes)}</p>` : ''}
+   ${a ? `<p class="hint" style="margin:8px 0 0">AI 读到：${[a.payee && '收款人 ' + E(a.payee), a.doc_no && '单据号 ' + E(a.doc_no), a.date && '日期 ' + E(a.date), a.total != null && '金额 ' + E(a.currency === 'SGD' ? 'SGD ' : a.currency === 'MYR' ? 'RM ' : '') + E(a.total), a.sst != null && 'SST ' + E(a.sst)].filter(Boolean).join(' · ') || '没读出内容'}${a.summary ? '<br><ai-tr>' + E(a.summary) + '</ai-tr>' : ''}</p>
+     ${a.notes ? `<p class="hint" style="margin:4px 0 0;color:#9a5b00">⚠ <ai-tr>${E(a.notes)}</ai-tr></p>` : ''}
      ${f.sel && a.currency !== 'other' && a.currency !== C ? `<p class="hint" style="margin:4px 0 0;color:#b42318">⚠ 单据是 ${E(a.currency)}，这一单是 ${E(C)}，请确认选对了单。</p>` : ''}
      <p class="hint" style="margin:4px 0 0">只填了还空着的格子。<b>提交前请逐项核对</b>，AI 可能读错。</p>` : `<p class="hint" style="margin:6px 0 0">会读出收款人、单据号、日期、金额，${f.sel ? '' : '并按单据上的单号 / 客户名 / 地址推荐是哪一单，'}每次调用会花一点 AI 费用。</p>`}
    ${!f.sel && f.aiHits ? (f.aiHits.length ? `<p class="hint" style="margin:8px 0 4px">AI 推荐（按单据上的信息找到）：</p>${pickHTML(f.aiHits, 'data-aihit')}` : '<p class="hint" style="margin:6px 0 0">单据上没找到能对上的单号 / 客户，请在下面搜。</p>') : ''}</div>`;
@@ -721,10 +721,10 @@ function itemHTML(x, acts = '') {
    <small>${E(x.spent_on)} · ${E(x.creator)} 提交${x.doc_no ? ' · 单据号 ' + E(x.doc_no) : ''}${x.payee_bank ? ' · ' + E(x.payee_bank) : ''}</small>
    ${docCheckHTML(x)}
    ${x.orig_currency ? `<small>原币 <b>${money(x.orig_amount, x.orig_currency)}</b> · 汇率 ${FX_WEAK.includes(x.orig_currency) ? `1 马币 = ${fxFromRate(x.orig_currency, x.fx_rate)} ${FX_ZH[x.orig_currency]}` : `1 ${FX_ZH[x.orig_currency] || x.orig_currency} = ${Number(x.fx_rate)} 马币`}${x.fx_final ? '（付款当天实际）' : '（预估，付款时按实际汇率重算）'}</small>` : ''}
-   ${x.note ? `<small>备注：${E(x.note)}</small>` : ''}
-   ${x.contract_id ? `<div class="pc-line" data-pcl="${E(x.contract_id)}" data-pcx="${E(x.id)}">读取付款合同…</div>` : ''}${x.over_reason ? `<small style="color:var(--red)">超出总价原因：${E(x.over_reason)}</small>` : ''}
+   ${x.note ? `<small>备注：<ai-tr>${E(x.note)}</ai-tr></small>` : ''}
+   ${x.contract_id ? `<div class="pc-line" data-pcl="${E(x.contract_id)}" data-pcx="${E(x.id)}">读取付款合同…</div>` : ''}${x.over_reason ? `<small style="color:var(--red)">超出总价原因：<ai-tr>${E(x.over_reason)}</ai-tr></small>` : ''}
    ${x.status === 'paid' ? `<small style="color:var(--ok)">${E(x.paid_on)} 已付${x.paid_account ? ' · 从 ' + E(x.paid_account) + (x.advanced_by ? '（' + E(x.advanced_by) + '）' : '') : ''}${x.paid_ref ? ' · 参考号 ' + E(x.paid_ref) : ''}${x.payer ? ' · ' + E(x.payer) : ''}</small>` : ''}
-   ${x.closed_reason ? `<small style="color:var(--red)">${E(x.closed_reason)}</small>` : ''}
+   ${x.closed_reason ? `<small style="color:var(--red)"><ai-tr>${E(x.closed_reason)}</ai-tr></small>` : ''}
    ${movesLine(x)}
    <div class="docs">${(x.docs || []).map((d, i) => `<a href="#" data-doc="${E(d)}">${x.doc_type === 'claim' ? '请款单' : '单据'} ${i + 1}</a>`).join('')}${x.paid_proof ? `<a href="#" data-doc="${E(x.paid_proof)}">付款回单</a>` : ''}${moveBtn(x)}${otypeBtn(x)}</div>${acts}</div>`;
 }
@@ -812,7 +812,7 @@ VIEWS.recon = async (cached) => {
      <div class="rc-ref"><span class="rc-ic">${window.HZLI ? HZLI(x.method === 'cash' ? 'finance' : 'bankout') : ''}</span><span><b>${E(PMETHOD[x.method] || x.method || '')}</b><small>参考号 <span class="mono">${E(x.reference || '—')}</span></small></span></div>
      <div class="rc-amt"><b>${x.kind === 'refund' ? '退款 −' : ''}${money(x.amount)}</b><small>登记人 ${E(x.created_by || '')}${x.verified ? '' : ' · 现金待核对'}</small></div>
      ${reconScope === 'todo' ? `<div class="rc-act"><button type="button" class="btn" data-recon="ok" data-id="${x.id}">对账无误</button><button type="button" class="btn sec" data-recon="problem" data-id="${x.id}">有问题</button><button type="button" class="fx-act" data-recon-date="${x.id}" data-date="${E(x.paid_on || '')}" style="font-size:12px">改日期</button>${x.kind === 'receipt' ? `<button type="button" class="fx-act" data-recon-void="${x.id}" style="font-size:12px;color:var(--red)">作废</button>` : ''}</div>` : `<div class="rc-act"><span class="rc-tag ${x.reconcile_status === 'problem' ? 'bad' : 'ok'}">${x.reconcile_status === 'problem' ? '有问题' : '已对账 ✓'}</span></div>`}
-     ${x.note || x.reconcile_status === 'problem' ? `<div class="rc-note">${x.note ? `<span>门店备注：${E(x.note)}</span>` : ''}${x.reconcile_status === 'problem' ? `<span class="bad">已标记有问题：${E(x.reconcile_note)}</span>` : ''}</div>` : ''}
+     ${x.note || x.reconcile_status === 'problem' ? `<div class="rc-note">${x.note ? `<span>门店备注：<ai-tr>${E(x.note)}</ai-tr></span>` : ''}${x.reconcile_status === 'problem' ? `<span class="bad">已标记有问题：<ai-tr>${E(x.reconcile_note)}</ai-tr></span>` : ''}</div>` : ''}
    </article>`).join('')}</section>` : `<p class="hint" style="padding:18px 2px">${q ? '没有搜到符合的收款。' : reconScope === 'todo' ? '没有要对账的收款 ✓' : '近 60 天没有已对账的收款。'}</p>`}`;
 };
 document.addEventListener('input', e => { if (e.target.matches('[data-recon-q]')) { reconQ = e.target.value; const pos = e.target.selectionStart; guarded(() => VIEWS.recon(true)).then(() => { const i = document.querySelector('[data-recon-q]'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (_) {} } }); } });
@@ -973,7 +973,7 @@ VIEWS.bankout = async () => {
      <div class="item-head"><b>${E(x.payee)}</b><span class="money">− ${money(x.amount, x.currency)}</span></div>
      <small>${E(x.paid_on || '')} 付款 · <select data-bank-acct="${x.id}" style="font:inherit;font-size:12px;padding:2px 4px;border:1px solid ${x.paid_account ? '#d0c8b8' : '#b42318'};border-radius:6px">${acctOpts(x.paid_account, '户口未填')}</select><input data-bank-who="${x.id}" placeholder="谁垫的，填完按回车" value="${E(x.advanced_by || '')}" ${x.paid_account === '个人垫付' ? '' : 'hidden'} style="font:inherit;font-size:12px;padding:2px 4px;border:1px solid #d0c8b8;border-radius:6px;width:110px;margin-left:4px">${x.orig_currency ? ` · 原币 ${money(x.orig_amount, x.orig_currency)}` : ''} · 参考号 ${E(x.paid_ref || '（没填）')}${x.payee_bank ? ' · 收款账号 ' + E(x.payee_bank) : ''}</small><br>
      <small>${E(x.store_name || '')} · ${E(x.where)} · ${CAT[x.category] || ''}${x.payer ? ' · 付款登记：' + E(x.payer) : ''}${x.creator ? ' · 请款：' + E(x.creator) : ''}</small>
-     ${x.bank_status === 'problem' ? `<br><small style="color:#b42318">⚠ 有问题：${E(x.bank_note)}${x.bank_checker ? '（' + E(x.bank_checker) + '）' : ''}</small>` : ''}
+     ${x.bank_status === 'problem' ? `<br><small style="color:#b42318">⚠ 有问题：<ai-tr>${E(x.bank_note)}</ai-tr>${x.bank_checker ? '（' + E(x.bank_checker) + '）' : ''}</small>` : ''}
      ${x.bank_status === 'ok' ? `<br><small style="color:var(--ok)">✓ ${E(String(x.bank_checked_at || '').slice(0, 10))} ${E(x.bank_checker || '')} 已对上</small>` : ''}
      <div class="docs">${x.paid_proof ? `<a href="#" data-doc="${E(x.paid_proof)}">转账截图</a>` : '<small style="color:var(--muted)">没有转账截图</small>'}</div>
      ${bankScope === 'todo' ? `<div class="acts" data-bank-row="${x.id}"><button type="button" class="btn" data-bank="ok">对上了</button><input data-bank-note placeholder="对不上：写哪里不对" value="${E(x.bank_status === 'problem' ? x.bank_note : '')}" style="flex:1;min-width:160px;font:inherit;padding:8px;border:1px solid #d0c8b8;border-radius:8px"><button type="button" class="btn red" data-bank="problem">有问题</button></div>` : `<div class="acts" data-bank-row="${x.id}"><input data-bank-note placeholder="发现不对：写原因" style="flex:1;min-width:160px;font:inherit;padding:8px;border:1px solid #d0c8b8;border-radius:8px"><button type="button" class="btn red" data-bank="problem">改为有问题</button></div>`}
@@ -1215,7 +1215,7 @@ VIEWS.advance = async () => {
     ${people.map(p => `<tr><td><b>${E(p.who)}</b></td><td>${p.currency === 'MYR' ? '马币' : p.currency === 'CNY' ? '人民币' : E(p.currency)}</td><td>${p.n} 笔</td><td>${money(p.adv, C(p.currency))}</td><td>${money(p.repay, C(p.currency))}</td><td class="amt" style="color:${p.adv - p.repay > 0 ? 'var(--red)' : 'inherit'}">${money(p.adv - p.repay, C(p.currency))}</td></tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted)">还没有垫付记录。</td></tr>'}
    </tbody></table></div></section>
    <section class="fx-panel"><div class="fx-ph"><b>明细</b><span>${(d.items || []).length} 笔</span></div><div style="overflow:auto"><table class="fx-table fx-t6"><thead><tr><th>日期</th><th>类型</th><th>谁</th><th>内容</th><th>来源</th><th style="text-align:right">金额</th></tr></thead><tbody>
-    ${(d.items || []).map(x => `<tr><td>${E(String(x.date || ''))}</td><td><span class="fx-pill ${x.kind === 'repay' ? 'p-ok' : 'p-wait'}">${x.kind === 'repay' ? '还款' : '垫付'}</span></td><td>${E(x.who)}</td><td>${E(x.what || '')}</td><td>${x.src === 'ledger' ? '公司总账' : '请款'}</td><td class="amt">${x.kind === 'repay' ? '− ' : '+ '}${money(x.amount, C(x.currency))}</td></tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted)">没有。</td></tr>'}
+    ${(d.items || []).map(x => `<tr><td>${E(String(x.date || ''))}</td><td><span class="fx-pill ${x.kind === 'repay' ? 'p-ok' : 'p-wait'}">${x.kind === 'repay' ? '还款' : '垫付'}</span></td><td>${E(x.who)}</td><td><ai-tr>${E(x.what || '')}</ai-tr></td><td>${x.src === 'ledger' ? '公司总账' : '请款'}</td><td class="amt">${x.kind === 'repay' ? '− ' : '+ '}${money(x.amount, C(x.currency))}</td></tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted)">没有。</td></tr>'}
    </tbody></table></div></section>
    <p class="hint" style="margin:10px 1px 0">垫付来自两处：请款付款时选了「个人垫付」的，和公司总账里记成「个人垫付」的（例如「谢庭个人垫付」表）。从总账归到订单的请款不重复算。账上结余按总账所有流水算，没导进总账的户口不在里面。</p>`;
 };
@@ -1379,7 +1379,7 @@ VIEWS.project = async () => {
   const next = inst.find(x => Number(x.balance) > 0.005 && !x.pending_signature);
   const w = (a, b) => Number(b) > 0 ? Math.max(0, Math.min(100, Number(a) / Number(b) * 100)) : 0;
   const instPill = x => x.pending_signature ? '<span class="fx-pill p-review">业主未签</span>' : Number(x.balance) <= 0.005 ? '<span class="fx-pill p-ok">已收齐</span>' : Number(x.pending) > 0 ? '<span class="fx-pill p-wait">有待核对</span>' : Number(x.paid) > 0 ? '<span class="fx-pill p-wait">部分收款</span>' : '<span class="fx-pill p-refund">未收</span>';
-  const payState = x => !x.verified ? '<span class="fx-pill p-wait">待店长核对</span>' : x.reconcile_status === 'ok' ? '<span class="fx-pill p-ok">已对账</span>' : x.reconcile_status === 'problem' ? `<span class="fx-pill p-refund">有问题</span><span class="sub">${E(x.reconcile_note || '')}</span>` : '<span class="fx-pill p-review">待财务对账</span>';
+  const payState = x => !x.verified ? '<span class="fx-pill p-wait">待店长核对</span>' : x.reconcile_status === 'ok' ? '<span class="fx-pill p-ok">已对账</span>' : x.reconcile_status === 'problem' ? `<span class="fx-pill p-refund">有问题</span><span class="sub"><ai-tr>${E(x.reconcile_note || '')}</ai-tr></span>` : '<span class="fx-pill p-review">待财务对账</span>';
   $('view').innerHTML = `<button type="button" class="fx-back" data-back>← 返回每单利润</button>
    <div class="fx-head"><div><div class="fx-eyebrow">整装单看板</div><h2>${E(d.contract_no)} · ${E(d.customer_name)}</h2><p>${E(d.store || '')}${d.address ? ' · ' + E(d.address) : ''} · ${PST[d.state] || E(d.state)}</p></div>
     <div class="fx-tools"><a href="renovation.html#${E(d.id)}" style="display:inline-flex;align-items:center;height:36px;border-radius:7px;padding:0 14px;background:var(--green);color:#fff;text-decoration:none;font-size:12px;font-weight:650">打开整装单 ↗</a></div></div>
@@ -1393,7 +1393,7 @@ VIEWS.project = async () => {
    <section class="fx-row">
     <article class="fx-panel"><div class="fx-ph"><b>收款进度（按期）</b><span>已核对的才算已收</span></div>
      <div style="padding:0 15px 10px">${bar(received, contract)}</div>
-     ${inst.map(x => `<div class="fx-inst"><span><b>第 ${x.number} 期</b> ${E(x.name || '')}${x.is_addition ? ' <small>（增项）</small>' : ''}</span><span style="text-align:right">${instPill(x)}</span>
+     ${inst.map(x => `<div class="fx-inst"><span><b>第 ${x.number} 期</b> <ai-tr>${E(x.name || '')}</ai-tr>${x.is_addition ? ' <small>（增项）</small>' : ''}</span><span style="text-align:right">${instPill(x)}</span>
       <small>应收 ${RM(x.amount)} · 已收 ${RM(x.paid)}${Number(x.pending) ? ` · 待核对 ${RM(x.pending)}` : ''}</small><small style="text-align:right">${Number(x.balance) > 0.005 ? '还差 ' + RM(x.balance) : ''}</small>
       <div class="fx-bar"><i style="width:${w(x.paid, x.amount)}%"></i><i class="w" style="width:${w(x.pending, x.amount)}%"></i></div></div>`).join('') || '<p class="hint" style="padding:0 15px">还没有分期计划。</p>'}</article>
     <article class="fx-panel"><div class="fx-ph"><b>支出构成</b><span>已批准 + 已付</span></div>
@@ -1405,7 +1405,7 @@ VIEWS.project = async () => {
     ${pays.map(x => `<tr><td>${E(String(x.paid_on || ''))}</td><td><span class="fx-pill ${x.kind === 'refund' ? 'p-refund' : 'p-ok'}">${x.kind === 'refund' ? '退款' : '收款'}</span></td><td>${x.installment ? '第 ' + x.installment + ' 期' : '多期合并'}</td><td>${E(PMETHOD[x.method] || x.method)}<span class="sub">${E(x.reference || '')}${x.by ? ' · ' + E(x.by) : ''}</span></td><td>${payState(x)}</td><td class="amt">${x.kind === 'refund' ? '− ' : '+ '}${RM(x.amount)}</td></tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted)">还没有收款。</td></tr>'}
    </tbody></table></div></section>
    <section class="fx-panel"><div class="fx-ph"><b>支出记录</b><span>${exps.length} 笔</span></div><div style="overflow:auto"><table class="fx-table fx-t6"><thead><tr><th>日期</th><th>类别</th><th>付给</th><th>子订单</th><th>状态</th><th style="text-align:right">金额</th></tr></thead><tbody>
-    ${exps.map(x => `<tr><td>${E(String(x.spent_on || ''))}</td><td>${CAT[x.category] || E(x.category)}</td><td>${E(x.payee)}<span class="sub">${E(x.by || '')}${x.note ? ' · ' + E(x.note) : ''}</span></td><td>${E(x.work_order || '整单公共')}${moveBtn({ ...x, project_id: d.id })}</td><td><span class="fx-pill ${x.status === 'paid' ? 'p-ok' : x.status === 'approved' ? 'p-review' : 'p-wait'}">${EST[x.status] || E(x.status)}</span></td><td class="amt">− ${RM(x.amount)}</td></tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted)">还没有支出。</td></tr>'}
+    ${exps.map(x => `<tr><td>${E(String(x.spent_on || ''))}</td><td>${CAT[x.category] || E(x.category)}</td><td>${E(x.payee)}<span class="sub">${E(x.by || '')}${x.note ? ' · <ai-tr>' + E(x.note) + '</ai-tr>' : ''}</span></td><td>${E(x.work_order || '整单公共')}${moveBtn({ ...x, project_id: d.id })}</td><td><span class="fx-pill ${x.status === 'paid' ? 'p-ok' : x.status === 'approved' ? 'p-review' : 'p-wait'}">${EST[x.status] || E(x.status)}</span></td><td class="amt">− ${RM(x.amount)}</td></tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted)">还没有支出。</td></tr>'}
    </tbody></table></div></section>
    <p class="hint" style="margin:10px 1px 0">已收款只算已核对的（现金要店长核对后才算）。总支出 = 已批准 + 已付款，待批准的不算。</p>`;
 };
@@ -1578,7 +1578,7 @@ function otDraw() {
    ${list.length ? `<section class="rc-list">${list.map(x => { const r = otRow(x), need = r.type === 'salary' || r.type === 'statutory';
      return `<article class="ot-row ${x.overhead_type ? 'ok' : ''}"><label class="ot-ck"><input type="checkbox" data-ot-pick="${x.id}" ${OTV.pick.has(x.id) ? 'checked' : ''}></label>
       <div class="rc-date"><b>${md(x.spent_on)}</b><small>${E(String(x.spent_on || '').slice(0, 4))}</small></div>
-      <div class="rc-who"><b>${E(x.payee)}</b><small>${E(x.store_name || '')}${x.note ? ' · ' + E(x.note) : ''}</small>${r.reason ? `<small class="ot-why">${r.conf != null ? `<span class="ot-conf ${r.conf >= 0.8 ? 'hi' : r.conf >= 0.5 ? 'mid' : 'lo'}">${Math.round(r.conf * 100)}%</span>` : ''}${E(r.reason)}</small>` : ''}</div>
+      <div class="rc-who"><b>${E(x.payee)}</b><small>${E(x.store_name || '')}${x.note ? ' · <ai-tr>' + E(x.note) + '</ai-tr>' : ''}</small>${r.reason ? `<small class="ot-why">${r.conf != null ? `<span class="ot-conf ${r.conf >= 0.8 ? 'hi' : r.conf >= 0.5 ? 'mid' : 'lo'}">${Math.round(r.conf * 100)}%</span>` : ''}${E(r.reason)}</small>` : ''}</div>
       <div class="ot-set"><select data-ot-type="${x.id}"><option value="">选小类</option>${Object.entries(OTYPE).map(([k, n]) => `<option value="${k}"${r.type === k ? ' selected' : ''}>${n}</option>`).join('')}</select>
        ${need ? `<input data-ot-staff="${x.id}" value="${E(r.staff)}" placeholder="哪个员工" maxlength="80"><input type="month" data-ot-month="${x.id}" value="${E(r.month)}">` : ''}</div>
       <div class="rc-amt"><b>${money(x.amount, x.currency)}</b><small>${x.overhead_type ? '已分：' + E(OTYPE[x.overhead_type] || x.overhead_type) : ST[x.status] || ''}</small></div></article>`; }).join('')}</section>` : `<p class="hint" style="padding:18px 2px">${OTV.all ? '还没有门店开销。' : '门店开销都分好小类了 ✓'}</p>`}`;
@@ -1629,7 +1629,7 @@ VIEWS.month = async () => {
    </tbody></table></div><p class="hint">普通订单还没开始记支出时，「订单支出」会偏少、结余会偏高。门店开销里已经含门店资产的每月分摊。</p></div>
    ${(ASSETS || []).filter(a => !boardStore || a.store_id === boardStore).length ? `<div class="card"><h2>门店资产 / 开办投入（按月分摊）</h2><p class="hint">装修、展厅样品、空调、车这类用好几年的投入，总额按月摊进门店开销。在公司总账「核对并确认」或付款对账「归到…」时选「门店资产（分摊）」就会记到这里。</p>
     <div class="scroll"><table class="resp"><thead><tr><th>资产</th><th>门店</th><th>总额</th><th>从哪个月起</th><th>分几个月</th><th>每月摊</th><th>已摊 / 还剩</th></tr></thead><tbody>
-    ${(ASSETS || []).filter(a => !boardStore || a.store_id === boardStore).map(a => { const per = Number(a.amount) / a.months, nowM = today().slice(0, 7), st = String(a.start_month).slice(0, 7); const done = Math.max(0, Math.min(a.months, (Number(nowM.slice(0, 4)) - Number(st.slice(0, 4))) * 12 + Number(nowM.slice(5)) - Number(st.slice(5)) + 1)); return `<tr><td>${E(a.name)}${a.orig_currency ? `<br><small style="color:var(--muted)">原币 ${money(a.orig_amount, a.orig_currency)}</small>` : ''}</td><td data-l="门店">${E(a.store_name)}</td><td data-l="总额">${money(a.amount, a.currency)}</td><td data-l="起">${E(st)}</td><td data-l="月数">${a.months} 个月</td><td data-l="每月">${money(per, a.currency)}</td><td data-l="已摊">${done} 个月 / 还剩 ${money(Number(a.amount) - per * done, a.currency)}</td></tr>`; }).join('')}
+    ${(ASSETS || []).filter(a => !boardStore || a.store_id === boardStore).map(a => { const per = Number(a.amount) / a.months, nowM = today().slice(0, 7), st = String(a.start_month).slice(0, 7); const done = Math.max(0, Math.min(a.months, (Number(nowM.slice(0, 4)) - Number(st.slice(0, 4))) * 12 + Number(nowM.slice(5)) - Number(st.slice(5)) + 1)); return `<tr><td><ai-tr>${E(a.name)}</ai-tr>${a.orig_currency ? `<br><small style="color:var(--muted)">原币 ${money(a.orig_amount, a.orig_currency)}</small>` : ''}</td><td data-l="门店">${E(a.store_name)}</td><td data-l="总额">${money(a.amount, a.currency)}</td><td data-l="起">${E(st)}</td><td data-l="月数">${a.months} 个月</td><td data-l="每月">${money(per, a.currency)}</td><td data-l="已摊">${done} 个月 / 还剩 ${money(Number(a.amount) - per * done, a.currency)}</td></tr>`; }).join('')}
     </tbody></table></div></div>` : ''}
    <div class="card"><h2>导出给会计</h2><div class="row"><label>从<input type="date" id="ex-from" value="${today().slice(0, 8)}01"></label><label>到<input type="date" id="ex-to" value="${today()}"></label></div><button type="button" class="btn" id="ex-go">导出 Excel（CSV）</button><p class="hint">每笔支出一行：日期、门店、整装单或订单、子订单、类别、收款人、币种、金额、SST、单据类型和号码、状态、付款日期。单据照片在系统里点开看。</p></div>`;
   $('ex-go').onclick = () => guarded(async () => {
@@ -1711,4 +1711,4 @@ $('view').addEventListener('change', e => { if (tab === 'people' && e.target.mat
 })();
 })();
 </script>
-<script src="ui-lang.js?v=20261224c"></script></body></html>
+<script src="ui-lang.js?v=20261224d"></script></body></html>

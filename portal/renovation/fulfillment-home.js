@@ -6,11 +6,11 @@ window.RenoFulfillmentHome=(()=>{
  const order=Object.keys(labels);
  const roles={staff:'店员',store_manager:'店长',regional_manager:'区域经理',general_manager:'总经理',admin:'管理员',superadmin:'管理员'};
  const shortGroup=name=>{const m=/^增项-[0-9a-f-]{36} · ?(.*)$/i.exec(String(name||''));return m?`增项${m[1]?' · '+m[1]:''}`:name;};
- const todoLine=t=>`<li><b>${E(labels[t.type]||t.type)}</b> · ${E(shortGroup(t.group_name))} · ${t.count}项${t.due?` · ${E(t.due)}`:''}${t.note?` · ${E(t.note)}`:''}</li>`;
+ const todoLine=t=>`<li><b>${E(labels[t.type]||t.type)}</b> · ${E(shortGroup(t.group_name))} · ${t.count}项${t.due?` · ${E(t.due)}`:''}${t.note?` · <ai-tr>${E(t.note)}</ai-tr>`:''}</li>`;
  function todosHtml(data){
   const items=[...data.items].sort((a,b)=>order.indexOf(a.type)-order.indexOf(b.type)),by=new Map();
   for(const t of items){if(!by.has(t.project_id))by.set(t.project_id,{no:t.contract_no,name:t.customer_name,rows:[]});by.get(t.project_id).rows.push(t);}
-  const hand=data.handovers.map(h=>`<div class="warning" data-handover="${h.id}"><b>${E(h.from_name)} 把 ${h.checklist.length} 个项目交接给你</b>${h.note?`<p>交接说明：${E(h.note)}</p>`:''}${h.checklist.map(p=>`<p><b>${E(p.contract_no)}</b> · ${E(p.customer_name)} · ${E(p.customer_phone)}</p><ul>${p.todos.map(todoLine).join('')}</ul>`).join('')}<button type="button" data-accept="${h.id}">确认接手</button></div>`).join('');
+  const hand=data.handovers.map(h=>`<div class="warning" data-handover="${h.id}"><b>${E(h.from_name)} 把 ${h.checklist.length} 个项目交接给你</b>${h.note?`<p>交接说明：<ai-tr>${E(h.note)}</ai-tr></p>`:''}${h.checklist.map(p=>`<p><b>${E(p.contract_no)}</b> · ${E(p.customer_name)} · ${E(p.customer_phone)}</p><ul>${p.todos.map(todoLine).join('')}</ul>`).join('')}<button type="button" data-accept="${h.id}">确认接手</button></div>`).join('');
   const projects=[...by].map(([id,p])=>`<div class="customer-line"><button type="button" class="secondary" data-open-project="${id}">${E(p.no)} · ${E(p.name)}</button><ul>${p.rows.map(todoLine).join('')}</ul></div>`).join('');
   return `${hand}${projects||(hand?'':'<p class="muted">暂无逾期或待处理事项。</p>')}`;
  }

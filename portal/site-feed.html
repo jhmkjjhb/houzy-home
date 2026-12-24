@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head>
+<html lang="zh-CN" data-ai-page><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="theme-color" content="#153927">
 <title>HOUZY HOME · 工地动态</title><script>/* 装在桌面的 App 窗口标题已经有「HOUZY HOME 工作台」，页面标题只留页名，免得重复 */try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)document.title=document.title.replace(/^HOUZY HOME\s*[—·-]\s*/,'')}catch(e){}</script>
 <link rel="icon" href="/favicon.svg">
@@ -85,8 +85,8 @@ function calHtml() {
    <div class="cgrid">${['一', '二', '三', '四', '五', '六', '日'].map(x => `<span class="cw">${x}</span>`).join('')}${cells.join('')}</div>
    <p class="hint" style="margin-top:6px">方块 = 监理排了去（✓ 去过，! 排了没去）；红点 = 有问题到处理期限</p>
    <h2 style="margin-top:14px">${Number(cal.sel.slice(5, 7))}/${Number(cal.sel.slice(8))}</h2>
-   ${dayV.map(v => `<div class="vrow"><i style="background:${pcolor(v.project_id)}"></i><span style="flex:1"><b>${E(D.sup[v.supervisor_id] || '监理')}</b> · ${({ am: '上午', pm: '下午', day: '全天' })[v.slot] || ''} · ${E(D.proj[v.project_id]?.address || '')}${v.note ? ' · ' + E(v.note) : ''}</span>${went(v) ? '<span class="ok">✓ 去过</span>' : v.on_date < today ? '<span class="bad">没去</span>' : ''}</div>`).join('') || '<p class="hint">这天没有监理安排。</p>'}
-   ${dayDue.map(e => `<div class="vrow"><i style="background:#c2410c;border-radius:50%"></i><span style="flex:1">问题期限 · ${E(D.proj[e.project_id]?.address || '')} · ${E(e.note)}</span></div>`).join('')}</section>`;
+   ${dayV.map(v => `<div class="vrow"><i style="background:${pcolor(v.project_id)}"></i><span style="flex:1"><b>${E(D.sup[v.supervisor_id] || '监理')}</b> · ${({ am: '上午', pm: '下午', day: '全天' })[v.slot] || ''} · ${E(D.proj[v.project_id]?.address || '')}${v.note ? ' · <ai-tr>' + E(v.note) + '</ai-tr>' : ''}</span>${went(v) ? '<span class="ok">✓ 去过</span>' : v.on_date < today ? '<span class="bad">没去</span>' : ''}</div>`).join('') || '<p class="hint">这天没有监理安排。</p>'}
+   ${dayDue.map(e => `<div class="vrow"><i style="background:#c2410c;border-radius:50%"></i><span style="flex:1">问题期限 · ${E(D.proj[e.project_id]?.address || '')} · <ai-tr>${E(e.note)}</ai-tr></span></div>`).join('')}</section>`;
 }
 const pics = e => [...(e.photos || []), ...(e.resolution?.photos || [])];
 
@@ -104,7 +104,7 @@ function row(e, photos) {
   const p = D.proj[e.project_id] || {}, sup = D.sup[e.supervisor_id] || '监理';
   const at = new Date(e.created_at).toLocaleString('zh-CN', { timeZone: 'Asia/Kuala_Lumpur', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   const ph = photos ? pics(e).slice(0, 8).map((x, i) => D.urls[x.path] ? `<img src="${E(D.urls[x.path])}" alt="现场照片" loading="lazy" data-pe="${E(e.id)}" data-pi="${i}">` : '').join('') : '';
-  return `<a class="item" href="${projLink(e.project_id)}"><span class="ic ${tone(e)}">${ICON[e.kind] || '·'}</span><span class="body"><b>${E(KIND[e.kind] || e.kind)}</b> · ${E(p.address || p.contract_no || '')}<small>${E(at)} · ${E(sup)}${detail(e) ? ' · ' + detail(e) : ''}${pics(e).length ? ' · 📷' + pics(e).length : ''}</small>${e.note ? `<p>${E(e.note)}</p>` : ''}${e.kind === 'issue' && e.status === 'resolved' ? `<p>✅ 监理处理：${E(e.resolution?.note || '（没写说明，看照片）')}</p>` : ''}${e.kind === 'issue' && e.status === 'open' && e.data?.rejected ? `<p style="color:#9a3412">↩ 退回过：${E(e.data.rejected.note)}</p>` : ''}${e.kind === 'issue' && e.data?.closed ? `<p>关闭原因：${E(e.data.closed.note)}</p>` : ''}${ph ? `<span class="ph">${ph}</span>` : ''}</span><span class="go">打开 ›</span></a>`;
+  return `<a class="item" href="${projLink(e.project_id)}"><span class="ic ${tone(e)}">${ICON[e.kind] || '·'}</span><span class="body"><b>${E(KIND[e.kind] || e.kind)}</b> · ${E(p.address || p.contract_no || '')}<small>${E(at)} · ${E(sup)}${detail(e) ? ' · ' + detail(e) : ''}${pics(e).length ? ' · 📷' + pics(e).length : ''}</small>${e.note ? `<p><ai-tr>${E(e.note)}</ai-tr></p>` : ''}${e.kind === 'issue' && e.status === 'resolved' ? `<p>✅ 监理处理：<ai-tr>${E(e.resolution?.note || '（没写说明，看照片）')}</ai-tr></p>` : ''}${e.kind === 'issue' && e.status === 'open' && e.data?.rejected ? `<p style="color:#9a3412">↩ 退回过：<ai-tr>${E(e.data.rejected.note)}</ai-tr></p>` : ''}${e.kind === 'issue' && e.data?.closed ? `<p>关闭原因：<ai-tr>${E(e.data.closed.note)}</ai-tr></p>` : ''}${ph ? `<span class="ph">${ph}</span>` : ''}</span><span class="go">打开 ›</span></a>`;
 }
 // 店长在这里直接处理：监理处理好的问题确认 / 退回；一直没处理的可以直接关闭；延误、停工确认或驳回
 function actions(e) {
@@ -186,4 +186,4 @@ document.addEventListener('keydown', e => { if ($('lb').hidden) return; if (e.ke
   } catch (e) { $('msg').textContent = '读取失败：' + (e.message || e); $('msg').className = 'err'; }
 })();
 </script>
-<script src="ui-lang.js?v=20261224c"></script></body></html>
+<script src="ui-lang.js?v=20261224d"></script></body></html>

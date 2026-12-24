@@ -125,8 +125,8 @@ window.RenoFulfillment=(()=>{
  }
  function ownerHistory(w,tracking){
   const all=tracking.confirmations.filter(c=>c.work_order_id===w.id&&c.status==='signed').sort((a,b)=>b.version-a.version);
-  return all.map(c=>`<li>第${c.version}版${c.kind==='change'?'（改单）':''} · ${E(c.signer_name)}（${E(c.signer_relation)}）· ${E(new Date(c.signed_at).toLocaleString('zh-CN'))} · ${c.method==='paper'?'纸质':'电子'}${c.terms?.change_note?` · ${E(c.terms.change_note)}`:''}
-   <details><summary>查看业主签名</summary><p>签名的清单（${(c.terms?.lines||[]).length}项）：${(c.terms?.lines||[]).map(l=>`${E(l.name)}${l.spec?`（${E(l.spec)}）`:''} × ${E(l.qty)} ${E(l.unit)}`).join('；')}</p>${c.terms?.note?`<p>说明：${E(c.terms.note)}</p>`:''}
+  return all.map(c=>`<li>第${c.version}版${c.kind==='change'?'（改单）':''} · ${E(c.signer_name)}（${E(c.signer_relation)}）· ${E(new Date(c.signed_at).toLocaleString('zh-CN'))} · ${c.method==='paper'?'纸质':'电子'}${c.terms?.change_note?` · <ai-tr>${E(c.terms.change_note)}</ai-tr>`:''}
+   <details><summary>查看业主签名</summary><p>签名的清单（${(c.terms?.lines||[]).length}项）：${(c.terms?.lines||[]).map(l=>`<ai-tr>${E(l.name)}</ai-tr>${l.spec?`（<ai-tr>${E(l.spec)}</ai-tr>）`:''} × ${E(l.qty)} ${E(l.unit)}`).join('；')}</p>${c.terms?.note?`<p>说明：<ai-tr>${E(c.terms.note)}</ai-tr></p>`:''}
    <div class="actions">${fileBtn(c.document_path,'查看签名时的图纸')}${c.paper_path?`${fileBtn(c.paper_path,'查看纸质确认单')}`:''}</div>
    ${c.method==='electronic'&&c.signature_strokes?`<p>手写签名：</p>${sigSvg(c.signature_strokes)}`:''}</details></li>`).join('');
  }
@@ -184,7 +184,7 @@ window.RenoFulfillment=(()=>{
   const counts={};items.forEach(i=>{const k=stage(i);counts[k]=(counts[k]||0)+1;});
   const common=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0]?.[0];
   const showStage=i=>items.length===1||stage(i)!==common||i.issue_note||i.change_pending;
-  const row=i=>`<label class="fx-row${showStage(i)?'':' same'}"><input type="checkbox" data-line="${E(i.line_id)}" ${o.locked||!open(i)?'disabled':''}><span class="fx-name"><b>${E(i.name)}</b><small>#${E(i.line_id)} · ${kindNames[i.kind]}${i.spec?` · ${E(i.spec)}`:''} · ${E(i.qty??'')} ${E(i.unit)}</small>${i.issue_note?`<small class="warning">⚠ ${E(i.issue_note)}（跟进 ${E(i.issue_follow_up_on)}）</small>`:''}${tags(i)}</span><span class="fx-chip ${i.issue_note?'bad':i.stage==='done'?'ok':i.stage==='pending'?'now':'mid'}">${E(stage(i))}${i.change_pending?' · 改单待签':''}</span></label>`;
+  const row=i=>`<label class="fx-row${showStage(i)?'':' same'}"><input type="checkbox" data-line="${E(i.line_id)}" ${o.locked||!open(i)?'disabled':''}><span class="fx-name"><b><ai-tr>${E(i.name)}</ai-tr></b><small>#${E(i.line_id)} · ${kindNames[i.kind]}${i.spec?` · <ai-tr>${E(i.spec)}</ai-tr>`:''} · ${E(i.qty??'')} ${E(i.unit)}</small>${i.issue_note?`<small class="warning">⚠ <ai-tr>${E(i.issue_note)}</ai-tr>（跟进 ${E(i.issue_follow_up_on)}）</small>`:''}${tags(i)}</span><span class="fx-chip ${i.issue_note?'bad':i.stage==='done'?'ok':i.stage==='pending'?'now':'mid'}">${E(stage(i))}${i.change_pending?' · 改单待签':''}</span></label>`;
   const can=items.filter(i=>!o.locked&&open(i)).length;
   const all=can>1?`<label class="fx-row fx-all"><input type="checkbox" data-allx><span class="fx-name"><b>全选</b><small>勾选全部 ${can} 项（已完成的不能勾）</small></span></label>`:'';
   const pickable=!o.locked&&can>0;
@@ -224,8 +224,8 @@ window.RenoFulfillment=(()=>{
   const owner=ownerHistory(w,t),batches=batchBlock(w,items,t,o),signed=(o.signoffs||[]).filter(x=>x.status==='signed').sort((a,b)=>String(b.signed_at).localeCompare(String(a.signed_at)));
   const nOwner=t.confirmations.filter(c=>c.work_order_id===w.id&&c.status==='signed').length,nBatch=t.batches.filter(x=>x.work_order_id===w.id).length;
   if(!nOwner&&!nBatch&&!signed.length)return '';
-  const so=signed.map(x=>`<li>${soHead(x)} · ${E(x.signer_company)} ${E(x.signer_name)} · ${E(new Date(x.signed_at).toLocaleString('zh-CN'))}${x.plan_start?`<br>计划：<b>${E(x.plan_start)}${x.plan_end?' 至 '+E(x.plan_end):''}</b>${x.contact_phone?` · 电话 ${E(x.contact_phone)}`:''}`:''}${x.ship_on?`<br>预计出货：<b>${E(x.ship_on)}</b>${x.factory_ref?` · 工厂单号 ${E(x.factory_ref)}`:''}${x.contact_phone?` · 电话 ${E(x.contact_phone)}`:''}`:''}${x.signer_note?`<br>对方备注：<b>${E(x.signer_note)}</b>`:''}
-    <details><summary>查看签字</summary>${x.terms?.note?`<p>说明：${E(x.terms.note)}</p>`:''}${x.document_path?`<div class="actions">${fileBtn(x.document_path,'查看附件')}</div>`:''}${sigSvg(x.signature_strokes)}</details></li>`).join('');
+  const so=signed.map(x=>`<li>${soHead(x)} · ${E(x.signer_company)} ${E(x.signer_name)} · ${E(new Date(x.signed_at).toLocaleString('zh-CN'))}${x.plan_start?`<br>计划：<b>${E(x.plan_start)}${x.plan_end?' 至 '+E(x.plan_end):''}</b>${x.contact_phone?` · 电话 ${E(x.contact_phone)}`:''}`:''}${x.ship_on?`<br>预计出货：<b>${E(x.ship_on)}</b>${x.factory_ref?` · 工厂单号 ${E(x.factory_ref)}`:''}${x.contact_phone?` · 电话 ${E(x.contact_phone)}`:''}`:''}${x.signer_note?`<br>对方备注：<b><ai-tr>${E(x.signer_note)}</ai-tr></b>`:''}
+    <details><summary>查看签字</summary>${x.terms?.note?`<p>说明：<ai-tr>${E(x.terms.note)}</ai-tr></p>`:''}${x.document_path?`<div class="actions">${fileBtn(x.document_path,'查看附件')}</div>`:''}${sigSvg(x.signature_strokes)}</details></li>`).join('');
   return `<details class="work-terms fx-records"><summary>记录：业主签名 ${nOwner} · 下单 ${nBatch} · 工厂 / 负责人签字 ${signed.length}</summary>
    ${owner?`<b>业主签名</b><ul>${owner}</ul>`:''}${batches}${so?`<b>工厂 / 负责人签字</b><ul>${so}</ul>`:''}</details>`;
  }
@@ -236,7 +236,7 @@ window.RenoFulfillment=(()=>{
   if(o.locked)return '';
   const live=new Set(t.confirmations.filter(c=>c.work_order_id===w.id&&['pending','paper_review'].includes(c.status)).flatMap(c=>c.line_ids||[]));
   const can=items.filter(i=>i.kind==='custom'&&['pending','confirmed'].includes(i.stage)&&!live.has(i.line_id));if(!can.length)return '';
-  return `<details class="fx-kind"><summary>其中有成品、不是定制的？改为现货</summary><div data-form><p class="muted">改为现货后，不用业主签名，也不用工厂确认，直接下单。</p>${can.map(i=>`<label class="check"><input type="checkbox" data-kline value="${E(i.line_id)}">${E(i.name)}</label>`).join('')}<div class="fx-actions"><button type="button" class="secondary" data-act="kind_stock">勾选的改为现货</button></div></div></details>`;
+  return `<details class="fx-kind"><summary>其中有成品、不是定制的？改为现货</summary><div data-form><p class="muted">改为现货后，不用业主签名，也不用工厂确认，直接下单。</p>${can.map(i=>`<label class="check"><input type="checkbox" data-kline value="${E(i.line_id)}"><ai-tr>${E(i.name)}</ai-tr></label>`).join('')}<div class="fx-actions"><button type="button" class="secondary" data-act="kind_stock">勾选的改为现货</button></div></div></details>`;
  }
  // 子单流程：按顺序编号，已完成的打 ✓ 写一句结果，正在做的展开要填的内容，还没轮到的变灰
  function flow(w,items,t,o){

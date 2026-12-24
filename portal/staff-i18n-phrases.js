@@ -839,6 +839,7 @@
       observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     },
     translate: text => translate(text),
+    skipped,
     source: node => original.has(node) && written.get(node) === node.nodeValue ? original.get(node) : node.nodeValue,
     keys: () => [...Object.keys(EXACT), ...Object.keys(WORDS), ...Object.keys(window.STAFF_PHRASE_PATTERNS || {})],
   };

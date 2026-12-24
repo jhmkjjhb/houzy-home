@@ -5,7 +5,7 @@ let handler;const E={SUPABASE_URL:'https://db.test',SUPABASE_SERVICE_ROLE_KEY:'s
 globalThis.Deno={env:{get:k=>E[k]},serve:f=>handler=f};
 const sent=[],store=new Map([['保存',{source:'保存',zh_tw:'儲存',en:'Save',ms:'Simpan',th:'บันทึก'}]]);let limit=true,wrong=null,pendingRows=['岩板餐桌'];const kinds=[];
 globalThis.fetch=async(u,o={})=>{u=String(u);const J=(d,s=200)=>new Response(JSON.stringify(d),{status:s});
- if(u.includes('_is_active_staff'))return J(o.headers.Authorization==='Bearer staff');if(u.includes('private_words'))return J(['陈大文','百合花园 12 号'].filter(w=>JSON.parse(o.body).p_texts.some(t=>t.includes(w))));
+ if(u.includes('ui_translation_can_note'))return J(o.headers.Authorization==='Bearer staff');if(u.includes('private_words'))return J(['陈大文','百合花园 12 号'].filter(w=>JSON.parse(o.body).p_texts.some(t=>t.includes(w))));
  if(u.includes('ui-keys.json'))return J(['保存','取消','已收 {} 期，共 {}','坏的 {}','中文残留']);
  if(u.includes('ui_translation_find'))return J(JSON.parse(o.body).p_sources.filter(s=>store.has(s)).map(s=>store.get(s)));
  if(u.includes('reserve'))return J(limit);if(u.includes('pending'))return J(pendingRows);

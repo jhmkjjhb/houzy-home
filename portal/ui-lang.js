@@ -4,7 +4,7 @@
 // 网页只会发出 ui-keys.json 清单里的界面文字；商品表和订单商品行由云端自己从数据库读（已滤掉客户资料）。姓名、电话、地址、备注永远保持原样。
 (function () {
   const BASE = 'https://csabbxiijzghooppayae.supabase.co', KEY = 'sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH';
-  const PHRASES = ['staff-i18n-more.js?v=20261130', 'staff-i18n-phrases.js?v=ai-20261224c'];
+  const PHRASES = ['staff-i18n-more.js?v=20261130', 'staff-i18n-phrases.js?v=ai-20261224d'];
   let own = {};   // 页面自带词典（中文 → 当前语言），比 AI 的优先
   const LANGS = { 'zh-CN': '简体中文', 'zh-TW': '繁體中文', en: 'English', ms: 'Bahasa Melayu', th: 'ภาษาไทย' };
   const STORE = 'houzy-ui-pack', HAN = /[\u4e00-\u9fff]/, HANS = /[\u4e00-\u9fff]/g;
@@ -145,26 +145,55 @@
   // 员工点了「AI 翻译」才翻的备注、留言：只留在这个页面的记忆里，不写进设备
   const notes = new Map();
   const note = s => notes.size ? notes.get(norm(s)) || null : null;
-  async function translateNotes(list, token) {
+  async function translateNotes(list) {
     const mine = lang, todo = [...new Set(list.map(norm))].filter(s => HAN.test(s) && !notes.has(s)), got = new Map(), batches = [];
     const cut = s => s.length <= 480 ? [s] : s.match(/.{1,479}[。；！？，]|.{1,480}/g);
-    let size = 0, limit = false;
+    let size = 0, limit = false, done = 0;
     for (const x of new Set(todo.flatMap(cut).filter(x => HAN.test(x)))) {
       if (!batches.length || batches.at(-1).length >= 15 || size + x.length > 1200) { batches.push([]); size = 0; }
       batches.at(-1).push(x); size += x.length;
     }
-    while (batches.length && !limit) await Promise.all(batches.splice(0, 3).map(async texts => {
+    // 翻好一批就先换上一批，清单长的整装合同不用等到最后
+    const put = () => { let n = 0; for (const s of todo) { if (notes.has(s)) continue; const bits = cut(s); if (bits.every(b => got.has(b) || !HAN.test(b))) { notes.set(s, bits.map(b => got.get(b) || b).join(' ')); n++; } } if (n) { done += n; redraw(); } };
+    await Promise.all([1, 2, 3].map(async () => { for (let texts; !limit && mine === lang && (texts = batches.shift());) {
       try {
-        const r = await fetch(BASE + '/functions/v1/ui-translate', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + (token || jwt()) }, body: JSON.stringify({ notes: true, texts }) });
+        const r = await fetch(BASE + '/functions/v1/ui-translate', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + jwt() }, body: JSON.stringify({ notes: true, texts }) });
         if (r.status === 429) limit = true;
-        if (r.ok) for (const [k, v] of Object.entries((await r.json()).rows || {})) if (v[mine]) got.set(k, v[mine]);
+        if (r.ok) { for (const [k, v] of Object.entries((await r.json()).rows || {})) if (v[mine]) got.set(k, v[mine]); if (mine === lang) put(); }
       } catch { /* 网络不通：保持中文 */ }
-    }));
-    if (mine !== lang) return { done: 0, failed: 0, limit };
-    let done = 0;
-    for (const s of todo) { const bits = cut(s); if (bits.every(b => got.has(b) || !HAN.test(b))) { notes.set(s, bits.map(b => got.get(b) || b).join(' ')); done++; } }
-    if (done) redraw();
-    return { done, failed: todo.length - done, limit };
+    } }));
+    return mine === lang ? { done, failed: todo.length - done, limit } : { done: 0, failed: 0, limit };
+  }
+
+  // ---------- 「AI 翻译本页」：员工后台、财务、整装订单、工地动态 ----------
+  // 只翻标了 data-ai-tr 或包在 <ai-tr> 里的手写文字；云端先遮住姓名、电话、地址再发给 AI。
+  const AI = {
+    'zh-TW': ['AI 即時翻譯本頁', '翻譯中…', '已翻好 {n} 段', '這一頁沒有要翻的了', '有 {n} 段沒翻成，請再點一次', '今天的翻譯額度用完了，明天再試'],
+    en: ['AI translate this page', 'Translating…', '{n} translated', 'Nothing left to translate here', '{n} not translated, tap to retry', 'Daily limit reached, try again tomorrow'],
+    ms: ['Terjemah halaman ini (AI)', 'Menterjemah…', '{n} diterjemah', 'Tiada lagi untuk diterjemah', '{n} belum diterjemah, cuba lagi', 'Had harian dicapai, cuba esok'],
+    th: ['แปลหน้านี้ด้วย AI', 'กำลังแปล…', 'แปลแล้ว {n} รายการ', 'ไม่มีข้อความที่ต้องแปล', 'แปลไม่สำเร็จ {n} รายการ แตะเพื่อลองใหม่', 'ครบโควตาวันนี้ ลองใหม่พรุ่งนี้'],
+  };
+  let aiTimer = 0;
+  function aiLabel(now, i = 0, n = 0) {
+    const d = AI[now]; clearTimeout(aiTimer);
+    document.querySelectorAll('[data-ai-page]:not(html)').forEach(b => { b.classList.toggle('hidden', !d); b.hidden = !d; b.disabled = i === 1; if (d) b.querySelector('[data-ai-page-label]').textContent = d[i].replace('{n}', n); });
+    if (i > 1) aiTimer = setTimeout(() => aiLabel(lang), 6000);
+  }
+  async function aiPage() {
+    const P = window.StaffPhrases, mine = lang;
+    if (!P || !AI[mine]) return { done: 0 };
+    aiLabel(mine, 1);
+    const texts = [];
+    for (const el of document.querySelectorAll('[data-ai-tr], ai-tr')) {
+      if (el.closest('[hidden], [id^="v-"].hidden') || P.skipped(el)) continue;
+      for (const n of el.childNodes) {
+        const s = n.nodeType === 3 ? P.source(n).trim() : ''; if (!HAN.test(s) || note(s)) continue;
+        const out = P.translate(s); if (mine === 'zh-TW' ? out === s : HAN.test(out)) texts.push(s);
+      }
+    }
+    const [r] = await Promise.all([texts.length ? translateNotes(texts) : { done: 0, failed: 0 }, moreProducts(true)]);
+    if (mine === lang) aiLabel(mine, r.limit ? 5 : r.failed ? 4 : r.done ? 2 : 3, r.failed || r.done);
+    return r;
   }
   let signed = false, waiting = false, working = false, checkedAt = 0;
   async function products() {
@@ -206,7 +235,7 @@
     if (next !== 'zh-CN' && !window.StaffPhrases) await engine();
     window.StaffPhrases?.apply(next);
   }
-  window.HouzyUiLang = { load, lookup, set, note, translateNotes, more: () => moreProducts(true) };
+  window.HouzyUiLang = { load, lookup, set, note, aiPage, aiLabel };
   if (document.querySelector('#lang-label, #lang-sel') || document.documentElement.hasAttribute('data-own-lang')) return;
   const saved = localStorage.getItem('houzy-lang') || 'zh-CN';
   const box = document.createElement('label');
@@ -214,6 +243,11 @@
   box.innerHTML = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span></span><select aria-label="Language">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}"${k === saved ? ' selected' : ''}>${v}</option>`).join('')}</select>`;
   const css = document.createElement('style');
   css.textContent = `.ui-lang{position:relative;display:inline-flex;flex:none;align-items:center;gap:5px;margin:0;padding:0 11px;height:30px;border:1px solid currentColor;border-radius:99px;font:500 12.5px/1 system-ui,sans-serif;letter-spacing:0;width:max-content;box-sizing:border-box;cursor:pointer}
+.ui-ai{display:inline-flex;flex:none;align-items:center;gap:5px;margin:0!important;padding:0 11px!important;height:30px;min-height:30px!important;border:1px solid currentColor!important;border-radius:99px!important;background:none!important;box-shadow:none!important;font:500 12.5px/1 system-ui,sans-serif!important;letter-spacing:0;width:max-content!important;white-space:nowrap;box-sizing:border-box;cursor:pointer;position:relative}.ui-ai[hidden]{display:none!important}.ui-ai:disabled{opacity:.7;cursor:wait}.ui-ai::after{content:'';position:absolute;inset:-7px 0}
+header:not(.workspace-topbar):not(:has(>.theme-pref))>.ui-ai{position:absolute;right:16px;top:calc(48px + env(safe-area-inset-top))}
+.workspace-topbar:has(>.ui-ai:not([hidden]))>.ui-lang{margin-left:auto}.workspace-topbar>.ui-ai{margin-left:10px!important}
+@media(max-width:899px){header:has(>.theme-pref)>.ui-ai{margin-top:10px!important}}
+.workspace-topbar+.ui-ai{position:absolute;top:68px;right:16px;color:#3a3034!important}
 .ui-lang svg{flex:none}.ui-lang select{position:absolute;inset:-7px 0;width:100%;height:44px;margin:0;padding:0;border:0;opacity:0;cursor:pointer;font-size:16px}.ui-lang:focus-within{outline:2px solid #c9a96a;outline-offset:2px}
 header:not(.workspace-topbar)>.ui-lang{position:absolute;right:16px;top:10px}header:has(>.theme-pref)>.ui-lang{top:calc(48px + env(safe-area-inset-top))}@media(min-width:900px){header:has(>.theme-pref)>.ui-lang{position:relative;right:auto;top:auto}}header>.ui-lang.ui-lang-in,.ui-lang-in{position:relative;right:auto;top:auto;margin-left:auto;vertical-align:middle;color:inherit}.ui-lang-bar{display:flex;justify-content:flex-end;padding:8px 14px}`;
   document.head.append(css);
@@ -223,10 +257,15 @@ header:not(.workspace-topbar)>.ui-lang{position:absolute;right:16px;top:10px}hea
   else if (head) { if (getComputedStyle(head).position === 'static') head.style.position = 'relative'; head.append(box); }
   else { const bar = document.createElement('div'); bar.className = 'ui-lang-bar'; bar.append(box); document.body.prepend(bar); }
   const inHead = slot ? null : (top || head)?.querySelector('h1,a'); if (inHead) box.style.color = getComputedStyle(inHead).color;
+  if (document.documentElement.hasAttribute('data-ai-page')) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ui-ai'; b.hidden = true; b.setAttribute('data-ai-page', ''); b.setAttribute('translate', 'no');
+    b.innerHTML = '<span aria-hidden="true">✨</span><span data-ai-page-label aria-live="polite"></span>'; if (box.style.color) b.style.setProperty('color', box.style.color);
+    b.onclick = aiPage; (top && matchMedia('(max-width:899px)').matches ? top : box).after(b);   // 手机上整装的标题栏会跟着滚动，按钮放在它下面，不挡内容
+  }
   const SHORT = { 'zh-CN': '简体', 'zh-TW': '繁體', en: 'EN', ms: 'BM', th: 'ไทย' }, short = k => { box.querySelector('span').textContent = SHORT[k] || k; };
   short(saved);
   box.querySelector('select').onchange = e => { localStorage.setItem('houzy-lang', e.target.value); short(e.target.value); change(e.target.value); };
   // 报价器另有「中文 / EN」（也决定导出的报价单），跟着一起切
-  const change = k => { document.dispatchEvent(new CustomEvent('houzy-ui-lang', { detail: k })); return set(k); };
+  const change = k => { document.dispatchEvent(new CustomEvent('houzy-ui-lang', { detail: k })); aiLabel(k); return set(k); };
   if (saved !== 'zh-CN') change(saved);
 })();

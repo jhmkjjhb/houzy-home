@@ -47,4 +47,13 @@ assert.deepEqual(priv,['李店员','百合花园 12 号','陈大文'].sort(),'na
 await db.exec(`INSERT INTO ui_translations VALUES('note:请联系 {1}','note','請聯繫 {1}','Please contact {1}','Hubungi {1}','ติดต่อ {1}')`);
 for(const r of [['anon',''],['authenticated',S]]){await as(...r);ok(!Object.keys((await pack()).rows).some(k=>k.startsWith('note:')),'notes are never handed out in the pack');
  await assert.rejects(db.query(`SELECT ui_translation_private_words(ARRAY['陈大文'])`),/permission denied/);n++;}
+const G='33333333-3333-4333-8333-333333333333';
+await db.exec(`RESET ROLE;CREATE FUNCTION auth_user_level() RETURNS int LANGUAGE sql STABLE SECURITY DEFINER AS $$ SELECT CASE WHEN auth.uid()='${S}' THEN 1 ELSE 0 END $$;
+ ALTER TABLE profiles ADD id uuid,ADD active boolean DEFAULT true,ADD role text,ADD extra_roles text[];INSERT INTO profiles(name,id,role) VALUES('甲','${S}','staff'),('乙','${G}','supervisor'),('丙','${F}','supplier');
+ CREATE TABLE renovation_projects(customer_name text,address text);INSERT INTO renovation_projects VALUES('林业主','花园路 8 号');CREATE TABLE renovation_site_supervisors(name text);CREATE TABLE renovation_crews(name text);INSERT INTO renovation_crews VALUES('油漆'),('阿明师傅');
+ CREATE TABLE renovation_expenses(payee text,advanced_by text);CREATE TABLE renovation_pay_contracts(payee text);CREATE TABLE renovation_work_orders(assignee text);CREATE TABLE renovation_custom_confirmations(signer_name text);CREATE TABLE renovation_party_signoffs(signer_name text);CREATE TABLE suppliers(name text,contact_name text);`);
+const pageMig=await readFile(new URL('../supabase/ui_translation_notes_pages_migration.sql',import.meta.url),'utf8');await db.exec(pageMig);await db.exec(pageMig);await as('service_role');
+assert.deepEqual((await db.query('SELECT ui_translation_private_words($1) w',[['林业主说油漆让阿明师傅做，花园路 8 号']])).rows.map(r=>r.w).sort(),['林业主','花园路 8 号','阿明师傅'].sort(),'renovation names are hidden, trade words are not');n++;
+for(const [id,want] of [[S,true],[G,true],[F,false]]){await as('authenticated',id);ok((await db.query('SELECT ui_translation_can_note() r')).rows[0].r===want,'who may press the button '+id);}
+await as('anon');await assert.rejects(db.query('SELECT ui_translation_can_note()'),/permission denied/);n++;
 console.log(n+' checks ok');process.exit(0);

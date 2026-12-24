@@ -58,7 +58,7 @@ const noteBox=l=>project?`<div class="line-note" style="margin:10px 0;padding:10
 async function loadNotes(id){notesFor=id;notes={};const {data,error}=await sb.from('renovation_line_notes').select('line_id,note').eq('project_id',id);if(error||project?.id!==id)return;notes=Object.fromEntries((data||[]).map(r=>[r.line_id,r.note]));if(data?.length)renderLines();}
 function renderLines(){
  const locked=project&&project.state!=='draft';
- $('lines').innerHTML=snapshot.lines.map((l,i)=>`<details class="line" data-line="${i}"><summary><b>#${esc(l.id)} · ${esc(l.name)}${(d=>d?d.partial?' · 已签部分减项':' · 已签减项，不再执行':'')(deductionData?.entries?.find(d=>d.status==='signed'&&d.line_id===String(l.id)))}</b><span class="muted"> · RM ${fmt(l.qty*l.rate)}</span>${notes[l.id]?`<span data-note-preview style="display:block;color:#8a5a00;font-size:.9em;white-space:pre-wrap">📝 ${esc(notes[l.id])}</span>`:''}</summary>${locked?'<div data-lazy></div>':noteBox(l)+lineBody(l,i,locked)}</details>`).join('')+'<datalist id="groups">'+C.GROUPS.map(g=>`<option value="${g}">`).join('')+'</datalist>';
+ $('lines').innerHTML=snapshot.lines.map((l,i)=>`<details class="line" data-line="${i}"><summary><b>#${esc(l.id)} · <ai-tr>${esc(l.name)}</ai-tr>${(d=>d?d.partial?' · 已签部分减项':' · 已签减项，不再执行':'')(deductionData?.entries?.find(d=>d.status==='signed'&&d.line_id===String(l.id)))}</b><span class="muted"> · RM ${fmt(l.qty*l.rate)}</span>${notes[l.id]?`<span data-note-preview style="display:block;color:#8a5a00;font-size:.9em;white-space:pre-wrap">📝 <ai-tr>${esc(notes[l.id])}</ai-tr></span>`:''}</summary>${locked?'<div data-lazy></div>':noteBox(l)+lineBody(l,i,locked)}</details>`).join('')+'<datalist id="groups">'+C.GROUPS.map(g=>`<option value="${g}">`).join('')+'</datalist>';
  if(locked)$('lines').querySelectorAll('input,select').forEach(e=>e.disabled=true);
 }
 $('lines').addEventListener('toggle',e=>{const d=e.target;if(!d.open||!d.matches?.('details.line'))return;const lz=d.querySelector(':scope > [data-lazy]');if(!lz)return;const i=+d.dataset.line,l=snapshot.lines[i];if(!l)return;lz.outerHTML=lineBody(l,i,true);d.querySelectorAll('input,select,button').forEach(x=>x.disabled=true);d.querySelector('summary').insertAdjacentHTML('afterend',noteBox(l));},true);
@@ -67,7 +67,7 @@ function renderPayments(){
  if(project&&project.state!=='draft')$('payments').querySelectorAll('input,button').forEach(e=>e.disabled=true);
 }
 function renderWarranty(){
- $('warranty-preview').innerHTML=effectiveSnapshot().lines.map(l=>`<div class="customer-line"><b>${esc(l.id)} · ${esc(l.name)}</b>${(l.warranties||[]).map(w=>`<div class="term"><span>${esc(w.component)}</span><span>${w.years?esc(w.years)+'年':'期限待确认'} · ${project?.accepted_on?'到期 '+esc(C.expires(project.accepted_on,w.years)||'待补充'):'竣工验收后起算'}</span></div><div class="muted">${esc(w.source)}</div>`).join('')}</div>`).join('');
+ $('warranty-preview').innerHTML=effectiveSnapshot().lines.map(l=>`<div class="customer-line"><b>${esc(l.id)} · <ai-tr>${esc(l.name)}</ai-tr></b>${(l.warranties||[]).map(w=>`<div class="term"><span><ai-tr>${esc(w.component)}</ai-tr></span><span>${w.years?esc(w.years)+'年':'期限待确认'} · ${project?.accepted_on?'到期 '+esc(C.expires(project.accepted_on,w.years)||'待补充'):'竣工验收后起算'}</span></div><div class="muted"><ai-tr>${esc(w.source)}</ai-tr></div>`).join('')}</div>`).join('');
 }
 function render(){
  window.RenoWorkspace?.setEditor(true);
@@ -109,9 +109,9 @@ function renderConfirmReq(){
  btn.textContent=mgr?(wait?'批准：确认合同并锁定版本':'确认合同并锁定版本'):wait?'已提交，等待审批':'提交店长审批';
  btn.disabled=!draft||(wait&&!mgr);
  if(!draft||!r||r.status==='withdrawn'||r.status==='approved'){box.innerHTML='';return;}
- const at=t=>new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}),note=r.note?`<br>备注：${esc(r.note)}`:'';
+ const at=t=>new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}),note=r.note?`<br>备注：<ai-tr>${esc(r.note)}</ai-tr>`:'';
  box.innerHTML=`<div class="warning" data-status="${esc(r.status)}">`+(wait?`<b>⏳ ${mgr?`${esc(r.requested_name)} 提交了合同，等你审批`:'已提交，等店长或上级审批'}</b><br>${esc(r.requested_name)} · ${at(r.requested_at)}${note}<div class="actions">${mgr?'<button type="button" class="secondary" data-creq="reject">退回修改</button>':'<button type="button" class="secondary" data-creq="withdraw">撤回</button>'}</div>${mgr?'核对清单和合同原件后，勾选上面两项，再点「批准」。':'等待期间如果改了内容，要重新提交。'}`
-  :r.status==='rejected'?`<b>↩️ 合同被退回，改好后重新提交</b><br>${esc(r.decided_name||'店长')} · ${at(r.decided_at)}<br>原因：${esc(r.reason)}`
+  :r.status==='rejected'?`<b>↩️ 合同被退回，改好后重新提交</b><br>${esc(r.decided_name||'店长')} · ${at(r.decided_at)}<br>原因：<ai-tr>${esc(r.reason)}</ai-tr>`
   :'<b>提交审批后又改过内容，上次提交已失效，请重新提交</b>')+'</div>';
 }
 async function confirmRequest(action,data){

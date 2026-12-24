@@ -24,7 +24,7 @@ window.RenoDesign=(()=>{
  function render(){
   const el=document.getElementById('design-files');if(!el)return;
   const cur=files.filter(f=>!f.superseded_at),hist=id=>{const out=[];let f=files.find(x=>x.id===id);while(f?.replaces){f=files.find(x=>x.id===f.replaces);if(f)out.push(f);}return out;};
-  const card=f=>{const h=hist(f.id);return `<li class="design-item">${thumb(f)}<div><b>${E(f.title)}</b><br><small>第 ${E(f.version)} 版 · ${E(day(f.created_at))} 上传</small>
+  const card=f=>{const h=hist(f.id);return `<li class="design-item">${thumb(f)}<div><b><ai-tr>${E(f.title)}</ai-tr></b><br><small>第 ${E(f.version)} 版 · ${E(day(f.created_at))} 上传</small>
    <div class="actions"><button type="button" class="secondary" data-dact="pick">换新版</button><input type="file" accept="${OK_TYPE.join(',')}" data-dreplace="${f.id}" hidden><button type="button" class="secondary" data-dact="remove" data-id="${f.id}">删除</button></div>
    ${h.length?`<details><summary>历史版本（${h.length}）</summary><ul>${h.map(o=>`<li>${urls[o.path]?`<a href="${E(urls[o.path])}" target="_blank" rel="noopener">第 ${E(o.version)} 版</a>`:`第 ${E(o.version)} 版`} · ${E(day(o.created_at))} 上传 · ${E(day(o.superseded_at))} 被替换</li>`).join('')}</ul></details>`:''}</div></li>`;};
   const group=k=>{const list=cur.filter(f=>f.kind===k);return `<div class="work-terms"><b>${KIND[k]}（${list.length}）</b>${list.length?`<ul class="design-list">${list.map(card).join('')}</ul>`:'<p class="muted">还没有上传。</p>'}</div>`;};
@@ -41,7 +41,7 @@ window.RenoDesign=(()=>{
   if(shares===null)return '<div class="work-terms"><b>发给师傅 / 厂家看图</b><p class="muted">需要先在 Supabase 运行 renovation_design_share_migration.sql。</p></div>';
   return `<div class="work-terms"><b>发给师傅 / 厂家看图（${shares.length}）</b>
    <p class="muted">对方打开链接就能看本项目所有图纸的最新版（看不到价格和业主电话），不用验证码；项目竣工验收后自动失效。不用了就点「停用」。</p>
-   ${shares.length?`<ul class="design-list">${shares.map(a=>`<li class="design-item"><div><b>${E(a.label)}</b><br><small>${E(day(a.created_at))} 建 · ${a.opened_at?`最近打开 ${E(day(a.opened_at))}`:'还没打开过'}</small>
+   ${shares.length?`<ul class="design-list">${shares.map(a=>`<li class="design-item"><div><b><ai-tr>${E(a.label)}</ai-tr></b><br><small>${E(day(a.created_at))} 建 · ${a.opened_at?`最近打开 ${E(day(a.opened_at))}`:'还没打开过'}</small>
     <div class="actions"><button type="button" class="secondary" data-dact="copylink" data-link="${E(link(a))}">复制链接</button><button type="button" class="secondary" data-dact="revoke" data-id="${a.id}">停用</button></div></div></li>`).join('')}</ul>`:''}
    <div class="fx-form"><div class="fx-fields"><label>给谁看<input data-df="share" maxlength="60" placeholder="例如：木工 张师傅、橱柜厂"></label></div><div class="fx-actions"><button type="button" data-dact="share">生成看图链接</button></div></div></div>`;
  }

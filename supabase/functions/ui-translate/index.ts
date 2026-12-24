@@ -96,8 +96,8 @@ Deno.serve(async (req: Request) => {
   try {
     if (body?.notes === true) {
       const jwt = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''), anon = env('SUPABASE_ANON_KEY');
-      const active = jwt && anon && await fetch(new URL('/rest/v1/rpc/_is_active_staff', base), { method: 'POST', signal: AbortSignal.timeout(10000),
-        headers: { apikey: anon, Authorization: `Bearer ${jwt}`, 'Content-Type': 'application/json' }, body: '{"p_min_level":1}' }).then(async r => r.ok && (await r.json()) === true).catch(() => false);
+      const active = jwt && anon && await fetch(new URL('/rest/v1/rpc/ui_translation_can_note', base), { method: 'POST', signal: AbortSignal.timeout(10000),
+        headers: { apikey: anon, Authorization: `Bearer ${jwt}`, 'Content-Type': 'application/json' }, body: '{}' }).then(async r => r.ok && (await r.json()) === true).catch(() => false);
       if (!active) return reply(403, { error: 'Staff login required' });
       const notes = Array.isArray(body.texts) ? [...new Set<string>(body.texts.map(String))] : [];
       if (!notes.length || notes.length > 20 || notes.some(t => t.length > 500 || !HAN.test(t)) || notes.join('').length > 2000) return reply(400, { error: 'Invalid text batch' });

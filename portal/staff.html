@@ -1151,7 +1151,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-<script src="ui-lang.js?v=20261224c"></script><script src="staff-i18n-more.js?v=20261223c"></script><script src="staff-i18n-phrases.js?v=ai-20261224c"></script>
+<script src="ui-lang.js?v=20261224d"></script><script src="staff-i18n-more.js?v=20261223c"></script><script src="staff-i18n-phrases.js?v=ai-20261224d"></script>
 <script src="renovation/store-performance.js?v=store-performance-20261025"></script><script src="renovation/order-list.js?v=status-del-20261203"></script>
 <script>
 // Excel、PDF、扫码这几个大工具很少用，用到时才下载，不拖慢打开后台
@@ -1736,43 +1736,13 @@ function setLang(lang) {
   document.getElementById('m-lang-drop')?.classList.add('hidden');
   // 带上本页词典：已经打开的订单里用 t() 写出来的字也跟着换
   if (window.HouzyUiLang) window.HouzyUiLang.set(lang, STAFF_I18N); else window.StaffPhrases?.apply(lang);
-  aiPageLabel();
+  window.HouzyUiLang?.aiLabel(lang);
 }
 
-// ── 点一下，AI 马上翻译这一页的备注、说明、留言（2026-12-24）──
-// 只翻标了 data-ai-tr 的地方；云端先遮住客户姓名、电话、地址再发给 AI。页面上单独显示的客户资料不会送出去。
-const AI_PAGE = {
-  'zh-TW': ['AI 即時翻譯本頁', '翻譯中…', '已翻好 {n} 段', '這一頁沒有要翻的了', '有 {n} 段沒翻成，請再點一次', '今天的翻譯額度用完了，明天再試'],
-  en: ['AI translate this page', 'Translating…', '{n} translated', 'Nothing left to translate here', '{n} not translated, tap to retry', 'Daily limit reached, try again tomorrow'],
-  ms: ['Terjemah halaman ini (AI)', 'Menterjemah…', '{n} diterjemah', 'Tiada lagi untuk diterjemah', '{n} belum diterjemah, cuba lagi', 'Had harian dicapai, cuba esok'],
-  th: ['แปลหน้านี้ด้วย AI', 'กำลังแปล…', 'แปลแล้ว {n} รายการ', 'ไม่มีข้อความที่ต้องแปล', 'แปลไม่สำเร็จ {n} รายการ แตะเพื่อลองใหม่', 'ครบโควตาวันนี้ ลองใหม่พรุ่งนี้'],
-};
-let _aiPageTimer = 0;
-function aiPageLabel(i = 0, n = 0) {
-  const d = AI_PAGE[currentLang]; clearTimeout(_aiPageTimer);
-  document.querySelectorAll('[data-ai-page]').forEach(b => { b.classList.toggle('hidden', !d); b.disabled = i === 1; if (d) b.querySelector('[data-ai-page-label]').textContent = d[i].replace('{n}', n); });
-  if (i > 1) _aiPageTimer = setTimeout(aiPageLabel, 6000);
-}
+// 点一下，AI 马上翻译这一页的备注、说明、留言（ui-lang.js）；手机上全部翻好后收起菜单
 async function aiTranslatePage() {
-  const P = window.StaffPhrases, L = window.HouzyUiLang, lang = currentLang, HAN = /[\u4e00-\u9fff]/;
-  if (!P || !L || !AI_PAGE[lang]) return;
-  aiPageLabel(1);
-  try {
-    const texts = [];
-    for (const el of document.querySelectorAll('[data-ai-tr]')) {
-      if (el.closest('[id^="v-"]')?.classList.contains('hidden')) continue;
-      for (const n of el.childNodes) {
-        const s = n.nodeType === 3 ? P.source(n).trim() : ''; if (!HAN.test(s) || L.note(s)) continue;
-        const now = P.translate(s); if (lang === 'zh-TW' ? now === s : HAN.test(now)) texts.push(s);
-      }
-    }
-    const { data } = await sb.auth.getSession();
-    const [r] = await Promise.all([texts.length ? L.translateNotes(texts, data?.session?.access_token) : { done: 0, failed: 0 }, L.more()]);
-    if (lang !== currentLang) return;
-    aiPageLabel(r.limit ? 5 : r.failed ? 4 : r.done ? 2 : 3, r.failed || r.done);
-    const menu = document.getElementById('mobile-overlay');
-    if (r.done && !r.failed && !menu.classList.contains('hidden')) setTimeout(() => menu.classList.add('hidden'), 900);
-  } catch (e) { console.error('[aiTranslatePage]', e); aiPageLabel(4, ''); }
+  const r = await window.HouzyUiLang?.aiPage(), menu = document.getElementById('mobile-overlay');
+  if (r?.done && !r.failed && !menu.classList.contains('hidden')) setTimeout(() => menu.classList.add('hidden'), 900);
 }
 
 // 把 ISO 时间转成吉隆坡(UTC+8 固定)当地的 "YYYY-MM-DDTHH:mm..." 串，便于按日期/月份截取
