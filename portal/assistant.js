@@ -1,16 +1,16 @@
 'use strict';
 // 后台右下角的小猫助手（2026-12-25）：问系统怎么用；觉得不好用的地方整理成修改单。
-// 回答来自云端函数 houzy-assistant（只有系统说明书，看不到订单和客户）；修改单存在数据库 system_requests。
+// 回答来自云端函数 houzy-assistant（只有系统说明书、产品资料和零售价，看不到订单、客户和成本）；修改单和建议存在数据库 system_requests。
 (function () {
   const BASE = 'https://csabbxiijzghooppayae.supabase.co', KEY = 'sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH';
   const saved = () => { try { return JSON.parse(localStorage.getItem('sb-csabbxiijzghooppayae-auth-token')); } catch { return null; } };
   if (window.top !== window || window.HouzyAssistant || !saved()?.user?.id) return;   // 没登录、被别的页面嵌着：不出现
   const T = {
-    'zh-CN': { name: '小猫助手', open: '打开小猫助手', close: '关闭', hello: '你好，系统哪里不会用，直接问我。\n觉得哪里不好用，也可以告诉我，我帮你写成修改单给老板。', ph: '例如：怎么补录商品？', send: '发送', wait: '小猫在想…', chat: '聊天', list: '修改单', fresh: '新对话', card: '修改单草稿', wanted: '希望', same: '已经有人提过同一个问题，提交后会加进那一条。', submit: '提交', drop: '不提交', sent: '已提交。老板看过后会处理，结果在「修改单」里看。', none: '还没有修改单。', tip: '不用写客户姓名和电话。答案可能有错，收款、合同请再确认一次。', login: '登录已过期，请刷新页面重新登录。', net: '网络不通，请再试一次。', reply: '给员工的回复', save: '保存', ok: '已保存', by: '提出人', people: '{} 人提过', st: { new: '待处理', doing: '处理中', done: '已改好', rejected: '不改' }, say: '老板回复' },
-    'zh-TW': { name: '小貓助手', open: '打開小貓助手', close: '關閉', hello: '你好，系統哪裡不會用，直接問我。\n覺得哪裡不好用，也可以告訴我，我幫你寫成修改單給老闆。', ph: '例如：怎麼補錄商品？', send: '發送', wait: '小貓在想…', chat: '聊天', list: '修改單', fresh: '新對話', card: '修改單草稿', wanted: '希望', same: '已經有人提過同一個問題，提交後會加進那一條。', submit: '提交', drop: '不提交', sent: '已提交。老闆看過後會處理，結果在「修改單」裡看。', none: '還沒有修改單。', tip: '不用寫客戶姓名和電話。答案可能有錯，收款、合約請再確認一次。', login: '登入已過期，請重新整理頁面再登入。', net: '網路不通，請再試一次。', reply: '給員工的回覆', save: '儲存', ok: '已儲存', by: '提出人', people: '{} 人提過', st: { new: '待處理', doing: '處理中', done: '已改好', rejected: '不改' }, say: '老闆回覆' },
-    en: { name: 'Cat assistant', open: 'Open the cat assistant', close: 'Close', hello: 'Hi! Ask me how to do anything in this system.\nIf something is hard to use, tell me and I will write it up as a change request for the boss.', ph: 'e.g. How do I add items to an order?', send: 'Send', wait: 'Thinking…', chat: 'Chat', list: 'Requests', fresh: 'New chat', card: 'Draft change request', wanted: 'Wanted', same: 'Someone already reported this. Yours will be added to it.', submit: 'Submit', drop: 'Discard', sent: 'Submitted. The boss will review it; see the result under Requests.', none: 'No change requests yet.', tip: 'Leave out customer names and phone numbers. Answers can be wrong: double-check payments and contracts.', login: 'Your login has expired. Refresh the page and log in again.', net: 'No connection. Please try again.', reply: 'Reply to staff', save: 'Save', ok: 'Saved', by: 'From', people: 'Reported by {}', st: { new: 'New', doing: 'In progress', done: 'Fixed', rejected: 'Declined' }, say: 'Reply' },
-    ms: { name: 'Pembantu kucing', open: 'Buka pembantu kucing', close: 'Tutup', hello: 'Hai! Tanya saya cara menggunakan sistem ini.\nJika ada yang susah digunakan, beritahu saya dan saya akan tulis permintaan perubahan untuk bos.', ph: 'Contoh: Bagaimana tambah item pada pesanan?', send: 'Hantar', wait: 'Sedang berfikir…', chat: 'Sembang', list: 'Permintaan', fresh: 'Sembang baharu', card: 'Draf permintaan perubahan', wanted: 'Dikehendaki', same: 'Sudah ada orang melaporkan perkara ini. Laporan anda akan ditambah.', submit: 'Hantar permintaan', drop: 'Buang', sent: 'Sudah dihantar. Bos akan menyemak; lihat keputusan di Permintaan.', none: 'Belum ada permintaan.', tip: 'Jangan tulis nama dan telefon pelanggan. Jawapan mungkin silap: semak semula bayaran dan kontrak.', login: 'Log masuk telah tamat. Muat semula halaman dan log masuk lagi.', net: 'Tiada sambungan. Cuba lagi.', reply: 'Balasan kepada staf', save: 'Simpan', ok: 'Disimpan', by: 'Daripada', people: 'Dilaporkan oleh {}', st: { new: 'Baharu', doing: 'Sedang dibuat', done: 'Sudah dibaiki', rejected: 'Tidak diubah' }, say: 'Balasan bos' },
-    th: { name: 'ผู้ช่วยแมว', open: 'เปิดผู้ช่วยแมว', close: 'ปิด', hello: 'สวัสดี ถามวิธีใช้ระบบได้เลย\nถ้าตรงไหนใช้ยาก บอกได้ จะเขียนเป็นคำขอแก้ไขให้เจ้านาย', ph: 'เช่น เพิ่มสินค้าในออเดอร์อย่างไร', send: 'ส่ง', wait: 'กำลังคิด…', chat: 'แชต', list: 'คำขอแก้ไข', fresh: 'แชตใหม่', card: 'ร่างคำขอแก้ไข', wanted: 'ต้องการ', same: 'มีคนแจ้งเรื่องนี้แล้ว ของคุณจะถูกเพิ่มเข้าไป', submit: 'ส่งคำขอ', drop: 'ไม่ส่ง', sent: 'ส่งแล้ว เจ้านายจะตรวจดู ดูผลได้ที่คำขอแก้ไข', none: 'ยังไม่มีคำขอ', tip: 'ไม่ต้องใส่ชื่อและเบอร์ลูกค้า คำตอบอาจผิดได้ โปรดตรวจเรื่องการชำระเงินและสัญญาอีกครั้ง', login: 'การเข้าสู่ระบบหมดอายุ โปรดรีเฟรชแล้วเข้าสู่ระบบใหม่', net: 'เชื่อมต่อไม่ได้ ลองอีกครั้ง', reply: 'ตอบกลับพนักงาน', save: 'บันทึก', ok: 'บันทึกแล้ว', by: 'จาก', people: 'แจ้งแล้ว {} คน', st: { new: 'รอดำเนินการ', doing: 'กำลังทำ', done: 'แก้แล้ว', rejected: 'ไม่แก้' }, say: 'เจ้านายตอบ' },
+    'zh-CN': { name: '小猫助手', open: '打开小猫助手', close: '关闭', hello: '你好，我可以帮你三件事：\n1. 系统怎么用\n2. 公司有什么产品、怎么介绍、客户适合哪一款\n3. 系统哪里不好用，或者对产品、服务有建议，我帮你写好交给老板', ph: '例如：不锈钢浴室柜怎么介绍？', send: '发送', wait: '小猫在想…', chat: '聊天', list: '建议 / 修改', fresh: '新对话', card: '系统修改草稿', idea: '建议草稿', kinds: ['系统修改', '建议'], wanted: '希望', same: '已经有人提过同一件事，提交后会加进那一条。', submit: '提交', drop: '不提交', sent: '已提交。老板看过后会处理，结果在「建议 / 修改」里看。', none: '还没有建议或修改。', tip: '不用写客户姓名和电话。答案可能有错，收款、合同、报价请再确认一次。', login: '登录已过期，请刷新页面重新登录。', net: '网络不通，请再试一次。', reply: '给员工的回复', save: '保存', ok: '已保存', by: '提出人', people: '{} 人提过', st: { new: '待处理', doing: '处理中', done: '已完成', rejected: '不采纳' }, say: '老板回复' },
+    'zh-TW': { name: '小貓助手', open: '打開小貓助手', close: '關閉', hello: '你好，我可以幫你三件事：\n1. 系統怎麼用\n2. 公司有什麼產品、怎麼介紹、客戶適合哪一款\n3. 系統哪裡不好用，或者對產品、服務有建議，我幫你寫好交給老闆', ph: '例如：不鏽鋼浴室櫃怎麼介紹？', send: '發送', wait: '小貓在想…', chat: '聊天', list: '建議 / 修改', fresh: '新對話', card: '系統修改草稿', idea: '建議草稿', kinds: ['系統修改', '建議'], wanted: '希望', same: '已經有人提過同一件事，提交後會加進那一條。', submit: '提交', drop: '不提交', sent: '已提交。老闆看過後會處理，結果在「建議 / 修改」裡看。', none: '還沒有建議或修改。', tip: '不用寫客戶姓名和電話。答案可能有錯，收款、合約、報價請再確認一次。', login: '登入已過期，請重新整理頁面再登入。', net: '網路不通，請再試一次。', reply: '給員工的回覆', save: '儲存', ok: '已儲存', by: '提出人', people: '{} 人提過', st: { new: '待處理', doing: '處理中', done: '已完成', rejected: '不採納' }, say: '老闆回覆' },
+    en: { name: 'Cat assistant', open: 'Open the cat assistant', close: 'Close', hello: 'Hi! I can help with three things:\n1. How to use this system\n2. Our products: what we have, how to present them, which one suits a customer\n3. Problems with the system, or ideas about products and service. I will write them up for the boss', ph: 'e.g. How do I present the stainless steel vanity?', send: 'Send', wait: 'Thinking…', chat: 'Chat', list: 'Ideas & fixes', fresh: 'New chat', card: 'Draft system fix', idea: 'Draft idea', kinds: ['System fix', 'Idea'], wanted: 'Wanted', same: 'Someone already reported this. Yours will be added to it.', submit: 'Submit', drop: 'Discard', sent: 'Submitted. The boss will review it; see the result under Ideas & fixes.', none: 'Nothing here yet.', tip: 'Leave out customer names and phone numbers. Answers can be wrong: double-check payments, contracts and quotes.', login: 'Your login has expired. Refresh the page and log in again.', net: 'No connection. Please try again.', reply: 'Reply to staff', save: 'Save', ok: 'Saved', by: 'From', people: 'Reported by {}', st: { new: 'New', doing: 'In progress', done: 'Done', rejected: 'Declined' }, say: 'Reply' },
+    ms: { name: 'Pembantu kucing', open: 'Buka pembantu kucing', close: 'Tutup', hello: 'Hai! Saya boleh bantu tiga perkara:\n1. Cara guna sistem ini\n2. Produk kita: apa yang ada, cara terangkan, yang mana sesuai untuk pelanggan\n3. Masalah sistem atau cadangan tentang produk dan servis. Saya tuliskan untuk bos', ph: 'Contoh: Bagaimana terangkan kabinet bilik air keluli tahan karat?', send: 'Hantar', wait: 'Sedang berfikir…', chat: 'Sembang', list: 'Cadangan', fresh: 'Sembang baharu', card: 'Draf pembaikan sistem', idea: 'Draf cadangan', kinds: ['Pembaikan sistem', 'Cadangan'], wanted: 'Dikehendaki', same: 'Sudah ada orang melaporkan perkara ini. Laporan anda akan ditambah.', submit: 'Hantar permintaan', drop: 'Buang', sent: 'Sudah dihantar. Bos akan menyemak; lihat keputusan di Cadangan.', none: 'Belum ada cadangan.', tip: 'Jangan tulis nama dan telefon pelanggan. Jawapan mungkin silap: semak semula bayaran, kontrak dan sebut harga.', login: 'Log masuk telah tamat. Muat semula halaman dan log masuk lagi.', net: 'Tiada sambungan. Cuba lagi.', reply: 'Balasan kepada staf', save: 'Simpan', ok: 'Disimpan', by: 'Daripada', people: 'Dilaporkan oleh {}', st: { new: 'Baharu', doing: 'Sedang dibuat', done: 'Selesai', rejected: 'Tidak diterima' }, say: 'Balasan bos' },
+    th: { name: 'ผู้ช่วยแมว', open: 'เปิดผู้ช่วยแมว', close: 'ปิด', hello: 'สวัสดี ช่วยได้สามเรื่อง:\n1. วิธีใช้ระบบ\n2. สินค้าของเรา มีอะไรบ้าง แนะนำอย่างไร แบบไหนเหมาะกับลูกค้า\n3. ปัญหาของระบบ หรือข้อเสนอแนะเรื่องสินค้าและบริการ จะเขียนส่งให้เจ้านาย', ph: 'เช่น แนะนำตู้ห้องน้ำสแตนเลสอย่างไร', send: 'ส่ง', wait: 'กำลังคิด…', chat: 'แชต', list: 'ข้อเสนอแนะ', fresh: 'แชตใหม่', card: 'ร่างแก้ไขระบบ', idea: 'ร่างข้อเสนอแนะ', kinds: ['แก้ไขระบบ', 'ข้อเสนอแนะ'], wanted: 'ต้องการ', same: 'มีคนแจ้งเรื่องนี้แล้ว ของคุณจะถูกเพิ่มเข้าไป', submit: 'ส่งคำขอ', drop: 'ไม่ส่ง', sent: 'ส่งแล้ว เจ้านายจะตรวจดู ดูผลได้ที่ข้อเสนอแนะ', none: 'ยังไม่มีข้อเสนอแนะ', tip: 'ไม่ต้องใส่ชื่อและเบอร์ลูกค้า คำตอบอาจผิดได้ โปรดตรวจเรื่องการชำระเงิน สัญญา และราคาอีกครั้ง', login: 'การเข้าสู่ระบบหมดอายุ โปรดรีเฟรชแล้วเข้าสู่ระบบใหม่', net: 'เชื่อมต่อไม่ได้ ลองอีกครั้ง', reply: 'ตอบกลับพนักงาน', save: 'บันทึก', ok: 'บันทึกแล้ว', by: 'จาก', people: 'แจ้งแล้ว {} คน', st: { new: 'รอดำเนินการ', doing: 'กำลังทำ', done: 'เสร็จแล้ว', rejected: 'ไม่รับ' }, say: 'เจ้านายตอบ' },
   };
   const lang = () => { const l = localStorage.getItem('houzy-lang') || 'zh-CN'; return T[l] ? l : 'zh-CN'; }, t = () => T[lang()];
   // 现在在哪一页哪一栏（后台、仓库用 v-xxx 分栏，财务用 #tabs）
@@ -57,15 +57,35 @@
   const form = el('form'), input = el('textarea'), send = el('button', 'main'), tip = el('small');
   input.rows = 1; input.maxLength = 1500; send.type = 'submit'; form.append(input, send); foot.append(form, tip);
   box.append(top, body, foot); document.body.append(cat, box);
-  let view = 'chat', busy = false;
+  let view = 'chat', busy = false, writing = '', waiting = null, warm = 0;
 
-  async function call(path, data) {
+  async function post(path, data) {
     const s = saved();
     if (!s?.access_token || s.expires_at * 1000 < Date.now()) throw Error(t().login);
     let r; try { r = await fetch(BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + s.access_token }, body: JSON.stringify(data) }); } catch { throw Error(t().net); }
-    const d = await r.json().catch(() => null);
-    if (!r.ok) throw Error(d?.error || d?.message || t().net);
-    return d;
+    if (!r.ok) { const d = await r.json().catch(() => null); throw Error(d?.error || d?.message || t().net); }
+    return r;
+  }
+  const call = async (path, data) => (await post(path, data)).json().catch(() => null);
+  // 回答一边写一边显示：每行一个 JSON
+  async function askCat(data, live) {
+    const r = await post('/functions/v1/houzy-assistant', data), reader = r.body.getReader(), dec = new TextDecoder();
+    let buf = '', text = '', fail = '';
+    try {
+      for (;;) {
+        const { done, value } = await reader.read(); buf += done ? '\n' : dec.decode(value, { stream: true });
+        const lines = buf.split('\n'); buf = lines.pop();
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const x = JSON.parse(line);
+          if (x.done) return x.done;
+          if (x.error) fail = x.error;
+          if (x.d) live(text += x.d);
+        }
+        if (done) break;
+      }
+    } catch { /* 断线：当作没答完 */ }
+    throw Error(fail || t().net);
   }
   const bubble = (text, cls) => { const m = el('div', 'hzc-msg' + (cls ? ' ' + cls : ''), text); body.append(m); return m; };
   const down = () => { body.scrollTop = body.scrollHeight; };
@@ -79,11 +99,11 @@
   function drawChat() {
     labels(); body.replaceChildren(); bubble(t().hello);
     talk.forEach(m => { bubble(m.text, m.role === 'user' ? 'me' : m.err ? 'err' : ''); if (m.request) card(m); });
-    if (busy) bubble(t().wait);
+    if (busy) waiting = bubble(writing || t().wait);
     down();
   }
   function card(m) {
-    const w = t(), q = m.request, c = el('div', 'hzc-card'); c.append(el('small', '', w.card), el('b', '', q.title), el('p', '', q.detail));
+    const w = t(), q = m.request, c = el('div', 'hzc-card'); c.append(el('small', '', q.kind === 'idea' ? w.idea : w.card), el('b', '', q.title), el('p', '', q.detail));
     if (q.wanted) c.append(el('p', '', w.wanted + '：' + q.wanted));
     if (q.same_as) c.append(el('small', '', w.same));
     if (m.state === 'sent') c.append(el('small', '', '✓ ' + w.sent));
@@ -92,17 +112,20 @@
       no.onclick = () => { delete m.request; keep(); drawChat(); };
       ok.onclick = async () => {
         ok.disabled = no.disabled = true;
-        try { await call('/rest/v1/rpc/system_request_submit', { p_page: m.page || page(), p_title: q.title, p_detail: q.detail, p_wanted: q.wanted, p_same: q.same_as }); m.state = 'sent'; keep(); drawChat(); }
+        try { await call('/rest/v1/rpc/system_request_submit', { p_page: m.page || page(), p_title: q.title, p_detail: q.detail, p_wanted: q.wanted, p_same: q.same_as, p_kind: q.kind || 'fix' }); m.state = 'sent'; keep(); drawChat(); }
         catch (e) { ok.disabled = no.disabled = false; c.querySelector('.hzc-err')?.remove(); c.append(el('small', 'hzc-err', e.message)); }
       };
     }
     body.append(c);
   }
   async function ask(text) {
-    busy = true; send.disabled = true; const mine = talk;
+    busy = true; writing = ''; send.disabled = true; const mine = talk;
     talk.push({ role: 'user', text }); keep(); drawChat();
     try {
-      const p = page(), a = await call('/functions/v1/houzy-assistant', { page: p, lang: lang(), messages: talk.filter(m => !m.err).slice(-12).map(m => ({ role: m.role, text: m.text })) });
+      const p = page(), a = await askCat({ stream: true, page: p, lang: lang(), messages: talk.filter(m => !m.err).slice(-12).map(m => ({ role: m.role, text: m.text })) }, text => {
+        if (talk !== mine) return; writing = text; if (view !== 'chat' || !waiting?.isConnected) return;
+        const low = body.scrollHeight - body.scrollTop - body.clientHeight < 60; waiting.textContent = text; if (low) down();   // 员工往上翻看时不抢
+      });
       mine.push({ role: 'assistant', text: a.answer, page: p, ...(a.request && { request: a.request }) });
     } catch (e) { mine.push({ role: 'assistant', text: e.message, err: true }); if (mine === talk && !input.value) input.value = text; }
     busy = false; send.disabled = false; keep(); if (view === 'chat') drawChat();
@@ -115,7 +138,7 @@
     if (!d.rows.length) return void bubble(w.none);
     for (const r of d.rows) {
       const c = el('div', 'hzc-card'), when = new Date(r.created_at).toLocaleDateString(lang(), { month: 'numeric', day: 'numeric' });
-      c.append(el('small', '', [w.st[r.status], when, r.page, r.by_name && w.by + ' ' + r.by_name, r.people > 1 && w.people.replace('{}', r.people)].filter(Boolean).join(' · ')), el('b', '', r.title), el('p', '', r.detail));
+      c.append(el('small', '', [w.kinds[r.kind === 'idea' ? 1 : 0], w.st[r.status], when, r.page, r.by_name && w.by + ' ' + r.by_name, r.people > 1 && w.people.replace('{}', r.people)].filter(Boolean).join(' · ')), el('b', '', r.title), el('p', '', r.detail));
       if (r.wanted) c.append(el('p', '', w.wanted + '：' + r.wanted));
       if (!d.manage) { if (r.reply) c.append(el('p', '', w.say + '：' + r.reply)); }
       else {
@@ -128,7 +151,10 @@
       body.append(c);
     }
   }
-  function show(next) { view = next; box.hidden = false; cat.hidden = true; if (view === 'chat') drawChat(); else drawList(); }
+  function show(next) {
+    // 打开聊天时先让服务器准备好资料，第一句答得快；不算次数
+    if (next === 'chat' && Date.now() - warm > 240000) { warm = Date.now(); post('/functions/v1/houzy-assistant', { warm: true }).catch(() => {}); }
+    view = next; box.hidden = false; cat.hidden = true; if (view === 'chat') drawChat(); else drawList(); }
   function hide() { box.hidden = true; cat.hidden = false; cat.focus(); }
   // 拖动小猫：松手记住位置（这台设备）；窗口变小时不会跑出画面
   const SPOT = 'houzy-cat-spot', M = 6; let from = null, moved = false, spot = null;

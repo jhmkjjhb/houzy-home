@@ -10,6 +10,7 @@ CREATE TABLE pushed(users uuid[],title text,body text,url text);
 CREATE FUNCTION _push_send(u uuid[],a text,b text,c text,d text) RETURNS void LANGUAGE sql AS $$ INSERT INTO pushed VALUES(u,a,b,c) $$;
 INSERT INTO profiles VALUES('${id(1)}','店员甲','staff',true),('${id(2)}','店员乙','staff',true),('${id(3)}','老板','superadmin',true),('${id(4)}','工厂','supplier',true),('${id(5)}','离职','staff',false),('${id(6)}','店长','store_manager',true),('${id(7)}','仓库','warehouse',true);`);
 const sql=await readFile(new URL('../supabase/system_assistant_migration.sql',import.meta.url),'utf8');await db.exec(sql);await db.exec(sql);
+const ideas=await readFile(new URL('../supabase/system_assistant_ideas_migration.sql',import.meta.url),'utf8');await db.exec(ideas);await db.exec(ideas);
 const as=async(i,q,p=[])=>{await db.exec(`SET ROLE authenticated;SELECT set_config('t.uid','${i?id(i):''}',false)`);try{return (await db.query(q,p)).rows;}finally{await db.exec('RESET ROLE');}};
 const no=async(i,q,re,m)=>{await assert.rejects(as(i,q),re,m);n++;};
 for(const i of [4,5,0])await no(i,'SELECT assistant_take()',/在职员工/,'outsider '+i);
@@ -33,8 +34,12 @@ for(const i of [1,6])await no(i,`SELECT system_request_update(${a},'done','')`,/
 await no(3,`SELECT system_request_update(${a},'live','')`,/状态不对/);await no(3,`SELECT system_request_update(999,'done','')`,/找不到/);
 await as(3,`SELECT system_request_update(${a},'doing','在看')`);ok((await db.query('SELECT * FROM pushed')).rows.length===1,'no noise while working');
 await as(3,`SELECT system_request_update(${a},'done','放大了')`);push=(await db.query('SELECT * FROM pushed')).rows;ok(push.length===2&&push[1].users.length===2,'both are told when it is done');
+const idea=Number((await as(1,`SELECT system_request_submit('staff.html','多进白色款','客人常问','进货',${a},'idea') x`))[0].x);
+ok(idea!==a&&(await list(1)).rows.find(r=>r.id===idea).kind==='idea'&&(await list(1)).rows.find(r=>r.id===a).kind==='fix','an idea is its own record, never merged into a system fix');
+ok((await db.query('SELECT title FROM pushed')).rows.some(r=>/新建议/.test(r.title)),'managers are told it is an idea');
+await no(1,"SELECT system_request_submit('p','t','d','',NULL,'x')",/类型不对/);await no(4,"SELECT system_request_submit('p','t','d','',NULL,'idea')",/在职员工/);
 ok(Number((await as(2,`SELECT system_request_submit('staff.html','又坏了','搜索又小了','',${a}) x`))[0].x)!==a,'a finished request is not reopened silently');
 await no(1,"SELECT system_request_submit('p','','d')",/写清楚/);await no(1,`SELECT system_request_submit('p','t',repeat('a',2001))`,/太长/);
-for(let i=0;i<19;i++)await as(1,`SELECT system_request_submit('p','t${i}','d')`);await no(1,"SELECT system_request_submit('p','t','d')",/今天提得太多/);
+for(let i=0;i<18;i++)await as(1,`SELECT system_request_submit('p','t${i}','d')`);await no(1,"SELECT system_request_submit('p','t','d')",/今天提得太多/);
 await db.exec('SET ROLE anon');for(const f of ['assistant_take()','system_request_list()',"system_request_submit('p','t','d')","system_request_update(1,'done','')"]){await assert.rejects(db.query('SELECT '+f),/permission denied/);n++;}
 console.log(n+' checks ok');process.exit(0);
