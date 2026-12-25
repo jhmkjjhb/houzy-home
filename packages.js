@@ -6,7 +6,7 @@
 'use strict';
 const root = document.getElementById('hp'); if (!root) return;
 const $ = i => document.getElementById('hp-' + i), WA = '60105898786', IMG = '/images/packages/';
-const PRICE = { condo: 22800, terrace: 53800, villa: 72800 }; // Ready Home 起价，RM
+const PRICE = { condo: 29999, terrace: 53800, villa: 72800 }; // Ready Home 起价，RM
 const HOMES=[
 {id:'condo',n:['公寓','Condo'],full:['公寓','Condo or apartment'],ex:['3 房 2 卫','3 bed 2 bath'],area:1000,know:['公寓交屋时多半已有橱柜和瓷砖，前两个套餐都保留。动工前要管理处书面批准，通常还要押金。','Condos usually come with kitchen cabinets and tiles, and the first two packages keep them. Works need written approval from management, usually with a deposit.']},
 {id:'terrace',n:['排屋','Terrace'],full:['排屋','Terrace house'],ex:['双层 4 房 3 卫','2-storey, 4 bed 3 bath'],area:2000,ext:90,aw:320,know:['加建要先向市政厅申请，图则要由专业人士签名。旧屋翻新量过再报价。','An extension needs council approval first, with plans signed by a professional. Old houses are quoted after a site visit.']},
