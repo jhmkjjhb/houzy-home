@@ -143,13 +143,6 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
 .btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 22px;border:1px solid var(--ink);font-size:12px;letter-spacing:.18em;text-transform:uppercase;transition:background-color .3s,color .3s}
 .btn:hover,.btn.k{background:var(--ink);color:var(--bg)}
 .btn.k:hover{background:transparent;color:var(--ink)}
-.pk{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap)}
-.pk article{background:var(--tile);padding:30px 26px 30px;transition:background-color 1.4s ease}
-.pk h3{font:400 16px/1.5 var(--serif);letter-spacing:.2em;margin:10px 0 20px}
-.pk .price{font:300 30px/1 var(--sans);letter-spacing:.04em}
-.pk .price.q{font-size:20px;line-height:1.35}
-.pk ul{margin:22px 0 26px;border-top:1px solid var(--rule)}
-.pk li{padding:10px 0;border-bottom:1px solid var(--rule);font-size:13px}
 .campaign{margin-top:22px}
 .campaign a{border-bottom:1px solid var(--rule);padding-bottom:3px}
 .ab{display:grid;grid-template-columns:1fr 1fr;gap:0 clamp(28px,4vw,64px)}
@@ -238,7 +231,7 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
   .hero .foot{grid-template-columns:1fr auto;gap:2px 12px;margin-top:14px;letter-spacing:.08em}.hero .cap{bottom:14px}.hero .foot #tagLine{grid-column:1/-1}.hero .foot #status{text-align:left;order:2}.hero .dots{order:3}
   .intro p.lead{font-size:22px}
   .goods{grid-template-columns:1fr 1fr}
-  .pk,.ab,.ct{grid-template-columns:1fr}
+  .ab,.ct{grid-template-columns:1fr}
   .block{padding-top:56px;margin-top:30px}
   #careers{margin:40px var(--pad) 0}
   .ft{grid-template-columns:1fr 1fr;padding-top:60px;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
@@ -295,6 +288,7 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
         }, true);
       })();
     </script>
+<link rel="stylesheet" href="/packages.css?v=20261225">
 </head>
 <body>
 
@@ -366,13 +360,22 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
     <a class="tile t2 photo-tile" href="https://houzyhomestore.com" target="_blank" rel="noopener"><img src="images/home/t-shop-1400.webp" srcset="images/home/t-shop-700.webp 700w, images/home/t-shop-1400.webp 1400w" sizes="(max-width:899px) 100vw, 38vw" alt="" loading="lazy"><span class="lab"><span data-i18n="h7_shop_h">Online Shop</span><small data-i18n="h7_s_shop">Shop online</small></span></a>
     <a class="tile t2 photo-tile" href="/partner.html"><img src="images/home/t-partner-1400.webp" srcset="images/home/t-partner-700.webp 700w, images/home/t-partner-1400.webp 1400w" sizes="(max-width:899px) 100vw, 38vw" alt="" loading="lazy"><span class="lab"><span data-i18n="h7_partner">Partners</span><small data-i18n="partner_link">Partner with HOUZY</small></span></a>
 
-    <!-- Packages -->
+    <!-- Packages: content, prices and the drop animation live in packages.js / packages.css -->
     <section class="block" id="packages" aria-labelledby="pkg-h">
-      <div class="bh"><h2 class="h" id="pkg-h" data-i18n="pkg_h2">Renovation Packages</h2><p class="soft" data-i18n="pkg_p">Transparent pricing, what you see is what you get</p></div>
-      <div class="pk">
-        <article><p class="s soft" data-i18n="pkg1_area">For 80m²</p><h3 data-i18n="pkg1_name">Standard Package</h3><p class="price q" data-i18n="pkg_quote">Priced by area &amp; style</p><ul><li data-i18n="pkg1_l1"></li><li data-i18n="pkg1_l2"></li><li data-i18n="pkg1_l3"></li><li data-i18n="pkg1_l4"></li></ul><a class="btn" href="https://wa.me/60105898786?text=Hi%2C%20I%20would%20like%20a%20free%20estimate%20for%20the%20Standard%20Package.%20I%20will%20send%20my%20floor%20plan." target="_blank" rel="noopener" data-i18n="pkg_est">Get a free estimate</a></article>
-        <article><p class="s soft"><span data-i18n="pkg2_area">For 120m²</span> · <span data-i18n="pkg_popular">Most Popular</span></p><h3 data-i18n="pkg2_name">Premium Package</h3><p class="price q" data-i18n="pkg_quote">Priced by area &amp; style</p><ul><li data-i18n="pkg2_l1"></li><li data-i18n="pkg2_l2"></li><li data-i18n="pkg2_l3"></li><li data-i18n="pkg2_l4"></li></ul><a class="btn k" href="https://wa.me/60105898786?text=Hi%2C%20I%20would%20like%20a%20free%20estimate%20for%20the%20Premium%20Package.%20I%20will%20send%20my%20floor%20plan." target="_blank" rel="noopener" data-i18n="pkg_est">Get a free estimate</a></article>
-        <article><p class="s soft" data-i18n="pkg3_area">For 150m²</p><h3 data-i18n="pkg3_name">Luxury Package</h3><p class="price q" data-i18n="pkg_quote">Priced by area &amp; style</p><ul><li data-i18n="pkg3_l1"></li><li data-i18n="pkg3_l2"></li><li data-i18n="pkg3_l3"></li><li data-i18n="pkg3_l4"></li></ul><a class="btn" href="https://wa.me/60105898786?text=Hi%2C%20I%20would%20like%20a%20free%20estimate%20for%20the%20Luxury%20Package.%20I%20will%20send%20my%20floor%20plan." target="_blank" rel="noopener" data-i18n="pkg_est">Get a free estimate</a></article>
+      <div id="hp">
+      <div class="bh"><h2 id="pkg-h" data-hp="h">See what your reno costs</h2><p class="soft" data-hp="sub">Pick your home, then a package, for a rough price.</p></div>
+      <div class="quote">
+        <div class="view"><div id="hp-homes" role="group" aria-labelledby="pkg-h"></div>
+          <div id="hp-stage"><div class="mdl" id="hp-mdl"><button type="button" class="im" id="hp-im"><img alt="" id="hp-i0"><img alt="" id="hp-i1"><span id="hp-fls2"></span></button><div id="hp-fx" aria-hidden="true"></div></div><button type="button" id="hp-bfb"></button><span id="hp-cap"></span></div></div>
+        <div class="deal" id="hp-deal"><h3 class="k" id="hp-pkt" data-hp="pk">Pick a package</h3><div id="hp-packs" role="group" aria-labelledby="hp-pkt"></div>
+          <div class="dp"><p id="hp-tag"></p><div id="hp-pz" aria-live="polite"><span id="hp-price"></span></div><p id="hp-base"></p>
+            <a class="wa" id="hp-wa3" href="https://wa.me/60105898786" target="_blank" rel="noopener" data-hp="btn">Get my quote on WhatsApp</a><p id="hp-tip" data-hp="tip"></p><a class="planb" id="hp-planb" href="https://wa.me/60105898786" target="_blank" rel="noopener" data-hp="plan">Upload floor plan</a></div></div>
+      </div>
+      <details id="hp-rd"><summary><span><b id="hp-rh" role="heading" aria-level="3"></b><small id="hp-rl"></small></span><i aria-hidden="true"></i></summary><p class="hint" data-hp="rs"></p><div class="rooms" id="hp-rooms"></div><button type="button" class="btn" id="hp-less" data-hp="less"></button></details>
+      <div class="sec"><h2 id="hp-ih"></h2><div class="cols"><div class="box"><h3 data-hp="inc"></h3><ul id="hp-inc"></ul></div><div class="box n"><h3 data-hp="exc"></h3><ul id="hp-exc"></ul></div></div><p class="hint" id="hp-know"></p></div>
+      <div class="hook"><div><h2 data-hp="hook"></h2><p id="hp-hookp" data-hp="hookp"></p><a class="wa" id="hp-wa2" href="https://wa.me/60105898786" target="_blank" rel="noopener" data-hp="btn"></a></div></div>
+      <p class="ill" data-hp="ill"></p>
+      <dialog id="hp-zoom"><button type="button" id="hp-zx" data-hp="close"></button><img id="hp-zi" alt=""></dialog>
       </div>
       <p class="soft s campaign"><a href="/campaign/renewal-2026.html#calculator"><span data-i18n="campaign_title">Ready for a new home? Save 8% this season.</span> <span data-i18n="campaign_cta">See how much you save</span> →</a></p>
     </section>
@@ -502,16 +505,6 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
         space5_h:'Consultation · Showroom Tour', space5_sub:'Showroom Tour — TOUCH. COMPARE. CREATE.',
         space5_tag:'Touch · Compare · Create Your Dream Home', space5_p:'Inspiration · Materials · Support · One-Stop Solution',
         pkg_label:'CLEAR PRICING', pkg_h2:'Renovation Packages', pkg_h2_en:'Renovation Packages',
-        pkg_p:'Transparent pricing, what you see is what you get', pkg_popular:'Most Popular',
-        pkg1_name:'Standard Package', pkg1_name_en:'Standard Package', pkg1_area:'For 80m²',
-        pkg1_l1:'Full House Tiles', pkg1_l2:'3m Kitchen Cabinet', pkg1_l3:'1 Bathroom Set', pkg1_l4:'Hardware & Accessories',
-        pkg1_cta:'Enquire',
-        pkg2_name:'Premium Package', pkg2_name_en:'Premium Package', pkg2_area:'For 120m²',
-        pkg2_l1:'Floor & Wall Tiles', pkg2_l2:'Kitchen Cabinet', pkg2_l3:'2 Bathroom Sets', pkg2_l4:'Full Hardware Set',
-        pkg2_cta:'Book Now',
-        pkg3_name:'Luxury Package', pkg3_name_en:'Luxury Package', pkg3_area:'For 150m²',
-        pkg3_l1:'Upgraded Tiles & Kitchen', pkg3_l2:'2 Bathroom Sets', pkg3_l3:'Premium Hardware', pkg3_l4:'Full Coverage',
-        pkg3_cta:'Enquire',
         shop_label:'ONLINE STORE', shop_h2:'Shop Online', shop_h2_en:'Shop Online',
         shop_p:'Premium materials delivered to your door',
         shop_f1_h:'Authentic Products', shop_f1_sub:'Authentic Products', shop_f1_p:'Brand direct supply, guaranteed authentic',
@@ -567,16 +560,6 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
         space5_h:'洽谈区 · 展厅全景', space5_sub:'展厅全景 — 触摸·对比·创造',
         space5_tag:'触摸 · 对比 · 创造理想家', space5_p:'场景灵感 · 材质甄选 · 专业陪伴 · 一站式配齐',
         pkg_label:'透明定价', pkg_h2:'整装套餐', pkg_h2_en:'Renovation Packages',
-        pkg_p:'报价清楚，项目明细一目了然', pkg_popular:'最受欢迎',
-        pkg1_name:'标准套餐', pkg1_name_en:'Standard Package', pkg1_area:'适用80m²',
-        pkg1_l1:'全屋瓷砖', pkg1_l2:'厨房橱柜 3米', pkg1_l3:'卫浴套装 × 1', pkg1_l4:'五金辅材',
-        pkg1_cta:'咨询详情',
-        pkg2_name:'品质套餐', pkg2_name_en:'Premium Package', pkg2_area:'适用120m²',
-        pkg2_l1:'全屋瓷砖（地+墙）', pkg2_l2:'厨房橱柜', pkg2_l3:'卫浴套装 × 2', pkg2_l4:'五金/辅材全套',
-        pkg2_cta:'立即预约',
-        pkg3_name:'奢华套餐', pkg3_name_en:'Luxury Package', pkg3_area:'适用150m²',
-        pkg3_l1:'升级瓷砖+整体厨房', pkg3_l2:'卫浴套装 × 2', pkg3_l3:'五金辅材+升级配件', pkg3_l4:'扩大面积全覆盖',
-        pkg3_cta:'咨询详情',
         shop_label:'线上商城', shop_h2:'线上商城', shop_h2_en:'Shop Online',
         shop_p:'足不出户，精选建材直达您家',
         shop_f1_h:'正品保障', shop_f1_sub:'正品保障', shop_f1_p:'品牌直供，假一赔十',
@@ -632,16 +615,6 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
         space5_h:'洽談區 · 展廳全景', space5_sub:'展廳全景 — 觸摸·對比·創造',
         space5_tag:'觸摸 · 對比 · 創造理想家', space5_p:'場景靈感 · 材質甄選 · 專業陪伴 · 一站式配齊',
         pkg_label:'透明定價', pkg_h2:'整裝套餐', pkg_h2_en:'Renovation Packages',
-        pkg_p:'報價清楚，項目明細一目了然', pkg_popular:'最受歡迎',
-        pkg1_name:'標準套餐', pkg1_name_en:'Standard Package', pkg1_area:'適用80m²',
-        pkg1_l1:'全屋瓷磚', pkg1_l2:'廚房櫥櫃 3米', pkg1_l3:'衛浴套裝 × 1', pkg1_l4:'五金輔材',
-        pkg1_cta:'諮詢詳情',
-        pkg2_name:'品質套餐', pkg2_name_en:'Premium Package', pkg2_area:'適用120m²',
-        pkg2_l1:'全屋瓷磚（地+牆）', pkg2_l2:'廚房櫥櫃', pkg2_l3:'衛浴套裝 × 2', pkg2_l4:'五金/輔材全套',
-        pkg2_cta:'立即預約',
-        pkg3_name:'奢華套餐', pkg3_name_en:'Luxury Package', pkg3_area:'適用150m²',
-        pkg3_l1:'升級瓷磚+整體廚房', pkg3_l2:'衛浴套裝 × 2', pkg3_l3:'五金輔材+升級配件', pkg3_l4:'擴大面積全覆蓋',
-        pkg3_cta:'諮詢詳情',
         shop_label:'線上商城', shop_h2:'線上商城', shop_h2_en:'Shop Online',
         shop_p:'足不出戶，精選建材直達您家',
         shop_f1_h:'正品保障', shop_f1_sub:'正品保障', shop_f1_p:'品牌直供，假一賠十',
@@ -697,16 +670,6 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
         space5_h:'Perbincangan · Lawatan Pameran', space5_sub:'Lawatan Pameran — SENTUH. BANDINGKAN. CIPTA.',
         space5_tag:'Sentuh · Bandingkan · Cipta Rumah Impian', space5_p:'Inspirasi · Bahan · Sokongan · Penyelesaian Satu Henti',
         pkg_label:'HARGA JELAS', pkg_h2:'Pakej Renovasi', pkg_h2_en:'Renovation Packages',
-        pkg_p:'Harga telus, apa yang anda lihat itulah yang anda dapat', pkg_popular:'Paling Popular',
-        pkg1_name:'Pakej Standard', pkg1_name_en:'Standard Package', pkg1_area:'Untuk 80m²',
-        pkg1_l1:'Jubin Seluruh Rumah', pkg1_l2:'Kabinet Dapur 3m', pkg1_l3:'Set Bilik Mandi × 1', pkg1_l4:'Perkakasan & Aksesori',
-        pkg1_cta:'Tanya Lanjut',
-        pkg2_name:'Pakej Premium', pkg2_name_en:'Premium Package', pkg2_area:'Untuk 120m²',
-        pkg2_l1:'Jubin Lantai & Dinding', pkg2_l2:'Kabinet Dapur', pkg2_l3:'Set Bilik Mandi × 2', pkg2_l4:'Set Perkakasan Penuh',
-        pkg2_cta:'Tempah Sekarang',
-        pkg3_name:'Pakej Mewah', pkg3_name_en:'Luxury Package', pkg3_area:'Untuk 150m²',
-        pkg3_l1:'Jubin & Dapur Naik Taraf', pkg3_l2:'Set Bilik Mandi × 2', pkg3_l3:'Perkakasan Premium', pkg3_l4:'Liputan Penuh',
-        pkg3_cta:'Tanya Lanjut',
         shop_label:'KEDAI DALAM TALIAN', shop_h2:'Beli Dalam Talian', shop_h2_en:'Shop Online',
         shop_p:'Bahan premium dihantar terus ke pintu anda',
         shop_f1_h:'Produk Tulen', shop_f1_sub:'Produk Tulen', shop_f1_p:'Bekalan terus dari jenama, dijamin tulen',
@@ -762,16 +725,6 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
         space5_h:'ห้องปรึกษา · ทัวร์โชว์รูม', space5_sub:'ทัวร์โชว์รูม — สัมผัส เปรียบเทียบ สร้างสรรค์',
         space5_tag:'สัมผัส · เปรียบเทียบ · สร้างบ้านในฝัน', space5_p:'แรงบันดาลใจ · วัสดุ · การสนับสนุน · โซลูชันครบวงจร',
         pkg_label:'ราคาชัดเจน', pkg_h2:'แพ็กเกจรีโนเวท', pkg_h2_en:'Renovation Packages',
-        pkg_p:'ราคาโปร่งใส สิ่งที่คุณเห็นคือสิ่งที่คุณได้รับ', pkg_popular:'ยอดนิยมที่สุด',
-        pkg1_name:'แพ็กเกจมาตรฐาน', pkg1_name_en:'Standard Package', pkg1_area:'สำหรับ 80m²',
-        pkg1_l1:'กระเบื้องทั้งบ้าน', pkg1_l2:'ตู้ครัว 3 เมตร', pkg1_l3:'ชุดห้องน้ำ × 1', pkg1_l4:'อุปกรณ์และอุปกรณ์เสริม',
-        pkg1_cta:'สอบถาม',
-        pkg2_name:'แพ็กเกจพรีเมียม', pkg2_name_en:'Premium Package', pkg2_area:'สำหรับ 120m²',
-        pkg2_l1:'กระเบื้องพื้นและผนัง', pkg2_l2:'ตู้ครัว', pkg2_l3:'ชุดห้องน้ำ × 2', pkg2_l4:'ชุดอุปกรณ์ครบครัน',
-        pkg2_cta:'จองเลย',
-        pkg3_name:'แพ็กเกจหรูหรา', pkg3_name_en:'Luxury Package', pkg3_area:'สำหรับ 150m²',
-        pkg3_l1:'กระเบื้องและครัวอัปเกรด', pkg3_l2:'ชุดห้องน้ำ × 2', pkg3_l3:'อุปกรณ์พรีเมียม', pkg3_l4:'ครอบคลุมพื้นที่เต็มรูปแบบ',
-        pkg3_cta:'สอบถาม',
         shop_label:'ร้านค้าออนไลน์', shop_h2:'ช้อปออนไลน์', shop_h2_en:'Shop Online',
         shop_p:'วัสดุพรีเมียมจัดส่งถึงประตูบ้านคุณ',
         shop_f1_h:'สินค้าแท้', shop_f1_sub:'สินค้าแท้', shop_f1_p:'จำหน่ายโดยตรงจากแบรนด์ รับประกันของแท้',
@@ -873,7 +826,7 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
 <script>
 /* New homepage strings (5 languages), merged into the existing i18n table. */
 const homeV7Translations = {
-  en:{pkg_quote:'Priced by area & style',pkg_est:'Get a free estimate',h7_h1:'A home worth living in, beyond the render',h7_tag_sub:'HOUZY HOME · One-stop home renovation, Johor Bahru',
+  en:{h7_h1:'A home worth living in, beyond the render',h7_tag_sub:'HOUZY HOME · One-stop home renovation, Johor Bahru',
       wa_auto_title:'Renovation enquiry',wa_auto_desc:'Send a message with your home type and renovation needs',wa_human_title:'Talk to our team',wa_human_desc:'Speak directly with HOUZY staff',wa_send_hint:'Please send your message after WhatsApp opens.',wa_auto_short:'Enquire',wa_human_short:'WhatsApp us',
       h7_morning:'Morning — it starts with a kitchen that just works',h7_afternoon:'Afternoon — a place for everyone at home',h7_evening:'After work — the light you want to hurry home to',h7_night:'Late at night — time for the home to grow quiet',
       h7_open:'Showroom open · until 7:30 pm',h7_before:'Showroom opens at 10:00 am',h7_closed:'Showroom closed · opens 10:00 am tomorrow',
@@ -883,7 +836,7 @@ const homeV7Translations = {
       h7_shop_h:'Online Shop',h7_all:'All products →',h7_all_plain:'All products',h7_c1:'10 build stages',h7_c2:'43 checkpoints',h7_a1:'2023 · Started in Johor Bahru',
       h7_hening:'',h7_kayu:'',h7_krim:'',h7_senja:'',h7_serambi:'',h7_batu:'',
       h7_f_showroom:'Showroom',h7_f_follow:'Follow',h7_f_contact:'Contact',h7_f_more:'More',h7_hours:'Daily 10:00 – 19:30',h7_from:'From {p}'},
-  'zh-CN':{pkg_quote:'按面积与风格报价',pkg_est:'发户型图免费估价',h7_h1:'家，不该只活在效果图里',h7_tag_sub:'HOUZY HOME · 新山一站式家居整装',
+  'zh-CN':{h7_h1:'家，不该只活在效果图里',h7_tag_sub:'HOUZY HOME · 新山一站式家居整装',
       wa_auto_title:'装修咨询',wa_auto_desc:'发送消息，说明房型与装修需求',wa_human_title:'联系人工客服',wa_human_desc:'直接与 HOUZY 员工沟通',wa_send_hint:'打开 WhatsApp 后，请按发送开始咨询。',wa_auto_short:'装修咨询',wa_human_short:'WhatsApp 咨询',
       h7_morning:'早晨，从一个顺手好用的厨房开始',h7_afternoon:'午后，让家里每个人都有自己的位置',h7_evening:'下班了，总有一盏想早点回去的灯',h7_night:'夜深了，家该安静下来',
       h7_open:'展厅营业中 · 至 19:30',h7_before:'展厅 10:00 开门',h7_closed:'展厅已打烊 · 明早 10:00',
@@ -893,7 +846,7 @@ const homeV7Translations = {
       h7_shop_h:'线上商城',h7_all:'全部商品 →',h7_all_plain:'全部商品',h7_c1:'10 道工序',h7_c2:'43 个验收自检点',h7_a1:'2023 · 新山起步',
       h7_hening:'静白',h7_kayu:'原木',h7_krim:'奶油',h7_senja:'暮金',h7_serambi:'廊下',h7_batu:'石墨',
       h7_f_showroom:'展厅',h7_f_follow:'关注',h7_f_contact:'联系',h7_f_more:'更多',h7_hours:'每天 10:00 – 19:30',h7_from:'{p} 起'},
-  'zh-TW':{pkg_quote:'按面積與風格報價',pkg_est:'發戶型圖免費估價',h7_h1:'家，不該只活在效果圖裡',h7_tag_sub:'HOUZY HOME · 新山一站式家居整裝',
+  'zh-TW':{h7_h1:'家，不該只活在效果圖裡',h7_tag_sub:'HOUZY HOME · 新山一站式家居整裝',
       wa_auto_title:'裝修諮詢',wa_auto_desc:'傳送訊息，說明房型與裝修需求',wa_human_title:'聯絡人工客服',wa_human_desc:'直接與 HOUZY 員工溝通',wa_send_hint:'開啟 WhatsApp 後，請按傳送開始諮詢。',wa_auto_short:'裝修諮詢',wa_human_short:'WhatsApp 諮詢',
       h7_morning:'早晨，從一個順手好用的廚房開始',h7_afternoon:'午後，讓家裡每個人都有自己的位置',h7_evening:'下班了，總有一盞想早點回去的燈',h7_night:'夜深了，家該安靜下來',
       h7_open:'展廳營業中 · 至 19:30',h7_before:'展廳 10:00 開門',h7_closed:'展廳已打烊 · 明早 10:00',
@@ -903,7 +856,7 @@ const homeV7Translations = {
       h7_shop_h:'線上商城',h7_all:'全部商品 →',h7_all_plain:'全部商品',h7_c1:'10 道工序',h7_c2:'43 個驗收自檢點',h7_a1:'2023 · 新山起步',
       h7_hening:'靜白',h7_kayu:'原木',h7_krim:'奶油',h7_senja:'暮金',h7_serambi:'廊下',h7_batu:'石墨',
       h7_f_showroom:'展廳',h7_f_follow:'關注',h7_f_contact:'聯絡',h7_f_more:'更多',h7_hours:'每天 10:00 – 19:30',h7_from:'{p} 起'},
-  ms:{pkg_quote:'Harga ikut keluasan & gaya',pkg_est:'Dapatkan anggaran percuma',h7_h1:'Rumah untuk didiami, bukan sekadar render',h7_tag_sub:'HOUZY HOME · Ubah suai rumah sehenti, Johor Bahru',
+  ms:{h7_h1:'Rumah untuk didiami, bukan sekadar render',h7_tag_sub:'HOUZY HOME · Ubah suai rumah sehenti, Johor Bahru',
       wa_auto_title:'Pertanyaan ubah suai',wa_auto_desc:'Hantar mesej tentang jenis rumah dan keperluan anda',wa_human_title:'Hubungi pasukan kami',wa_human_desc:'Berbual terus dengan kakitangan HOUZY',wa_send_hint:'Sila hantar mesej selepas WhatsApp dibuka.',wa_auto_short:'Tanya kami',wa_human_short:'WhatsApp kami',
       h7_morning:'Pagi — bermula dengan dapur yang mudah digunakan',h7_afternoon:'Petang — ruang untuk setiap ahli keluarga',h7_evening:'Selepas kerja — lampu yang membuat anda mahu cepat pulang',h7_night:'Lewat malam — masa untuk rumah menjadi tenang',
       h7_open:'Bilik pameran dibuka · hingga 7:30 mlm',h7_before:'Bilik pameran dibuka 10:00 pagi',h7_closed:'Bilik pameran ditutup · dibuka 10:00 pagi esok',
@@ -913,7 +866,7 @@ const homeV7Translations = {
       h7_shop_h:'Kedai Dalam Talian',h7_all:'Semua produk →',h7_all_plain:'Semua produk',h7_c1:'10 peringkat kerja',h7_c2:'43 titik semakan',h7_a1:'2023 · Bermula di Johor Bahru',
       h7_hening:'',h7_kayu:'',h7_krim:'',h7_senja:'',h7_serambi:'',h7_batu:'',
       h7_f_showroom:'Bilik Pameran',h7_f_follow:'Ikuti',h7_f_contact:'Hubungi',h7_f_more:'Lagi',h7_hours:'Setiap hari 10:00 – 19:30',h7_from:'Dari {p}'},
-  th:{pkg_quote:'ราคาตามพื้นที่และสไตล์',pkg_est:'ขอประเมินราคาฟรี',h7_h1:'บ้านที่อยู่ได้จริง ไม่ใช่แค่ภาพเรนเดอร์',h7_tag_sub:'HOUZY HOME · รีโนเวทบ้านครบวงจร ยะโฮร์บาห์รู',
+  th:{h7_h1:'บ้านที่อยู่ได้จริง ไม่ใช่แค่ภาพเรนเดอร์',h7_tag_sub:'HOUZY HOME · รีโนเวทบ้านครบวงจร ยะโฮร์บาห์รู',
       wa_auto_title:'ปรึกษาเรื่องรีโนเวท',wa_auto_desc:'ส่งข้อความเกี่ยวกับประเภทบ้านและความต้องการ',wa_human_title:'คุยกับทีมงาน',wa_human_desc:'ติดต่อพนักงาน HOUZY โดยตรง',wa_send_hint:'กรุณาส่งข้อความหลังจากเปิด WhatsApp',wa_auto_short:'สอบถาม',wa_human_short:'WhatsApp หาเรา',
       h7_morning:'ยามเช้า เริ่มจากครัวที่ใช้งานง่าย',h7_afternoon:'ยามบ่าย ให้ทุกคนในบ้านมีมุมของตัวเอง',h7_evening:'เลิกงานแล้ว มีไฟดวงหนึ่งที่อยากรีบกลับไปหา',h7_night:'ดึกแล้ว ถึงเวลาที่บ้านจะเงียบสงบ',
       h7_open:'โชว์รูมเปิดอยู่ · ถึง 19:30 น.',h7_before:'โชว์รูมเปิด 10:00 น.',h7_closed:'โชว์รูมปิดแล้ว · เปิดพรุ่งนี้ 10:00 น.',
@@ -1061,6 +1014,7 @@ document.querySelectorAll('a[href="#careers"]').forEach(a => a.addEventListener(
 /* Apply the saved language now that the new strings exist (also renders time-of-day text). */
 setLanguage(localStorage.getItem('houzy-lang') || 'en'); setInterval(applyTime, 30000);
 </script>
+<script src="/packages.js?v=20261225" defer></script>
 <script src="/mascot.js?v=20261224" defer></script>
 <script src="/photo-guard.js" defer></script>
 <script src="/wa-float.js?v=20261224" defer></script>
