@@ -166,3 +166,6 @@ html:not([lang^="zh"]) #packages .pk span, html:not([lang^="zh"]) #packages .pla
 }
 #packages #hp-rd{margin-top:clamp(40px,5vw,72px)}
 #packages{overflow-x:clip;overflow-clip-margin:40px}
+#packages .pk b{font-size:clamp(13px,3.7vw,15px)}
+#packages #hp-homes button{font-size:clamp(14px,1.45vw,19px)}
+html:not([lang^="zh"]) #packages #hp-homes button{letter-spacing:.02em}
