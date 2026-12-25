@@ -719,6 +719,18 @@ CCTV 监控摄像头（含布线+主机分摊）	CCTV camera (wiring and recorde
   ];
   const allTerms = [...pairs, ...catalog, ...exportTerms, ...specTerms, ...specTermsExtra, ...descriptionTerms, ...optionTerms, ...nameTerms, ...tileTerms, ...tileExtra, ...formulaTerms, ...uiExtra];
   const dict = new Map(allTerms);
+  // 只整句匹配（不拆进别的句子里替换）
+  [
+    ['🤖 AI 开单','🤖 AI order entry'],['量尺照片','Site measurement photos'],['上传量尺照片','Upload measurement photos'],['现场标好尺寸的照片一次全选，AI 读数字、按房间分好；核对后直接出报价表。','Select all marked-up site photos at once. AI reads the dimensions and sorts them by room; check them and the quote is ready.'],
+    ['或填','or enter'],['点「＋ 人工增加项」自己填名称、数量、单价，会算进这间的小计；名称、数量、单价都填好后会移到上面「已选」里。','Use “＋ Add custom item” to enter a name, quantity and unit price. It counts towards this space and moves up to “Selected” once all three are filled in.'],
+    ['室内油漆','Interior painting'],['全屋室内油漆（墙面 + 天花）','Whole-home interior painting (walls + ceilings)'],['所有室内房间加上墙面 + 天花油漆','Add wall + ceiling painting to all indoor spaces'],
+    ['归属阶段','Work stage'],['成本（员工看）','Cost (staff only)'],['RM/项','RM/item'],['每单必做','Included in every job'],['施工房间地面面积合计','Total floor area of spaces with works'],
+    ['自定义优惠','Custom discounts'],['名称自己写，报价单上逐项显示','Name each one yourself; listed separately on the quote'],['＋ 加一项优惠','＋ Add discount'],['报价单上叫','Name on quote'],
+    ['✎ 改名','✎ Rename'],['给这个方案改名','Rename this plan'],['还没有云端报价。保存后会显示在这里。','No cloud quotes yet. Saved quotes appear here.'],['保护、清运','Protection & waste removal'],
+    ['全部展开','Expand all'],['全部收起','Collapse all'],['不计入','Exclude'],['恢复计入','Include again'],['未计入总价','Not in total'],['打折','Discount'],['点金额可给这一组优惠价（只改本方案）','Click the amount to set a group price (this plan only)'],['点金额可给这一项优惠价（只改本方案）','Click the amount to set an item price (this plan only)'],
+    ['例如：屋顶瓦片翻新','e.g. roof tile renewal'],['例如：8 mm 钢化玻璃 + 铝框','e.g. 8 mm tempered glass + aluminium frame'],['硬装施工优惠','Build works discount'],['先在「① 户型」选房屋类型。','Choose the property type under “① Property” first.'],
+    ['开工','Commencement of works'],['完工','Upon completion'],['安装前','Before installation'],['尾款','Final payment'],['厨房做好','Kitchen completed']
+  ].forEach(([zh, en]) => { if (!dict.has(zh)) dict.set(zh, en); });
   const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const patternTerms = [...allTerms.filter(([zh]) => zh.length >= 3), ...optionTerms.filter(([zh]) => zh.length >= 2), ...tileTerms.filter(([zh]) => zh.length >= 2), ...formulaTerms.filter(([zh]) => zh.length >= 3)];
   const pattern = new RegExp(patternTerms.map(([zh]) => escapeRegExp(zh)).sort((a, b) => b.length - a.length).join('|'), 'g');
@@ -728,6 +740,12 @@ CCTV 监控摄像头（含布线+主机分摊）	CCTV camera (wiring and recorde
     if (!/[\u3400-\u9fff]/.test(value)) return value;
     const exact = dict.get(value.trim());
     if (exact) return value.replace(value.trim(), exact);
+    const group = value.match(/^(\s*\d+\.\s*)(.+?)(\s*)$/);
+    if (group && dict.has(group[2])) return group[1] + dict.get(group[2]) + group[3];
+    value = value.replace(/^墙面已加\s*(\d+)\/(\d+)\s*间，天花已加\s*(\d+)\/(\d+)\s*间。.*$/, 'Walls added in $1/$2 spaces, ceilings in $3/$4. One click adds “Wall renovation” (skim coat + paint) and “Ceiling repainting” to all indoor spaces. False ceilings already include paint and tiled walls such as bathrooms are skipped. Areas follow each space’s dimensions; choose the method and paint brand under “④ Materials”.')
+      .replace(/^有\s*(\d+)\s*项用的是参考价（公司还没核定）：(.*)$/, (_, n, list) => `${n} items use reference prices not yet confirmed by the company: ${list.replace(/、/g, ', ')}`)
+      .replace(/^基础\s*(\d+)\s*车 \+ 铲除面积 (\S+) \+ 砸墙 (\S+) \+ 旧件 (\S+?)（进位）$/, '$1 base trip + strip-out area $2 + wall demolition $3 + old fittings $4 (rounded up)');
+    if (!/[\u3400-\u9fff]/.test(value)) return value;
     value = value.replace(/^读取失败：/, 'Could not load: ').replace(/最近云端保存：(.+?)（第\s*(\d+)\s*份）/, 'Last cloud save: $1 (slot $2)').replace(/ · 本机有修改，几秒后自动同步/, ' · local changes will sync in a few seconds').replace(/ · 当前报价已自动同步/, ' · this quote is synced').replace(/ · 当前报价还没连到云端/, ' · this quote is not linked to the cloud yet').replace(/^第\s*(\d+)\s*份 · /, 'Slot $1 · ').replace(/和其他(.+?)一起选/, (_, x) => 'Select together with other ' + (dict.get(x) || x).toLowerCase()).replace(/会排出\s*(\d+)\s*个空间：/, 'Will create $1 spaces: ').replace(/还没有\s*(.+?)平面图/, (_, l) => `No ${l.trim()} floor plan yet`).replace(/^\s*底层 Ground Floor\s*$/, 'Ground Floor')
       .replace(/这间是加建部分（新建地基、墙、屋顶，按\s*([\d.]+)\s*平方尺算）/, 'This space is an extension (new foundation, walls and roof, priced at $1 sq ft)')
       .replace(/^\s*第\s*(\d+)\s*期\s*$/, 'Instalment $1').replace(/\s*小计\s*$/, ' subtotal').replace(/(\d+)\s*楼\s*·\s*/, 'L$1 · ')
