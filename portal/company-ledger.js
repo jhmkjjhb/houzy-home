@@ -97,10 +97,12 @@
       <div>${st.hits.filter(h=>h.kind===st.kind).map((h,i)=>`<button type="button" class="btn secondary" data-ahit="${i}" style="display:block;width:100%;text-align:left;margin:0 0 6px"><b>${esc(h.no)}</b> · ${esc(h.customer_name||'')} <span class="sub">${esc(h.address||h.description||'')}</span></button>`).join('')||(st.q.trim().length>=2?'<p class="sub">没找到。</p>':'')}</div>`}
     ${st.kind!=='store'&&st.kind!=='asset'?`<label style="display:block;margin-bottom:10px"><span>费用类别</span><select data-a="cat" style="width:100%">${Object.entries(CATS).map(([k,n])=>`<option value="${k}"${st.cat===k?' selected':''}>${n}</option>`).join('')}</select></label>`:''}
     ${st.kind==='asset'?'':`<label style="display:block;margin-bottom:10px"><span>付给谁</span><input data-a="payee" value="${esc(st.payee)}" maxlength="120" style="width:100%"></label>`}
-    ${need?`<label style="display:block;margin-bottom:4px"><span>付款当天的汇率：${fxAsk(x.currency,C)}</span><input data-a="rate" inputmode="decimal" value="${esc(st.rate)}" placeholder="${FX_WEAK.includes(x.currency)?'例：1.62（1 马币换 1.62 人民币）':'例：3.45'}" style="width:100%"></label><p class="sub" data-aconv style="margin:0 0 10px">${conv()}</p>`:''}
+    ${need?`<label style="display:block;margin-bottom:4px"><span>付款当天的汇率：${fxAsk(x.currency,C)}</span><input data-a="rate" inputmode="decimal" value="${esc(st.rate)}" placeholder="${FX_WEAK.includes(x.currency)?'例：1.57（1 马币换 1.57 人民币）':'例：3.45'}" style="width:100%"></label><p class="sub" data-aconv style="margin:0 0 10px">${conv()}</p>`:''}
     ${optional?'':`<label style="display:block;margin-bottom:10px"><span>备注（可不填）</span><input data-a="note" value="${esc(st.note)}" style="width:100%"></label>`}`}
     <p class="msg err" style="margin:4px 0 0">${esc(st.err)}</p></div>`;
   };
+  // 人民币支出：带出那天之前最近一次实际换汇的汇率，可以改
+  if(x.currency==='CNY')sb.rpc('finance_fx_latest',{p_on:x.entry_date||null}).then(({data})=>{if(!data||st.rate)return;st.rate=String(data.rate);const i=host.querySelector('[data-a="rate"]');if(i){i.value=st.rate;const c=host.querySelector('[data-aconv]');if(c)c.textContent=conv()+`（${data.date} 实际换汇的汇率）`;}},()=>{});
   let timer=null;
   host.addEventListener('input',e=>{const a=e.target.dataset.a;if(!a)return;
    if(a==='payee')st.payee=e.target.value;if(a==='ostaff')st.ostaff=e.target.value;if(a==='omonth')st.omonth=e.target.value;if(a==='note')st.note=e.target.value;if(a==='aname')st.aname=e.target.value;if(a==='months')st.months=e.target.value;
@@ -190,7 +192,7 @@
     <td>${esc(x.entry_date||'')}<div class="sub">${esc(x.description||'')}${x.counterparty?' · '+esc(x.counterparty):''}</div></td><td class="num">${x.direction==='in'?'+':'−'} ${MONEY(x.amount,x.currency)}</td>
     <td><b>${esc(LABEL[s.kind]||s.kind)}</b><div class="sub">${esc(DESTL(s))}${s.person?' · '+esc(s.person):''}</div></td><td><span class="pill ${ok?'ok':'review'}">把握 ${Math.round(s.confidence*100)}%</span><div class="sub">${esc(s.reason)}</div></td></tr>`;}).join('')}
    </tbody></table></div>
-   <div class="actions" style="margin-top:10px;align-items:flex-end">${needRate?`<label style="display:block;max-width:300px;font-size:12px;color:var(--muted)">勾选里有人民币要算进马来西亚的单，这批的汇率：1 马币 = 几人民币？<input id="ai-rate" inputmode="decimal" value="${esc(aiRate)}" placeholder="例：1.62" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:15px"></label>`:''}<button class="btn" type="button" data-ai-apply>按建议确认勾选的（${aiSug.filter(s=>s.pick).length} 笔）</button></div>
+   <div class="actions" style="margin-top:10px;align-items:flex-end">${needRate?`<label style="display:block;max-width:300px;font-size:12px;color:var(--muted)">勾选里有人民币要算进马来西亚的单，这批的汇率：1 马币 = 几人民币？<input id="ai-rate" inputmode="decimal" value="${esc(aiRate)}" placeholder="例：1.57" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:15px"></label>`:''}<button class="btn" type="button" data-ai-apply>按建议确认勾选的（${aiSug.filter(s=>s.pick).length} 笔）</button></div>
    <p class="msg ${aiNote.err?'err':''}" id="ai-note" style="margin:8px 0 0">${esc(aiNote.text||'')}</p>`;
  }
  async function applyAi(btn){

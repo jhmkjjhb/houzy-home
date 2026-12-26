@@ -318,7 +318,7 @@ const AREAS = () => {
   if (!m && !f) return [{ k: 'new', n: '新请款', subs: [['new']] }, { k: 'mine', n: '我的请款', subs: [['mine']] }];
   return [{ k: 'home', n: '今天要做', subs: [['overview', '今天要做']] }, { k: 'in', n: '收钱', subs: f ? [['recon', '收款对账']] : [] },
     { k: 'out', n: '付钱', subs: [m && ['approve', '待批准'], f && ['pay', '待付款'], ['new', '新请款'], ['mine', '我的请款'], f && ['advance', '垫付'], f && ['payroll', '工资', 'payroll.html'], isOwner() && ['record', '记支付']].filter(Boolean) },
-    { k: 'bank', n: '银行核对', subs: f ? [['bankout', '导入流水 · 付款对账'], ['ledger', '公司总账', 'company-ledger.html']] : [] },
+    { k: 'bank', n: '银行核对', subs: f ? [['bankout', '导入流水 · 付款对账'], ['close', '月底对账'], ['ledger', '公司总账', 'company-ledger.html']] : [] },
     { k: 'rep', n: '报表', subs: [['sum', '总览'], ['board', '每月收支 · 欠款'], ['profit', '每单利润'], ['month', '门店月账'], f && ['people', '人员'], f && ['otype', '开销分类'], f && ['budget', '预算', 'budget.html'], m && ['perf', '业绩', 'staff.html?view=reports']].filter(Boolean) }].filter(a => a.subs.length);
 };
 // 「记支付」和「新请款」同一张表单；整装单看板算在「每单利润」里
@@ -364,6 +364,7 @@ async function loadHomeLists() {
   jobs.push(approvals().then(a => { lists.appr2 = a; }));
   if (isFin()) jobs.push(rpc('renovation_expense_list', { p_scope: 'pay' }).then(r => { lists.pay = r; }));
   if (isFin()) jobs.push(reconAll('todo').then(r => { lists.recon = r; lists.reconRefunds = r.refunds; }));
+  if (isFin()) jobs.push(closeStatus().then(r => { lists.close = r; }));
   lists.homeErr = false; await Promise.all(jobs.map(j => j.catch(() => { lists.homeErr = true; }))); homeListsAt = lists.homeErr ? 0 : Date.now();
 }
 async function refreshCountsOld() {
@@ -386,7 +387,11 @@ const cur = () => form.sel?.kind === 'store' ? form.cur : (form.sel?.currency ||
 // 汇率问法：比马币便宜的（人民币、港币）问「1 马币 = 几块外币」，其他问「1 外币 = 几马币」。内部都换成「1 外币 = ? 马币」
 const FX_WEAK = ['CNY', 'HKD'], FX_ZH = { CNY: '人民币', HKD: '港币', USD: '美元', SGD: '新币', EUR: '欧元', MYR: '马币' };
 const fxAsk = (c, t = 'MYR') => FX_WEAK.includes(c) ? `1 ${FX_ZH[t] || t} = 几${FX_ZH[c] || c}？` : `1 ${FX_ZH[c] || c} = 几${FX_ZH[t] || t}？`;
-const fxHint = c => FX_WEAK.includes(c) ? '例：1.62（就是 1 马币换 1.62 人民币）' : '例：3.45';
+// 最近一次实际换汇的汇率（1 马币 = 几人民币）：付人民币时先带出来，可以改
+let FXL = null, FXAT = 0;
+const loadFx = () => FXAT && Date.now() - FXAT < 600000 ? Promise.resolve(FXL) : rpc('finance_fx_latest').then(r => { FXAT = Date.now(); return FXL = r; }).catch(() => null);
+const fxNote = c => c === 'CNY' && FXL ? `最近一次实际换汇（${E(FXL.date)}）是 1 马币 = ${FXL.rate} 人民币。` : '';
+const fxHint = c => FX_WEAK.includes(c) ? '例：1.57（就是 1 马币换 1.57 人民币）' : '例：3.45';
 const fxToRate = (c, v) => { const n = Number(String(v ?? '').replace(/,/g, '')); return n > 0 ? (FX_WEAK.includes(c) ? Math.round(1e6 / n) / 1e6 : n) : 0; };
 const fxFromRate = (c, r) => { const n = Number(r); return n > 0 ? (FX_WEAK.includes(c) ? Math.round(1e4 / n) / 1e4 : n) : ''; };
 // 门店资产按月分摊：每月 = 总额 ÷ 月数（最后一个月补零头），加进那家店那个月的「门店开销」
@@ -565,7 +570,7 @@ function drawNew() {
    ${cats.length ? `<label>类别<div class="pick">${cats.map(k => `<button type="button" data-cat="${k}" class="${f.category === k ? 'on' : ''}">${CAT[k]}</button>`).join('')}</div></label>` : s.kind === 'store' ? otypeHTML(f, '') : ''}
    ${proj ? pcFormHTML(f, proj) : ''}
    ${C !== 'CNY' ? `<div class="row"><label>付款币种（国外买材料用外币付就改这里）<select data-f="fx"><option value="">${C === 'MYR' ? 'RM 马币' : C}（和这一单一样）</option>${FX_CUR.filter(c => c !== C).map(c => `<option value="${c}"${f.fx === c ? ' selected' : ''}>${FX_NAME[c] || c}</option>`).join('')}</select></label>
-    ${f.fx ? `<label>汇率：${fxAsk(f.fx, C)}<input data-f="fx_rate" inputmode="decimal" value="${E(f.fx_rate)}" placeholder="${fxHint(f.fx)}"></label>` : ''}</div>
+    ${f.fx ? `<label>汇率：${fxAsk(f.fx, C)}<input data-f="fx_rate" inputmode="decimal" value="${E(f.fx_rate)}" placeholder="${fxHint(f.fx)}"></label>` : ''}</div>${f.fx === 'CNY' && FXL ? `<p class="hint" style="margin-top:-4px">${fxNote('CNY')}</p>` : ''}
     ${f.fx ? `<p class="hint" style="margin-top:-4px"><span data-fx-total>${fxTotal()}</span>${f.paid ? '已付款请填付款当天的实际汇率。' : '这里先填预估汇率；财务付款时按付款当天实际汇率重算。'}</p>` : ''}` : ''}
    ${f.parts.map((p, i) => `<div class="row">${proj ? `<label>子订单<select data-part="${i}" data-k="wo"><option value="">整单公共（清运、运费等）</option>${wos.map(w => `<option value="${w.id}" ${p.wo === w.id ? 'selected' : ''}>${E(w.name)}${w.assignee ? ' · ' + E(w.assignee) : ''}</option>`).join('')}</select></label>` : ''}
      <label>金额 ${f.fx || (C === 'MYR' ? 'RM' : C)}<input data-part="${i}" data-k="amount" inputmode="decimal" value="${E(p.amount)}" placeholder="0.00"></label>${f.parts.length > 1 ? `<div style="flex:0 0 auto;align-self:end;margin-bottom:10px"><button type="button" class="btn red" data-unsplit="${i}">删</button></div>` : ''}</div>`).join('')}
@@ -607,6 +612,7 @@ $('view').addEventListener('input', e => {
   if (tab !== 'new') return; const t = e.target;
   if (t.matches('[data-search]')) { form.q = t.value; runSearch(); return; }
   if (t.matches('[data-ostaff]')) form.ostaff = t.value; if (t.matches('[data-omonth]')) form.omonth = t.value; if (t.matches('[data-ocny]')) form.ocny = t.value; if (t.matches('[data-ocnyacct]')) form.ocnyacct = t.value;
+  if (t.dataset.f === 'fx' && !form.fx_rate && t.value === 'CNY') loadFx().then(r => { if (r && tab === 'new' && form?.fx === 'CNY' && !form.fx_rate) { form.fx_rate = String(r.rate); drawNew(); } });
   if (t.dataset.f) { form[t.dataset.f] = t.value; if (t.dataset.f === 'cur' || t.dataset.f === 'fx' || t.dataset.f === 'acct' || t.dataset.f === 'bank_type') drawNew(); }
   else if (t.dataset.part !== undefined) form.parts[+t.dataset.part][t.dataset.k] = t.value;
   else if (t.dataset.pcn) form.pcNew[t.dataset.pcn] = t.value;
@@ -1378,9 +1384,9 @@ $('view').addEventListener('click', e => {
   });
 });
 VIEWS.pay = async () => {
-  const r = await rpc('renovation_expense_list', { p_scope: 'pay' }), byCur = {}; r.forEach(x => byCur[x.currency] = (byCur[x.currency] || 0) + Number(x.amount)); const sum = Object.entries(byCur).map(([c, n]) => money(n, c)).join(' + ') || money(0);
+  const [r] = await Promise.all([rpc('renovation_expense_list', { p_scope: 'pay' }), loadFx()]), byCur = {}; r.forEach(x => byCur[x.currency] = (byCur[x.currency] || 0) + Number(x.amount)); const sum = Object.entries(byCur).map(([c, n]) => money(n, c)).join(' + ') || money(0);
   if (tab !== 'pay') return;
-  $('view').innerHTML = `<div class="card"><h2>待付款 · ${r.length} 笔 · ${sum}</h2><p class="hint">照着收款人和账号转账，转完上传付款回单（银行转账截图或 PDF，必传），点「已付」。请款人会收到回单，转给收款方。</p>${r.length ? r.map(x => itemHTML(x, `<div class="acts" data-payrow="${x.id}">${x.orig_currency ? `<input data-paid-fx data-cur="${E(x.orig_currency)}" data-orig="${x.orig_amount}" inputmode="decimal" value="${fxFromRate(x.orig_currency, x.fx_rate)}" title="付款当天实际汇率：${fxAsk(x.orig_currency)}" placeholder="实际汇率：${fxAsk(x.orig_currency)}" style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px;width:170px">` : ''}<select data-paid-acct title="从哪个户口付" style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px">${acctOpts(x.paid_account || (x.orig_currency ? '国内银行' : x.currency === 'MYR' ? 'UOB 马币' : ''), '付款户口')}</select><input data-paid-who placeholder="谁垫的" value="${E(x.advanced_by || '')}" ${x.paid_account === '个人垫付' ? '' : 'hidden'} style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px;width:90px"><input type="date" value="${today()}" data-paid-on style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px"><input placeholder="转账参考号" data-paid-ref style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px;width:150px"><label class="btn sec" style="margin:0;min-height:36px;padding:6px 12px;font-size:14px;color:var(--green)">回单（必传）<input type="file" accept="image/*,application/pdf" data-paid-proof hidden></label><button type="button" class="btn" data-act="pay" data-id="${x.id}">已付</button><button type="button" class="btn red" data-act="reject" data-id="${x.id}">退回</button></div>`)).join('') : '<p class="hint">没有待付款。</p>'}</div>`;
+  $('view').innerHTML = `<div class="card"><h2>待付款 · ${r.length} 笔 · ${sum}</h2><p class="hint">照着收款人和账号转账，转完上传付款回单（银行转账截图或 PDF，必传），点「已付」。请款人会收到回单，转给收款方。</p>${FXL && r.some(x => x.orig_currency === 'CNY') ? `<p class="hint">人民币的汇率已带出最近一次实际换汇：1 马币 = ${FXL.rate} 人民币（${E(FXL.date)}）。这次换的不一样就改。</p>` : ''}${r.length ? r.map(x => itemHTML(x, `<div class="acts" data-payrow="${x.id}">${x.orig_currency ? `<input data-paid-fx data-cur="${E(x.orig_currency)}" data-orig="${x.orig_amount}" inputmode="decimal" value="${x.orig_currency === 'CNY' && FXL ? FXL.rate : fxFromRate(x.orig_currency, x.fx_rate)}" title="${fxNote(x.orig_currency)}付款当天实际汇率：${fxAsk(x.orig_currency)}" placeholder="实际汇率：${fxAsk(x.orig_currency)}" style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px;width:170px">` : ''}<select data-paid-acct title="从哪个户口付" style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px">${acctOpts(x.paid_account || (x.orig_currency ? '国内银行' : x.currency === 'MYR' ? 'UOB 马币' : ''), '付款户口')}</select><input data-paid-who placeholder="谁垫的" value="${E(x.advanced_by || '')}" ${x.paid_account === '个人垫付' ? '' : 'hidden'} style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px;width:90px"><input type="date" value="${today()}" data-paid-on style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px"><input placeholder="转账参考号" data-paid-ref style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px;width:150px"><label class="btn sec" style="margin:0;min-height:36px;padding:6px 12px;font-size:14px;color:var(--green)">回单（必传）<input type="file" accept="image/*,application/pdf" data-paid-proof hidden></label><button type="button" class="btn" data-act="pay" data-id="${x.id}">已付</button><button type="button" class="btn red" data-act="reject" data-id="${x.id}">退回</button></div>`)).join('') : '<p class="hint">没有待付款。</p>'}</div>`;
   // 最近 60 天已付款：方便发现挂错单的，点「改归属」改过去
   const since = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
   const done = (await rpc('renovation_expense_list', { p_scope: 'all' })).filter(x => x.status === 'paid' && String(x.paid_on || '') >= since).slice(0, 40);
@@ -1627,6 +1633,60 @@ function balanceHtml(list, full) {
    <p class="bal-note">余额 = 总账里这个账户所有收入 − 支出（作废的不算）。按导入的流水算，最新到「截至」那天；之后的进出要等下次导流水${full ? '' : ' · <a href="company-ledger.html">去公司总账</a>'}。</p>`;
 }
 const fillBalances = () => { const box = document.getElementById('fx-bal'); if (!box) return; loadBalances(true).then(list => { if (list && box.isConnected) box.innerHTML = balanceHtml(list); }).catch(e => { box.innerHTML = `<p class="bal-note">公司余额读不到：${/function|schema cache/i.test(e.message) ? '需要先在数据库运行 finance_balances_migration.sql' : E(e.message)}</p>`; }); };
+// ---------- 月底对账：每个户口填银行实际余额，和总账比；都核对完，老板关账，旧月份就锁住 ----------
+let closeMonth = '', closeCache = null;
+const closeStatus = m => rpc('finance_close_status', { p_month: m || null }).catch(e => { if (/function|schema cache/i.test(e.message || '')) return null; throw e; }); // 数据库还没开通：当作没有
+const CLOSE_TODO = [['statement', '个月的 UOB 流水还没导', 'bankout'], ['receipts', '笔收款还没查到账', 'recon'], ['payments', '笔付款还没对银行流水', 'bankout'], ['pending', '笔请款还没批准或退回', ''], ['fx_unpaid', '笔外币请款还没付（实际汇率没定）', 'pay'], ['ledger', '笔公司总账待确认', 'company-ledger.html']];
+// 一个人民币账包含几个户口：分开填，系统加起来比
+const closeParts = a => a.advance ? ['公司还欠'] : a.currency === 'CNY' && !/国内银行|支付宝|微信/.test(a.account) ? ['国内银行', '支付宝', '微信', '人民币现金'] : ['实际余额'];
+const closeNum = v => String(v ?? '').replace(/[,\s]/g, '');
+function closeAcctHTML(a, i, closed) {
+  const done = a.actual != null && !a.stale, diff = a.actual != null ? Math.round((a.actual - a.system) * 100) / 100 : null;
+  return `<div class="item"><div class="item-head"><b>${E(a.account)}</b><span class="money">${money(a.system, a.currency)}</span></div>
+    <small>${a.advance ? '总账算出公司还欠 TA 的钱（垫的 − 还的）' : '总账算出的月底余额'}${!a.advance && Number(a.system) < 0 ? ' · <b class="bad" style="color:var(--red)">户口不会是负数：有进账漏记，或把别人垫的钱当成公司付的</b>' : ''}</small>
+    ${done ? `<small>实际 <b>${money(a.actual, a.currency)}</b> · ${diff ? `<b style="color:var(--red)">差 ${money(diff, a.currency)}</b>` : '<b style="color:var(--ok)">对得上 ✓</b>'} · ${E(a.by)} ${klTime(a.at)}${a.note ? ` · 原因：<ai-tr>${E(a.note)}</ai-tr>` : ''}</small>` : a.stale ? '<small><b style="color:var(--red)">对完之后总账又变了，要重新对</b></small>' : ''}
+    ${closed ? '' : `<details ${done ? '' : 'open'} style="margin-top:6px"><summary class="hint">${done ? '重新对' : a.advance ? '跟本人核对后填' : '打开银行 / 支付宝 / 微信，填月底那天的余额'}</summary><form data-close-form="${i}"><div class="row">${closeParts(a).map(k => `<label>${k}（${a.currency === 'CNY' ? '¥' : 'RM'}）<input name="p" data-part="${k}" inputmode="decimal" value="${E(a.parts?.[k] ?? '')}" placeholder="没有就填 0" required></label>`).join('')}</div>
+      <label>差在哪里（对得上不用填）<input name="note" maxlength="500" value="${done ? E(a.note || '') : ''}"></label><p class="hint" data-close-diff></p><button type="submit" class="btn">保存</button></form></details>`}</div>`;
+}
+VIEWS.close = async () => {
+  const d = await closeStatus(closeMonth);
+  if (tab !== 'close') return;
+  if (!d) { $('view').innerHTML = '<div class="card"><h2>月底对账</h2><p class="hint">还没开通：需要先在数据库运行 finance_month_close_migration.sql</p></div>'; return; }
+  closeCache = d; closeMonth = d.month;
+  const todo = CLOSE_TODO.filter(([k]) => Number(d.todo[k])), left = d.accounts.filter(a => a.actual == null || a.stale).length, off = d.accounts.some(a => a.actual != null && !a.stale && Number(a.actual) !== Number(a.system)), ready = !todo.length && !left && d.accounts.length;
+  const months = monthsBack(13).slice(0, -1).reverse(); if (!months.includes(d.month)) months.push(d.month);
+  $('view').innerHTML = `<div class="card"><h2>月底对账 ${d.closed ? '<span class="tag paid">已关账</span>' : ''}</h2><p class="hint">先把该核对的清完，再对每个户口的余额，最后总经理 / 管理员关账。关账后，这个月和以前的钱都不能再改。</p>
+     <label style="max-width:220px">月份<select data-close-month>${months.map(m => `<option value="${m}"${m === d.month ? ' selected' : ''}>${ymZh(m)}</option>`).join('')}</select></label></div>
+   ${d.closed ? '' : `<div class="card"><h2>1. 到${ymZh(d.month)}底为止，还没核对的</h2>${todo.length ? todo.map(([k, n, go]) => `<div class="item"><div class="item-head"><span><b>${d.todo[k]}</b> ${n}</span>${go ? (/html/.test(go) ? `<a class="link" href="${go}">去处理 →</a>` : `<button type="button" class="fx-act" data-close-go="${go}">去处理 →</button>`) : '<small>店长批准</small>'}</div></div>`).join('') : '<p class="hint" style="color:var(--ok)">✓ 都核对完了</p>'}</div>`}
+   ${!d.closed && d.advance_twice.length ? `<div class="card"><h2>个人垫的钱，公司户口也扣了（${d.advance_twice.length} 笔）</h2><p class="hint">金额一样、日期相近，很可能是同一笔。确实是个人垫的，点「公司没出这笔钱」，公司户口会补回同样金额；公司还欠垫付人的数不变。不是同一笔就不用理。</p>${d.advance_twice.map(x => `<div class="item"><div class="item-head"><b>${money(x.amount, x.currency)}</b><small>${E(x.who)}</small></div><small>公司户口：${E(x.out_date)} <ai-tr>${E(x.text)}</ai-tr></small><small>个人垫付：${E(x.adv_date)} <ai-tr>${E(x.adv_text)}</ai-tr></small><div class="acts"><button type="button" class="btn sec" data-close-adv="${x.out_id}|${x.adv_id}">公司没出这笔钱</button></div></div>`).join('')}</div>` : ''}
+   <div class="card"><h2>${d.closed ? '' : '2. '}各户口余额</h2>${d.accounts.map((a, i) => closeAcctHTML(a, i, d.closed)).join('') || '<p class="hint">总账里还没有户口。</p>'}</div>
+   ${d.landed.length ? `<div class="card"><h2>中国采购，还没记运费或清关（${d.landed.length} 张单）</h2><p class="hint">只是提醒，不影响关账。运费没记，这张单的成本会偏低、利润会偏高。</p>${d.landed.map(x => `<div class="item"><div class="item-head"><b>${E(x.no)} · ${E(x.name || '')}</b><span class="money">${RM(x.goods)}</span></div></div>`).join('')}</div>` : ''}
+   <div class="card">${d.closed ? `<h2>${ymZh(d.month)}已关账</h2>${d.owner && d.locked === d.month ? '<p class="hint">一定要改旧账才重新打开，会留记录。</p><button type="button" class="btn red" data-close-reopen>重新打开</button>' : `<p class="hint">${d.owner ? `已经关到${ymZh(d.locked)}，要从最近那个月开始打开。` : '要改旧账，请总经理 / 管理员重新打开。'}</p>`}`
+     : `<h2>3. 关账</h2><p class="hint">${!d.ended ? '这个月还没过完。' : ready ? off ? '有户口对不上。要关账，必须写明为什么接受这个差额。' : '都对上了，可以关账。' : `还不能关：${[todo.length && '有没核对完的', left && `还有 ${left} 个户口没对余额`].filter(Boolean).join('，')}。`}${d.owner ? '' : ' 关账由总经理 / 管理员来点。'}</p>${d.owner ? `<button type="button" class="btn" data-close-now ${ready && d.ended ? '' : 'disabled'}>关账：${ymZh(d.month)}</button>` : ''}`}
+    ${d.history.length ? `<details style="margin-top:10px"><summary class="hint">关账记录</summary>${d.history.map(h => `<div class="item"><b>${ymZh(h.month)}</b><small>${E(h.closed_by)} ${klTime(h.closed_at)} 关账${h.note ? ' · <ai-tr>' + E(h.note) + '</ai-tr>' : ''}</small>${h.reopened_at ? `<small>${E(h.reopened_by)} ${klTime(h.reopened_at)} 重新打开 · <ai-tr>${E(h.reason)}</ai-tr></small>` : ''}</div>`).join('')}</details>` : ''}</div>`;
+};
+$('view').addEventListener('change', e => { if (e.target.matches('[data-close-month]')) { closeMonth = e.target.value; show(); } });
+$('view').addEventListener('input', e => {
+  const f = e.target.closest('[data-close-form]'); if (!f) return;
+  const a = closeCache.accounts[f.dataset.closeForm], v = [...f.querySelectorAll('[data-part]')].map(i => closeNum(i.value)), out = f.querySelector('[data-close-diff]');
+  if (v.some(x => x === '' || !Number.isFinite(Number(x)))) { out.textContent = ''; return; }
+  const df = Math.round((v.reduce((s, x) => s + Number(x), 0) - Number(a.system)) * 100) / 100; out.textContent = df ? `和总账差 ${money(df, a.currency)}，请写差在哪里` : '✓ 对得上'; out.style.color = df ? 'var(--red)' : 'var(--ok)';
+});
+$('view').addEventListener('submit', e => {
+  const f = e.target.closest('[data-close-form]'); if (!f) return; e.preventDefault();
+  guarded(async () => { const a = closeCache.accounts[f.dataset.closeForm], b = f.querySelector('[type=submit]'), parts = {}; f.querySelectorAll('[data-part]').forEach(i => { parts[i.dataset.part] = closeNum(i.value); }); b.disabled = true;
+    try { const r = await rpc('finance_balance_check', { p_month: closeCache.month, p_account: a.account, p_currency: a.currency, p_parts: parts, p_note: f.elements.note.value.trim() }); say(Number(r.diff) ? `已保存，差 ${money(r.diff, a.currency)}。` : '✓ 对得上，已保存。'); homeListsAt = 0; await VIEWS.close(); } finally { b.disabled = false; } });
+});
+$('view').addEventListener('click', e => {
+  const b = e.target.closest('[data-close-go],[data-close-adv],[data-close-now],[data-close-reopen]'); if (!b) return; const m = closeCache.month;
+  if (b.dataset.closeGo) { tab = b.dataset.closeGo; if (tab === 'bankout') { boardStore = ''; bankAcct = ''; bankScope = 'todo'; } show(); return; }
+  guarded(async () => {
+    if (b.dataset.closeAdv) { if (!confirm('确定这笔是个人垫的、公司户口没有出钱？公司户口会补回同样金额。')) return; const [o, a] = b.dataset.closeAdv.split('|'); await rpc('finance_advance_link', { p_out: o, p_adv: a }); say('已补回公司户口。'); }
+    else if (b.hasAttribute('data-close-now')) { const off = closeCache.accounts.some(a => Number(a.actual) !== Number(a.system)); let why = ''; if (off) { why = (prompt('有户口对不上。为什么接受这个差额？') || '').trim(); if (!why) return; } if (!confirm(`关账 ${ymZh(m)}？这个月和以前的钱都不能再改。`)) return; await rpc('finance_month_close', { p_month: m, p_note: why }); say(`${ymZh(m)}已关账。`); }
+    else { const why = (prompt('为什么要重新打开？（会留记录，也会通知财务）') || '').trim(); if (!why) return; await rpc('finance_month_reopen', { p_month: m, p_reason: why }); say(`${ymZh(m)}已重新打开，改完要重新关账。`); }
+    homeListsAt = 0; await VIEWS.close();
+  });
+});
 // 今天要做：只列要处理的，做完就少一项
 VIEWS.overview = async () => {
   await loadHomeLists();
@@ -1636,13 +1696,14 @@ VIEWS.overview = async () => {
   const amt = (a, k = 'amount') => byCurrency(a, x => (x.kind === 'refund' ? -1 : 1) * Number(x[k] || 0));
   const old = age(recon, 'paid_on'), un = [['expense_no_dest', '支出没归处'], ['income_no_source', '进账没来由'], ['unclassified', '没分类'], ['no_person', '没写是谁'], ['no_pair', '换汇 / 转账没配对']].filter(([k]) => Number(u[k])), unN = un.reduce((s, [k]) => s + Number(u[k]), 0);
   const R = ap.refunds || [], L = ap.late || [], W = ap.payroll || [];
+  const c = lists.close, cN = c && !c.closed ? c.accounts.filter(a => a.actual == null || a.stale).length : 0, cT = c ? Object.values(c.todo).reduce((s, v) => s + Number(v), 0) : 0;
   const grp = {
-    appr: row(R.length, `批 ${R.length} 笔退款`, '批准后财务才能付款', amt(R, 'due'), '去批', 'approve') + row(W.length, `批 ${W.map(p => E(p.month)).join('、')} 工资`, W.map(p => p.people + ' 个人').join('、'), amt(W.map(p => ({ ...p, currency: 'MYR' })), 'net'), '去批', 'approve')
+    appr: (isOwner() && c && !c.closed && !cN && !cT && c.accounts.length ? row(1, `${ymZh(c.month)}可以关账了`, '都核对完了，关账后旧数字不能再改', '', '去关账', 'close') : '') + row(R.length, `批 ${R.length} 笔退款`, '批准后财务才能付款', amt(R, 'due'), '去批', 'approve') + row(W.length, `批 ${W.map(p => E(p.month)).join('、')} 工资`, W.map(p => p.people + ' 个人').join('、'), amt(W.map(p => ({ ...p, currency: 'MYR' })), 'net'), '去批', 'approve')
       + (isMgr() ? row(appr.length, `批 ${appr.length} 笔请款`, '批准后财务才能付款', amt(appr), '去批', 'approve') : '') + row(L.length, `补批 ${L.length} 笔已经付掉的支出`, '看看认不认可', amt(L), '去看', 'approve'),
     in: isFin() ? row(recon.length, `查 ${recon.length} 笔收款有没有到账`, old > 0 ? `最久一笔 ${old} 天` : '今天刚登记', amt(recon), '去查', 'recon', old > 3) + row(refunds.length, `付 ${refunds.length} 笔退款`, '店长已经批准', amt(refunds, 'approved'), '去付', 'recon') : '',
     out: isFin() ? row(pay.length, `付 ${pay.length} 笔请款`, '都已经批准', amt(pay), '去付', 'pay') : '',
     bank: isFin() ? row((stmt.missing || []).length, `导入 UOB 银行流水`, `还没导：${(stmt.missing || []).map(E).join('、')}`, '', '去导入', 'bankout', true) + row(Number(counts.bankout || 0), `核对 ${Number(counts.bankout || 0)} 笔已付的款`, '对银行流水的金额、日期和参考号', '', '去核对', 'bankout')
-      + row(Number(u.paid_no_account), `${Number(u.paid_no_account)} 笔已付款没选户口`, '在付款对账里筛「未填」补上', '', '去补', 'bankout') + row(unN, `公司总账还有 ${unN} 笔没归`, un.map(([k, n]) => u[k] + ' 笔' + n).join(' · '), '', '去处理', 'company-ledger.html') : '' };
+      + row(Number(u.paid_no_account), `${Number(u.paid_no_account)} 笔已付款没选户口`, '在付款对账里筛「未填」补上', '', '去补', 'bankout') + row(unN, `公司总账还有 ${unN} 笔没归`, un.map(([k, n]) => u[k] + ' 笔' + n).join(' · '), '', '去处理', 'company-ledger.html') + (c && !c.closed ? row(cN, `对 ${ymZh(c.month)}底的余额`, `还有 ${cN} 个户口没对`, '', '去对', 'close') : '') : '' };
   const sec = (h, body) => body ? `<section class="td-sec"><h3>${h}</h3><div class="td-list">${body}</div></section>` : '';
   const todo = sec('等你批准', grp.appr) + (isOwner() ? sec('财务还没做完', grp.in + grp.out + grp.bank) : sec('收钱', grp.in) + sec('付钱', grp.out) + sec('银行核对', grp.bank));
   // 需要处理的记录：待对账收款 + 待批准 + 待付款，按日期从新到旧（收起来，要找某一笔时才打开）
@@ -1886,7 +1947,7 @@ $('view').addEventListener('change', e => { if (tab === 'people' && e.target.mat
     $('who').textContent = { finance: '公司财务：所有门店的付款和利润', supervisor: '监理：给自己的工地请款' }[T.role] || (isMgr() ? '店长 / 管理：批准请款、看利润' : '请款，并查看自己提交的记录');
     const want = new URLSearchParams(location.search).get('tab');
     const deep = new URLSearchParams(location.search).has('project') || new URLSearchParams(location.search).has('order');
-    tab = deep ? 'new' : want && (want !== 'overview' || isMgr() || isFin()) && (want !== 'pay' || isFin()) && (want !== 'approve' || isMgr()) && (want !== 'people' || isFin()) && (want !== 'recon' || isFin()) && (want !== 'bankout' || isFin()) && (want !== 'advance' || isFin()) && (!['board', 'sum'].includes(want) || isMgr() || isFin()) ? want : isMgr() || isFin() ? 'overview' : 'new';
+    tab = deep ? 'new' : want && (want !== 'overview' || isMgr() || isFin()) && (want !== 'pay' || isFin()) && (want !== 'approve' || isMgr()) && (want !== 'people' || isFin()) && (want !== 'recon' || isFin()) && (want !== 'bankout' || isFin()) && (want !== 'close' || isFin()) && (want !== 'advance' || isFin()) && (!['board', 'sum'].includes(want) || isMgr() || isFin()) ? want : isMgr() || isFin() ? 'overview' : 'new';
     if (isMgr() || isFin()) getOV().catch(() => {});
     await own;
     if (boot?.counts) applyCounts(boot.counts); else await refreshCounts();
