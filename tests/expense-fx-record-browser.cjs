@@ -8,7 +8,7 @@ window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{u
  channel(){const c={on(){return c},subscribe(){return c}};return c},removeChannel(){},functions:{invoke:async()=>({data:null,error:null})},
  storage:{from:()=>({upload:async()=>({error:null}),createSignedUrl:async()=>({data:{signedUrl:''},error:null})})},
  rpc:async(name,args)=>{calls.push({rpc:name,args});
-  if(name==='finance_boot')return {data:{targets:{role:'${role}',finance:${role==='finance'},all_stores:[],stores:[],projects:[]},counts:{}},error:null};
+  if(name==='finance_boot')return {data:{targets:{role:'${role==='finance'?'superadmin':role}',finance:${role==='finance'},all_stores:[],stores:[],projects:[]},counts:{}},error:null};
   if(name==='renovation_expense_list')return {data:args.p_scope==='all'?[oh]:[],error:null};
   if(name==='expense_to_fx_exchange')return {data:{rate:'1 MYR = 1.55 CNY'},error:null};
   return {data:null,error:null};}})};})();`;

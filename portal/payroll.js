@@ -46,9 +46,13 @@
  function fillStat(l) { Object.assign(l, P.compute(l, over(l.profile_id))); }
  function drawRun() {
   const m = $('month').value;
-  $('run-status').innerHTML = run ? (locked() ? `<span class="tag">已发 ${esc(run.paid_on || '')}</span>` : '<span class="tag draft">草稿</span>') : '<span class="hint">这个月还没有工资表</span>';
+  $('run-status').innerHTML = run ? (locked() ? `<span class="tag">已发 ${esc(run.paid_on || '')}</span>` : `<span class="tag draft">${run.approved_at ? '已批准，可以发' : run.submitted_at ? '等总经理 / 管理员批准' : '草稿'}</span>`) : '<span class="hint">这个月还没有工资表</span>';
   $('gen').hidden = locked(); $('gen').textContent = run ? '补上还没在表里的员工' : `生成 ${m} 工资表`;
   ['save', 'recalc', 'pay'].forEach(k => { $(k).hidden = !run || locked(); });
+  // 没批准不能标记已发；数据库还没开通审批时（没有这一栏）照旧
+  const gate = run && 'approved_at' in run && !run.approved_at && !locked();
+  if (gate) $('pay').hidden = true;
+  $('submit-run').hidden = !gate || !!run.submitted_at || !lines.length;
   $('export').hidden = !run || !lines.length; $('reopen').hidden = !locked();
   if (!run) { $('run-table').innerHTML = ''; return; }
   const dis = locked() ? 'disabled' : '', inp = (l, k, w) => `<input type="${k === 'deduction_note' || k === 'note' ? 'text' : 'number'}" ${k === 'deduction_note' || k === 'note' ? '' : 'min="0" step="0.01"'} data-l="${k}" value="${esc(l[k] ?? '')}" ${dis} ${STAT.includes(k) ? 'class="auto"' : ''} ${w ? `style="width:${w}px"` : ''}>`;
@@ -135,7 +139,7 @@
  });
  $('month').onchange = async () => { if (dirty && !confirm('这个月的改动还没保存，确定换月份？')) return; await loadRun().catch(e => say(e.message, true)); };
  $('gen').onclick = async () => { if (dirty && !(await saveRun())) return; await generate().catch(e => say(e.message, true)); };
- $('save').onclick = () => saveRun();
+ $('save').onclick = async () => { if (await saveRun()) await loadRun(); }; // 改过数字的话批准会取消，重新读一次状态
  $('recalc').onclick = () => { lines.forEach(fillStat); dirty = true; drawRun(); say('已按规则重算，记得保存'); };
  $('export').onclick = exportXlsx;
  $('pay').onclick = async () => {
@@ -145,6 +149,12 @@
   if (!(await saveRun())) return;
   const { error } = await sb.rpc('payroll_set_paid', { p_run: run.id, p_paid: true, p_paid_on: null }); if (error) return say(error.message, true);
   await loadRun(); say('已标记发放，员工可以看到工资单了');
+ };
+ $('submit-run').onclick = async () => {
+  if (lines.some(l => P.totals(l).net < 0)) return say('有人实发是负数，请先核对', true);
+  if (!(await saveRun())) return;
+  const { error } = await sb.rpc('payroll_submit', { p_run: run.id }); if (error) return say(error.message, true);
+  await loadRun(); say('已提交。总经理或管理员批准后，才能标记已发；批准后再改数字要重新批。');
  };
  $('reopen').onclick = async () => {
   if (!confirm('重新打开后可以改，员工那边暂时看不到这个月的工资单，改完要再点「标记已发」。确定？')) return;
@@ -156,7 +166,7 @@
  (async () => {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { location.replace('login.html?next=' + encodeURIComponent('/portal/payroll.html')); return; }
-  $('month').value = thisMonth();
+  { const q = new URLSearchParams(location.search).get('month'); $('month').value = /^\d{4}-\d{2}$/.test(q || '') ? q : thisMonth(); }
   await loadStaff(); await loadRun();
  })().catch(e => say(/只有财务|42501/.test(e.message) ? '只有财务和管理层能看工资' : e.message, true));
 })();

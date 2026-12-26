@@ -76,7 +76,7 @@ details>summary{cursor:pointer}
 .rc-act{display:flex;gap:6px;justify-content:flex-end}.rc-act .btn{min-height:36px;padding:0 12px;font-size:13px;white-space:nowrap}
 .rc-tag{font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;background:#eaf4ed;color:#2f6b45;white-space:nowrap}.rc-tag.bad{background:#fdecea;color:var(--red,#b42318)}
 .rc-note{grid-column:2/-1;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted);margin-top:-4px}.rc-note .bad{color:var(--red,#b42318)}
-.rc-h{font-size:14px;margin:14px 2px 8px}.rc-form{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:12px;border-radius:10px;background:var(--soft,#f1f4f1)}.rc-form[hidden]{display:none}.rc-form label{font-size:12px;color:var(--muted);margin:0}.rc-form input,.rc-form select{width:100%;margin-top:4px}.rc-form .wide{grid-column:1/-1}.rc-row.rc-chg{grid-template-columns:92px minmax(0,1fr) minmax(0,2.2fr);align-items:start}.rc-lines{font-size:13px;line-height:1.6;overflow-wrap:anywhere}.rc-lines b{display:inline;font-size:13px}.rc-lines .bad{color:var(--red,#b42318)}
+.rc-chk{background:var(--surface,#fff);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px}.rc-chk>div{overflow-x:auto}.rc-chk table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px;font-variant-numeric:tabular-nums}.rc-chk th{font-size:11px;font-weight:500;color:var(--muted);text-align:right;padding:2px 6px;white-space:nowrap}.rc-chk td{text-align:right;padding:5px 6px;border-top:1px solid var(--line);white-space:nowrap}.rc-chk td:first-child{text-align:left}.rc-chk .ok{color:var(--ok)}.rc-chk .wait{color:#8a5a00;font-weight:700}.rc-chk .bad{color:var(--red,#b42318);font-weight:700}.rc-chk p{margin:8px 0 0;font-size:13px}.rc-h{font-size:14px;margin:14px 2px 8px}.rc-form{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:12px;border-radius:10px;background:var(--soft,#f1f4f1)}.rc-form[hidden]{display:none}.rc-form label{font-size:12px;color:var(--muted);margin:0}.rc-form input,.rc-form select{width:100%;margin-top:4px}.rc-form .wide{grid-column:1/-1}.rc-row.rc-chg{grid-template-columns:92px minmax(0,1fr) minmax(0,2.2fr);align-items:start}.rc-lines{font-size:13px;line-height:1.6;overflow-wrap:anywhere}.rc-lines b{display:inline;font-size:13px}.rc-lines .bad{color:var(--red,#b42318)}
 @media(max-width:860px){.rc-form{grid-template-columns:1fr 1fr;order:10}.rc-row.rc-chg{grid-template-columns:1fr}.rc-chg .rc-date,.rc-chg .rc-who,.rc-chg .rc-lines{grid-column:1;grid-row:auto}.rc-seg{flex-wrap:wrap}.rc-q{margin-left:0;flex:1 1 100%;min-width:0}.rc-row{grid-template-columns:52px minmax(0,1fr) auto;gap:4px 12px}.rc-date{grid-row:1/3}.rc-who{grid-column:2}.rc-amt{grid-column:3;grid-row:1}.rc-ref{grid-column:2/4}.rc-act{grid-column:1/-1;justify-content:flex-start;margin-top:6px;order:9}.rc-act .btn{flex:1}.rc-note{grid-column:1/-1;margin-top:2px;order:8}}
 .ot-tools{margin-left:auto;display:flex;gap:6px}.ot-tools .btn{min-height:36px;padding:0 12px;font-size:13px}
 .ot-bar{position:sticky;top:8px;z-index:5;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--surface,#fff);border:2px solid var(--green);border-radius:12px;padding:8px 12px;margin:0 0 10px}.ot-bar .btn{min-height:34px;padding:0 12px;font-size:13px}
@@ -310,18 +310,19 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-doc]
 
 // ---------- 栏目 ----------
 const isMgr = () => MANAGER.includes(T.role), isFin = () => !!T.finance, isSup = () => T.role === 'supervisor';
+const isOwner = () => ['general_manager', 'admin', 'superadmin'].includes(T.role);
 // 自己提交的请款不能自己批（管理员除外），也不算进「待批准」
 const mineToApprove = x => x.created_by === me?.id && !['admin', 'superadmin'].includes(T.role);
 function tabs() {
   const LI = { otype: 'swatch', advance: 'advance', bankout: 'bankout', overview: 'overview', recon: 'recon', pay: 'pay', record: 'create', approve: 'approve', new: 'create', mine: 'mine', board: 'board', profit: 'profit', month: 'month', people: 'people', ledger: 'ledger', home: 'overview' };
   const ICO = new Proxy({}, { get: (_, k) => (window.HZLI && HZLI(LI[k])) || '·' });
-  const daily = [...(isMgr() || isFin() ? [['overview', '财务总览']] : []), ...(isFin() ? [['recon', '收款对账'], ['pay', '待付款'], ['record', '记支付'], ['bankout', '付款对账']] : []), ...(isMgr() ? [['approve', '待批准']] : []), ['new', '请款'], ['mine', '我的请款']];
+  const daily = [...(isMgr() || isFin() ? [['overview', '财务总览']] : []), ...(isFin() ? [['recon', '收款对账'], ['pay', '待付款'], ...(isOwner() ? [['record', '记支付']] : []), ['bankout', '付款对账']] : []), ...(isMgr() ? [['approve', '待批准']] : []), ['new', '请款'], ['mine', '我的请款']];
   const ana = isMgr() || isFin() ? [['board', '看板'], ['profit', '每单利润'], ['month', '门店月账'], ...(isFin() ? [['otype', '门店开销分类'], ['advance', '垫付'], ['people', '人员看板']] : [])] : [];
   const btn = ([k, n]) => `<button type="button" data-tab="${k}" class="${(tab === k && !(k === 'new' && form?.record)) || (tab === 'project' && k === 'profit') || (k === 'record' && tab === 'new' && form?.record) ? 'on' : ''}"><span class="ico">${ICO[k] || '·'}</span><span>${n}</span>${counts[k] ? `<b>${counts[k]}</b>` : ''}</button>`;
   $('tabs').innerHTML = '<div class="fx-brand">HOUZY HOME<small>FINANCE WORKSPACE</small></div><div class="fx-group">日常处理</div>' + daily.map(btn).join('') + (ana.length ? '<div class="fx-group">经营分析</div>' + ana.map(btn).join('') : '') + (isFin() ? `<a href="company-ledger.html" style="display:inline-flex;align-items:center;flex:0 0 auto;border:1px solid var(--green);background:var(--green);color:#fff;border-radius:999px;padding:7px 14px;text-decoration:none;font-size:14px;font-weight:600">公司总账 ↗</a><a href="payroll.html" style="display:inline-flex;align-items:center;flex:0 0 auto;border:1px solid var(--green);background:#fff;color:var(--green);border-radius:999px;padding:7px 14px;text-decoration:none;font-size:14px;font-weight:600">工资 ↗</a><a href="budget.html" style="display:inline-flex;align-items:center;flex:0 0 auto;border:1px solid var(--green);background:#fff;color:var(--green);border-radius:999px;padding:7px 14px;text-decoration:none;font-size:14px;font-weight:600">预算预测 ↗</a>` : '');
   const mobile = $('mobile-tabs');
   if (mobile) {
-    const quick = isFin() ? [['overview', '总览', '▦'], ['recon', '收款', '↙'], ['pay', '付款', '↗'], ['board', '报表', '◴'], ['ledger', '总账', '¤']]
+    const quick = isFin() ? [['overview', '总览', '▦'], ['recon', '收款对账', '↙'], ['pay', '待付款', '↗'], ['board', '报表', '◴'], ['ledger', '总账', '¤']]
       : isMgr() ? [['overview', '总览', '▦'], ['new', '请款', '＋'], ['approve', '待批准', '✓'], ['mine', '我的请款', '▤']]
       : [['new', '发起请款', '＋'], ['mine', '我的请款', '▤'], ['home', T.role === 'supervisor' ? 'renovation-site.html' : 'staff.html', '员工后台', '⌂']];
     mobile.style.setProperty('--dock-count', quick.length);
@@ -357,6 +358,7 @@ async function loadHomeLists() {
   if (homeListsAt && Date.now() - homeListsAt < 120000) return;
   const jobs = [];
   if (isMgr()) jobs.push(rpc('renovation_expense_list', { p_scope: 'approve' }).then(r => { lists.approve = r.filter(x => !mineToApprove(x)); }));
+  jobs.push(approvals().then(a => { lists.appr2 = a; }));
   if (isFin()) jobs.push(rpc('renovation_expense_list', { p_scope: 'pay' }).then(r => { lists.pay = r; }));
   if (isFin()) jobs.push(reconAll('todo').then(r => { lists.recon = r; lists.reconRefunds = r.refunds; }).catch(() => {}));
   await Promise.all(jobs).catch(() => {}); homeListsAt = Date.now();
@@ -545,7 +547,7 @@ async function pcFill() {
 function drawNew() {
   const f = form, s = f.sel, proj = s?.kind === 'project' ? s : null, wos = proj ? proj.work_orders : [], total = f.parts.reduce((t, p) => t + (Number(p.amount) || 0), 0), C = cur();
   const cats = s?.kind === 'store' ? [] : Object.keys(CAT).filter(k => k !== 'overhead');
-  $('view').innerHTML = `<div class="card"><h2>${f.record ? '记支付（已经付了的款）' : '新的请款'}</h2>${f.record ? '<p class="hint" style="margin:-2px 0 10px">登记公司已经付出去的钱：付款日期、金额、币种、付款户口、收款方、用途和凭证。直接记成「已付」，不用批准。</p>' : ''}
+  $('view').innerHTML = `<div class="card"><h2>${f.record ? '记支付（已经付了的款）' : '新的请款'}</h2>${f.record ? '<p class="hint" style="margin:-2px 0 10px">登记公司已经付出去的钱：付款日期、金额、币种、付款户口、收款方、用途和凭证。直接记成「已付」。只有总经理 / 管理员能用，其他人要先请款、批准后再付。</p>' : ''}
    <label>这笔钱属于</label>
    ${s ? `<div class="card" style="background:#f3f8f4;border-color:#cfe6d7;margin:0 0 10px;padding:10px"><div class="item-head"><b><span class="tag">${KIND[s.kind]}</span> ${selLabel(s)}</b><button type="button" class="btn sec" data-unpick style="min-height:32px;padding:4px 10px;font-size:13px">换一张</button></div><small style="color:var(--muted)">${selSub(s)}</small>
       ${s.kind === 'store' && f.cur === 'CNY' ? `<p class="hint" style="margin:8px 0 0">国内公司开销：币种人民币（CNY），由总经理批准、财务付款，不计入马来西亚门店利润。</p>` : s.kind === 'store' ? `<label style="margin:8px 0 0">币种<select data-f="cur"><option value="MYR" ${f.cur === 'MYR' ? 'selected' : ''}>RM 马币</option><option value="SGD" ${f.cur === 'SGD' ? 'selected' : ''}>SGD 新币</option></select></label>` : ''}</div>`
@@ -576,9 +578,9 @@ function drawNew() {
    <div class="row"><label class="btn sec" style="text-align:center;color:var(--green)">📷 拍照<input type="file" accept="image/*" capture="environment" data-shot hidden></label><label class="btn sec" style="text-align:center;color:var(--green)">从相册 / 文件选<input type="file" accept="image/*,application/pdf" multiple data-shot hidden></label></div>
    ${aiHTML()}
    <label>备注<textarea data-f="note" rows="2" maxlength="500" placeholder="例：二楼主卧瓷砖尾款">${E(f.note)}</textarea></label>
-   ${isFin() ? `<div class="card" style="background:#f3f8f4;border-color:#cfe6d7;margin:0 0 10px"><label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px;margin:0"><input type="checkbox" data-paid ${f.paid ? 'checked' : ''} style="width:20px;height:20px;margin:0"> 这笔公司已经付了（财务直接登记，不用批准）</label>
+   ${isOwner() ? `<div class="card" style="background:#f3f8f4;border-color:#cfe6d7;margin:0 0 10px"><label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px;margin:0"><input type="checkbox" data-paid ${f.paid ? 'checked' : ''} style="width:20px;height:20px;margin:0"> 这笔公司已经付了（总经理 / 管理员直接登记）</label>
      ${f.paid ? `<div class="row" style="margin-top:10px"><label>付款日期<input type="date" data-f="paid_on" value="${E(f.paid_on)}"></label><label>转账参考号<input data-f="paid_ref" value="${E(f.paid_ref)}" maxlength="120"></label><label>从哪个户口付<select data-f="acct">${acctOpts(f.acct || (f.fx ? '国内银行' : 'UOB 马币'))}</select></label>${f.acct === '个人垫付' ? `<label>谁垫的<input data-f="who" value="${E(f.who || '')}" maxlength="40" placeholder="例：谢庭"></label>` : ''}</div><label class="btn sec" style="text-align:center;color:var(--green);margin:0">${f.proof ? '✓ 已选回单' : '上传付款回单（必传）'}<input type="file" accept="image/*,application/pdf" data-proof hidden></label>` : ''}</div>` : ''}
-   <p class="hint">${f.paid ? '会直接记成「已付」，算进这一单的支出。' : '500 以下直接交给公司财务付款；超过 500 先由店长批准。同一张单据不能报两次。'}</p>
+   <p class="hint">${f.paid ? '会直接记成「已付」，算进这一单的支出。' : (isFin() && !isOwner() ? '财务提交的请款，多少钱都要店长或上级先批准才能付。' : '500 以下直接交给公司财务付款；超过 500 先由店长批准。') + '同一张单据不能报两次。'}</p>
    <button type="button" class="btn" data-submit style="width:100%">提交请款</button>` : ''}</div>`;
   if (f.record) { $('view').insertAdjacentHTML('beforeend', '<div class="card" id="paid-recent"><h2>最近 60 天已付记录</h2><p class="hint">正在读取…</p></div>'); loadRecentPaid(); }
   if (!s) { drawHits(); if (f.q) { const i = $('view').querySelector('[data-search]'); i.focus(); i.setSelectionRange(f.q.length, f.q.length); } }
@@ -656,7 +658,7 @@ async function submitForm(btn) {
   if (miss.length) return say('还没填：' + miss.join('、'), true);
   const fxRate = f.fx ? fxToRate(f.fx, f.fx_rate) : 0;
   if (f.fx && !(fxRate > 0)) return say(`请填汇率：${fxAsk(f.fx, cur())}`, true);
-  if (s?.kind === 'store' && f.otype === 'fx_cny' && (!f.paid || f.fx || cur() !== 'MYR')) return say('兑换人民币：请勾选「这笔公司已经付了」，币种用马币', true);
+  if (s?.kind === 'store' && f.otype === 'fx_cny' && (!f.paid || f.fx || cur() !== 'MYR')) return say('兑换人民币：' + (isOwner() ? '请勾选「这笔公司已经付了」，币种用马币' : '请到「公司总账」用「转账 / 换汇」记'), true);
   if (f.paid && !f.proof) return say('已付款请上传付款回单（银行转账截图或 PDF）', true);
   if (f.paid && !(f.acct || (f.fx ? '国内银行' : 'UOB 马币'))) return say('请选从哪个户口付的', true);
   if (f.paid && f.acct === '个人垫付' && !String(f.who || '').trim()) return say('个人垫付请写是谁垫的', true);
@@ -782,9 +784,57 @@ async function shareReceipt(b) {
   catch { say('回单已下载。付款说明：' + text); }
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-share-receipt]'); if (b) guarded(() => shareReceipt(b)); });
+// 退款、补批、工资：批准了才同步给财务付款（数据库还没开通时当作没有）
+const approvals = () => rpc('approval_list').then(a => a || {}).catch(e => { if (/function|schema cache/i.test(e.message || '')) return {}; throw e; });
+let apprCache = {};
+function refundApproveHTML(x) {
+  const over = !apprCache.owner && Number(x.due) > Number(apprCache.limit), lim = money(apprCache.limit, x.currency);
+  return `<article class="rc-row bad" data-ra-row="${x.id}"><div class="rc-date"><b>${klTime(x.created_at).split(' ')[0]}</b></div>
+     <div class="rc-who"><b>${E(x.customer_name || '—')}</b><small>${x.reason === 'reno' ? '整装' : '商品单'} ${E(x.order_no)} · ${E(x.store || '')}</small></div>
+     <div class="rc-ref"><span><b>${RF_WHY[x.reason] || ''}</b><small>提出人 ${E(x.created_by || '系统')}</small></span></div>
+     <div class="rc-amt"><b>${money(x.due, x.currency)}</b><small>最多要退</small></div><div class="rc-act"></div>
+     <div class="rc-note">${x.order_amount != null ? `<span>订单 ${money(x.order_amount, x.currency)} · 已收 ${money(x.received || 0, x.currency)}</span>` : ''}${x.why ? `<span>原因：<ai-tr>${E(x.why)}</ai-tr></span>` : ''}${x.returned_note ? `<span class="bad"><ai-tr>${E(x.returned_note)}</ai-tr></span>` : ''}${over ? `<span class="bad">超过 ${lim} 要总经理 / 管理员批准，已经通知。你只能批 ${lim} 以内的。</span>` : ''}</div>
+     <form class="rc-form" data-ra-form="${x.id}">
+      <label>批准退多少（${E(x.currency)}）<input name="amount" type="number" inputmode="decimal" min="0" max="${x.due}" step="0.01" value="${Number(x.due).toFixed(2)}" required></label>
+      <label class="wide">退到哪里（银行 · 户名 · 账号；现金就写现金）<input name="payee" maxlength="300" value="${E(x.payee || '')}" placeholder="例如：Maybank · TAN AH KAO · 1234 5678"></label>
+      <label class="wide">少退或不退的原因（全部退不用填）<input name="why" maxlength="300" placeholder="例如：已开始生产，订金不退"></label>
+      <div class="wide"><button type="submit" class="btn">批准退款</button> <button type="button" class="btn red" data-ra-none="${x.id}">不退款</button></div></form></article>`;
+}
+function approvals2HTML(a) {
+  return `${(a.refunds || []).length ? `<h3 class="rc-h">退款待批准 · ${a.refunds.length} 笔</h3><p class="hint" style="margin:0 0 8px">批准之后才会到财务那边付款。</p><section class="rc-list">${a.refunds.map(refundApproveHTML).join('')}</section>` : ''}
+   ${(a.payroll || []).length ? `<div class="card"><h2>工资待批准</h2>${a.payroll.map(p => `<div class="item"><div class="item-head"><b>${E(p.month)} 工资 · ${p.people} 人</b><span class="money">${money(p.net)}</span></div><small>实发合计 · ${E(p.submitted_by || '')} 提交 · <a href="payroll.html?month=${E(p.month)}">看明细</a></small><div class="acts"><button type="button" class="btn" data-pr-ok="${p.id}" data-net="${p.net}">批准发工资</button><button type="button" class="btn red" data-pr-no="${p.id}" data-net="${p.net}">退回</button></div></div>`).join('')}</div>` : ''}
+   ${(a.late || []).length ? `<div class="card"><h2>已经付掉的支出，等你补批</h2><p class="hint">财务从银行流水或总账补记的，钱已经出去了。认得就点「认可」，不认得就点「有问题」，财务会去查。</p>${a.late.map(x => `<div class="item"><div class="item-head"><b>${E(x.payee)}</b><span class="money">${money(x.amount, x.currency)}</span></div><small>${E(x.where || '')} · ${E(x.paid_on)} 付 · ${E(x.created_by || '')} 记</small>${x.note ? `<small>备注：<ai-tr>${E(x.note)}</ai-tr></small>` : ''}<div class="acts"><button type="button" class="btn" data-late-ok="${x.id}">认可</button><button type="button" class="btn red" data-late-bad="${x.id}">有问题</button></div></div>`).join('')}</div>` : ''}`;
+}
+async function approveRefund(x, amt, payee, why) {
+  if (!(amt >= 0) || amt > Number(x.due)) return say(`退款金额要在 0 到 ${money(x.due, x.currency)} 之间`, true);
+  if (amt < Number(x.due) && !why) return say(`还有 ${money(Number(x.due) - amt, x.currency)} 不退，请写原因`, true);
+  if (amt > 0 && !payee) return say('请写退到哪里（银行、户名、账号；现金就写现金）', true);
+  if (!confirm(`${x.order_no} · ${x.customer_name}\n${amt > 0 ? `批准退 ${money(amt, x.currency)}\n退到：${payee}` : '不退款'}${amt < Number(x.due) ? `\n不退 ${money(Number(x.due) - amt, x.currency)}：${why}` : ''}`)) return;
+  await rpc('refund_approve', { p_refund: x.id, p_due: Number(x.due), p_amount: amt, p_payee: payee, p_kept_reason: why || null });
+  say(amt > 0 ? '已批准，财务收到通知后付款。' : '已记下：不退款。'); await refreshCounts(); await VIEWS.approve();
+}
+$('view').addEventListener('submit', e => {
+  const f = e.target.closest('[data-ra-form]'); if (!f) return; e.preventDefault();
+  guarded(async () => { const b = f.querySelector('[type=submit]'); b.disabled = true; try { await approveRefund(apprCache.refunds.find(r => r.id === f.dataset.raForm), Number(f.elements.amount.value), f.elements.payee.value.trim(), f.elements.why.value.trim()); } finally { b.disabled = false; } });
+});
+$('view').addEventListener('click', e => {
+  const b = e.target.closest('[data-ra-none],[data-pr-ok],[data-pr-no],[data-late-ok],[data-late-bad]'); if (!b) return; const d = b.dataset;
+  guarded(async () => {
+    if (d.raNone) { const why = (prompt('为什么不退？（门店会看到）') || '').trim(); if (!why) return; return approveRefund(apprCache.refunds.find(r => r.id === d.raNone), 0, '', why); }
+    if (d.prOk || d.prNo) {
+      const why = d.prNo ? (prompt('退回原因（财务会看到）') || '').trim() : ''; if (d.prNo && !why) return;
+      if (d.prOk && !confirm(`批准发工资，实发合计 ${money(d.net)}？`)) return;
+      await rpc('payroll_approve', { p_run: d.prOk || d.prNo, p_net: Number(d.net), p_ok: !!d.prOk, p_note: why }); say(d.prOk ? '已批准，财务可以发工资了。' : '已退回给财务。');
+    } else {
+      const why = d.lateBad ? (prompt('哪里不对？（财务会看到）') || '').trim() : ''; if (d.lateBad && !why) return;
+      await rpc('expense_late_act', { p_id: d.lateOk || d.lateBad, p_ok: !!d.lateOk, p_note: why }); say(d.lateOk ? '已认可。' : '已标记有问题，财务会去查。');
+    }
+    await refreshCounts(); await VIEWS.approve();
+  });
+});
 VIEWS.approve = async () => {
-  const r = await rpc('renovation_expense_list', { p_scope: 'approve' });
-  $('view').innerHTML = `<div class="card"><h2>等你批准（超过 RM 500）</h2>${r.length ? r.map(x => itemHTML(x, mineToApprove(x) ? '<p class="hint" style="margin:6px 0 0">这是你自己提交的，要由区域经理或总经理批准。</p>' : `<div class="acts"><button type="button" class="btn" data-act="approve" data-id="${x.id}">批准</button><button type="button" class="btn red" data-act="reject" data-id="${x.id}">退回</button></div>`)).join('') : '<p class="hint">没有要批准的请款。</p>'}</div>`;
+  const [r, a] = await Promise.all([rpc('renovation_expense_list', { p_scope: 'approve' }), approvals()]); apprCache = a;
+  $('view').innerHTML = `${approvals2HTML(a)}<div class="card"><h2>等你批准（超过 RM 500）</h2>${r.length ? r.map(x => itemHTML(x, mineToApprove(x) ? '<p class="hint" style="margin:6px 0 0">这是你自己提交的，要由区域经理或总经理批准。</p>' : `<div class="acts"><button type="button" class="btn" data-act="approve" data-id="${x.id}">批准</button><button type="button" class="btn red" data-act="reject" data-id="${x.id}">退回</button></div>`)).join('') : '<p class="hint">没有要批准的请款。</p>'}</div>`;
 };
 // ---------- 收款对账（整装 + 商品单）----------
 // 门店登记的每笔收款都在这里等财务核对银行流水。
@@ -809,23 +859,21 @@ function orderCtx(x) {
   const left = Number(x.order_amount) - Number(x.order_received || 0), bad = ['cancelled', 'closed'].includes(x.order_status);
   return `<span class="${bad ? 'bad' : ''}">${(x.seqs || []).length ? `第 ${x.seqs.join('、')} 期 / 共 ${x.order_terms} 期 · ` : ''}订单 ${money(x.order_amount, x.currency)} · 已收 ${money(x.order_received, x.currency)}${left > 0.004 && !bad ? ` · 还欠 ${money(left, x.currency)}` : ''} · ${O_STATUS[x.order_status] || E(x.order_status)}</span>`;
 }
-const RF_WHY = { cancelled: '客户退单', overpaid: '订单金额改低了，多收', deleted: '订单被删除' };
+const RF_WHY = { cancelled: '客户退单', overpaid: '订单金额改低了，多收', deleted: '订单被删除', reno: '整装退款' };
 function refundsHTML(rs, done) {
   if (!rs.length) return '';
-  return `<h3 class="rc-h">${done ? '已处理的退款' : `待处理退款 · ${rs.length} 笔`}</h3><section class="rc-list">${rs.map(x => `<article class="rc-row ${done ? 'ok' : 'bad'}" data-refund-row="${x.id}">
+  return `<h3 class="rc-h">${done ? '已处理的退款' : `已批准，待付退款 · ${rs.length} 笔`}</h3><section class="rc-list">${rs.map(x => `<article class="rc-row ${done ? 'ok' : 'bad'}" data-refund-row="${x.id}">
      <div class="rc-date"><b>${klTime(done ? x.handled_at : x.created_at).split(' ')[0]}</b></div>
-     <div class="rc-who"><b>${E(x.customer_name || '—')}</b><small>商品单 ${E(x.order_no)} · ${E(x.store || '')}</small></div>
-     <div class="rc-ref"><span><b>${RF_WHY[x.reason] || ''}</b><small>${done ? `处理人 ${E(x.handled_by || '')}` : `操作人 ${E(x.created_by || '系统')}`}</small></span></div>
-     <div class="rc-amt"><b>${done ? '退 ' + money(x.refunded, x.currency) : money(x.due, x.currency)}</b><small>${done ? (Number(x.kept) ? '不退 ' + money(x.kept, x.currency) : '全部退了') : '最多要退'}</small></div>
-     <div class="rc-act">${done ? `<span class="rc-tag ok">已处理</span>` : `<button type="button" class="btn" data-refund-open="${x.id}">处理退款</button>`}</div>
-     ${x.why || (done && x.kept_reason) || x.status === 'reopened' ? `<div class="rc-note">${x.why ? `<span>门店说明：<ai-tr>${E(x.why)}</ai-tr></span>` : ''}${done && x.kept_reason ? `<span>不退原因：<ai-tr>${E(x.kept_reason)}</ai-tr></span>` : ''}${x.status === 'reopened' ? '<span>之后订单重新启用了，不退的钱算回已收款</span>' : ''}</div>` : ''}
-     ${done ? '' : `<form class="rc-form" data-refund-form="${x.id}" data-due="${x.due}" hidden>
-      <label>实际退了（${E(x.currency)}）<input name="amount" type="number" inputmode="decimal" min="0" max="${x.due}" step="0.01" value="${Number(x.due).toFixed(2)}" required></label>
-      <label>退款方式<select name="method"><option value="transfer">银行转账</option><option value="cash">现金</option><option value="ewallet">电子钱包</option><option value="card">刷卡退回</option><option value="hitpay">HitPay 退回</option></select></label>
+     <div class="rc-who"><b>${E(x.customer_name || '—')}</b><small>${x.reason === 'reno' ? '整装' : '商品单'} ${E(x.order_no)} · ${E(x.store || '')}</small></div>
+     <div class="rc-ref"><span><b>${RF_WHY[x.reason] || ''}</b><small>${x.approved_by ? `批准人 ${E(x.approved_by)}` : ''}${done ? ` 付款人 ${E(x.handled_by || '')}` : ''}</small></span></div>
+     <div class="rc-amt"><b>${done ? '退 ' + money(x.refunded, x.currency) : money(x.approved, x.currency)}</b><small>${done ? (Number(x.kept) ? '不退 ' + money(x.kept, x.currency) : '全部退了') : '批准退的金额'}</small></div>
+     <div class="rc-act">${done ? `<span class="rc-tag ok">已处理</span>` : `<button type="button" class="btn" data-refund-open="${x.id}">去付款</button><button type="button" class="btn sec" data-refund-back="${x.id}">退回店长</button>`}</div>
+     ${x.payee || x.why || x.kept_reason || x.status === 'reopened' ? `<div class="rc-note">${x.payee ? `<span>退到：<b>${E(x.payee)}</b></span>` : ''}${x.why ? `<span>门店说明：<ai-tr>${E(x.why)}</ai-tr></span>` : ''}${x.kept_reason ? `<span>不退原因：<ai-tr>${E(x.kept_reason)}</ai-tr></span>` : ''}${x.status === 'reopened' ? '<span>之后订单重新启用了，不退的钱算回已收款</span>' : ''}</div>` : ''}
+     ${done ? '' : `<form class="rc-form" data-refund-form="${x.id}" hidden>
+      <label>退款方式<select name="method"><option value="transfer">银行转账</option><option value="cash">现金</option><option value="ewallet">电子钱包</option><option value="card">刷卡退回</option>${x.reason === 'reno' ? '' : '<option value="hitpay">HitPay 退回</option>'}</select></label>
       <label>退款日期<input name="date" type="date" value="${klToday()}" max="${klToday()}"></label>
-      <label>参考号<input name="ref" maxlength="200" placeholder="现金可不填"></label>
-      <label class="wide">剩下的为什么不退（全部退了不用填）<input name="why" maxlength="300" placeholder="例如：已开始生产，订金不退"></label>
-      <div class="wide"><button type="submit" class="btn">确认</button> <button type="button" class="btn sec" data-refund-open="${x.id}">收起</button></div></form>`}
+      <label>参考号<input name="ref" maxlength="200" placeholder="${x.reason === 'reno' ? '转账参考号或收据编号' : '现金可不填'}"></label>
+      <div class="wide"><button type="submit" class="btn">确认已经退了 ${money(x.approved, x.currency)}</button> <button type="button" class="btn sec" data-refund-open="${x.id}">收起</button></div></form>`}
    </article>`).join('')}</section>`;
 }
 const klToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' });
@@ -850,11 +898,20 @@ function changesHTML(cs) {
      <div class="rc-who"><b>${E(h.customer_name || '—')}</b><small>商品单 ${E(h.order_no)} · ${E(h.store || '')}</small><small>操作人 ${E(h.created_by || '')}</small></div>
      <div class="rc-lines">${changeLines(h).map(l => `<div>${l}</div>`).join('')}</div></article>`).join('')}</section>` : '<p class="hint" style="padding:18px 2px">近 60 天没有订单变动。</p>'}`;
 }
+// 门店登记收了多少，银行真的到账多少
+let rcptCheck = [];
+const okWord = x => x.kind === 'refund' ? '银行已扣款' : x.method === 'cash' ? '现金已收到' : x.method === 'hitpay' ? 'HitPay 已收到' : '银行已到账';
+function receiptCheckHTML() {
+  const line = (m, name) => rcptCheck.filter(x => x.month === m).map(x => `<tr><td>${name}${x.currency === 'MYR' ? '' : ' · ' + E(x.currency)}</td><td>${money(x.registered, x.currency)}</td><td class="ok">${money(x.confirmed, x.currency)}</td><td class="${Number(x.waiting) ? 'wait' : ''}">${money(x.waiting, x.currency)}</td><td class="${Number(x.problem) ? 'bad' : ''}">${money(x.problem, x.currency)}</td></tr>`).join('');
+  if (!rcptCheck.length) return '';
+  const old = Math.max(0, ...rcptCheck.map(x => Number(x.oldest_days) || 0));
+  return `<section class="rc-chk"><b>门店说收了，银行真的到账了吗？</b><div><table><thead><tr><th></th><th>门店登记收款</th><th>已确认到账</th><th>还没查</th><th>有问题</th></tr></thead><tbody>${line('now', '本月')}${line('all', '全部')}</tbody></table></div>${old > 3 ? `<p class="bad">最久的一笔已经 ${old} 天没确认到账，请先查。</p>` : ''}</section>`;
+}
 let reconQ = '', reconCache = null;
 VIEWS.recon = async (cached) => {
   let r;
   if (cached && reconCache) r = reconCache;
-  else try { r = reconCache = await reconAll(reconScope); }
+  else try { [r, rcptCheck] = await Promise.all([reconAll(reconScope), rpc('finance_receipt_check').then(x => x || []).catch(() => [])]); reconCache = r; }
   catch (e) { if (/function|schema cache/i.test(e.message)) throw new Error('收款对账还没开通：需要先在数据库运行 renovation_payment_reconcile_migration.sql'); throw e; }
   const sum = byCurrency(r, x => (x.kind === 'refund' ? -1 : 1) * Number(x.amount));
   const probs = r.filter(x => x.reconcile_status === 'problem').length, cash = r.filter(x => !x.verified).length;
@@ -862,7 +919,8 @@ VIEWS.recon = async (cached) => {
   const q = (reconQ || '').trim().toLowerCase();
   const hit = x => !q || [x.contract_no, x.order_no, x.customer_name, x.reference, x.note, x.amount, x.due, x.store].join(' ').toLowerCase().includes(q);
   const list = r.filter(hit), refunds = (r.refunds || []).filter(hit), changes = (r.changes || []).filter(hit), fresh = (r.changes || []).filter(x => !x.seen).length, chg = reconScope === 'changes';
-  $('view').innerHTML = `<div class="fx-head"><div><div class="fx-eyebrow">RECONCILE · 收款</div><h2>收款对账</h2><p>门店每登记一笔客户收款都会出现在这里。对照银行流水，金额、日期、参考号都对上就点「对账无误」。</p></div></div>
+  $('view').innerHTML = `<div class="fx-head"><div><div class="fx-eyebrow">RECONCILE · 收款</div><h2>收款对账</h2><p>门店每登记一笔客户收款都会出现在这里。请打开银行流水查：钱真的到了、金额和参考号都对，才点「银行已到账」；银行没有这笔，点「有问题」。</p></div></div>
+   ${receiptCheckHTML()}
    <section class="rc-sum">
     <div class="rc-seg" role="tablist"><button type="button" role="tab" class="${reconScope === 'todo' ? 'on' : ''}" data-recon-scope="todo">待对账</button><button type="button" role="tab" class="${reconScope === 'done' ? 'on' : ''}" data-recon-scope="done">近 60 天已对账</button><button type="button" role="tab" class="${chg ? 'on' : ''}" data-recon-scope="changes">订单变动${fresh ? ` ${fresh}` : ''}</button></div>
     <div class="rc-kpi">${chg ? '' : `<span><small>${reconScope === 'todo' ? '待对账' : '已对账'}</small><b>${r.length} 笔</b></span><span><small>合计</small><b>${sum}</b></span>`}${probs && !chg ? `<span class="bad"><small>有问题</small><b>${probs} 笔</b></span>` : ''}${cash && !chg ? `<span><small>现金待店长核对</small><b>${cash} 笔</b></span>` : ''}</div>
@@ -874,7 +932,7 @@ VIEWS.recon = async (cached) => {
      <div class="rc-who"><b>${E(x.customer_name || '—')}</b><small>${x.source === 'order' ? '商品单 ' : '整装 '}${E(x.contract_no || '')} · ${E(x.store || '')}</small></div>
      <div class="rc-ref"><span class="rc-ic">${window.HZLI ? HZLI(x.method === 'cash' ? 'finance' : 'bankout') : ''}</span><span><b>${E(PMETHOD[x.method] || x.method || '')}</b><small>参考号 <span class="mono">${E(x.reference || '—')}</span></small></span></div>
      <div class="rc-amt"><b>${x.kind === 'refund' ? '退款 −' : ''}${money(x.amount, x.currency)}</b><small>登记人 ${E(x.created_by || '')}${x.verified ? '' : ' · 现金待核对'}</small></div>
-     ${reconScope === 'todo' ? `<div class="rc-act"><button type="button" class="btn" data-recon="ok" data-id="${x.id}">对账无误</button><button type="button" class="btn sec" data-recon="problem" data-id="${x.id}">有问题</button>${x.source === 'order' ? '' : `<button type="button" class="fx-act" data-recon-date="${x.id}" data-date="${E(x.paid_on || '')}" style="font-size:12px">改日期</button>${x.kind === 'receipt' ? `<button type="button" class="fx-act" data-recon-void="${x.id}" style="font-size:12px;color:var(--red)">作废</button>` : ''}`}</div>` : `<div class="rc-act"><span class="rc-tag ${x.reconcile_status === 'problem' ? 'bad' : 'ok'}">${x.reconcile_status === 'problem' ? '有问题' : '已对账 ✓'}</span></div>`}
+     ${reconScope === 'todo' ? `<div class="rc-act"><button type="button" class="btn" data-recon="ok" data-id="${x.id}">${okWord(x)}</button><button type="button" class="btn sec" data-recon="problem" data-id="${x.id}">有问题</button>${x.source === 'order' ? '' : `<button type="button" class="fx-act" data-recon-date="${x.id}" data-date="${E(x.paid_on || '')}" style="font-size:12px">改日期</button>${x.kind === 'receipt' ? `<button type="button" class="fx-act" data-recon-void="${x.id}" style="font-size:12px;color:var(--red)">作废</button>` : ''}`}</div>` : `<div class="rc-act"><span class="rc-tag ${x.reconcile_status === 'problem' ? 'bad' : 'ok'}">${x.reconcile_status === 'problem' ? '有问题' : '已对账 ✓'}</span></div>`}
      ${x.note || x.source === 'order' || x.reconcile_status === 'problem' ? `<div class="rc-note">${orderCtx(x)}${x.note ? `<span>门店备注：<ai-tr>${E(x.note)}</ai-tr></span>` : ''}${x.reconcile_status === 'problem' ? `<span class="bad">已标记有问题：<ai-tr>${E(x.reconcile_note)}</ai-tr></span>` : ''}</div>` : ''}
    </article>`).join('')}</section>` : `<p class="hint" style="padding:18px 2px">${q ? '没有搜到符合的收款。' : reconScope === 'todo' ? '没有要对账的收款 ✓' : '近 60 天没有已对账的收款。'}</p>`}`}`;
 };
@@ -893,6 +951,7 @@ $('view').addEventListener('click', e => {
     const why = (prompt('作废这笔收款？作废后不再算进这一单的已收款。\n请写原因（会记进操作记录）：', '重复登记') || '').trim(); if (!why) return;
     await rpc('renovation_payment_finance_void', { p_payment: vb.dataset.reconVoid, p_reason: why });
     say('已作废这笔收款。'); await refreshCounts(); await VIEWS.recon(); }); return; }
+  const rb = e.target.closest('[data-refund-back]'); if (rb) { guarded(async () => { const why = (prompt('退回给店长重新批，写原因（例如账号不对）：') || '').trim(); if (!why) return; await rpc('refund_return', { p_refund: rb.dataset.refundBack, p_reason: why }); say('已退回店长重新批准。'); await refreshCounts(); await VIEWS.recon(); }); return; }
   const ro = e.target.closest('[data-refund-open]'); if (ro) { const f = document.querySelector(`[data-refund-form="${ro.dataset.refundOpen}"]`); f.hidden = !f.hidden; return; }
   if (e.target.closest('[data-changes-seen]')) { guarded(async () => { await rpc('order_finance_changes_seen', { p_ids: reconCache.changes.filter(x => !x.seen).map(x => x.id) }); await VIEWS.recon(); }); return; }
   const b = e.target.closest('[data-recon]'); if (!b) return;
@@ -905,19 +964,17 @@ $('view').addEventListener('click', e => {
     await refreshCounts(); await VIEWS.recon();
   });
 });
-// 财务处理退款：填实际退了多少；没全部退要写原因
+// 财务付退款：金额照店长批准的，不能改；不对就退回店长
 $('view').addEventListener('submit', e => {
   const f = e.target.closest('[data-refund-form]'); if (!f) return; e.preventDefault();
   guarded(async () => {
-    const x = reconCache.refunds.find(r => r.id === f.dataset.refundForm), v = k => f.elements[k].value.trim(), amt = Number(v('amount')), keep = Math.round((Number(x.due) - amt) * 100) / 100;
-    if (!(amt >= 0) || keep < 0) return say(`退款金额要在 0 到 ${money(x.due, x.currency)} 之间`, true);
-    if (keep > 0 && !v('why')) { f.elements.why.focus(); return say(`还有 ${money(keep, x.currency)} 没退，请写为什么不退`, true); }
-    if (amt > 0 && v('method') !== 'cash' && !v('ref')) { f.elements.ref.focus(); return say('请填退款参考号', true); }
-    if (!confirm(`商品单 ${x.order_no} · ${x.customer_name}\n退 ${money(amt, x.currency)}${keep > 0 ? `\n不退 ${money(keep, x.currency)}：${v('why')}` : ''}\n\n记下后不能自己改，请核对。`)) return;
+    const x = reconCache.refunds.find(r => r.id === f.dataset.refundForm), v = k => f.elements[k].value.trim(), amt = Number(x.approved);
+    if ((v('method') !== 'cash' || x.reason === 'reno') && !v('ref')) { f.elements.ref.focus(); return say('请填退款参考号', true); }
+    if (!confirm(`${x.order_no} · ${x.customer_name}\n已经退了 ${money(amt, x.currency)}\n退到：${x.payee}\n\n记下后不能自己改，请核对。`)) return;
     const btn = f.querySelector('[type=submit]'); btn.disabled = true;
-    try { await rpc('order_finance_refund_act', { p_refund: x.id, p_due: Number(x.due), p_amount: amt, p_method: amt > 0 ? v('method') : null, p_paid_on: amt > 0 ? v('date') || null : null, p_reference: v('ref') || null, p_kept_reason: keep > 0 ? v('why') : null }); }
+    try { await rpc('order_finance_refund_act', { p_refund: x.id, p_due: Number(x.due), p_amount: amt, p_method: v('method'), p_paid_on: v('date') || null, p_reference: v('ref') || null }); }
     finally { btn.disabled = false; }
-    say(amt > 0 ? '已记下退款。它现在也在待对账里，对上银行流水就点「对账无误」。' : '已记下：不退款。'); await refreshCounts(); await VIEWS.recon();
+    say('已记下退款。它现在也在待对账里，银行流水上看到扣款就点「银行已扣款」。'); await refreshCounts(); await VIEWS.recon();
   });
 });
 // ---------- 改归属（只有财务）：把一笔请款改到别的整装单 / 子订单 / 普通订单 / 门店开销，必须写原因，留记录 ----------
@@ -1586,7 +1643,7 @@ VIEWS.overview = async () => {
   ].filter(r => (homeKind === 'all' || r.type === homeKind) && (!homeQ || `${r.ord} ${r.sub} ${r.how} ${r.howSub}`.toLowerCase().includes(homeQ.toLowerCase())))
    .sort((a, b) => String(b.d || '').localeCompare(String(a.d || '')));
   const q = (icon, cls, n, title, sub, go) => n ? `<button type="button" class="fx-queue" data-go="${go}"><span class="fx-qi ${cls}">${icon}</span><span><b>${title}</b><small>${sub}</small></span><span class="go">→</span></button>` : '';
-  const queues = [isFin() ? q('↙', '', recon.length, `${recon.length} 笔收款待对账`, '整装和商品单，核对金额、日期及参考号', 'recon') : '', isFin() ? q('↩', 'r', refunds.length, `${refunds.length} 笔退款待处理`, '客户退单或订单金额改低了', 'recon') : '', isMgr() ? q('✓', 'r', appr.length, `${appr.length} 笔请款待批准`, '超过 RM 500，店长审批', 'approve') : '', isFin() ? q('↗', 'g', pay.length, `${pay.length} 笔请款待付款`, '登记日期、参考号和转账凭证', 'pay') : '', isFin() ? (() => { const u = lists.unattr || {}, n = ['expense_no_dest', 'income_no_source', 'unclassified', 'no_person', 'no_pair'].reduce((t, k) => t + Number(u[k] || 0), 0); return n ? `<a class="fx-queue" href="company-ledger.html" style="text-decoration:none;color:inherit"><span class="fx-qi r">📒</span><span><b>公司总账还有 ${n} 笔没归</b><small>${[['expense_no_dest', '支出没归处'], ['income_no_source', '进账没来由'], ['unclassified', '没分类'], ['no_person', '没写是谁'], ['no_pair', '换汇 / 转账没配对']].filter(([k]) => Number(u[k])).map(([k, t]) => u[k] + ' 笔' + t).join(' · ')}</small></span><span class="go">→</span></a>` : ''; })() : '', isFin() && ((lists.stmt || {}).missing || []).length ? q('🏦', 'r', lists.stmt.missing.length, `UOB 银行流水还没导：${lists.stmt.missing.join('、')}`, '每个月导一次：网银导出对账单 → 付款对账上传', 'bankout') : '', isFin() && Number((lists.unattr || {}).paid_no_account) ? q('💳', 'r', Number(lists.unattr.paid_no_account), `${lists.unattr.paid_no_account} 笔已付款没选户口`, '在付款对账里筛「未填」补上', 'bankout') : '', isFin() ? q('⇄', '', Number(counts.bankout || 0), `${Number(counts.bankout || 0)} 笔已付款待对银行流水`, '核对付款金额、日期和参考号', 'bankout') : ''].join('');
+  const queues = [isFin() ? q('↙', '', recon.length, `${recon.length} 笔收款待对账`, '整装和商品单，查银行是不是真的收到', 'recon') : '', isFin() ? q('↩', 'r', refunds.length, `${refunds.length} 笔退款待付款`, '店长已经批准，照批准的金额付', 'recon') : '', q('↩', 'r', (lists.appr2?.refunds || []).length, `${(lists.appr2?.refunds || []).length} 笔退款待批准`, '批准后财务才能付款', 'approve'), q('👥', 'r', (lists.appr2?.payroll || []).length, '工资表待批准', '批准后财务才能发工资', 'approve'), q('✓', '', (lists.appr2?.late || []).length, `${(lists.appr2?.late || []).length} 笔支出待补批`, '钱已经付了，看看认不认可', 'approve'), isMgr() ? q('✓', 'r', appr.length, `${appr.length} 笔请款待批准`, '超过 RM 500，店长审批', 'approve') : '', isFin() ? q('↗', 'g', pay.length, `${pay.length} 笔请款待付款`, '登记日期、参考号和转账凭证', 'pay') : '', isFin() ? (() => { const u = lists.unattr || {}, n = ['expense_no_dest', 'income_no_source', 'unclassified', 'no_person', 'no_pair'].reduce((t, k) => t + Number(u[k] || 0), 0); return n ? `<a class="fx-queue" href="company-ledger.html" style="text-decoration:none;color:inherit"><span class="fx-qi r">📒</span><span><b>公司总账还有 ${n} 笔没归</b><small>${[['expense_no_dest', '支出没归处'], ['income_no_source', '进账没来由'], ['unclassified', '没分类'], ['no_person', '没写是谁'], ['no_pair', '换汇 / 转账没配对']].filter(([k]) => Number(u[k])).map(([k, t]) => u[k] + ' 笔' + t).join(' · ')}</small></span><span class="go">→</span></a>` : ''; })() : '', isFin() && ((lists.stmt || {}).missing || []).length ? q('🏦', 'r', lists.stmt.missing.length, `UOB 银行流水还没导：${lists.stmt.missing.join('、')}`, '每个月导一次：网银导出对账单 → 付款对账上传', 'bankout') : '', isFin() && Number((lists.unattr || {}).paid_no_account) ? q('💳', 'r', Number(lists.unattr.paid_no_account), `${lists.unattr.paid_no_account} 笔已付款没选户口`, '在付款对账里筛「未填」补上', 'bankout') : '', isFin() ? q('⇄', '', Number(counts.bankout || 0), `${Number(counts.bankout || 0)} 笔已付款待对银行流水`, '核对付款金额、日期和参考号', 'bankout') : ''].join('');
   $('view').innerHTML = `<div class="fx-head"><div><div class="fx-eyebrow">HOUZY FINANCE</div><h2>财务总览</h2><p>先处理需要你确认的款项，再查看门店收支与订单利润。</p></div>
    <div class="fx-tools"><select data-home-store aria-label="门店"><option value="">全部门店</option>${stores.map(x => `<option value="${x.id}"${boardStore === x.id ? ' selected' : ''}>${E(x.name)}</option>`).join('')}</select>
     <select data-home-period aria-label="期间">${[['month', '本月'], ['last', '上月'], ['r3', '近 3 个月'], ['r6', '近 6 个月'], ['r12', '近 12 个月'], ['ytd', '今年']].map(([v, n]) => `<option value="${v}"${homePeriod === v ? ' selected' : ''}>${n}</option>`).join('')}

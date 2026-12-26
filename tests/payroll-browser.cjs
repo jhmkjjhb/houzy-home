@@ -13,7 +13,7 @@ const q=t=>{const b={_t:t,_f:{},select(){return b},eq(k,v){b._f[k]=v;return b},o
  delete(){return b},then(res){res({data:t==='payroll_lines'?lines:[],error:null})}};return b;};
 window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{user:{id:'f'}}}})},from:q,
  rpc:async(n,a)=>{calls.push({rpc:n,args:a});if(n==='payroll_staff_list')return {data:staff,error:null};if(n==='payroll_sales_reference')return {data:[{profile_id:'u1',currency:'MYR',orders:2,amount:18000}],error:null};
-  if(n==='payroll_set_paid'){run.status=a.p_paid?'paid':'draft';run.paid_on=a.p_paid?'2026-12-05':null;return {error:null}}return {data:null,error:null}}})};})();`;
+  if(n==='payroll_submit'){run.submitted_at='x';return {error:null}}if(n==='payroll_set_paid'){run.status=a.p_paid?'paid':'draft';run.paid_on=a.p_paid?'2026-12-05':null;return {error:null}}return {data:null,error:null}}})};})();`;
 const server=http.createServer((q,s)=>{const p=path.join(process.cwd(),decodeURIComponent(new URL(q.url,'http://x').pathname));fs.readFile(p,(e,b)=>{if(e){s.writeHead(404);s.end();return;}s.writeHead(200,{'content-type':p.endsWith('.html')?'text/html; charset=utf-8':'application/javascript'});s.end(b);});});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${server.address().port}`;
 const browser=await chromium.launch({channel:'chrome',headless:true});let checks=0;const ok=(v,m)=>{assert(v,m);checks++;};
@@ -44,5 +44,9 @@ try{
  await page.click('#pay');await page.waitForFunction(()=>/已标记发放/.test(document.getElementById('msg').textContent));
  ok(await page.locator('#run-table [data-l="commission"]').first().isDisabled()&&await page.locator('#reopen').isVisible()&&await page.locator('#pay').isHidden(),'paid payroll is locked; reopen offered');
  ok(!errors.length,'no page errors: '+errors.join(' | '));
+ // 数据库开通审批后：没批准不能标记已发，只能提交
+ const p2=await ctx.newPage();p2.on('dialog',d=>d.accept());await p2.goto(base+'/portal/payroll.html');await p2.waitForFunction(()=>document.querySelector('#staff-table tbody tr'));
+ await p2.evaluate(()=>{const c=window.supabase.createClient().from('payroll_runs');c.insert({month:document.getElementById('month').value,approved_at:null,submitted_at:null});document.getElementById('month').onchange();});await p2.click('#gen');await p2.waitForSelector('#submit-run:not([hidden])');
+ ok(await p2.locator('#pay').isHidden(),'cannot mark paid before approval');await p2.click('#submit-run');await p2.waitForFunction(()=>/等总经理/.test(document.getElementById('run-status').textContent));ok(await p2.locator('#pay').isHidden()&&await p2.locator('#submit-run').isHidden(),'waiting for approval');
  console.log('payroll browser: '+checks+' checks passed');
 }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exit(1);});

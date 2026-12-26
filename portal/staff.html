@@ -295,6 +295,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
       <div class="nav-link" onclick="goto('customers');toggleMobileMenu()"><span class="nav-ico" data-li="customers" aria-hidden="true"></span><span data-i18n="nav_customers">客户管理</span></div>
       <div class="nav-link" onclick="location.href='quote-v2.html'"><span class="nav-ico" data-li="quote" aria-hidden="true"></span><span>整装报价器</span></div>
       <div class="nav-link" onclick="location.href='finance.html'"><span class="nav-ico" data-li="finance" aria-hidden="true"></span><span>财务 · 请款</span></div>
+      <div class="nav-link hidden" id="nav-recon-m" onclick="location.href='finance.html?tab=recon'"><span class="nav-ico" data-li="recon" aria-hidden="true"></span><span>收款对账</span></div>
       <div class="nav-link" onclick="location.href='site-feed.html'"><span class="nav-ico" data-li="feed" aria-hidden="true"></span><span>工地动态</span></div>
       <div class="nav-link" onclick="location.href='work-calendar.html'"><span class="nav-ico" data-li="month" aria-hidden="true"></span><span>工作日历</span></div>
       <div class="nav-link hidden" id="nav-site-m" onclick="location.href='renovation-site.html'"><span class="nav-ico" data-li="site" aria-hidden="true"></span><span>我的工地（监理）</span></div>
@@ -366,6 +367,9 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
       </div>
       <div class="nav-link" id="nav-finance" onclick="location.href='finance.html'"><span class="nav-ico" data-li="finance" aria-hidden="true"></span>
         <span>财务 · 请款</span>
+      </div>
+      <div class="nav-link hidden" id="nav-recon" onclick="location.href='finance.html?tab=recon'"><span class="nav-ico" data-li="recon" aria-hidden="true"></span>
+        <span>收款对账</span>
       </div>
       <div class="nav-link" id="nav-site-feed" onclick="location.href='site-feed.html'"><span class="nav-ico" data-li="feed" aria-hidden="true"></span>
         <span>工地动态</span>
@@ -2739,9 +2743,9 @@ let todayAt = 0;
 function navBadges(t) {
   const set = (id, n, red) => { const el = document.getElementById(id); if (!el) return; let b = el.querySelector('.nav-badge'); if (!n) { b?.remove(); return; } if (!b) { b = document.createElement('span'); b.className = 'nav-badge'; el.appendChild(b); } b.textContent = n; b.classList.toggle('red', !!red); if (id === 'nav-orders') { b.title = '查看逾期订单'; b.style.cursor = 'pointer'; b.onclick = e => { e.stopPropagation(); openOverdueOrders(); }; } };
   const fin = Number(t?.approve || 0) + Number(t?.my_rejected || 0) + Number(t?.cash || 0) + Number(t?.recon_problem || 0), site = Number(t?.issue_confirm || 0) + Number(t?.delay_confirm || 0), od = Number(t?.overdue || 0);
-  set('nav-orders', od, true); set('nav-finance', Number(t?.approve || 0) + Number(t?.my_rejected || 0)); set('nav-site-feed', site);
+  set('nav-orders', od, true); set('nav-finance', Number(t?.approve || 0) + Number(t?.refund_approve || 0) + Number(t?.my_rejected || 0)); ['nav-recon', 'nav-recon-m'].forEach(id => { document.getElementById(id)?.classList.toggle('hidden', t?.recon == null); set(id, Number(t?.recon || 0)); }); set('nav-site-feed', site);
   const dk = (k, n) => { const el = document.querySelector(`[data-dock-cnt="${k}"]`); if (el) { el.hidden = !n; el.textContent = n; if (k === 'overdue') { el.title = '查看逾期订单'; el.onclick = e => { e.stopPropagation(); openOverdueOrders(); }; } } };
-  dk('overdue', od); dk('finance', Number(t?.approve || 0) + Number(t?.my_rejected || 0)); dk('more', site);
+  dk('overdue', od); dk('finance', Number(t?.approve || 0) + Number(t?.refund_approve || 0) + Number(t?.my_rejected || 0)); dk('more', site);
 }
 function drawToday(t, stale) {
   navBadges(t);
@@ -2751,6 +2755,8 @@ function drawToday(t, stale) {
     ['contract_wait', '📝', '份整装合同等你审批', 'renovation.html'],
     ['contract_back', '↩️', '份你提交的整装合同被退回', 'renovation.html'],
     ['approve', '🧾', '笔请款待你批准', 'finance.html?tab=approve'],
+    ['refund_approve', '↩️', '笔退款 / 工资 / 补批待你批准', 'finance.html?tab=approve'],
+    ['recon', '🏦', '笔收款待查银行到账', 'finance.html?tab=recon'],
     ['cash', '💵', '笔现金收款待你核对', 'renovation.html'],
     ['issue_confirm', '✅', '个工地问题已处理，等你确认', 'site-feed.html'],
     ['delay_confirm', '⏳', '个延误 / 停工等你确认', 'site-feed.html'],
@@ -7313,8 +7319,8 @@ const payTermName = (seq, pct, extra = '补录款') => Number(pct) === 0 ? extra
 // 财务处理结果：门店只看，不能改
 function finRefundNote(fin, currency) {
   return (fin?.refunds || []).map(r => `<div class="mb-3 rounded-lg px-3 py-2.5 text-sm" style="${r.status === 'open' ? 'background:#fef3c7;color:#92400e' : 'background:#f1f5f9;color:#334155'}">${r.status === 'open'
-    ? `待财务处理退款 ${fmtAmt(Number(r.due), currency)}`
-    : `财务已处理退款：退 ${fmtAmt(Number(r.refunded), currency)}${Number(r.kept) ? `，不退 ${fmtAmt(Number(r.kept), currency)}（${escHtml(r.kept_reason)}）` : ''}`}</div>`).join('');
+    ? r.approved != null ? `退款已批准，等财务付款 ${fmtAmt(Number(r.approved), currency)}` : `退款等店长批准：最多要退 ${fmtAmt(Number(r.due), currency)}${r.returned_note ? `（${escHtml(r.returned_note)}）` : ''}${r.can ? ' · <a href="finance.html?tab=approve" class="font-semibold underline">去批准</a>' : ''}`
+    : `退款已处理：退 ${fmtAmt(Number(r.refunded), currency)}${Number(r.kept) ? `，不退 ${fmtAmt(Number(r.kept), currency)}（${escHtml(r.kept_reason)}）` : ''}`}</div>`).join('');
 }
 function finPayNote(fin, paymentId) {
   const f = (fin?.items || []).find(x => (x.payment_ids || []).includes(paymentId));
