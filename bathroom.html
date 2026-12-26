@@ -4,52 +4,72 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>浴室柜 | HOUZY HOME</title>
-  <meta name="description" content="HOUZY HOME 不锈钢浴室柜：柜体、颜色、台盆自己配。陶瓷盆和岩板热弯一体盆都可以换，宽度 50 到 120 厘米。">
+  <meta name="description" content="HOUZY HOME 不锈钢浴室柜：柜体、颜色、台盆自己配。岩板热弯一体盆有 14 种花色，单盆双盆都可以做，宽度 50 到 120 厘米。">
   <link rel="icon" href="/favicon.svg">
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400&family=Noto+Sans+SC:wght@300;400&family=Noto+Sans+Thai:wght@300;400&family=Noto+Serif+SC:wght@400;700&display=swap" rel="stylesheet">
   <script src="/site-lang.js"></script>
   <script src="/site-time.js"></script>
   <link rel="stylesheet" href="/site.css?v=menu-20261220g">
   <style>
-    *{box-sizing:border-box} html{scroll-behavior:smooth;scroll-padding-top:90px} body{margin:0;font:300 16px/1.8 var(--sans)} a{color:inherit} img{display:block;width:100%} figure{margin:0}
-    .bar{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:20px clamp(18px,4vw,56px);background:var(--bg);border-bottom:1px solid var(--rule)} .bar-r{display:flex;align-items:center;gap:16px}
-    .wrap{max-width:1240px;margin:0 auto;padding-inline:clamp(18px,4vw,56px)} .sec{padding-block:clamp(56px,7vw,96px)} .sec+.sec{padding-top:0}
-    h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:.04em;margin:0;text-wrap:balance} h2{font-size:clamp(28px,3.2vw,42px);line-height:1.35}
-    .k{font-size:13px;letter-spacing:.14em;color:#9a7a48;margin:0 0 10px} [data-time="night"] .k{color:#c8a96e} .sub{color:var(--soft);max-width:36em;margin:8px 0 30px}
-    .tabs{display:flex;gap:28px;margin:0 0 clamp(26px,3.5vw,44px);border-bottom:1px solid var(--rule)} .tabs a{padding:14px 0 12px;text-decoration:none;color:var(--soft);border-bottom:2px solid transparent;margin-bottom:-1px} .tabs a[aria-current]{color:var(--ink);border-color:#b08d57}
-    .top{padding-top:10px;padding-bottom:26px} .tabs{margin-bottom:26px} .top .hh{display:grid;grid-template-columns:auto minmax(0,24em);justify-content:space-between;align-items:end;gap:14px 40px} .top h1{font-size:clamp(32px,3.6vw,52px);line-height:1.3} .top .hh p:last-child{color:var(--soft);margin:0 0 8px}
+    :root{--g:clamp(20px,4vw,56px);--gap:clamp(24px,3.4vw,52px)}
+    *{box-sizing:border-box} html{scroll-behavior:smooth;scroll-padding-top:90px} body{margin:0;font:300 16px/1.75 var(--sans)} a{color:inherit} img{display:block;width:100%} figure,dl,dd{margin:0} h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:.03em;margin:0;text-wrap:balance}
+    .bar{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:20px var(--g);background:var(--bg);border-bottom:1px solid var(--rule)} .bar-r{display:flex;align-items:center;gap:16px}
+    .wrap{width:100%;max-width:1440px;margin-inline:auto;padding-inline:var(--g)} .sec{padding-block:clamp(64px,8vw,120px)} .sec+.sec{padding-top:0}
+    h2{font-size:clamp(30px,3.7vw,54px);line-height:1.25} h2.h{font-size:clamp(26px,2.5vw,36px);line-height:1.35} .ti{margin:0;color:var(--soft);font-size:17px;line-height:1.75;max-width:30em}
+    .hd{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:14px var(--gap);align-items:end;margin-bottom:clamp(28px,3.4vw,50px)} .hd .ti{padding-bottom:.35em}
+    .cap{position:absolute;left:0;bottom:0;padding:5px 12px;background:rgba(20,18,14,.62);color:#fff;font-size:13px;line-height:1.5}
+    .go,.cta{display:inline-block;flex:none;text-decoration:none;border-radius:8px;padding:12px 22px;font-size:16px;line-height:1.5} .go{background:#008069;color:#fff} .cta{background:#153927;color:#fff} .more{display:inline-block;padding:12px 0;line-height:1.5;text-underline-offset:7px;text-decoration-color:#b08d57}
 
-    .lab{display:grid;grid-template-columns:minmax(0,7fr) minmax(330px,5fr);gap:clamp(24px,3.5vw,52px);align-items:start}
-    .view{position:sticky;top:96px} .view canvas{display:block;width:100%;aspect-ratio:1;max-height:max(440px,calc(100vh - 330px));object-fit:cover;object-position:50% 72%;background:var(--tile)}
-    .pick{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:14px} .pick p{margin:0;line-height:1.5} .pick b{display:block;font:400 19px/1.45 var(--serif)} .pick span{font-size:14px;color:var(--soft)}
-    .go{display:inline-block;flex:none;background:#008069;color:#fff;text-decoration:none;border-radius:8px;padding:11px 20px;font-size:16px}
-    .grp{border:0;margin:0 0 26px;padding:0;min-width:0} .grp legend{padding:0;margin-bottom:10px;font:400 18px var(--serif)} .grp legend span{font:300 14px var(--sans);color:var(--soft);margin-left:10px}
-    .grp button{font:300 14px/1.4 var(--sans);color:var(--soft);background:none;border:0;padding:0;cursor:pointer;text-align:center;letter-spacing:.02em} .grp button i{display:block;background:var(--tile) center/cover;outline:1px solid var(--rule);outline-offset:-1px;margin-bottom:5px} .grp button[aria-pressed=true]{color:var(--ink)} .grp button[aria-pressed=true] i{outline:2px solid #153927;outline-offset:2px} [data-time="night"] .grp button[aria-pressed=true] i{outline-color:#c8a96e}
-    .g3,.gc{display:grid;gap:14px 12px} .g3{grid-template-columns:repeat(3,1fr)} .g3 i{aspect-ratio:7/5} .g3,.gc{align-items:start} .g3 button,.gc button{padding:0;letter-spacing:0;white-space:nowrap} .gc{grid-template-columns:repeat(5,1fr);gap:12px 10px} .gc i{aspect-ratio:3/2} .gc button{font-size:13px} .g4{grid-template-columns:repeat(4,1fr)} .g4 i{aspect-ratio:3/2} .set{grid-column:1/-1;margin:6px 0 -6px;font-size:14px;color:var(--soft)} .set:first-child{margin-top:0}
+    .hero{position:relative} .hero img{height:min(46.5vw,84vh);min-height:480px;object-fit:cover;object-position:0 78%} .hero .cap{left:auto;right:0} .ht{position:absolute;left:62.5vw;right:var(--g);top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;color:#1d1b17} .ht h1{font-size:clamp(38px,4.5vw,70px);line-height:1.22} .ht p{margin:18px 0 0;font-size:17px;max-width:22em} .hb{display:flex;flex-wrap:wrap;align-items:center;gap:8px 26px} .ht .hb{margin-top:26px}
+    html:not([lang^=zh]) .ht h1{font-size:clamp(34px,3.5vw,54px);letter-spacing:0}
+    .idx{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 40px;border-bottom:1px solid var(--rule);max-width:none} .idx nav{display:flex;gap:28px;letter-spacing:.03em} .idx a{padding:18px 0 16px;text-decoration:none;color:var(--soft);white-space:nowrap} .tabs a{border-bottom:2px solid transparent;margin-bottom:-1px} .tabs a[aria-current]{color:var(--ink);border-color:#b08d57} .toc a:hover,.tabs a:hover{color:var(--ink)}
+
+    .lab{display:grid;grid-template-columns:minmax(0,7fr) minmax(330px,5fr);gap:var(--gap);align-items:start}
+    .view{position:sticky;top:96px} .view canvas{display:block;width:100%;aspect-ratio:1;max-height:max(440px,calc(100vh - 210px));object-fit:cover;object-position:50% 72%;background:var(--tile)}
+    .pick{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:16px} .pick p{margin:0;line-height:1.5} .pick b{display:block;font:400 19px/1.45 var(--serif)} .pick span{font-size:14px;color:var(--soft)}
+    .grp{border:0;margin:0 0 28px;padding:0;min-width:0} .grp legend{padding:0;margin-bottom:12px;font:400 18px var(--serif)} .grp legend span{font:300 14px var(--sans);color:var(--soft);margin-left:10px}
+    .grp button{font:300 14px/1.4 var(--sans);color:var(--soft);background:none;border:0;padding:0;cursor:pointer;text-align:center;letter-spacing:.02em} .grp button i{display:block;background:var(--tile) center/cover;outline:1px solid var(--rule);outline-offset:-1px;margin-bottom:6px} .grp button[aria-pressed=true]{color:var(--ink)} .grp button[aria-pressed=true] i{outline:2px solid #153927;outline-offset:2px} [data-time="night"] .grp button[aria-pressed=true] i{outline-color:#c8a96e}
+    .g3,.gc{display:grid;gap:14px 12px;align-items:start} .g3{grid-template-columns:repeat(3,minmax(0,1fr))} .g3 i{aspect-ratio:7/5} .g3 button,.gc button{letter-spacing:0;white-space:nowrap} .gc{grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 12px} .gc i{aspect-ratio:3/2} .gc button{font-size:13px} .g4{grid-template-columns:repeat(4,minmax(0,1fr))} .set{grid-column:1/-1;margin:6px 0 -6px;font-size:14px;color:var(--soft)} .set:first-child{margin-top:0}
     .two{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--rule)} .grp .two button{padding:12px 8px;font-size:16px} .grp .two button[aria-pressed=true]{background:#153927;color:#fff} .grp button:disabled{opacity:.4;cursor:default} .hint{font-size:14px;color:var(--soft);margin:8px 0 0} .hint:empty{display:none} .stones[hidden]{display:none}
 
-    .duo{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,3vw,40px)} .duo img{aspect-ratio:3/2;object-fit:cover} .duo h3{font-size:24px;margin:18px 0 2px} .duo p{margin:0;color:var(--soft)} .duo svg{display:block;width:100%;max-width:330px;margin:14px 0 0;fill:none;stroke:var(--ink);stroke-width:1.4} .duo svg .m{stroke:#b08d57;stroke-width:5} .duo svg text{font:13px var(--sans);fill:var(--soft);stroke:none}
-    .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:34px 18px} .cards img{aspect-ratio:1} .cards h3{font-size:18px;line-height:1.6;margin-top:10px} .cards p{margin:0;font-size:15px;line-height:1.6;color:var(--soft)}
-    .mir{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 18px} .mir img{aspect-ratio:4/3;object-fit:cover} .mir figcaption{padding-top:10px;color:var(--soft);font-size:15px;line-height:1.6} .mir b{display:block;font:400 18px/1.6 var(--serif);color:var(--ink)}
-    .make{background:#153927;color:#f4efe4;padding:clamp(48px,6vw,76px) 0} .make .k{color:#c8a96e!important} .mk{display:grid;grid-template-columns:1fr 1.1fr;gap:30px clamp(28px,5vw,72px);align-items:center} .mk p{max-width:32em;margin:12px 0 0} .mk svg{display:block;width:100%} .mk svg text{font:14px var(--sans);fill:#f4efe4}
-    .make dl{grid-column:1/-1;margin:10px 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:0 28px} .make dl div{border-top:1px solid rgba(244,239,228,.25);padding:12px 0} .make dt{color:#c8a96e} .make dd{margin:2px 0 0;font-size:15px;line-height:1.65}
-    .end{padding:clamp(56px,7vw,100px) 0;text-align:center} .end h2{margin-bottom:24px}
-    @media(max-width:899px){.lab{display:block} .view{top:var(--bar,84px);z-index:10;background:var(--bg);margin:0 calc(-1*clamp(18px,4vw,56px)) 22px;border-bottom:1px solid var(--rule)} .view canvas{aspect-ratio:4/3;object-position:50% 78%;max-height:44vh} .pick{padding:9px clamp(18px,4vw,56px)} .pick b{font-size:16px} .pick span{display:none} .go{padding:8px 14px;font-size:15px} .g3 i{aspect-ratio:3/2}
-      .cards{grid-template-columns:1fr 1fr;gap:26px 14px} .cards h3{font-size:17px} .mir{grid-template-columns:1fr 1fr;gap:22px 14px} .mk{grid-template-columns:1fr} .make dl{grid-template-columns:1fr 1fr;gap:0 18px}}
-    @media(max-width:560px){.tabs{gap:22px;font-size:15px} .tabs a{white-space:nowrap} .duo{grid-template-columns:1fr;gap:40px}}
-    .real{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:30px 18px} .real figure{grid-column:span 2} .real figure:nth-child(n+4){grid-column:span 3} .real img{aspect-ratio:3/4;object-fit:cover} .real figure:nth-child(n+4) img{aspect-ratio:4/3;object-position:50% 72%} .real figcaption,.sdet figcaption{padding-top:10px;color:var(--soft);font-size:15px;line-height:1.6} .real b,.sdet b{display:block;font:400 18px/1.6 var(--serif);color:var(--ink)}
-    .shapes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:28px} .shapes button{border:1px solid var(--rule);background:none;color:var(--ink);padding:14px 14px 12px;font:300 14px/1.5 var(--sans);text-align:left;cursor:pointer} .shapes b{display:block;font:400 18px/1.5 var(--serif)} .shapes svg{display:block;width:74px;height:54px;margin-bottom:8px} .shapes span{color:var(--soft)} .shapes button[aria-pressed=true]{border-color:#b08d57;box-shadow:inset 0 0 0 1px #b08d57}
-    .fit{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:stretch} .fit #plan{width:100%;height:100%;min-height:380px;background:var(--tile);color:var(--ink)} .fit figure{position:relative;min-height:0;overflow:hidden} .fit #sp,.fit #sv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} .fit figcaption{position:absolute;left:0;bottom:0;padding:6px 12px;background:rgba(20,18,14,.62);color:#fff;font-size:14px;line-height:1.5} .fit figcaption:empty{display:none} .ask label{display:flex;justify-content:space-between} .ask output{font:300 22px/1.3 "Outfit",sans-serif} .ask input{width:100%;height:32px;accent-color:#b08d57;margin:0 0 8px} .doors{display:flex;gap:18px;margin:4px 0 16px} .doors button{border:0;background:none;padding:4px 0;font:300 16px var(--sans);color:var(--soft);cursor:pointer;border-bottom:1px solid transparent} .doors button[aria-pressed=true]{color:var(--ink);border-color:#b08d57} .ask h3{font-size:21px;line-height:1.4;border-top:1px solid var(--rule);padding-top:14px} .ask dl{display:grid;grid-template-columns:4.5em 1fr;gap:2px 0;margin:8px 0 18px;font-size:15px;line-height:1.7} .ask dt{color:var(--soft)} .ask dd{margin:0}
-    #plan .wall{fill:none;stroke:currentColor;stroke-width:13;stroke-linejoin:miter} #plan .gl{fill:none;stroke:#5e8f92;stroke-width:5} #plan .dr{fill:none;stroke:#b08d57;stroke-width:6;stroke-linecap:round} #plan .ar{fill:none;stroke:#b08d57;stroke-width:1.5;stroke-dasharray:4 5} #plan .hd{fill:none;stroke:#b08d57;stroke-width:2} #plan .dm{fill:none;stroke:currentColor;stroke-width:1;opacity:.55} #plan text{fill:currentColor;font:300 16px "Outfit","Noto Sans SC",sans-serif;text-anchor:middle}
-    .count{margin:30px 0 12px;color:var(--soft)} .srail{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px 12px} .srail button{border:0;background:none;padding:0;text-align:left;color:var(--soft);font:300 14px/1.5 var(--sans);cursor:pointer} .srail svg{display:block;width:100%;aspect-ratio:1;background:var(--tile);color:var(--ink);margin-bottom:8px} .srail b{display:block;font-weight:400;color:var(--ink)} .srail button[aria-pressed=true] svg{outline:2px solid #b08d57;outline-offset:2px}
-    .sdet{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:44px} .sdet img{aspect-ratio:4/3;object-fit:cover}
-    @media(max-width:899px){.real{grid-template-columns:1fr 1fr;gap:24px 14px} .real figure:nth-child(n){grid-column:auto} .real figure:nth-child(1){grid-column:1/-1} .real figure:nth-child(1) img{aspect-ratio:1} .real figure:nth-child(n+4) img{aspect-ratio:3/4} .shapes{display:flex;overflow-x:auto;margin-inline:calc(-1*clamp(18px,4vw,56px));padding-inline:clamp(18px,4vw,56px)} .shapes button{flex:0 0 150px} .fit{grid-template-columns:1fr 1fr} .fit .ask{grid-column:1/-1;order:3} .fit #plan{min-height:0;height:100%} .fit figure{aspect-ratio:3/4} #plan text{font-size:27px} #plan text:not([transform]){transform:translateY(9px)} .srail{display:flex;overflow-x:auto;margin-inline:calc(-1*clamp(18px,4vw,56px));padding:4px clamp(18px,4vw,56px) 12px} .srail button{flex:0 0 130px} .sdet{grid-template-columns:1fr 1fr}}
-    .ti{margin:8px 0 22px;color:var(--soft);font-size:17px} .mat .ti{color:#d5d3c5} .tip{margin:34px 0 0;padding-top:14px;border-top:1px solid var(--rule);color:var(--soft);font-size:15px} .tip b{display:inline;font:400 15px var(--sans);color:#9a7a48;margin-right:12px} [data-time="night"] .tip b{color:#c8a96e} .hb{font-size:24px;margin:52px 0 18px}
-    main p,main figcaption,main dd,main h2,main h3{text-wrap:pretty}
-    @media(max-width:760px){.top .hh{grid-template-columns:1fr} .top .hh p:last-child{margin:4px 0 0}}
-    .end h2{text-wrap:balance!important} html:not([lang^=zh]) dd::first-letter,html:not([lang^=zh]) .taps figcaption::first-letter{text-transform:uppercase}
-    html:not([lang^=zh]) .g3 button,html:not([lang^=zh]) .gc button{white-space:normal;line-height:1.35;min-width:0} html:not([lang^=zh]) .gc{grid-template-columns:repeat(5,minmax(0,1fr))} html:not([lang^=zh]) .g4{grid-template-columns:repeat(4,minmax(0,1fr))} html:not([lang^=zh]) .g3{grid-template-columns:repeat(3,minmax(0,1fr))} html:not([lang^=zh]) .gc i,html:not([lang^=zh]) .g3 i{margin-bottom:5px} .duo svg,.mk svg{overflow:visible}
-    html[lang^=zh] .end h2,html[lang^=zh] main figcaption,html[lang^=zh] .cards p,html[lang^=zh] .shapes span{word-break:keep-all;overflow-wrap:anywhere} @media(max-width:899px){.width button,.doors button{min-height:42px}}
+    /* 岩板热弯一体盆 */
+    .bsec{background:var(--tile);padding-block:clamp(64px,8vw,120px)} .bend{display:grid;grid-template-columns:minmax(0,58fr) minmax(0,42fr);gap:var(--gap);align-items:start;max-width:1560px;margin:0 auto;padding-right:var(--g)}
+    #bscene{position:relative;overflow:hidden;aspect-ratio:3/2;background:var(--bg)} #bslab{position:relative;aspect-ratio:7/1;margin-top:8px;background-color:var(--bg);background-position:center;background-size:cover} .bst img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .25s} .bst.wait img{opacity:.45} .bl span{position:absolute;left:0;bottom:0;padding:5px 12px;background:rgba(20,18,14,.62);color:#fff;font-size:13px;line-height:1.5}
+    .bsec .grp button i{background-color:var(--bg)} .bs i{display:flex!important;align-items:center;justify-content:center;color:var(--ink)} .bs svg{width:76%} .br .pick{border-top:1px solid var(--rule);padding-top:20px}
+
+    .why{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,80px);align-items:center} .why figure{position:relative;width:100%} .why img{height:auto;aspect-ratio:4/5;object-fit:cover} .plus div{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:4px 28px;align-items:baseline;border-top:1px solid var(--rule);padding:21px 0} .plus div:last-child{border-bottom:1px solid var(--rule)} .plus dt{font:400 21px/1.5 var(--serif);letter-spacing:.03em} .plus dd{color:var(--soft);line-height:1.7}
+    .real{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px 20px;margin-top:clamp(24px,3vw,40px)} .real .big{grid-column:span 2;grid-row:span 2;display:flex;flex-direction:column} .pic{position:relative;overflow:hidden;aspect-ratio:3/4} .big .pic{flex:1;aspect-ratio:auto} .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} .real figcaption,.mir figcaption,.sdet figcaption{padding-top:12px;color:var(--soft);font-size:15px;line-height:1.6} .real b,.mir b,.sdet b{display:block;font:400 18px/1.5 var(--serif);color:var(--ink)}
+    .alt{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,80px);align-items:center;margin-top:clamp(56px,7vw,100px)} .alt .pic{aspect-ratio:3/2} .alt p{margin:14px 0 0;color:var(--soft);font-size:17px;max-width:24em} .alt svg{display:block;width:100%;max-width:400px;margin-top:30px;overflow:visible;fill:none;stroke:var(--ink);stroke-width:1.4} .alt svg .m{stroke:#b08d57;stroke-width:5} .alt svg text{font:13px var(--sans);fill:var(--soft);stroke:none}
+    .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:40px 20px} .cards img{aspect-ratio:1} .cards h3{font-size:19px;line-height:1.5;margin-top:14px} .cards p{margin:2px 0 0;font-size:15px;line-height:1.6;color:var(--soft)}
+    .hk.in{max-width:1440px!important;padding-inline:var(--g)!important}
+    .side{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:var(--gap);align-items:start} .sh{position:sticky;top:120px} .sh .ti{margin-top:14px} .mir{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 20px} .mir img{aspect-ratio:4/3;object-fit:cover}
+    .make{background:#153927;color:#f4efe4;padding:clamp(64px,8vw,120px) 0} .mk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(36px,5vw,72px);align-items:center} .mk p{max-width:30em;margin:20px 0 0;font-size:17px} .mk svg{display:block;width:100%;overflow:visible} .mk svg text{font:14px var(--sans);fill:#f4efe4}
+    .make dl{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 28px} .make dl div{border-top:1px solid rgba(244,239,228,.28);padding-top:16px} .make dt{color:#c8a96e} .make dd{margin-top:6px;font:400 20px/1.55 var(--serif)}
+    .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px} .duo img{object-fit:cover} .duo h3{font-size:22px;margin:18px 0 2px} .duo p{margin:0;color:var(--soft);max-width:34em}
+    .meas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin-top:clamp(20px,2.6vw,34px)} .meas div{border-top:1px solid var(--rule);padding-top:16px} .meas dt{font:400 19px/1.5 var(--serif)} .meas dd{margin-top:6px;color:var(--soft);font-size:15px;line-height:1.75}
+    .end{display:flex;justify-content:space-between;align-items:end;gap:28px 60px;padding-block:clamp(20px,3vw,40px) clamp(72px,9vw,130px)} .end h2{max-width:14em} .end .go{padding:16px 28px;font-size:17px}
+
+    .shapes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:28px} .shapes button{border:1px solid var(--rule);background:none;color:var(--ink);padding:16px 16px 14px;font:300 14px/1.5 var(--sans);text-align:left;cursor:pointer} .shapes b{display:block;font:400 18px/1.5 var(--serif)} .shapes svg{display:block;width:74px;height:54px;margin-bottom:8px} .shapes span{color:var(--soft)} .shapes button[aria-pressed=true]{border-color:#b08d57;box-shadow:inset 0 0 0 1px #b08d57}
+    .fit{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,2.6vw,36px);align-items:stretch} .fit #plan{width:100%;height:100%;min-height:440px;background:var(--tile);color:var(--ink)} .fit figure{position:relative;min-height:0;overflow:hidden} .fit #sp,.fit #sv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} .fit figcaption{position:absolute;left:0;bottom:0;padding:6px 12px;background:rgba(20,18,14,.62);color:#fff;font-size:14px;line-height:1.5} .fit figcaption:empty{display:none} .ask label{display:flex;justify-content:space-between} .ask output{font:300 22px/1.3 "Outfit",sans-serif} .ask input{width:100%;height:32px;accent-color:#b08d57;margin:0 0 8px} .doors{display:flex;gap:18px;margin:4px 0 16px} .doors button{border:0;background:none;padding:4px 0;font:300 16px var(--sans);color:var(--soft);cursor:pointer;border-bottom:1px solid transparent} .doors button[aria-pressed=true]{color:var(--ink);border-color:#b08d57} .ask h3{font-size:21px;line-height:1.4;border-top:1px solid var(--rule);padding-top:14px} .ask dl{display:grid;grid-template-columns:4.5em 1fr;gap:2px 0;margin:8px 0 18px;font-size:15px;line-height:1.7} .ask dt{color:var(--soft)}
+    #plan .wall{fill:none;stroke:currentColor;stroke-width:13;stroke-linejoin:miter} #plan .gl{fill:none;stroke:#5e8f92;stroke-width:5} #plan .dr{fill:none;stroke:#b08d57;stroke-width:6;stroke-linecap:round} #plan .ar{fill:none;stroke:#b08d57;stroke-width:1.5;stroke-dasharray:4 5} #plan .hd{display:inline;fill:none;stroke:#b08d57;stroke-width:2} #plan .dm{fill:none;stroke:currentColor;stroke-width:1;opacity:.55} #plan text{fill:currentColor;font:300 16px "Outfit","Noto Sans SC",sans-serif;text-anchor:middle}
+    .count{margin:34px 0 14px;color:var(--soft)} .srail{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:24px 16px} .srail button{border:0;background:none;padding:0;text-align:left;color:var(--soft);font:300 14px/1.5 var(--sans);cursor:pointer} .srail svg{display:block;width:100%;aspect-ratio:1;background:var(--tile);color:var(--ink);margin-bottom:8px} .srail b{display:block;font-weight:400;color:var(--ink)} .srail button[aria-pressed=true] svg{outline:2px solid #b08d57;outline-offset:2px}
+    .sdet{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:clamp(44px,5vw,72px)} .sdet img{aspect-ratio:1;object-fit:cover}
+    main p,main figcaption,main dd,main h2,main h3{text-wrap:pretty} .hd h2,.end h2,.ht h1{text-wrap:balance}
+    html:not([lang^=zh]) dd::first-letter{text-transform:uppercase} html:not([lang^=zh]) h2{letter-spacing:0;font-size:clamp(29px,3.2vw,46px)} html:not([lang^=zh]) h2.h{font-size:clamp(25px,2.4vw,34px)} html:not([lang^=zh]) .g3 button,html:not([lang^=zh]) .gc button{white-space:normal;line-height:1.35;min-width:0}
+    html[lang^=zh] h1,html[lang^=zh] h2,html[lang^=zh] main figcaption,html[lang^=zh] .cards p,html[lang^=zh] .shapes span{word-break:keep-all;overflow-wrap:anywhere}
+    @media(min-width:900px) and (max-width:1180px){.real{grid-template-columns:repeat(4,minmax(0,1fr))} .side{grid-template-columns:1fr} .sh{position:static} .meas{grid-template-columns:1fr 1fr} .fit{grid-template-columns:minmax(0,280px) minmax(0,1fr) minmax(0,1fr)} .idx{flex-wrap:wrap} .plus div{grid-template-columns:1fr} .bend .pick{flex-wrap:wrap}}
+    @media(max-width:899px){
+      .hd{grid-template-columns:1fr;margin-bottom:26px} .hd .ti{padding:0}
+      .hero img{height:auto;min-height:0;aspect-ratio:1/1;object-position:50% 50%} .hero .cap{top:0;bottom:auto} .ht{position:static;color:var(--ink);padding:28px var(--g) 30px} .ht h1{font-size:clamp(34px,9.6vw,52px)} html:not([lang^=zh]) .ht h1{font-size:clamp(31px,8.4vw,46px)} .ht p{margin-top:12px} .ht .hb{margin-top:18px}
+      .idx{display:block;padding:0;padding-inline:0;border:0} .idx nav{gap:22px;overflow-x:auto;padding-inline:var(--g);border-block:1px solid var(--rule);scrollbar-width:none} .idx .toc{border-top:0} .idx a{padding:14px 0 12px;font-size:15px}
+      .lab{display:block} .view{top:var(--bar,84px);z-index:10;background:var(--bg);margin:0 calc(-1*var(--g)) 22px;border-bottom:1px solid var(--rule)} .view canvas{aspect-ratio:4/3;object-position:50% 78%;max-height:44vh} .view .pick{padding:9px var(--g)} .view .pick b{font-size:16px} .view .pick span{display:none} .view .go{padding:8px 14px;font-size:15px}
+      .bend{display:block;padding:0 var(--g)} .bl{display:contents} .bst{position:sticky;top:var(--bar,84px);z-index:9;margin:0 calc(-1*var(--g))} #bslab{aspect-ratio:6/1;margin:0 calc(-1*var(--g)) 24px} .br .pick{display:block} .br .pick b{font-size:18px} .br .go{display:block;text-align:center;margin-top:14px}
+      .why,.alt{grid-template-columns:1fr} .why figure{width:auto;margin-inline:calc(-1*var(--g))} .why img{aspect-ratio:1} .plus div{grid-template-columns:1fr;padding:16px 0} .plus dt{font-size:19px} .alt .pic{order:-1}
+      .real{grid-template-columns:1fr 1fr;gap:24px 14px} .big .pic{aspect-ratio:3/4;flex:none}
+      .cards{grid-template-columns:1fr 1fr;gap:28px 14px} .cards h3{font-size:17px} .side{grid-template-columns:1fr;gap:26px} .sh{position:static} .mir{grid-template-columns:1fr 1fr;gap:24px 14px}
+      .mk{grid-template-columns:1fr} .make dl{grid-template-columns:1fr 1fr;gap:22px 18px} .make dd{font-size:17px} .meas{grid-template-columns:1fr;gap:20px} .end{display:block} .end .go{margin-top:22px}
+      .shapes,.srail{display:flex;overflow-x:auto;margin-inline:calc(-1*var(--g));padding-inline:var(--g)} .shapes button{flex:0 0 150px} .srail{padding-block:4px 12px} .srail button{flex:0 0 130px} .fit{grid-template-columns:1fr 1fr} .fit .ask{grid-column:1/-1;order:3} .fit #plan{min-height:0;height:100%} .fit figure{aspect-ratio:3/4} #plan text{font-size:27px} #plan text:not([transform]){transform:translateY(9px)} .sdet{grid-template-columns:1fr 1fr;gap:24px 14px} .doors button{min-height:42px}}
+    @media(max-width:560px){.duo{grid-template-columns:1fr;gap:34px} .grp .g3{gap:12px 10px}}
   </style>
     <!-- Google Ads：统计从广告进来的客户点击 WhatsApp 咨询。只算门店号码，招聘号码不算 -->
     <script>
@@ -89,39 +109,60 @@
 <body>
   <div class="bar"><a class="brand" href="/" aria-label="HOUZY HOME"><span class="lockup"></span></a><span class="bar-r"><a class="back" href="/">返回首页</a><span class="lang"></span></span></div>
   <main>
-    <div class="wrap top"><nav class="tabs" aria-label="浴室柜系列"><a href="/bathroom.html" aria-current="page">不锈钢系列</a><a href="/bathroom-raze.html">RAZE 系列</a><a href="/bathroom-tenne.html">TENNE 系列</a></nav>
-      <div class="hh"><div><p class="k">不锈钢系列</p><h1>柜子和盆，自己配一套</h1></div><p>点一种柜体，换一个颜色，再选台盆和岩板。图上马上变，配好就发给我们报价。</p></div></div>
+    <section class="hero" id="top"><picture><source media="(max-width:899px)" srcset="/images/bath/hero-m.webp"><img src="/images/bath/hero.webp" srcset="/images/bath/hero-s.webp 1600w, /images/bath/hero.webp 2880w" sizes="100vw" width="2880" height="1340" alt="鱼肚金岩板热弯双盆，下面是胡桃木色抽屉柜" fetchpriority="high"></picture><span class="cap">效果图</span>
+      <div class="ht"><h1>柜子和盆，自己配一套</h1><p>不锈钢柜体，配陶瓷盆或岩板热弯一体盆，宽 50 到 120 厘米。</p><p class="hb"><a class="cta" href="#lab">现在配一套</a><a class="more" href="#bend">看 14 种花色和盆形</a></p></div></section>
+    <div class="wrap idx"><nav class="tabs" aria-label="浴室柜系列"><a href="/bathroom.html" aria-current="page">不锈钢系列</a><a href="/bathroom-raze.html">RAZE 系列</a><a href="/bathroom-tenne.html">TENNE 系列</a></nav>
+      <nav class="toc" aria-label="本页目录"><a href="#bend">岩板热弯一体盆</a><a href="#models">浴室柜</a><a href="#mirror">镜柜</a><a href="#shower">淋浴房</a><a href="#laundry">洗衣柜</a></nav></div>
 
-    <div class="wrap lab" id="lab">
+    <section class="wrap sec" id="lab"><div class="hd"><h2>配一套看看</h2><p class="ti">点一种柜体，换一个颜色，再选台盆和岩板。图上马上变，配好就发给我们报价。</p></div>
+      <div class="lab">
       <div class="view"><canvas id="cv" role="img" aria-label="浴室柜搭配效果图"></canvas>
         <div class="pick"><p aria-live="polite"><b id="say"></b><span>效果示意，颜色和纹路以实物样板为准</span></p><a class="go" id="send" target="_blank" rel="noopener">发给门店报价</a></div></div>
       <div>
         <fieldset class="grp"><legend>柜体</legend><div class="g3" id="bodies"></div></fieldset>
         <fieldset class="grp"><legend>柜子颜色</legend><div class="gc" id="paints"></div></fieldset>
         <fieldset class="grp"><legend>台盆</legend><div class="two" id="basins"></div><p class="hint" id="hint"></p></fieldset>
-        <fieldset class="grp stones" id="stoneBox"><legend>岩板花色</legend><div class="gc g4" id="stones"></div></fieldset>
+        <fieldset class="grp stones" id="stoneBox"><legend>岩板花色<span>14 种</span></legend><div class="gc" id="stones"></div></fieldset>
       </div>
-    </div>
+    </div></section>
 
-    <section class="wrap sec" id="basin"><p class="k">01 · 洗手的地方</p><h2>台盆</h2><p class="ti">同一个柜子，可以配陶瓷盆，也可以配岩板热弯一体盆。</p>
-      <div class="duo">
-        <div><img src="/images/bath/b-stone.webp" alt="岩板热弯一体盆，台面和前挡连成一块" loading="lazy"><h3>岩板热弯一体盆</h3><p>台面往下弯，前面没有拼接缝，纹路从台面一直连到正面。花色可以选。</p>
-          <svg viewBox="0 0 330 120" role="img" aria-label="岩板热弯一体盆剖面"><path class="m" d="M30 24H92C104 24 104 62 122 62H190C208 62 208 24 220 24H262Q272 24 272 34V80"/><path d="M42 92H262V118M42 92V118"/><path d="M272 34L292 20"/><text x="294" y="20">弯角</text><text x="122" y="84">一体盆</text></svg></div>
-        <div><img src="/images/bath/b-ceramic.webp" alt="陶瓷盆，薄边，坐在木纹浴室柜上" loading="lazy"><h3>陶瓷盆</h3><p>白色釉面，边薄，看起来轻。擦一擦就干净，什么颜色都好配。</p>
-          <svg viewBox="0 0 330 120" role="img" aria-label="陶瓷盆剖面"><path class="m" d="M30 24H92C104 24 104 66 122 66H190C208 66 208 24 220 24H272V34"/><path d="M42 40H98M214 40H262V118M42 40V118"/><path d="M272 30L292 20"/><text x="294" y="20">薄边</text><text x="128" y="88">盆身</text></svg></div>
-      </div>
-      <h3 class="hb" id="real">岩板台盆，装好的样子</h3>
-      <div class="real">
-        <figure><img src="/images/bath/r-5.webp" alt="米色岩板一体双盆，木色柜门，镜下灯带" loading="lazy"><figcaption><b>一体双盆</b>盆底和台面是同一种花纹</figcaption></figure>
-        <figure><img src="/images/bath/r-4.webp" alt="浅色一体双盆，弧形盆口，弯管龙头" loading="lazy"><figcaption><b>一体双盆，弧形盆口</b>台面和盆之间没有接缝</figcaption></figure>
-        <figure><img src="/images/bath/r-1.webp" alt="加厚白色台面，下面留空，再配深灰悬挂抽屉柜和双圆镜" loading="lazy"><figcaption><b>厚台面，中间留空</b>毛巾和收纳篮随手拿</figcaption></figure>
-        <figure><img src="/images/bath/r-2.webp" alt="黑白花纹岩板台面配白色台下盆，黑色抽屉柜" loading="lazy"><figcaption><b>岩板台面＋白色台下盆</b>大花纹配黑色抽屉柜</figcaption></figure>
-        <figure><img src="/images/bath/r-3.webp" alt="黑白花纹岩板厚台面配白色台下盆，木纹柜门" loading="lazy"><figcaption><b>岩板台面＋白色台下盆</b>同样的花纹，换成木纹柜门</figcaption></figure>
+    <section class="bsec" id="bend"><div class="wrap hd"><h2>台面和盆，一块岩板弯出来</h2><p class="ti">中间没有拼接缝，脏东西没地方藏。花色和盆形自己挑，尺寸按你家来做。</p></div>
+      <div class="bend">
+        <div class="bl"><figure class="bst" id="bst"><div id="bscene"><img id="bimg" src="/images/bend/roman-wide1-m.webp" srcset="/images/bend/roman-wide1-m.webp 1100w, /images/bend/roman-wide1.webp 1600w" sizes="(max-width:899px) 100vw, 58vw" alt="" loading="lazy"><span id="bcap">效果图</span></div></figure><div id="bslab" role="img"><span>板材花色</span></div></div>
+        <div class="br">
+          <fieldset class="grp"><legend>花色<span>14 种</span></legend><div class="gc" id="bcol"></div></fieldset>
+          <fieldset class="grp"><legend>盆形</legend><div class="gc g4 bs" id="bshape"></div></fieldset>
+          <fieldset class="grp"><legend>要几个盆</legend><div class="two" id="bcount"></div></fieldset>
+          <div class="pick"><p aria-live="polite"><b id="bsay"></b><span>颜色、纹路和盆形以实物样板为准</span></p><a class="go" id="bask" target="_blank" rel="noopener">发给门店报价</a></div>
+        </div>
       </div></section>
 
-    <section class="wrap sec" id="models"><p class="k">02 · 每天站在这里</p><h2>浴室柜</h2><p class="ti">先挑喜欢的样子，颜色和台盆都可以换。</p><div class="cards" id="cards"></div><p class="tip"><b>量尺时会看</b>墙面净宽、进水口和排水口的位置；房门和淋浴门打开时，不能碰到柜子。</p></section>
+    <section class="wrap sec" id="basin"><div class="why"><figure><img src="/images/bend/detail.webp" width="1500" height="1875" alt="宝格丽紫的纹路，从台面一直走进盆里" loading="lazy"><span class="cap">效果图</span></figure>
+      <dl class="plus">
+        <div><dt>没有接缝，好清洁</dt><dd>台面顺着弯进盆里，没有拼接的死角，抹布一擦就干净。</dd></div>
+        <div><dt>哑光石纹</dt><dd>表面哑光，纹路从台面一直走进盆里，看起来是一整块。</dd></div>
+        <div><dt>省位置</dt><dd>盆藏在台面里，没有多出来的盆边，小浴室也清爽。</dd></div>
+        <div><dt>耐热，耐腐蚀</dt><dd>岩板耐高温，也不容易被腐蚀，用着省心。</dd></div>
+        <div><dt>尺寸按你家做</dt><dd>单盆、双盆都可以做，尺寸按毫米来定。</dd></div>
+        <div><dt>安装简单</dt><dd>放到预留的位置，打胶固定。以后要换、要修也方便。</dd></div>
+        <div><dt>酒店和餐厅</dt><dd>公共洗手间也适用。数量多的话，盆的形状也可以按你的要求做。</dd></div>
+      </dl></div></section>
 
-    <section class="wrap sec" id="mirror"><p class="k">03 · 抬头照镜子</p><h2>镜柜</h2><p class="ti">洗漱用品收进镜子后面，台面就空出来了。</p>
+    <section class="wrap sec" id="real"><h2 class="h">岩板台盆，装好的样子</h2>
+      <div class="real">
+        <figure class="big"><div class="pic"><img src="/images/bath/r-2.webp" alt="黑白花纹岩板台面配白色台下盆，黑色抽屉柜" loading="lazy"></div><figcaption><b>岩板台面＋白色台下盆</b>大花纹配黑色抽屉柜</figcaption></figure>
+        <figure><div class="pic"><img src="/images/bath/r-5.webp" alt="米色岩板一体双盆，木色柜门，镜下灯带" loading="lazy"></div><figcaption><b>一体双盆</b>盆底和台面是同一种花纹</figcaption></figure>
+        <figure><div class="pic"><img src="/images/bath/r-4.webp" alt="浅色一体双盆，弧形盆口，弯管龙头" loading="lazy"></div><figcaption><b>一体双盆，弧形盆口</b>台面和盆之间没有接缝</figcaption></figure>
+        <figure><div class="pic"><img src="/images/bath/r-1.webp" alt="加厚白色台面，下面留空，再配深灰悬挂抽屉柜和双圆镜" loading="lazy"></div><figcaption><b>厚台面，中间留空</b>毛巾和收纳篮随手拿</figcaption></figure>
+        <figure><div class="pic"><img src="/images/bath/r-3.webp" alt="黑白花纹岩板厚台面配白色台下盆，木纹柜门" loading="lazy"></div><figcaption><b>岩板台面＋白色台下盆</b>同样的花纹，换成木纹柜门</figcaption></figure>
+      </div>
+      <div class="alt"><div><h2 class="h">陶瓷盆</h2><p>白色釉面，边薄，看起来轻。擦一擦就干净，什么颜色都好配。</p>
+        <svg viewBox="0 0 330 120" role="img" aria-label="陶瓷盆剖面"><path class="m" d="M30 24H92C104 24 104 66 122 66H190C208 66 208 24 220 24H272V34"/><path d="M42 40H98M214 40H262V118M42 40V118"/><path d="M272 30L292 20"/><text x="294" y="20">薄边</text><text x="128" y="88">盆身</text></svg></div>
+        <div class="pic"><img src="/images/bath/b-ceramic.webp" alt="陶瓷盆，薄边，坐在木纹浴室柜上" loading="lazy"></div></div></section>
+
+    <section class="wrap sec" id="models"><div class="hd"><h2>浴室柜</h2><p class="ti">先挑喜欢的样子，颜色和台盆都可以换。</p></div><div class="cards" id="cards"></div></section>
+
+    <section class="wrap sec" id="mirror"><div class="side"><div class="sh"><h2>镜柜</h2><p class="ti">洗漱用品收进镜子后面，台面就空出来了。</p></div>
       <div class="mir">
         <figure><img src="/images/bath/m-light.webp" alt="上下带灯的三门镜柜" loading="lazy"><figcaption><b>上下灯带镜柜</b>整面都是镜子，东西全部收在里面</figcaption></figure>
         <figure><img src="/images/bath/m-glow.webp" alt="两侧亮灯层架镜柜" loading="lazy"><figcaption><b>两侧亮灯层架</b>常用的放两边，晚上当小夜灯</figcaption></figure>
@@ -129,11 +170,10 @@
         <figure><img src="/images/bath/m-side.webp" alt="两侧开放层架镜柜" loading="lazy"><figcaption><b>两侧开放层架</b>瓶瓶罐罐按高低排好</figcaption></figure>
         <figure><img src="/images/bath/m-door.webp" alt="中间柜门两侧层架的吊柜" loading="lazy"><figcaption><b>同色柜门吊柜</b>不要镜子时，柜门跟浴室柜同色</figcaption></figure>
         <figure><img src="/images/bath/m-round.webp" alt="圆角发光镜" loading="lazy"><figcaption><b>圆角发光镜</b>只要镜子不要柜子，墙面最清爽</figcaption></figure>
-      </div>
-      <p class="tip"><b>量尺时会看</b>镜灯要先留电线；镜柜门打开时，不能碰到龙头和吊灯。</p></section>
+      </div></div></section>
 
     <section class="make" id="make"><div class="wrap mk">
-      <div><p class="k">材料与工艺</p><h2>柜体是不锈钢，<br>不怕天天碰水</h2><p>浴室每天都湿。木板柜泡水会发胀，不锈钢柜体不吸水，白蚁也啃不动。木纹款的柜体同样是不锈钢，木纹做在表面。</p></div>
+      <div><h2>柜体是不锈钢，<br>不怕天天碰水</h2><p>浴室每天都湿。木板柜泡水会发胀，不锈钢柜体不吸水，白蚁也啃不动。木纹款的柜体同样是不锈钢，木纹做在表面。</p></div>
       <svg viewBox="0 0 520 210" role="img" aria-label="柜体示意：不锈钢板折弯成型，接口焊接，表面喷粉"><g fill="none" stroke-linejoin="round">
         <path d="M22 186V40Q22 22 40 22H282Q300 22 300 40V92" stroke="#ad9d85" stroke-width="8.5"/><path d="M32 186V44Q32 32 44 32H278Q290 32 290 44V92" stroke="#dfe3e0" stroke-width="12"/>
         <path d="M290 98V186" stroke="#dfe3e0" stroke-width="12"/><path d="M300 98V186" stroke="#ad9d85" stroke-width="8.5"/><path d="M284 95H305" stroke="#c8a96e" stroke-width="6" stroke-linecap="round"/>
@@ -141,23 +181,24 @@
       <dl><div><dt>柜体</dt><dd>不锈钢折弯成型，接口焊接</dd></div><div><dt>表面</dt><dd>静电喷粉，200 至 300°C 高温烘烤</dd></div><div><dt>宽度</dt><dd>50 至 120 cm，10 cm 一档</dd></div><div><dt>深度</dt><dd>50 cm，窄身款 40 cm</dd></div></dl>
     </div></section>
 
-    <section class="wrap sec" id="shower"><p class="k">04 · 冲凉的地方</p><h2>淋浴房</h2><p class="ti">选位置，拉尺寸，下面只留下做得到的款式。</p>
+    <section class="wrap sec" id="shower"><div class="hd"><h2>淋浴房</h2><p class="ti">选位置，拉尺寸，下面只留下做得到的款式。</p></div>
       <div class="shapes" id="shapes"></div>
       <div class="fit"><div class="ask"><label for="sl">宽 <output id="slo"></output></label><input type="range" id="sl" step="50"><div id="swb"><label for="sw">深 <output id="swo"></output></label><input type="range" id="sw" step="50"></div>
           <div class="doors" id="doors" role="group" aria-label="开门方式"></div><h3 id="sn" aria-live="polite"></h3><dl id="sd"></dl><a class="go" id="sask" target="_blank" rel="noopener">发给门店报价</a></div>
         <svg id="plan" viewBox="0 0 420 420" role="img" aria-label="淋浴房平面示意图"></svg>
         <figure><img id="sp" alt=""><canvas id="sv" hidden></canvas><figcaption id="scap"></figcaption></figure></div>
       <p class="count" id="count"></p><div class="srail" id="srail"></div>
-      <div class="sdet"><figure><img src="/images/shower/s605b.webp" alt="拉丝金圆形拉手和磁吸门边" loading="lazy"><figcaption><b>磁吸门边</b>关门自动吸住，挡水</figcaption></figure><figure><img src="/images/shower/s602b.webp" alt="枪灰色长拉手，可以挂毛巾" loading="lazy"><figcaption><b>长拉手</b>顺手挂毛巾</figcaption></figure><figure><img src="/images/shower/s377b.webp" alt="吊轨藏在上框里" loading="lazy"><figcaption><b>吊轨藏进上框</b>外面看不到滑轮</figcaption></figure><figure><img src="/images/shower/s604b.webp" alt="联动门的底轨" loading="lazy"><figcaption><b>联动门</b>拉一扇，另一扇跟着走</figcaption></figure></div>
-      <p class="tip"><b>量尺时会看</b>墙面直不直、地面坡度和地漏位置。玻璃厚 8 或 10 mm，标准是透明玻璃，也可以换颜色玻璃或图案贴膜。</p></section>
+      <div class="sdet"><figure><img src="/images/shower/s605b.webp" alt="拉丝金圆形拉手和磁吸门边" loading="lazy"><figcaption><b>磁吸门边</b>关门自动吸住，挡水</figcaption></figure><figure><img src="/images/shower/s602b.webp" alt="枪灰色长拉手，可以挂毛巾" loading="lazy"><figcaption><b>长拉手</b>顺手挂毛巾</figcaption></figure><figure><img src="/images/shower/s377b.webp" alt="吊轨藏在上框里" loading="lazy"><figcaption><b>吊轨藏进上框</b>外面看不到滑轮</figcaption></figure><figure><img src="/images/shower/s604b.webp" alt="联动门的底轨" loading="lazy"><figcaption><b>联动门</b>拉一扇，另一扇跟着走</figcaption></figure></div></section>
 
-    <section class="wrap sec" id="laundry" style="padding-bottom:0"><p class="k">05 · 洗衣服的地方</p><h2>洗衣柜</h2><p class="ti">跟浴室柜同样的不锈钢柜体，洗衣机旁边多一个水槽。</p>
+    <section class="wrap sec" id="laundry"><div class="hd"><h2>洗衣柜</h2><p class="ti">跟浴室柜同样的不锈钢柜体，洗衣机旁边多一个水槽。</p></div>
       <div class="duo"><div><img src="/images/bath/l-washer.webp" alt="洗衣机和水槽共用一张台面的洗衣柜" loading="lazy" style="aspect-ratio:15/8"><h3>洗衣机一体柜</h3><p>宽 95 至 150 cm，深 63 cm，配石英石一体盆。洗衣机放台面下面。</p></div>
-        <div><img src="/images/bath/l-sink.webp" alt="落地洗手柜" loading="lazy" style="aspect-ratio:15/8"><h3>落地洗手柜</h3><p>宽 60 至 100 cm，配陶瓷盆。柜子直接落地，里面放得下水桶。</p></div></div>
-      <p class="tip"><b>量尺时会看</b>洗衣机的宽和深、水龙头和排水口的位置，还有机门打开的方向。</p></section>
+        <div><img src="/images/bath/l-sink.webp" alt="落地洗手柜" loading="lazy" style="aspect-ratio:15/8"><h3>落地洗手柜</h3><p>宽 60 至 100 cm，配陶瓷盆。柜子直接落地，里面放得下水桶。</p></div></div></section>
+
+    <section class="wrap sec" id="measure"><h2 class="h">量尺时会看</h2><dl class="meas"><div><dt>浴室柜</dt><dd>墙面净宽、进水口和排水口的位置；房门和淋浴门打开时，不能碰到柜子。</dd></div><div><dt>镜柜</dt><dd>镜灯要先留电线；镜柜门打开时，不能碰到龙头和吊灯。</dd></div><div><dt>淋浴房</dt><dd>墙面直不直、地面坡度和地漏位置。玻璃厚 8 或 10 mm，标准是透明玻璃，也可以换颜色玻璃或图案贴膜。</dd></div><div><dt>洗衣柜</dt><dd>洗衣机的宽和深、水龙头和排水口的位置，还有机门打开的方向。</dd></div></dl></section>
+
     <section class="end wrap"><h2>告诉我们浴室多宽，先配一套给你看</h2><a class="go" data-msg="你好，我想问浴室柜。" href="https://wa.me/60105898786?text=%E4%BD%A0%E5%A5%BD%EF%BC%8C%E6%88%91%E6%83%B3%E9%97%AE%E6%B5%B4%E5%AE%A4%E6%9F%9C%E3%80%82" target="_blank" rel="noopener">WhatsApp 问浴室柜</a></section>
   </main>
-  <script src="/bathroom-i18n.js?v=2"></script>
+  <script src="/bathroom-i18n.js?v=20261227b"></script>
   <script>
     // Geometry is in catalogue-photo pixels (1365 wide): lip = basin left/right, yt/yb = basin front, cab = cabinet left/right/top/bottom, d = extra apron height of the stone basin.
     const BODIES=[
@@ -168,19 +209,17 @@
       {id:'legs',t:'落地高脚',y0:360,d:62,lip:[323,1034],yt:1142,yb:1155,cab:[326,1031,1155,1565]},
       {id:'float',t:'悬浮台面',y0:300,d:0,lip:[250,1030],yt:1077,yb:1191,cab:[254,1029,1274,1451],stoneOnly:1}];
     const PAINTS=[['象牙白','#e5e2d7'],['肤感灰','#dcd9cc'],['白砂纹','#dadad9'],['子午灰','#c5bdba'],['浅灰细砂','#bcb5af'],['布鲁灰','#ada6a1'],['卡其灰','#978c80'],['雪花灰','#585252'],['深灰细砂','#4a454b'],['黑色砂纹','#26272a'],['黄木纹','w-oak'],['黄胡桃','w-teak'],['胡桃木纹','w-walnut'],['黑胡桃','w-smoked']];
-    // [name, picture, group]
-    const K8='/images/kitchen/wt-s',BS='/images/bath/st-',STONES=[['鱼肚白',K8+1,0],['鱼肚金',K8+2,0],['奶油米',K8+4,0],['暖灰',K8+5,0],['云灰',K8+6,0],['古奇黑',BS+'gucci',0],['黑金',K8+7,0],['青玉',K8+8,0],
-      ['宝格丽白',K8+3,1],['宝格丽金',BS+'gold',1],['宝格丽紫',BS+'purple',1],['宝格丽黑',BS+'black',1],
-      ['潘多拉之光',BS+'pandora',2],['雪山银狐',BS+'fox',2],['金蓝玉',BS+'blue',2],['紫罗红',BS+'red',2]],SETS=['常用','宝格丽','稀有花色'];
+    // 岩板花色只有这一份：配柜工具和下面的热弯盆共用。[花色, 图片代号]：s- 是配柜用的整块石纹，t- 是小图，p- 是板材条
+    const BP='/images/bend/',BCOL=[['罗马印记','roman'],['巴洛克灰洞','baroque'],['象牙米黄','crema'],['法国沙白','sand'],['纯白','white'],['爵士白','volakas'],['鱼肚金','gold'],['宝格丽紫','purple'],['格兰云天','gran'],['卡拉灰','kala'],['银月灰','moon'],['希尔深灰','hill'],['黑檀木','ebony'],['纯黑','black']];
     const CARDS=[['legs','落地高脚柜','象牙白','60–100','50'],['arch','拱形线条柜','象牙白','60–120','50'],['white','窄身平板柜','白砂纹','50–100','40'],['notch','斜切拉手柜','布鲁灰','60–100','50'],['glow','横拉手抽屉柜','子午灰','60–100','50'],['oak','双层抽屉柜','黄木纹','60–100','50'],['flute','格栅转角柜','黄胡桃','60–100','50'],['smoked','圆拉手抽屉柜','黑胡桃','60–120','50'],['walnut','平板木纹柜','胡桃木纹','60–120','50'],['rail','斜口拉手抽屉柜','雪花灰','80–120','50'],['float','悬浮台面柜','深灰细砂','80–120','50'],['black','线条抽屉柜','黑色砂纹','60–100','50']];
-    const $=i=>document.getElementById(i),now={body:0,paint:12,basin:'s',stone:1};
+    const $=i=>document.getElementById(i),now={body:0,paint:12,basin:'s',stone:6};
     const cv=$('cv'),cx=cv.getContext('2d',{willReadFrequently:true}),N=innerWidth<900?1024:1365,K=N/1365,pics={};cv.width=cv.height=N;
     const pic=s=>pics[s]||(pics[s]=new Promise((ok,no)=>{const m=new Image;m.onload=()=>ok(m);m.onerror=()=>{delete pics[s];no(s)};m.src=s}));
     const sheet=()=>{const c=document.createElement('canvas');c.width=c.height=N;return c.getContext('2d',{willReadFrequently:true})};
     let turn=0;
     async function draw(){
       const me=++turn,b=BODIES[now.body],stone=now.basin==='s'||b.stoneOnly,p=PAINTS[now.paint][1],wood=p[0]!=='#';
-      let base,wp,sp;try{[base,wp,sp]=await Promise.all([pic(`/images/bath/v-${b.id}-${stone?'s':'c'}.webp`),wood?pic(`/images/bath/${p}.webp`):0,stone?pic(STONES[now.stone][1]+'.webp'):0])}catch(e){if(me===turn)$('say').textContent=T('图片没载入，请检查网络后再点一次');return}
+      let base,wp,sp;try{[base,wp,sp]=await Promise.all([pic(`/images/bath/v-${b.id}-${stone?'s':'c'}.webp`),wood?pic(`/images/bath/${p}.webp`):0,stone?pic(BP+'s-'+BCOL[now.stone][1]+'.webp'):0])}catch(e){if(me===turn)$('say').textContent=T('图片没载入，请检查网络后再点一次');return}
       if(me!==turn)return;
       const g=sheet();g.drawImage(base,0,0,N,N);const im=g.getImageData(0,0,N,N),D=im.data,Y=y=>(y-b.y0)*K,lum=i=>D[i]*.3+D[i+1]*.59+D[i+2]*.11;
       // Repaint one area: keep the photo's own light and shadow, swap only the material under it.
@@ -202,7 +241,7 @@
         t2.fillStyle='rgba(255,255,255,.13)';t2.fillRect(0,0,N,yt);t2.fillStyle='rgba(255,255,255,.34)';t2.fillRect(0,yt-1,N,2.5);
         paint(y=>y<yt?l+(yt-y):l,y=>y<yt?r-(yt-y):r,bk,yb,238,t2,(i,v,y)=>y<yt?1-step(v,185,222):0)}
       g.putImageData(im,0,0);
-      const pn=PAINTS[now.paint][0],sn=STONES[now.stone][0],line=[T(b.t),T(pn),stone?T('岩板热弯一体盆')+' '+T(sn):T('陶瓷盆')].join(' · ');
+      const pn=PAINTS[now.paint][0],sn=BCOL[now.stone][0],line=[T(b.t),T(pn),stone?T('岩板热弯一体盆')+' '+T(sn):T('陶瓷盆')].join(' · ');
       $('say').textContent=line;cv.setAttribute('aria-label',T('浴室柜搭配效果图')+': '+line);
       $('send').href=waText(stone?'你好，我在网站上配了一款浴室柜，想问价格：{0}，{1}，岩板热弯一体盆 {2}。':'你好，我在网站上配了一款浴室柜，想问价格：{0}，{1}，陶瓷盆。',b.t,pn,sn);
       cx.globalAlpha=1;if(!draw.done||matchMedia('(prefers-reduced-motion:reduce)').matches){draw.done=1;cx.drawImage(g.canvas,0,0);return}
@@ -215,9 +254,9 @@
     function fills(){fill('bodies',BODIES,'body',b=>`<i style="background-image:url(/images/bath/v-${b.id}-${b.stoneOnly?'s':'c'}.webp);background-size:150%;background-position:50% ${b.stoneOnly?82:88}%"></i>${T(b.t)}`);
     fill('paints',PAINTS,'paint',([t,c])=>`<i style="${c[0]==='#'?'background-color:'+c:`background-image:url(/images/bath/${c}.webp)`}"></i>${T(t)}`);
     fill('basins',['陶瓷盆','岩板热弯一体盆'],'basin',t=>T(t));
-    fill('stones',STONES,'stone',([t,p])=>`<i style="background-image:url(${p}.webp)"></i>${T(t)}`);
+    fill('stones',BCOL,'stone',([t,k])=>`<i style="background-image:url(${BP}t-${k}.webp)"></i>${T(t)}`);
     const label=(id,at,t)=>$(id).querySelectorAll('button')[at].insertAdjacentHTML('beforebegin',`<p class="set">${T(t)}</p>`);
-    SETS.forEach((t,g)=>label('stones',STONES.findIndex(v=>v[2]===g),t));label('paints',0,'素色');label('paints',10,'木纹');
+    label('paints',0,'素色');label('paints',10,'木纹');
     $('cards').innerHTML=CARDS.map(([f,t,c,w,d],i)=>`<figure><img src="/images/bath/c-${f}.webp" alt="${T('{0}{1}',c,t)}" loading="lazy"><h3>${T(t)}</h3><p>HB-${String(i+1).padStart(2,'0')} · ${T(c)}<br>${T('宽 {0} cm，深 {1} cm',w,d).replace(/ (?=\d|cm，|cm$)/g,'\u00a0')}</p></figure>`).join('')}
     const fit=()=>document.documentElement.style.setProperty('--bar',document.querySelector('.bar').offsetHeight+'px');fit();addEventListener('load',fit);addEventListener('resize',fit);
     fills();mark();draw();
@@ -351,12 +390,26 @@
     $('shapes').onclick=e=>{const b=e.target.closest('button');if(b)setShape(b.dataset.s)};$('doors').onclick=e=>{const b=e.target.closest('button');if(b){sh.d=+b.dataset.d;shower()}};$('srail').onclick=e=>{const b=e.target.closest('button');if(b){sh.m=hits[b.dataset.i];pickS();openDoor(b,sh.m)}};
     $('sp').parentNode.onclick=()=>{if(sh.m&&REAL[sh.m.ph])openDoor($('srail').children[hits.indexOf(sh.m)],sh.m)};
     $('sl').oninput=e=>{sh.l=+e.target.value;shower()};$('sw').oninput=e=>{sh.w=+e.target.value;shower()};tabs();setShape('F');
-    window.relabel=()=>{play++;fills();mark();draw();tabs();shower();fit()};
+    // 岩板热弯一体盆：[花色, 图片代号]。效果图是 花色-盆形+盆数.webp，每一种搭配都有自己的一张，-m 是手机用的小一号。
+    const BSH=[['椭圆盆','M24 27a26 15 0 1 0 52 0a26 15 0 1 0-52 0','oval'],['圆角长方盆','M34 13H66Q76 13 76 23V32Q76 42 66 42H34Q24 42 24 32V23Q24 13 34 13','rect'],['宽弧盆','M14 15H86C80 34 68 42 50 42S20 34 14 15','wide'],['半圆盆','M28 13H72V20A22 22 0 0 1 28 20Z','half']],BN=['单盆','双盆'],bn={c:0,s:2,n:0},cap=t=>t[0].toUpperCase()+t.slice(1);let bturn=0;
+    function bend(){const [n,k]=BCOL[bn.c],[sh,,sk]=BSH[bn.s],kn=BN[bn.n],name=T(n),f=BP+k+'-'+sk+(bn.n+1),im=$('bimg'),me=++bturn;
+      [['bcol',bn.c],['bshape',bn.s],['bcount',bn.n]].forEach(([id,v])=>[...$(id).children].forEach((b,i)=>b.setAttribute('aria-pressed',i===v)));
+      $('bslab').style.backgroundImage=`url(${BP}p-${k}.webp)`;$('bslab').setAttribute('aria-label',T('{0} 板材花色',n));
+      const line=[name,T(sh),cap(T(kn))].join(' · ');$('bsay').textContent=line;im.alt=[T('{0} 热弯一体盆效果图',n),T(sh),T(kn)].join(' · ');$('bask').href=waText('你好，我想问岩板热弯一体盆的价格：{0}，{1}，{2}。',n,sh,kn);
+      if(im.dataset.f===f||!im.dataset.f&&im.getAttribute('src')===f+'-m.webp'){im.dataset.f=f;$('bst').classList.remove('wait');$('bcap').textContent=T('效果图');return}
+      // 新图下载好才换上，换之前旧图先变淡
+      $('bst').classList.add('wait');const m=new Image;m.sizes=im.sizes;m.onload=()=>{if(me!==bturn)return;im.srcset=m.srcset;im.src=m.src;im.dataset.f=f;$('bst').classList.remove('wait');$('bcap').textContent=T('效果图')};
+      m.onerror=()=>{if(me===bturn)$('bcap').textContent=T('图片没载入，请检查网络后再点一次')};m.srcset=`${f}-m.webp 1100w, ${f}.webp 1600w`;m.src=f+'-m.webp'}
+    function bends(){$('bcol').innerHTML=BCOL.map(([n,k])=>`<button type="button"><i style="background-image:url(${BP}t-${k}.webp)"></i>${T(n)}</button>`).join('');
+      $('bshape').innerHTML=BSH.map(([n,d])=>`<button type="button"><i><svg viewBox="0 0 100 55" fill="none" stroke-width="2" aria-hidden="true"><path d="M4 4H96V51H4Z" stroke="currentColor" stroke-opacity=".55"/><path d="${d}" stroke="#b08d57" stroke-width="3"/><circle cx="50" cy="28" r="2.4" fill="#b08d57"/></svg></i>${T(n)}</button>`).join('');
+      $('bcount').innerHTML=BN.map(n=>`<button type="button">${cap(T(n))}</button>`).join('');bend()}
+    [['bcol','c'],['bshape','s'],['bcount','n']].forEach(([id,k])=>$(id).onclick=e=>{const b=e.target.closest('button');if(b){bn[k]=[...$(id).children].indexOf(b);bend()}});bends();
+    window.relabel=()=>{play++;fills();mark();draw();bends();tabs();shower();fit()};
   </script>
   <script src="/site-chrome.js?v=20261226e-20261221a" defer></script>
   <script src="/photo-guard.js" defer></script>
 <script src="/wa-float.js?v=20261224" defer></script>
-<script src="/hooks.js?v=20261226a" defer></script>
+<script src="/hooks.js?v=20261227b" defer></script>
 <script src="/coupon.js?v=20261226j" defer></script>
 <script src="/ad-ref.js?v=ads-20261224" defer></script>
 </body>

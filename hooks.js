@@ -89,7 +89,7 @@
   "bathroom": {
     "k": "B",
     "ask": ["你好 HOUZY，我想问浴室柜。", "你好 HOUZY，我想問浴室櫃。", "Hi HOUZY, I would like to ask about bathroom cabinets.", "Hi HOUZY, saya nak tanya tentang kabinet bilik air.", "สวัสดี HOUZY อยากสอบถามตู้อ่างล้างหน้า"],
-    "own": {"#send": "1", "#sask": "4", ".end .go": "9"},
+    "own": {"#send": "1", "#bask": "3", "#sask": "4", ".end .go": "9"},
     "bands": [
       { "c": "2",
         "at": "#models",
