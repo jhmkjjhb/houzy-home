@@ -3,6 +3,7 @@
 -- 现在的钱 = 总账余额 + 流水之后财务已查到账的收款 − 流水之后已付、总账还没有的款
 -- 还没查到账的收款不算；它带来的成本也不预留。现金存进银行才算。个人垫付不是公司的钱，不算。
 -- 每张单要预留 = 已收 × 成本比例 − 已批准和已付的支出，最少 0。比例由老板定，可以每张单单独定。
+-- 注意：finance_usable_cash() 后来在 job_cost_migration.sql 里改过；重跑这份之后要再跑那一份。
 -- 可以重复执行；不改任何现有数据。
 
 ALTER TABLE public.finance_rules ADD COLUMN IF NOT EXISTS cost_pct jsonb NOT NULL DEFAULT '{"reno":70,"order":70}';
@@ -72,7 +73,7 @@ BEGIN
   FOR y IN SELECT 0 o, x.net amount UNION ALL SELECT 1, l.net FROM payroll_lines l WHERE l.run_id = x.id AND l.net > 0 ORDER BY 1, 2 LOOP
    SELECT l.id INTO hit FROM company_ledger_entries l WHERE l.status <> 'void' AND l.currency = 'MYR' AND l.direction = 'out' AND l.account_name !~ '垫付' AND l.amount = y.amount
      AND l.entry_date BETWEEN x.dt - CASE WHEN x.done THEN 5 ELSE 0 END AND x.dt + CASE WHEN x.done THEN 5 ELSE 25 END AND NOT l.id = ANY (used) AND l.asset_id IS NULL AND btrim(coalesce(l.pair_key, '')) = ''
-     AND l.entry_kind IN ('unclassified', 'operating_expense') AND (l.expense_id IS NULL OR EXISTS (SELECT 1 FROM renovation_expenses e WHERE e.id = l.expense_id AND e.source = 'ledger'))
+     AND l.entry_kind IN ('unclassified', 'operating_expense') AND (l.expense_id IS NULL OR EXISTS (SELECT 1 FROM renovation_expenses e WHERE e.id = l.expense_id AND e.source IN ('ledger', 'bank')))
     ORDER BY abs(l.entry_date - x.dt), l.id LIMIT 1;
    IF hit IS NOT NULL THEN used := used || hit; EXIT WHEN y.o = 0;
    ELSIF y.o = 1 AND NOT x.done THEN pay := pay + y.amount;

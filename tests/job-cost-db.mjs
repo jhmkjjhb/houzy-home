@@ -1,0 +1,38 @@
+// 每张单预计成本：成本只给店长以上和财务；改数字要写原因、旧数字留着；一张单第一次超出时提醒一次，提醒坏了也不能挡住付款。
+import fs from 'node:fs';import assert from 'node:assert/strict';
+const {PGlite}=await import(process.env.RENO_PGLITE_MODULE||'@electric-sql/pglite');const db=new PGlite();let n=0;const ok=(v,m)=>{assert(v,m);n++;};
+const id=i=>`00000000-0000-4000-8000-0000000000${String(i).padStart(2,'0')}`,F=id(1),M=id(2),M2=id(3),W=id(4),S1=id(5),S2=id(6),P=id(7),D=id(8),O=id(9),C=id(10),X=id(11);
+await db.exec(`SET check_function_bodies=off;CREATE ROLE anon;CREATE ROLE authenticated;CREATE SCHEMA auth;GRANT USAGE ON SCHEMA auth TO authenticated;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$SELECT nullif(current_setting('t.uid',true),'')::uuid$$;
+CREATE FUNCTION _is_owner() RETURNS bool LANGUAGE sql AS $$SELECT false$$;CREATE FUNCTION _is_finance() RETURNS bool LANGUAGE sql AS $$SELECT auth.uid()='${F}'$$;
+CREATE FUNCTION _expense_manager(s uuid) RETURNS bool LANGUAGE sql AS $$SELECT (auth.uid()='${M}' AND s='${S1}') OR (auth.uid()='${M2}' AND s='${S2}')$$;
+CREATE FUNCTION _push_who(p uuid) RETURNS text LANGUAGE sql AS $$SELECT CASE p WHEN '${M}' THEN '店长' WHEN '${F}' THEN '财务' ELSE '' END$$;
+CREATE TABLE pushes(t text,b text);CREATE FUNCTION _push_managers(p uuid) RETURNS uuid[] LANGUAGE sql AS $$SELECT ARRAY['${M}'::uuid]$$;
+CREATE FUNCTION _push_send(p uuid[],t text,b text,u text,g text) RETURNS void LANGUAGE sql AS $$INSERT INTO pushes VALUES(t,b)$$;
+CREATE TABLE stores(id uuid);INSERT INTO stores VALUES('${S1}'),('${S2}');CREATE TABLE customers(id uuid,name text);
+CREATE TABLE renovation_projects(id uuid,store_id uuid,contract_no text,customer_name text,current_total numeric,state text);
+INSERT INTO renovation_projects VALUES('${P}','${S1}','HZ-1','魏',100000,'executing'),('${D}','${S1}','HZ-D','草稿',1000,'draft');
+CREATE TABLE orders(id uuid,store_id uuid,order_no text,customer_id uuid,amount numeric,status text,currency text);
+INSERT INTO orders VALUES('${O}','${S2}','J1',NULL,4000,'in_production',NULL),('${C}','${S2}','J2',NULL,4000,'closed','MYR'),('${X}','${S1}','J3',NULL,4000,'cancelled','MYR');
+CREATE TABLE renovation_expenses(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),store_id uuid DEFAULT '${S1}',project_id uuid,order_id uuid,amount numeric,currency text DEFAULT 'MYR',status text);`);
+const sql=fs.readFileSync('supabase/job_cost_migration.sql','utf8');await db.exec(sql);await db.exec(sql);
+const as=async(u,q,p=[])=>{await db.exec(`SET t.uid='${u}';SET ROLE authenticated`);try{return (await db.query(q,p)).rows[0]?.r;}finally{await db.exec('RESET ROLE');}};
+const list=u=>as(u,'SELECT job_cost_list() r'),save=(u,j,l,w='')=>as(u,'SELECT job_cost_save($1,$2,$3) r',[j,JSON.stringify(l),w]),bad=async(f,re)=>{await assert.rejects(f,re);n++;};
+await bad(()=>list(W),/只有店长以上/);await bad(()=>save(W,P,{material:'1'}),/不能填/);await bad(()=>save(M2,P,{material:'1'}),/不能填/);
+await db.exec('SET ROLE authenticated');await bad(()=>db.query('SELECT * FROM job_costs'),/permission denied/);await bad(()=>db.query(`SELECT _job_spent('${P}')`),/permission denied/);await db.exec('RESET ROLE');
+await db.exec('SET ROLE anon');await bad(()=>db.query('SELECT job_cost_list()'),/permission denied/);await db.exec('RESET ROLE');
+let l=await list(M);ok(l.length===1&&l[0].no==='HZ-1'&&l[0].est===null&&l[0].open,'own store, no drafts or cancelled: '+JSON.stringify(l));ok((await list(F)).map(x=>x.no).join()==='HZ-1,J1','finance sees every open job, closed ones need no estimate');
+for(const [v,re] of [[{},/至少填一项/],[{material:'0'},/至少填一项/],[{material:'-5'},/没填对/],[{material:'1e9'},/没填对/],[{material:'abc'},/没填对/],[{overhead:'5'},/不认识/],[[1],/请填/]])await bad(()=>save(M,P,v),re);
+await bad(()=>save(M,D,{material:'1'}),/草稿/);await bad(()=>save(M,X,{material:'1'}),/草稿或已取消/);
+await save(M,P,{material:'5000.50',labour:'3000',misc:''});l=(await list(M))[0];ok(l.est===8000.5&&l.by==='店长'&&!('misc' in l.lines)&&!l.history.length,'saved');
+await bad(()=>save(F,P,{material:'9000'}),/写原因/);await save(F,P,{material:'5000.5',labour:'3000'});ok(!(await list(M))[0].history.length,'same numbers: nothing to explain');
+await save(F,P,{material:'7000',labour:'3000'},'加了房间');l=(await list(M))[0];ok(l.est===10000&&l.history.length===1&&l.history[0].total===8000.5&&l.history[0].why==='加了房间'&&l.history[0].by==='店长','old figure and reason kept');
+// 提醒
+const pushes=async()=>(await db.query('SELECT * FROM pushes')).rows,ins=async(a,s,x=P)=>(await db.query('INSERT INTO renovation_expenses(project_id,amount,status) VALUES($1,$2,$3) RETURNING id',[x,a,s])).rows[0].id;
+await ins(10000,'paid');ok(!(await pushes()).length,'exactly on budget');const e=await ins(500,'pending');ok(!(await pushes()).length&&(await list(M))[0].spent===10000,'waiting for approval is not spent');
+await db.query("UPDATE renovation_expenses SET status='approved' WHERE id=$1",[e]);let p=await pushes();ok(p.length===1&&/HZ-1 魏/.test(p[0].t)&&/10,500\.00[\s\S]*10,000\.00[\s\S]*超出 RM 500\.00/.test(p[0].b),JSON.stringify(p));
+await db.query("UPDATE renovation_expenses SET status='paid' WHERE id=$1",[e]);await ins(100,'approved');ok((await pushes()).length===1,'told once, not on every payment');
+await db.query('INSERT INTO renovation_expenses(order_id,amount,status) VALUES($1,99999,$2)',[O,'paid']);ok((await pushes()).length===1,'no estimate, no alert');
+await save(M2,O,{material:'200000'});await db.query('INSERT INTO renovation_expenses(order_id,amount,status) VALUES($1,100002,$2)',[O,'paid']);p=await pushes();ok(p.length===2&&/J1/.test(p[1].t),'goods orders too');
+await db.exec(`UPDATE job_costs SET total=1000000 WHERE job_id='${P}';DROP TABLE pushes`);await ins(2000000,'paid');ok((await list(M))[0].spent===2010600,'a broken alert never blocks a payment');
+console.log('job cost db: '+n+' checks passed');
