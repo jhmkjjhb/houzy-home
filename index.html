@@ -288,7 +288,7 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
         }, true);
       })();
     </script>
-<link rel="stylesheet" href="/packages.css?v=20261225d">
+<link rel="stylesheet" href="/packages.css?v=20261226i">
 </head>
 <body>
 
@@ -317,13 +317,14 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
   <img alt="" sizes="(max-width:899px) 240vw, 100vw" fetchpriority="high"><img alt="" sizes="(max-width:899px) 240vw, 100vw">
   <a class="hit" href="#contact" aria-labelledby="hero-h"></a>
   <div class="cap"><h1 id="hero-h"><span data-i18n="h7_h1">A home worth living in, beyond the render</span><small data-i18n="h7_tag_sub">HOUZY HOME · One-stop home renovation, Johor Bahru</small></h1>
+  <a class="hk-hero" id="hk-hero" href="#packages">See what your home would cost</a>
   <div class="foot s"><span id="tagLine"></span><span class="dots" id="dots"></span><span id="status"></span></div></div>
 </section>
 
 <div class="layout">
   <aside class="side" id="side">
     <section><p data-i18n="s_g1">Services</p>
-      <a href="#packages" data-i18n="pkg_h2">Renovation Packages</a>
+      <a href="#packages"><span data-i18n="pkg_h2">Renovation Packages</span><i class="hz-hui" hidden></i></a>
       <a href="/kitchen.html" data-i18n="nav_kitchen">Aluminium Kitchens</a>
       <a href="/custom.html" data-i18n="nav_custom">Custom Joinery</a>
       <a href="/bathroom.html" data-i18n="nav_bath">Bathrooms</a>
@@ -346,20 +347,6 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
       <p class="soft" data-i18n="h7_p">Visit our Mount Austin showroom: touch the materials, compare designs and talk budget before you decide.</p>
     </div>
 
-    <a class="tile t4 photo-tile" href="/collections.html"><img src="images/home/c3-600.webp" srcset="images/home/c3-600.webp 600w, images/home/c3-900.webp 900w" sizes="(max-width:899px) 50vw, 20vw" alt="" loading="lazy"><span class="lab"><span data-i18n="nav_styles">Styles</span><small data-i18n="h7_s_styles">6 collections</small></span></a>
-    <a class="tile t4 craft" href="/craft.html"><svg id="iso" viewBox="-185 -300 480 580" aria-hidden="true"></svg><span class="lab"><span data-i18n="nav_craft">Craftsmanship</span><small data-i18n="h7_b2">10 build stages · 43 checkpoints</small></span><span class="hint s" data-i18n="h7_hint">Take it apart →</span></a>
-    <a class="tile t4 photo-tile" href="#packages"><img src="images/home/t-kitchen-700.webp" alt="" loading="lazy"><span class="lab"><span data-i18n="pkg_h2">Renovation Packages</span><small data-i18n="h7_s_pkg">Choose by home type</small></span></a>
-    <a class="tile t4 photo-tile" href="#about"><img src="images/home/t-living-700.webp" alt="" loading="lazy"><span class="lab"><span data-i18n="about_label">Our Story</span><small data-i18n="h7_s_about">Since 2023</small></span></a>
-
-    <section class="shop off" id="shop" aria-labelledby="shop-h">
-      <div class="top"><span class="h" id="shop-h" data-i18n="h7_shop_h">Online Shop</span><a class="more s" href="https://houzyhomestore.com" target="_blank" rel="noopener" data-i18n="h7_all">All products →</a></div>
-      <div class="goods" id="goods"></div>
-    </section>
-
-    <a class="tile t-all photo-tile" href="#contact" style="aspect-ratio:2.4/1"><img src="images/home/t-wide-1400.webp" srcset="images/home/t-wide-700.webp 700w, images/home/t-wide-1400.webp 1400w" sizes="(max-width:899px) 100vw, 75vw" alt="" loading="lazy"><span class="lab"><span data-i18n="contact_h2">Book a Visit</span><small data-i18n="h7_s_visit">Come and touch the materials for your home</small></span></a>
-    <a class="tile t2 photo-tile" href="https://houzyhomestore.com" target="_blank" rel="noopener"><img src="images/home/t-shop-1400.webp" srcset="images/home/t-shop-700.webp 700w, images/home/t-shop-1400.webp 1400w" sizes="(max-width:899px) 100vw, 38vw" alt="" loading="lazy"><span class="lab"><span data-i18n="h7_shop_h">Online Shop</span><small data-i18n="h7_s_shop">Shop online</small></span></a>
-    <a class="tile t2 photo-tile" href="/partner.html"><img src="images/home/t-partner-1400.webp" srcset="images/home/t-partner-700.webp 700w, images/home/t-partner-1400.webp 1400w" sizes="(max-width:899px) 100vw, 38vw" alt="" loading="lazy"><span class="lab"><span data-i18n="h7_partner">Partners</span><small data-i18n="partner_link">Partner with HOUZY</small></span></a>
-
     <!-- Packages: content, prices and the drop animation live in packages.js / packages.css -->
     <section class="block" id="packages" aria-labelledby="pkg-h">
       <div id="hp">
@@ -379,6 +366,21 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
       </div>
       <p class="soft s campaign"><a href="/campaign/renewal-2026.html#calculator"><span data-i18n="campaign_title">Ready for a new home? Save 8% this season.</span> <span data-i18n="campaign_cta">See how much you save</span> →</a></p>
     </section>
+
+    <a class="tile t4 photo-tile" href="/collections.html"><img src="images/home/c3-600.webp" srcset="images/home/c3-600.webp 600w, images/home/c3-900.webp 900w" sizes="(max-width:899px) 50vw, 20vw" alt="" loading="lazy"><span class="lab"><span data-i18n="nav_styles">Styles</span><small data-i18n="h7_s_styles">6 collections</small></span></a>
+    <a class="tile t4 craft" href="/craft.html"><svg id="iso" viewBox="-185 -300 480 580" aria-hidden="true"></svg><span class="lab"><span data-i18n="nav_craft">Craftsmanship</span><small data-i18n="h7_b2">10 build stages · 43 checkpoints</small></span><span class="hint s" data-i18n="h7_hint">Take it apart →</span></a>
+    <a class="tile t4 photo-tile" href="#packages"><img src="images/home/t-kitchen-700.webp" alt="" loading="lazy"><span class="lab"><span data-i18n="pkg_h2">Renovation Packages</span><i class="hz-hui" hidden></i><small data-i18n="h7_s_pkg">Choose by home type</small></span></a>
+    <a class="tile t4 photo-tile" href="#about"><img src="images/home/t-living-700.webp" alt="" loading="lazy"><span class="lab"><span data-i18n="about_label">Our Story</span><small data-i18n="h7_s_about">Since 2023</small></span></a>
+
+    <section class="shop off" id="shop" aria-labelledby="shop-h">
+      <div class="top"><span class="h" id="shop-h" data-i18n="h7_shop_h">Online Shop</span><a class="more s" href="https://houzyhomestore.com" target="_blank" rel="noopener" data-i18n="h7_all">All products →</a></div>
+      <div class="goods" id="goods"></div>
+    </section>
+
+    <a class="tile t-all photo-tile" href="#contact" style="aspect-ratio:2.4/1"><img src="images/home/t-wide-1400.webp" srcset="images/home/t-wide-700.webp 700w, images/home/t-wide-1400.webp 1400w" sizes="(max-width:899px) 100vw, 75vw" alt="" loading="lazy"><span class="lab"><span data-i18n="contact_h2">Book a Visit</span><small data-i18n="h7_s_visit">Come and touch the materials for your home</small></span></a>
+    <a class="tile t2 photo-tile" href="https://houzyhomestore.com" target="_blank" rel="noopener"><img src="images/home/t-shop-1400.webp" srcset="images/home/t-shop-700.webp 700w, images/home/t-shop-1400.webp 1400w" sizes="(max-width:899px) 100vw, 38vw" alt="" loading="lazy"><span class="lab"><span data-i18n="h7_shop_h">Online Shop</span><small data-i18n="h7_s_shop">Shop online</small></span></a>
+    <a class="tile t2 photo-tile" href="/partner.html"><img src="images/home/t-partner-1400.webp" srcset="images/home/t-partner-700.webp 700w, images/home/t-partner-1400.webp 1400w" sizes="(max-width:899px) 100vw, 38vw" alt="" loading="lazy"><span class="lab"><span data-i18n="h7_partner">Partners</span><small data-i18n="partner_link">Partner with HOUZY</small></span></a>
+
 
     <!-- About -->
     <section class="block" id="about" aria-labelledby="about-h">
@@ -403,7 +405,8 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.02em}
     <section class="block" id="contact" aria-labelledby="contact-h">
       <div class="bh"><h2 class="h" id="contact-h" data-i18n="contact_h2">Book a Visit</h2><p class="soft" data-i18n="contact_p">Visit our showroom to start your dream home journey</p></div>
       <div class="ct">
-        <div><p class="s soft" data-i18n="h7_f_showroom">Showroom</p><p>141, Jalan Mutiara Emas 10/19,<br>Taman Mount Austin, 81100 Johor Bahru,<br>Johor Darul Takzim, Malaysia</p><p data-i18n="h7_hours">Daily 10:00 – 19:30</p><a class="btn" href="https://maps.google.com/?q=141+Jalan+Mutiara+Emas+10/19+Taman+Mount+Austin+81100+Johor+Bahru+Johor+Malaysia" target="_blank" rel="noopener" data-i18n="map_cta">Open in Google Maps</a></div>
+        <div><p class="s soft" data-i18n="h7_f_showroom">Showroom</p><p>141, Jalan Mutiara Emas 10/19,<br>Taman Mount Austin, 81100 Johor Bahru,<br>Johor Darul Takzim, Malaysia</p><p data-i18n="h7_hours">Daily 10:00 – 19:30</p><a class="btn" href="https://maps.google.com/?q=141+Jalan+Mutiara+Emas+10/19+Taman+Mount+Austin+81100+Johor+Bahru+Johor+Malaysia" target="_blank" rel="noopener" data-i18n="map_cta">Open in Google Maps</a>
+          <a class="hk-b" id="hk-visit" data-hk="6" href="https://wa.me/60105898786" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg><span>Pick a time on WhatsApp</span></a></div>
         <div><p class="s soft">WhatsApp</p><div class="wa-choices">
           <a class="wa-choice auto hidden" data-auto-wa target="_blank" rel="noopener"><b data-i18n="wa_auto_title">Renovation enquiry</b><span data-i18n="wa_auto_desc">Send a message with your home type and renovation needs</span></a>
           <a class="wa-choice" href="https://wa.me/60105898786" target="_blank" rel="noopener"><b data-i18n="wa_human_title">Talk to our team</b><span data-i18n="wa_human_desc">Speak directly with HOUZY staff</span><small>+60 10-589 8786</small></a>
@@ -1014,10 +1017,12 @@ document.querySelectorAll('a[href="#careers"]').forEach(a => a.addEventListener(
 /* Apply the saved language now that the new strings exist (also renders time-of-day text). */
 setLanguage(localStorage.getItem('houzy-lang') || 'en'); setInterval(applyTime, 30000);
 </script>
-<script src="/packages.js?v=20261225e" defer></script>
+<script src="/packages.js?v=20261226i" defer></script>
 <script src="/mascot.js?v=20261224" defer></script>
 <script src="/photo-guard.js" defer></script>
 <script src="/wa-float.js?v=20261224" defer></script>
+<script src="/hooks.js?v=20261226a" defer></script>
+<script src="/coupon.js?v=20261226j" defer></script>
 <script src="/ad-ref.js?v=ads-20261224" defer></script>
 </body>
 </html>

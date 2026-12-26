@@ -9,37 +9,48 @@ const $ = i => document.getElementById('hp-' + i), WA = '60105898786', IMG = '/i
 const PRICE = { condo: 29999, terrace: 53800, villa: 72800 }; // Ready Home 起价，RM
 const HOMES=[
 {id:'condo',n:['公寓','Condo'],full:['公寓','Condo or apartment'],ex:['3 房 2 卫','3 bed 2 bath'],area:1000,know:['公寓交屋时多半已有橱柜和瓷砖，前两个套餐都保留。动工前要管理处书面批准，通常还要押金。','Condos usually come with kitchen cabinets and tiles, and the first two packages keep them. Works need written approval from management, usually with a deposit.']},
-{id:'terrace',n:['排屋','Terrace'],full:['排屋','Terrace house'],ex:['双层 4 房 3 卫','2-storey, 4 bed 3 bath'],area:2000,ext:90,aw:320,know:['加建要先向市政厅申请，图则要由专业人士签名。旧屋翻新量过再报价。','An extension needs council approval first, with plans signed by a professional. Old houses are quoted after a site visit.']},
-{id:'villa',n:['半独立 / 洋房','Semi-D / Bungalow'],full:['半独立或独立洋房','Semi-D or bungalow'],ex:['双层 5 房 4 卫','2-storey, 5 bed 4 bath'],area:3000,ext:110,aw:400,know:['加建要先向市政厅申请，图则要由专业人士签名。外墙和庭院每间差别很大，量过才报价。','An extension needs council approval first, with plans signed by a professional. Exterior and garden works vary a lot, so we measure before quoting.']}
+{id:'terrace',n:['排屋','Terrace'],full:['排屋','Terrace house'],ex:['双层 4 房 3 卫','2-storey, 4 bed 3 bath'],area:2000,ext:90,aw:320,know:['如需加建，请咨询我们。旧屋翻新量过再报价。','Planning an extension? Please ask us. Old houses are quoted after a site visit.']},
+{id:'villa',n:['半独立 / 洋房','Semi-D / Bungalow'],full:['半独立或独立洋房','Semi-D or bungalow'],ex:['双层 5 房 4 卫','2-storey, 5 bed 4 bath'],area:3000,ext:110,aw:400,know:['如需加建，请咨询我们。外墙和庭院每间差别很大，量过才报价。','Planning an extension? Please ask us. Exterior and garden works vary a lot, so we measure before quoting.']}
 ];
 // inc 包含、no 不包含：c = 公寓（原有橱柜保留），l = 有地房子。{e} 加建平方尺，{w} 雨棚平方尺
 const PACKS=[
-{id:'s',lv:1,k:['简装','Light'],n:['Ready Home','Ready Home'],s:{c:['衣橱、灯和油漆，原有橱柜保留','Wardrobes, lights and paint, existing kitchen kept'],l:['干湿厨房、衣橱、灯和油漆，装好就能住','Dry and wet kitchens, wardrobes, lights and paint']},
- inc:{c:[['每间睡房的到顶衣橱','Full-height wardrobes in every bedroom'],['全屋灯具和安装','Lights supplied and installed'],['全屋室内油漆','Interior paint throughout'],['管理处申请和电梯保护','Management application and lift protection']],
-  l:[['干厨房橱柜：一字型地柜加吊柜','Dry kitchen: straight run of base and wall cabinets'],['湿厨房橱柜：L 型，水槽对着窗','Wet kitchen: L-shaped cabinets, sink by the window'],['石英石台面、水槽和龙头','Quartz tops, sinks and taps'],['每间睡房的到顶衣橱','Full-height wardrobes in every bedroom'],['全屋灯具和安装','Lights supplied and installed'],['全屋室内油漆','Interior paint throughout']]},
- no:{c:[['背景墙、玄关柜和梳妆台','Feature wall, foyer cabinet and vanities']],l:[['加建、车棚、背景墙和玄关','Extension, car porch awning, feature wall and foyer']]}},
+{id:'s',lv:1,k:['简装','Light'],n:['Ready Home','Ready Home'],s:{c:['衣橱、电视背景墙和油漆，原有橱柜保留','Wardrobes, TV feature wall and paint, existing kitchen kept'],l:['干湿厨房、衣橱、灯和油漆，装好就能住','Dry and wet kitchens, wardrobes, lights and paint']},
+ inc:{c:[['主人房到顶衣橱，ENF 级多层板，6 × 9 呎','Full-height master wardrobe, ENF-grade plywood, 6 × 9 ft','enf hz'],['两间客房到顶衣橱，ENF 级多层板，各 4 × 9 呎','Full-height wardrobes in both guest rooms, ENF-grade plywood, 4 × 9 ft each','enf hz'],['柜子五金，用悍高','Cabinet hardware by HIGOLD','hg'],['电视背景墙，6 × 6 呎','TV feature wall, 6 × 6 ft','hz'],['全屋室内油漆，用立邦和 Jotun','Interior paint throughout, by Nippon Paint and Jotun','paint'],['房屋保护','House protection during works'],['垃圾清运','Debris removal']],
+  t:[['干厨房上柜，全铝合金，7 呎','Dry kitchen wall cabinets, all aluminium, 7 ft','hz'],['干厨房下柜，全铝合金，7 呎 × 600mm','Dry kitchen base cabinets, all aluminium, 7 ft × 600mm','hz'],['干厨房台面，15mm 石英石，7 呎 × 600mm','Dry kitchen countertop, 15mm quartz, 7 ft × 600mm','hz'],['湿厨房下柜，全铝合金，10 呎 × 600mm','Wet kitchen base cabinets, all aluminium, 10 ft × 600mm','hz'],['湿厨房台面，15mm 石英石，10 呎 × 600mm','Wet kitchen countertop, 15mm quartz, 10 ft × 600mm','hz'],['柜子五金，用悍高','Cabinet hardware by HIGOLD','hg'],['主人房到顶衣橱，ENF 级多层板，10 × 9 呎，深 550mm','Full-height master wardrobe, ENF-grade plywood, 10 × 9 ft, 550mm deep','enf hz'],['另外三间睡房到顶衣橱，ENF 级多层板，各 5 × 9 呎，深 550mm','Full-height wardrobes in the other three bedrooms, ENF-grade plywood, 5 × 9 ft each, 550mm deep','enf hz'],['雷士筒灯共 20 个，含灯位布线','20 NVC downlights in total, wiring included','nvc'],['全屋室内油漆，用立邦和 Jotun','Interior paint throughout, by Nippon Paint and Jotun','paint']],
+  l:[['干厨房橱柜：全铝合金，一字型地柜加吊柜','Dry kitchen: all-aluminium cabinets, straight run of base and wall units','hz'],['湿厨房橱柜：全铝合金，L 型','Wet kitchen: all-aluminium L-shaped cabinets','hz'],['15mm 石英石台面','15mm quartz tops','hz'],['柜子五金，用悍高','Cabinet hardware by HIGOLD','hg'],['每间睡房的到顶衣橱，ENF 级多层板','Full-height wardrobes in every bedroom, ENF-grade plywood','enf hz'],['全屋雷士灯具和安装','NVC lights supplied and installed','nvc'],['全屋室内油漆，用立邦和 Jotun','Interior paint throughout, by Nippon Paint and Jotun','paint']]},
+ no:{c:[['灯具和安装','Lights and installation'],['管理处申请和电梯保护','Management application and lift protection'],['玄关柜和梳妆台','Foyer cabinet and vanities']],l:[['水槽和龙头','Sinks and taps'],['加建、车棚、背景墙和玄关','Extension, car porch awning, feature wall and foyer']]}},
 {id:'h',lv:2,k:['半装','Half'],n:['Comfort Home','Comfort Home'],s:{c:['再加背景墙、玄关、浴室梳妆台和更多订制柜','Adds feature wall, foyer, bathroom vanities and more custom cabinets'],l:['再加建、搭车棚，做背景墙、玄关和更多订制柜','Adds extension, car porch awning, feature wall, foyer and more cabinets']},
- inc:{c:[['Ready Home 全部项目','Everything in Ready Home'],['客厅电视背景墙和电视柜','Living room TV feature wall and console'],['玄关柜和全身镜','Foyer cabinet and full-length mirror'],['更多订制柜：餐边柜、书桌柜、房间梳妆台','More custom cabinets: sideboard, study and bedroom dresser'],['每间浴室换梳妆台、灯镜和淋浴玻璃','New vanity, lit mirror and shower screen in every bathroom']],
-  l:[['Ready Home 全部项目','Everything in Ready Home'],['后面加一道墙加建，湿厨房变大（按约 {e} 平方尺算）','Rear extension for a bigger wet kitchen (based on about {e} sq ft)'],['加建的图则和申请','Extension plans and application'],['小改动：打通一面墙，加一面隔墙','Small changes: open one wall, add one partition'],['车棚（按约 {w} 平方尺算）','Car porch awning (based on about {w} sq ft)'],['客厅电视背景墙和电视柜','Living room TV feature wall and console'],['玄关柜和全身镜','Foyer cabinet and full-length mirror'],['更多订制柜：餐边柜、书桌柜、房间梳妆台、厨房高柜','More custom cabinets: sideboard, study, bedroom dresser, kitchen tall units'],['每间浴室换梳妆台、灯镜、淋浴玻璃和热水器','New vanity, lit mirror, shower screen and heater in every bathroom']]},
+ inc:{c:[['Ready Home 全部项目','Everything in Ready Home'],['衣橱用 ENF 级多层板','Wardrobes in ENF-grade plywood','enf hz'],['柜子五金，用悍高','Cabinet hardware by HIGOLD','hg'],['全屋雷士灯具和安装','NVC lights supplied and installed','nvc'],['油漆用立邦和 Jotun','Paint by Nippon Paint and Jotun','paint'],['管理处申请和电梯保护','Management application and lift protection'],['客厅电视背景墙和电视柜','Living room TV feature wall and console'],['玄关柜和全身镜','Foyer cabinet and full-length mirror'],['更多订制柜：餐边柜、书桌柜、房间梳妆台','More custom cabinets: sideboard, study and bedroom dresser'],['每间浴室换梳妆台、灯镜和淋浴玻璃','New vanity, lit mirror and shower screen in every bathroom']],
+  l:[['Ready Home 全部项目','Everything in Ready Home'],['用料：衣橱 ENF 级多层板，厨房用 HOUZY HOME 全铝合金橱柜和 15mm 石英石台面，雷士灯具','Materials: ENF-grade plywood wardrobes, HOUZY HOME all-aluminium kitchen cabinets and 15mm quartz tops, NVC lights','enf nvc'],['柜子五金，用悍高','Cabinet hardware by HIGOLD','hg'],['油漆用立邦和 Jotun','Paint by Nippon Paint and Jotun','paint'],['后面加一道墙加建，湿厨房变大（按约 {e} 平方尺算）','Rear extension for a bigger wet kitchen (based on about {e} sq ft)'],['加建的图则和申请','Extension plans and application'],['小改动：打通一面墙，加一面隔墙','Small changes: open one wall, add one partition'],['车棚（按约 {w} 平方尺算）','Car porch awning (based on about {w} sq ft)'],['客厅电视背景墙和电视柜','Living room TV feature wall and console'],['玄关柜和全身镜','Foyer cabinet and full-length mirror'],['更多订制柜：餐边柜、书桌柜、房间梳妆台、厨房高柜','More custom cabinets: sideboard, study, bedroom dresser, kitchen tall units'],['每间浴室换梳妆台、灯镜、淋浴玻璃和热水器','New vanity, lit mirror, shower screen and heater in every bathroom']]},
  no:{c:[['换地砖、重做厨房和浴室、天花、酒柜','New floor tiles, kitchen and bathroom redo, ceiling, wine cabinet']],l:[['换地砖、重做楼梯和浴室、天花、酒柜','New floor tiles, staircase and bathroom redo, ceiling, wine cabinet']]}},
 {id:'f',lv:3,k:['全装','Full'],n:['Dream Home','Dream Home'],s:{c:['推倒重做：地砖、厨房、浴室，全屋订制加酒柜','Full redo: tiles, kitchen, bathrooms, full custom cabinets, wine cabinet'],l:['推倒重做：地砖、楼梯、浴室，全屋订制加酒柜','Full redo: tiles, staircase, bathrooms, full custom cabinets, wine cabinet']},
- inc:{c:[['Comfort Home 全部项目','Everything in Comfort Home'],['全屋拆旧砖，重铺地砖','Old tiles hacked, new floor tiles throughout'],['厨房拆掉重做','Kitchen redone from scratch'],['每间浴室整间重做','Every bathroom fully redone'],['发光酒柜','Lit wine cabinet'],['全屋订制柜','Custom cabinets throughout'],['客餐厅天花和灯槽','Plaster ceiling with cove lighting'],['新房门、加插座、冷气管线','New doors, extra power points, air-con piping']],
-  l:[['Comfort Home 全部项目，包括加建和车棚','Everything in Comfort Home, extension and awning included'],['全屋拆旧砖，重铺地砖','Old tiles hacked, new floor tiles throughout'],['悬浮楼梯，玻璃扶手加灯带','Floating staircase with glass railing and lights'],['发光酒柜','Lit wine cabinet'],['每间浴室整间重做','Every bathroom fully redone'],['全屋订制柜','Custom cabinets throughout'],['客餐厅天花和灯槽','Plaster ceiling with cove lighting'],['新房门、加插座、冷气管线','New doors, extra power points, air-con piping']]},
+ inc:{c:[['Comfort Home 全部项目','Everything in Comfort Home'],['衣橱用 ENF 级多层板','Wardrobes in ENF-grade plywood','enf hz'],['全屋雷士灯具和安装','NVC lights supplied and installed','nvc'],['油漆用立邦和 Jotun','Paint by Nippon Paint and Jotun','paint'],['全屋拆旧砖，重铺地砖','Old tiles hacked, new floor tiles throughout'],['厨房拆掉重做，全铝合金橱柜，15mm 石英石台面','Kitchen redone from scratch, all-aluminium cabinets, 15mm quartz tops','hz'],['柜子五金，用悍高','Cabinet hardware by HIGOLD','hg'],['每间浴室整间重做','Every bathroom fully redone'],['发光酒柜','Lit wine cabinet'],['全屋订制柜','Custom cabinets throughout'],['客餐厅天花和灯槽','Plaster ceiling with cove lighting'],['新房门、加插座、冷气管线','New doors, extra power points, air-con piping']],
+  l:[['Comfort Home 全部项目，包括加建和车棚','Everything in Comfort Home, extension and awning included'],['用料：衣橱 ENF 级多层板，厨房用 HOUZY HOME 全铝合金橱柜和 15mm 石英石台面，雷士灯具','Materials: ENF-grade plywood wardrobes, HOUZY HOME all-aluminium kitchen cabinets and 15mm quartz tops, NVC lights','enf nvc'],['柜子五金，用悍高','Cabinet hardware by HIGOLD','hg'],['油漆用立邦和 Jotun','Paint by Nippon Paint and Jotun','paint'],['全屋拆旧砖，重铺地砖','Old tiles hacked, new floor tiles throughout'],['悬浮楼梯，玻璃扶手加灯带','Floating staircase with glass railing and lights'],['发光酒柜','Lit wine cabinet'],['每间浴室整间重做','Every bathroom fully redone'],['全屋订制柜','Custom cabinets throughout'],['客餐厅天花和灯槽','Plaster ceiling with cove lighting'],['新房门、加插座、冷气管线','New doors, extra power points, air-con piping']]},
  no:{c:[],l:[]}}
 ];
 const NOT=[['家具、电器、冷气机和窗帘','Furniture, appliances, air-con units and curtains'],['防盗铁花、自动大门、换窗和外墙','Security grilles, autogate, windows and exterior'],['全屋重拉电线','Full rewiring'],['管理处押金和政府收费','Condo deposits and government fees']];
 const T3=(a,b,c)=>[a,b,c];
 const ROOMS=[
-{id:'living',n:['客厅','Living room'],b:'living0',a:['living1','living2','living3'],t:T3(['新灯、油漆','New lights and paint'],['再加电视背景墙、餐边柜','Plus TV feature wall and sideboard'],['新地砖、天花灯槽、酒柜','New tiles, cove ceiling, wine cabinet'])},
+{id:'living',h:'v',n:['客厅','Living room'],b:'living0',a:['living1','living2','living3'],t:T3(['新灯、油漆','New lights and paint'],['再加电视背景墙、餐边柜','Plus TV feature wall and sideboard'],['新地砖、天花灯槽、酒柜','New tiles, cove ceiling, wine cabinet'])},
+{id:'living',h:'t',n:['客厅','Living room'],b:'living0',a:['livingt','living2','living3'],t:T3(['雷士筒灯，新油漆','NVC downlights, new paint'],['再加电视背景墙、餐边柜','Plus TV feature wall and sideboard'],['新地砖、天花灯槽、酒柜','New tiles, cove ceiling, wine cabinet'])},
+{id:'living',h:'c',n:['客厅','Living room'],b:'living0',a:['livingc','living2','living3'],t:T3(['电视背景墙 6 × 6 呎，新油漆','6 × 6 ft TV feature wall, new paint'],['再加电视背景墙、餐边柜','Plus TV feature wall and sideboard'],['新地砖、天花灯槽、酒柜','New tiles, cove ceiling, wine cabinet'])},
 {id:'stair',h:'l',o:1,n:['楼梯和酒柜','Staircase and wine cabinet'],b:'stair0',a:[null,null,'stair3'],t:T3(0,0,['悬浮楼梯，发光酒柜','Floating stairs, lit wine cabinet'])},
 {id:'foyer',o:1,n:['玄关','Foyer'],b:'foyr0',a:[null,'foyr1','foyr1'],t:T3(0,['到顶玄关柜，鞋子和包都放得下','Full-height cabinet for shoes and bags'],['到顶玄关柜，鞋子和包都放得下','Full-height cabinet for shoes and bags'])},
 {id:'porch',h:'l',o:1,n:['车棚','Car porch'],b:'porch0',a:[null,'porch1','porch1'],t:T3(0,['搭雨棚，加灯','Awning and lights'],['搭雨棚，加灯','Awning and lights'])},
 {id:'ext',h:'l',o:1,n:['后面加建','Rear extension'],b:'ext0',a:[null,'ext1','ext3'],t:T3(0,['后院加建成大湿厨房','Back yard becomes a bigger wet kitchen'],['后院加建成大湿厨房','Back yard becomes a bigger wet kitchen'])},
-{id:'dryk',h:'l',n:['干厨房','Dry kitchen'],b:'dryk0',a:['dryk1','dryk1','dryk3'],t:Array(3).fill(['一字型，地柜加吊柜','Straight run, base and wall cabinets'])},
-{id:'wetk',h:'l',o:1,n:['湿厨房','Wet kitchen'],b:'kitchen0',a:['kitchen1',null,null],t:T3(['L 型，水槽对着窗','L-shaped, sink by the window'],0,0)},
+{id:'dryk',h:'l',n:['干厨房','Dry kitchen'],b:'dryk0',a:['dryk1','dryk1','dryk3'],t:Array(3).fill(['全铝合金，一字型，地柜加吊柜','All aluminium, straight run, base and wall cabinets'])},
+{id:'wetk',h:'v',o:1,n:['湿厨房','Wet kitchen'],b:'kitchen0',a:['kitchen1',null,null],t:T3(['全铝合金，L 型','All aluminium, L-shaped'],0,0)},
+{id:'wetk',h:'t',o:1,n:['湿厨房','Wet kitchen'],b:'kitchen0',a:['kitchent',null,null],t:T3(['全铝合金下柜，15mm 石英石台面','All-aluminium base cabinets, 15mm quartz top'],0,0)},
 {id:'kit',h:'c',n:['厨房','Kitchen'],b:'kitchen2',a:[null,null,'kitchen3'],t:T3(['原有橱柜保留','Existing cabinets stay'],['原有橱柜保留','Existing cabinets stay'],['拆掉重做','Redone from scratch'])},
-{id:'bedroom',n:['睡房','Bedroom'],b:'bedroom0',a:['bedroom1','bedroom2','bedroom3'],t:T3(['到顶衣橱','Full-height wardrobe'],['再加梳妆台','Plus dresser'],['木纹地板，床头墙板','Wood-look floor, panelled wall'])},
+{id:'bedroom',h:'v',n:['睡房','Bedroom'],b:'bedroom0',a:['bedroom1','bedroom2','bedroom3'],t:T3(['到顶衣橱，ENF 级多层板','Full-height wardrobe, ENF-grade plywood'],['再加梳妆台','Plus dresser'],['木纹地板，床头墙板','Wood-look floor, panelled wall'])},
+{id:'bedroom',h:'t',n:['睡房','Bedroom'],b:'bedroom0',a:['bedroomt','bedroom2','bedroom3'],t:T3(['到顶衣橱，主人房 10 × 9 呎，其他睡房各 5 × 9 呎','Full-height wardrobes, 10 × 9 ft master, 5 × 9 ft other bedrooms'],['再加梳妆台','Plus dresser'],['木纹地板，床头墙板','Wood-look floor, panelled wall'])},
+{id:'bedroom',h:'c',n:['睡房','Bedroom'],b:'bedroom0',a:['bedroomc','bedroom2','bedroom3'],t:T3(['到顶衣橱，主人房 6 × 9 呎，客房各 4 × 9 呎','Full-height wardrobes, 6 × 9 ft master, 4 × 9 ft guest rooms'],['再加梳妆台','Plus dresser'],['木纹地板，床头墙板','Wood-look floor, panelled wall'])},
 {id:'bath',n:['浴室','Bathroom'],b:'bath0',a:[null,'bath1','bath3'],t:T3(['交屋时已做好，保留','Kept as handed over'],['换梳妆台、灯镜、淋浴玻璃','New vanity, lit mirror, shower screen'],['整间重做','Fully redone'])}];
+// 油漆品牌：图来自两家的官网，颜色和比例不要改，白底是为了晚上的深色也看得清楚
+const LG = (f, a, w, h) => `<img src="${IMG}${f}.webp" alt="${a}" width="${w}" height="${h}">`;
+// 清单下面的品牌标志。ENF 是国标 GB/T 39600 的等级，没有官方标志，所以用文字小标
+const LOGO = { paint: () => LG('nippon-paint', 'Nippon Paint', 555, 160) + LG('jotun', 'Jotun', 550, 160), hz: () => '<span class="lockup" role="img" aria-label="HOUZY HOME"></span>', hg: () => LG('higold', '悍高 HIGOLD', 387, 96).replace('<img', '<img class="own"'), nvc: () => LG('nvc', 'NVC Lighting', 196, 101), enf: () => `<span class="enf">${T(['ENF 级', 'ENF grade'])}</span>` };
+const NB = t => t.replace(/ × /g, '\u00a0×\u00a0').replace(/(\d) (?=呎|ft|kaki|ฟุต|มม)/g, '$1\u00a0'); // 尺寸不要断成两行
 const HOOK = ['领取你的专属报价', 'Get your own quote'];
 const ASK = {
  h: { l: ['想加建多大、柜子怎么做，发来平面图，我们按你家来算。', 'How big an extension, which cabinets? Send your floor plan and we price it for your home.'], c: ['背景墙和柜子怎么做，发来平面图，我们按你家来算。', 'Which feature wall and cabinets? Send your floor plan and we price it for your home.'] },
@@ -49,12 +60,52 @@ const TX = {
  tip: ['房型和套餐已经帮你写好，打开后按发送就行。', 'Your home and package are already written in. Just press send.'], rs: ['拉动白线，对比交屋时和装好后。', 'Drag the white line to compare handover and finished.'],
  inc: ['包含', 'Included'], exc: ['不包含', 'Not included'], hook: ['想知道你家的准确报价？', 'Want the exact price for your home?'],
  hookp: ['到 WhatsApp 说一下你家的情况，每一项都写清楚给你。防盗铁花、自动大门或旧屋翻新，也可以一起问。', 'Tell us about your home on WhatsApp. Grilles, an autogate or an old-house redo can be quoted at the same time.'],
- ill: ['图片是电脑效果图，方便你想象，不是完工照片。图里的家具、窗帘、窗框和电器只是示意，不在套餐内。户型是常见格局的示意。', 'Images are computer renderings, not photos of finished projects. Furniture, curtains, window frames and appliances are for illustration and not included. Layouts show a typical home.'],
+ ill: ['图片是电脑效果图，方便你想象，不是完工照片。图里的家具、水槽、龙头、窗帘、窗框和电器只是示意，不在套餐内。户型是常见格局的示意。', 'Images are computer renderings, not photos of finished projects. Furniture, sinks, taps, curtains, window frames and appliances are for illustration and not included. Layouts show a typical home.'],
  btn: ['WhatsApp 领取报价', 'Get my quote on WhatsApp'], plan: ['上传平面图', 'Upload floor plan'], close: ['关闭', 'Close'], less: ['收起', 'Close'],
  fin: ['看装好后', 'Show finished'], bef: ['看交屋时', 'Show at handover'], th: ['交屋时', 'Handover'], tf: ['装好后', 'Finished'], tu: ['保留原样', 'Unchanged'], f0: ['楼下', 'Ground floor'], f1: ['楼上', 'Upper floor'], ill1: ['效果图', 'Illustration'],
  from: ['{p}<i> 起</i>', 'from {p}'], base: ['按约 {a} 平方尺的{h}算，{x}。', 'Starting price for a {h} of about {a} sq ft, {x}.'], rh: ['{n} 每个地方做成怎样', 'Rooms in {n}'], rl: ['点开看前后对比：', 'Tap to compare before and after: '], ih: ['{n} 做什么', 'What {n} covers'], big: ['放大看：', 'Enlarge: '],
  m1: ['你好 HOUZY，我想领取{h} {n} 的专属报价。', "Hi HOUZY, I'd like my own quote for {n}.\nHome: {h}"], m2: ['\n网页显示：{p} 起', '\nWebsite price: from {p}'], m3: ['\n我接着发平面图给你。', "\nI'm sending my floor plan next."], m4: ['\n我可以发平面图。', '\nI can send my floor plan.'] };
-const TW={"简装":"簡裝",
+const TW={"全屋室内油漆，用立邦和 Jotun":"全屋室內油漆，用立邦和 Jotun",
+"主人房到顶衣橱，ENF 级多层板，6 × 9 呎":"主人房到頂衣櫥，ENF 級多層板，6 × 9 呎",
+"两间客房到顶衣橱，ENF 级多层板，各 4 × 9 呎":"兩間客房到頂衣櫥，ENF 級多層板，各 4 × 9 呎",
+"干厨房上柜，全铝合金，7 呎":"乾廚房上櫃，全鋁合金，7 呎",
+"干厨房下柜，全铝合金，7 呎 × 600mm":"乾廚房下櫃，全鋁合金，7 呎 × 600mm",
+"干厨房台面，15mm 石英石，7 呎 × 600mm":"乾廚房檯面，15mm 石英石，7 呎 × 600mm",
+"湿厨房下柜，全铝合金，10 呎 × 600mm":"濕廚房下櫃，全鋁合金，10 呎 × 600mm",
+"湿厨房台面，15mm 石英石，10 呎 × 600mm":"濕廚房檯面，15mm 石英石，10 呎 × 600mm",
+"水槽和龙头":"水槽和龍頭",
+"主人房到顶衣橱，ENF 级多层板，10 × 9 呎，深 550mm":"主人房到頂衣櫥，ENF 級多層板，10 × 9 呎，深 550mm",
+"另外三间睡房到顶衣橱，ENF 级多层板，各 5 × 9 呎，深 550mm":"另外三間睡房到頂衣櫥，ENF 級多層板，各 5 × 9 呎，深 550mm",
+"雷士筒灯共 20 个，含灯位布线":"雷士筒燈共 20 個，含燈位佈線",
+"ENF 级":"ENF 級",
+"干厨房橱柜：全铝合金，一字型地柜加吊柜":"乾廚房櫥櫃：全鋁合金，一字型地櫃加吊櫃",
+"湿厨房橱柜：全铝合金，L 型":"濕廚房櫥櫃：全鋁合金，L 型",
+"15mm 石英石台面":"15mm 石英石檯面",
+"每间睡房的到顶衣橱，ENF 级多层板":"每間睡房的到頂衣櫥，ENF 級多層板",
+"全屋雷士灯具和安装":"全屋雷士燈具和安裝",
+"用料：衣橱 ENF 级多层板，厨房用 HOUZY HOME 全铝合金橱柜和 15mm 石英石台面，雷士灯具":"用料：衣櫥 ENF 級多層板，廚房用 HOUZY HOME 全鋁合金櫥櫃和 15mm 石英石檯面，雷士燈具",
+"柜子五金，用悍高":"櫃子五金，用悍高",
+"衣橱用 ENF 级多层板":"衣櫥用 ENF 級多層板",
+"油漆用立邦和 Jotun":"油漆用立邦和 Jotun",
+"厨房拆掉重做，全铝合金橱柜，15mm 石英石台面":"廚房拆掉重做，全鋁合金櫥櫃，15mm 石英石檯面",
+"全铝合金，一字型，地柜加吊柜":"全鋁合金，一字型，地櫃加吊櫃",
+"全铝合金，L 型":"全鋁合金，L 型",
+"全铝合金下柜，15mm 石英石台面":"全鋁合金下櫃，15mm 石英石檯面",
+"雷士筒灯，新油漆":"雷士筒燈，新油漆",
+"到顶衣橱，ENF 级多层板":"到頂衣櫥，ENF 級多層板",
+"到顶衣橱，主人房 10 × 9 呎，其他睡房各 5 × 9 呎":"到頂衣櫥，主人房 10 × 9 呎，其他睡房各 5 × 9 呎",
+"衣橱、电视背景墙和油漆，原有橱柜保留":"衣櫥、電視背景牆和油漆，原有櫥櫃保留",
+"主人房到顶衣橱，6 × 9 呎":"主人房到頂衣櫥，6 × 9 呎",
+"两间客房到顶衣橱，各 4 × 9 呎":"兩間客房到頂衣櫥，各 4 × 9 呎",
+"电视背景墙，6 × 6 呎":"電視背景牆，6 × 6 呎",
+"房屋保护":"房屋保護",
+"垃圾清运":"垃圾清運",
+"灯具和安装":"燈具和安裝",
+"玄关柜和梳妆台":"玄關櫃和梳妝台",
+"电视背景墙 6 × 6 呎，新油漆":"電視背景牆 6 × 6 呎，新油漆",
+"到顶衣橱，主人房 6 × 9 呎，客房各 4 × 9 呎":"到頂衣櫥，主人房 6 × 9 呎，客房各 4 × 9 呎",
+"全屋油漆":"全屋油漆",
+"简装":"簡裝",
 "半装":"半裝",
 "酒柜":"酒櫃",
 "客厅":"客廳",
@@ -171,12 +222,92 @@ const TW={"简装":"簡裝",
 "地砖、厨房、浴室想怎么改，发来平面图，我们按你家来算。":"地磚、廚房、浴室想怎麼改，發來平面圖，我們按你家來算。",
 "后面加一道墙加建，湿厨房变大（按约 {e} 平方尺算）":"後面加一道牆加建，濕廚房變大（按約 {e} 平方尺算）",
 "地砖、楼梯、浴室想怎么改，发来平面图，我们按你家来算。":"地磚、樓梯、浴室想怎麼改，發來平面圖，我們按你家來算。",
-"加建要先向市政厅申请，图则要由专业人士签名。旧屋翻新量过再报价。":"加建要先向市政廳申請，圖則要由專業人士簽名。舊屋翻新量過再報價。",
-"加建要先向市政厅申请，图则要由专业人士签名。外墙和庭院每间差别很大，量过才报价。":"加建要先向市政廳申請，圖則要由專業人士簽名。外牆和庭院每間差別很大，量過才報價。",
+"如需加建，请咨询我们。旧屋翻新量过再报价。":"如需加建，請諮詢我們。舊屋翻新量過再報價。",
+"如需加建，请咨询我们。外墙和庭院每间差别很大，量过才报价。":"如需加建，請諮詢我們。外牆和庭院每間差別很大，量過才報價。",
 "公寓交屋时多半已有橱柜和瓷砖，前两个套餐都保留。动工前要管理处书面批准，通常还要押金。":"公寓交屋時多半已有櫥櫃和瓷磚，前兩個套餐都保留。動工前要管理處書面批准，通常還要押金。",
 "到 WhatsApp 说一下你家的情况，每一项都写清楚给你。防盗铁花、自动大门或旧屋翻新，也可以一起问。":"到 WhatsApp 說一下你家的情況，每一項都寫清楚給你。防盜鐵花、自動大門或舊屋翻新，也可以一起問。",
-"图片是电脑效果图，方便你想象，不是完工照片。图里的家具、窗帘、窗框和电器只是示意，不在套餐内。户型是常见格局的示意。":"圖片是電腦效果圖，方便你想像，不是完工照片。圖裡的家具、窗簾、窗框和電器只是示意，不在套餐內。戶型是常見格局的示意。"};
-const TR={"Condo":["Kondo",
+"图片是电脑效果图，方便你想象，不是完工照片。图里的家具、水槽、龙头、窗帘、窗框和电器只是示意，不在套餐内。户型是常见格局的示意。":"圖片是電腦效果圖，方便你想像，不是完工照片。圖裡的家具、水槽、龍頭、窗簾、窗框和電器只是示意，不在套餐內。戶型是常見格局的示意。"};
+const TR={"Interior paint throughout, by Nippon Paint and Jotun":["Cat dalaman seluruh rumah, Nippon Paint dan Jotun",
+"ทาสีภายในทั้งบ้าน ใช้ Nippon Paint และ Jotun"],
+"Full-height master wardrobe, ENF-grade plywood, 6 × 9 ft":["Almari penuh ke siling bilik utama, papan lapis gred ENF, 6 × 9 kaki",
+"ตู้เสื้อผ้าสูงถึงเพดานห้องนอนใหญ่ ไม้อัดเกรด ENF 6 × 9 ฟุต"],
+"Full-height wardrobes in both guest rooms, ENF-grade plywood, 4 × 9 ft each":["Almari penuh ke siling di dua bilik tetamu, papan lapis gred ENF, 4 × 9 kaki setiap satu",
+"ตู้เสื้อผ้าสูงถึงเพดานห้องแขก 2 ห้อง ไม้อัดเกรด ENF ห้องละ 4 × 9 ฟุต"],
+"Dry kitchen wall cabinets, all aluminium, 7 ft":["Kabinet atas dapur kering, aluminium sepenuhnya, 7 kaki",
+"ตู้แขวนครัวแห้ง อะลูมิเนียมทั้งหมด 7 ฟุต"],
+"Dry kitchen base cabinets, all aluminium, 7 ft × 600mm":["Kabinet bawah dapur kering, aluminium sepenuhnya, 7 kaki × 600mm",
+"ตู้ล่างครัวแห้ง อะลูมิเนียมทั้งหมด 7 ฟุต × 600 มม."],
+"Dry kitchen countertop, 15mm quartz, 7 ft × 600mm":["Permukaan dapur kering, kuarza 15mm, 7 kaki × 600mm",
+"ท็อปครัวแห้ง ควอตซ์ 15 มม. 7 ฟุต × 600 มม."],
+"Wet kitchen base cabinets, all aluminium, 10 ft × 600mm":["Kabinet bawah dapur basah, aluminium sepenuhnya, 10 kaki × 600mm",
+"ตู้ล่างครัวเปียก อะลูมิเนียมทั้งหมด 10 ฟุต × 600 มม."],
+"Wet kitchen countertop, 15mm quartz, 10 ft × 600mm":["Permukaan dapur basah, kuarza 15mm, 10 kaki × 600mm",
+"ท็อปครัวเปียก ควอตซ์ 15 มม. 10 ฟุต × 600 มม."],
+"Sinks and taps":["Sinki dan paip",
+"ซิงก์และก๊อกน้ำ"],
+"Full-height master wardrobe, ENF-grade plywood, 10 × 9 ft, 550mm deep":["Almari penuh ke siling bilik utama, papan lapis gred ENF, 10 × 9 kaki, dalam 550mm",
+"ตู้เสื้อผ้าสูงถึงเพดานห้องนอนใหญ่ ไม้อัดเกรด ENF 10 × 9 ฟุต ลึก 550 มม."],
+"Full-height wardrobes in the other three bedrooms, ENF-grade plywood, 5 × 9 ft each, 550mm deep":["Almari penuh ke siling di tiga bilik tidur lain, papan lapis gred ENF, 5 × 9 kaki setiap satu, dalam 550mm",
+"ตู้เสื้อผ้าสูงถึงเพดานอีก 3 ห้องนอน ไม้อัดเกรด ENF ห้องละ 5 × 9 ฟุต ลึก 550 มม."],
+"20 NVC downlights in total, wiring included":["20 lampu downlight NVC semuanya, termasuk pendawaian",
+"ดาวน์ไลต์ NVC รวม 20 ดวง พร้อมเดินสายไฟ"],
+"ENF grade":["Gred ENF",
+"เกรด ENF"],
+"Dry kitchen: all-aluminium cabinets, straight run of base and wall units":["Dapur kering: kabinet aluminium sepenuhnya, bawah dan atas sebaris",
+"ครัวแห้ง: ตู้อะลูมิเนียมทั้งหมด ตู้ล่างและตู้แขวนแนวเดียว"],
+"Wet kitchen: all-aluminium L-shaped cabinets":["Dapur basah: kabinet aluminium sepenuhnya bentuk L",
+"ครัวเปียก: ตู้อะลูมิเนียมทั้งหมดรูปตัว L"],
+"15mm quartz tops":["Permukaan kuarza 15mm",
+"ท็อปควอตซ์ 15 มม."],
+"Full-height wardrobes in every bedroom, ENF-grade plywood":["Almari penuh ke siling di setiap bilik tidur, papan lapis gred ENF",
+"ตู้เสื้อผ้าสูงถึงเพดานทุกห้องนอน ไม้อัดเกรด ENF"],
+"NVC lights supplied and installed":["Lampu NVC dibekal dan dipasang",
+"โคมไฟ NVC พร้อมติดตั้งทั้งบ้าน"],
+"Materials: ENF-grade plywood wardrobes, HOUZY HOME all-aluminium kitchen cabinets and 15mm quartz tops, NVC lights":["Bahan: almari papan lapis gred ENF, kabinet dapur aluminium sepenuhnya dan permukaan kuarza 15mm HOUZY HOME, lampu NVC",
+"วัสดุ: ตู้เสื้อผ้าไม้อัดเกรด ENF ตู้ครัวอะลูมิเนียมทั้งหมดและท็อปควอตซ์ 15 มม. ของ HOUZY HOME โคมไฟ NVC"],
+"Cabinet hardware by HIGOLD":["Perkakasan kabinet HIGOLD",
+"อุปกรณ์ตู้ HIGOLD"],
+"Wardrobes in ENF-grade plywood":["Almari daripada papan lapis gred ENF",
+"ตู้เสื้อผ้าใช้ไม้อัดเกรด ENF"],
+"Paint by Nippon Paint and Jotun":["Cat Nippon Paint dan Jotun",
+"สี Nippon Paint และ Jotun"],
+"Kitchen redone from scratch, all-aluminium cabinets, 15mm quartz tops":["Dapur dibuat semula, kabinet aluminium sepenuhnya, permukaan kuarza 15mm",
+"รื้อทำครัวใหม่ ตู้อะลูมิเนียมทั้งหมด ท็อปควอตซ์ 15 มม."],
+"All aluminium, straight run, base and wall cabinets":["Aluminium sepenuhnya, sebaris, kabinet bawah dan atas",
+"อะลูมิเนียมทั้งหมด แนวเดียว ตู้ล่างและตู้แขวน"],
+"All aluminium, L-shaped":["Aluminium sepenuhnya, bentuk L",
+"อะลูมิเนียมทั้งหมด รูปตัว L"],
+"All-aluminium base cabinets, 15mm quartz top":["Kabinet bawah aluminium sepenuhnya, permukaan kuarza 15mm",
+"ตู้ล่างอะลูมิเนียมทั้งหมด ท็อปควอตซ์ 15 มม."],
+"NVC downlights, new paint":["Lampu downlight NVC, cat baharu",
+"ดาวน์ไลต์ NVC และทาสีใหม่"],
+"Full-height wardrobe, ENF-grade plywood":["Almari penuh ke siling, papan lapis gred ENF",
+"ตู้เสื้อผ้าสูงถึงเพดาน ไม้อัดเกรด ENF"],
+"Full-height wardrobes, 10 × 9 ft master, 5 × 9 ft other bedrooms":["Almari penuh ke siling, bilik utama 10 × 9 kaki, bilik lain 5 × 9 kaki",
+"ตู้เสื้อผ้าสูงถึงเพดาน ห้องใหญ่ 10 × 9 ฟุต ห้องอื่น 5 × 9 ฟุต"],
+"Wardrobes, TV feature wall and paint, existing kitchen kept":["Almari pakaian, dinding TV dan cat, dapur sedia ada dikekalkan",
+"ตู้เสื้อผ้า ผนังทีวี และสี โดยเก็บครัวเดิมไว้"],
+"Full-height wardrobe in the master bedroom, 6 × 9 ft":["Almari pakaian penuh ke siling di bilik tidur utama, 6 × 9 kaki",
+"ตู้เสื้อผ้าสูงถึงเพดานในห้องนอนใหญ่ 6 × 9 ฟุต"],
+"Full-height wardrobes in both guest bedrooms, 4 × 9 ft each":["Almari pakaian penuh ke siling di dua bilik tetamu, 4 × 9 kaki setiap satu",
+"ตู้เสื้อผ้าสูงถึงเพดานในห้องนอนแขก 2 ห้อง ขนาดห้องละ 4 × 9 ฟุต"],
+"TV feature wall, 6 × 6 ft":["Dinding TV, 6 × 6 kaki",
+"ผนังทีวี 6 × 6 ฟุต"],
+"House protection during works":["Perlindungan rumah semasa kerja",
+"ป้องกันบ้านระหว่างทำงาน"],
+"Debris removal":["Pembuangan sisa binaan",
+"ขนทิ้งเศษวัสดุ"],
+"Lights and installation":["Lampu dan pemasangan",
+"โคมไฟและการติดตั้ง"],
+"Foyer cabinet and vanities":["Kabinet foyer dan kabinet sinki",
+"ตู้โถงทางเข้าและตู้อ่างล้างหน้า"],
+"6 × 6 ft TV feature wall, new paint":["Dinding TV 6 × 6 kaki, cat baharu",
+"ผนังทีวี 6 × 6 ฟุต และทาสีใหม่"],
+"Full-height wardrobes, 6 × 9 ft master, 4 × 9 ft guest rooms":["Almari penuh ke siling, bilik utama 6 × 9 kaki, bilik tetamu 4 × 9 kaki",
+"ตู้เสื้อผ้าสูงถึงเพดาน ห้องนอนใหญ่ 6 × 9 ฟุต ห้องแขก 4 × 9 ฟุต"],
+"Paint throughout":["Cat seluruh rumah",
+"ทาสีทั้งบ้าน"],
+"Condo":["Kondo",
 "คอนโด"],
 "Condo or apartment":["Kondo atau apartmen",
 "คอนโดหรืออพาร์ตเมนต์"],
@@ -190,16 +321,16 @@ const TR={"Condo":["Kondo",
 "ทาวน์เฮาส์"],
 "2-storey, 4 bed 3 bath":["2 tingkat, 4 bilik tidur, 3 bilik air",
 "2 ชั้น 4 ห้องนอน 3 ห้องน้ำ"],
-"An extension needs council approval first, with plans signed by a professional. Old houses are quoted after a site visit.":["Sambungan perlu kelulusan majlis dahulu, dengan pelan yang ditandatangani profesional. Rumah lama disebut harga selepas lawatan tapak.",
-"งานต่อเติมต้องขออนุมัติจากสภาเทศบาลก่อน โดยแบบต้องมีผู้ประกอบวิชาชีพลงนาม บ้านเก่าจะเสนอราคาหลังวัดหน้างาน"],
+"Planning an extension? Please ask us. Old houses are quoted after a site visit.":["Mahu buat sambungan? Sila tanya kami. Rumah lama disebut harga selepas lawatan tapak.",
+"หากต้องการต่อเติม โปรดสอบถามเรา บ้านเก่าจะเสนอราคาหลังวัดหน้างาน"],
 "Semi-D / Bungalow":["Semi-D / Banglo",
 "บ้านแฝด / บ้านเดี่ยว"],
 "Semi-D or bungalow":["Semi-D atau banglo",
 "บ้านแฝดหรือบ้านเดี่ยว"],
 "2-storey, 5 bed 4 bath":["2 tingkat, 5 bilik tidur, 4 bilik air",
 "2 ชั้น 5 ห้องนอน 4 ห้องน้ำ"],
-"An extension needs council approval first, with plans signed by a professional. Exterior and garden works vary a lot, so we measure before quoting.":["Sambungan perlu kelulusan majlis dahulu, dengan pelan yang ditandatangani profesional. Kerja luar dan taman berbeza bagi setiap rumah, jadi kami ukur dahulu sebelum sebut harga.",
-"งานต่อเติมต้องขออนุมัติจากสภาเทศบาลก่อน โดยแบบต้องมีผู้ประกอบวิชาชีพลงนาม งานภายนอกและสวนต่างกันมากในแต่ละหลัง เราจึงวัดก่อนเสนอราคา"],
+"Planning an extension? Please ask us. Exterior and garden works vary a lot, so we measure before quoting.":["Mahu buat sambungan? Sila tanya kami. Kerja luar dan taman berbeza bagi setiap rumah, jadi kami ukur dahulu sebelum sebut harga.",
+"หากต้องการต่อเติม โปรดสอบถามเรา งานภายนอกและสวนต่างกันมากในแต่ละหลัง เราจึงวัดก่อนเสนอราคา"],
 "Light":["Asas",
 "เริ่มต้น"],
 "Half":["Separuh",
@@ -392,8 +523,8 @@ const TR={"Condo":["Kondo",
 "อยากรู้ราคาที่แน่นอนสำหรับบ้านคุณไหม"],
 "Tell us about your home on WhatsApp. Grilles, an autogate or an old-house redo can be quoted at the same time.":["Ceritakan tentang rumah anda di WhatsApp. Gril, pagar automatik atau ubah suai rumah lama boleh disebut harga sekali.",
 "เล่าเรื่องบ้านของคุณทาง WhatsApp เหล็กดัด ประตูรั้วอัตโนมัติ หรือรีโนเวทบ้านเก่า ก็ขอราคาพร้อมกันได้"],
-"Images are computer renderings, not photos of finished projects. Furniture, curtains, window frames and appliances are for illustration and not included. Layouts show a typical home.":["Gambar ialah imej janaan komputer, bukan foto projek siap. Perabot, langsir, bingkai tingkap dan perkakas hanya ilustrasi dan tidak termasuk. Susun atur menunjukkan rumah biasa.",
-"ภาพเป็นภาพจำลองจากคอมพิวเตอร์ ไม่ใช่ภาพงานจริง เฟอร์นิเจอร์ ผ้าม่าน กรอบหน้าต่าง และเครื่องใช้ไฟฟ้าใช้ประกอบภาพเท่านั้น ไม่รวมในแพ็กเกจ แปลนเป็นตัวอย่างบ้านทั่วไป"],
+"Images are computer renderings, not photos of finished projects. Furniture, sinks, taps, curtains, window frames and appliances are for illustration and not included. Layouts show a typical home.":["Gambar ialah imej janaan komputer, bukan foto projek siap. Perabot, sinki, paip, langsir, bingkai tingkap dan perkakas hanya ilustrasi dan tidak termasuk. Susun atur menunjukkan rumah biasa.",
+"ภาพเป็นภาพจำลองจากคอมพิวเตอร์ ไม่ใช่ภาพงานจริง เฟอร์นิเจอร์ ซิงก์ ก๊อกน้ำ ผ้าม่าน กรอบหน้าต่าง และเครื่องใช้ไฟฟ้าใช้ประกอบภาพเท่านั้น ไม่รวมในแพ็กเกจ แปลนเป็นตัวอย่างบ้านทั่วไป"],
 "Get your own quote":["Dapatkan sebut harga anda",
 "รับใบเสนอราคาของคุณ"],
 "How big an extension, which cabinets? Send your floor plan and we price it for your home.":["Sambungan sebesar mana, kabinet yang mana? Hantar pelan lantai dan kami kira untuk rumah anda.",
@@ -452,7 +583,7 @@ const say = T; // 掉落那段里有一个叫 T 的局部变量，所以换个�
 const zh = () => lang.slice(0, 2) === 'zh', sep = () => zh() ? '，' : ', ';
 // ===== 选套餐：新做的东西一件件掉进房子，落完价钱才砸下来 =====
 // LAY：每一档一张拼图（img/ 里 d 结尾的图）。每件有「掉落时的样子」和「落地后的样子（带影子）」两块
-const FXN={dryk:['干厨房','Dry kitchen'],wetk:['湿厨房','Wet kitchen'],w:['衣橱','Wardrobes'],ext:['后面加建','Rear extension'],awn:['车棚','Car porch'],tv:['电视背景墙','TV wall'],side:['餐边柜','Sideboard'],foyer:['玄关柜','Foyer cabinet'],study:['书桌柜','Study'],dress:['房间梳妆台','Dresser'],b2:['浴室梳妆台','Vanities'],b3:['浴室重做','New bathrooms'],fl:['新地砖','New floors'],stair:['悬浮楼梯','Floating stairs'],kit:['新橱柜','New cabinets'],wine:['酒柜','Wine cabinet'],lamp:['天花和灯','Ceiling and lights'],end:['全屋灯和油漆','Lights and paint']};
+const FXN={dryk:['干厨房','Dry kitchen'],wetk:['湿厨房','Wet kitchen'],w:['衣橱','Wardrobes'],ext:['后面加建','Rear extension'],awn:['车棚','Car porch'],tv:['电视背景墙','TV wall'],side:['餐边柜','Sideboard'],foyer:['玄关柜','Foyer cabinet'],study:['书桌柜','Study'],dress:['房间梳妆台','Dresser'],b2:['浴室梳妆台','Vanities'],b3:['浴室重做','New bathrooms'],fl:['新地砖','New floors'],stair:['悬浮楼梯','Floating stairs'],kit:['新橱柜','New cabinets'],wine:['酒柜','Wine cabinet'],lamp:['天花和灯','Ceiling and lights'],end:['全屋灯和油漆','Lights and paint'],endc:['全屋油漆','Paint throughout']};
 const FXO='ext awn fl1 fl2 stair dryk wetk kit tv side foyer study w1 w2 w3 w4 w5 w6 dress wine b1 b2 b3 b4 lamp'.split(' '),HEAVY='ext awn fl1 fl2 stair dryk wetk kit'.split(' ');
 const still=()=>!Element.prototype.animate||matchMedia?.('(prefers-reduced-motion:reduce)').matches;
 function FX({mdl,fx,url,show}){
@@ -487,7 +618,7 @@ function FX({mdl,fx,url,show}){
   if(!await wait(end,id))return false;
   // 灯亮、墙面刷新，整张成品图接上
   const lt=el('lt');an(lt,[{opacity:0},{opacity:.6,offset:.25},{opacity:0}],{duration:520,easing:'ease-out'});
-  if(lv===1)tags.push(tag(say(FXN.end),W*.5,H*.5,60,boxes,W,H));
+  if(lv===1)tags.push(tag(say(home==='condo'?FXN.endc:FXN.end),W*.5,H*.5,60,boxes,W,H));
   await show(t,260);if(id!==run)return false;
   [...fx.children].forEach((e,i)=>{if(!tags.includes(e)&&e!==lt)e.remove()});
   tags.forEach(e=>an(e,[{opacity:1},{opacity:0}],{duration:400,delay:fast?120:2400,fill:'forwards'}));return true}
@@ -504,8 +635,8 @@ function FX({mdl,fx,url,show}){
    for(let v=a+1;v<=b;v++)if(!await drop(home,v,b-a>1,id)){clearTimeout(safe);return}
    clearTimeout(safe);fin();if(await wait(3200,id))fx.textContent=''}}
 }
-const LAY={"condo1":{"W":1440,"H":1238,"w":900,"h":271,"i":[["w1",[357,559,148,309],[341,544,181,339],[397,0,111,232],[0,0,145,271]],["w2",[847,675,127,304],[831,661,159,331],[512,0,95,228],[149,0,127,265]],["w3",[591,93,108,279],[575,78,141,308],[611,0,81,209],[280,0,113,246]]]},"condo2":{"W":1440,"H":1238,"w":900,"h":499,"i":[["tv",[435,489,148,373],[425,481,173,381],[142,0,111,280],[0,0,138,305]],["b1",[306,273,206,221],[291,266,200,238],[164,309,154,166],[0,309,160,190]],["foyer",[667,105,82,260],[651,92,115,287],[677,0,62,195],[435,0,92,230]],["b2",[1082,479,190,288],[1068,464,218,307],[531,0,142,216],[257,0,174,246]],["dress",[1062,682,125,160],[1049,671,150,172],[446,309,94,120],[322,309,120,138]]]},"condo3":{"W":1440,"H":1238,"w":978,"h":1905,"i":[["fl1",[97,170,1238,946],[113,163,1218,896],[0,721,928,710],[0,0,974,717]],["kit",[765,138,311,328],[761,123,328,348],[266,1435,233,246],[0,1435,262,278]],["b1",[306,273,206,221],[291,264,225,235],[184,1717,154,166],[0,1717,180,188]],["wine",[620,217,83,252],[614,202,98,272],[893,1435,62,189],[665,1435,78,218]],["b2",[1082,479,190,288],[1079,473,198,296],[747,1435,142,216],[503,1435,158,237]],["lamp",[751,449,35,67],[745,444,46,78],[383,1717,26,50],[342,1717,37,62]]]},"terrace1":{"W":1440,"H":1037,"w":900,"h":268,"i":[["wetk",[978,392,165,151],[965,379,184,155],[0,155,124,113],[303,0,147,124]],["dryk",[832,429,151,131],[816,417,175,158],[128,155,113,98],[159,0,140,126]],["w1",[1090,585,129,125],[1074,574,160,151],[245,155,97,94],[509,0,128,121]],["w4",[776,105,92,121],[759,93,125,147],[346,155,69,91],[692,0,100,118]],["w3",[730,315,63,160],[713,300,97,189],[641,0,47,120],[0,0,78,151]],["w2",[438,388,68,165],[430,380,91,188],[454,0,51,124],[82,0,73,150]]]},"terrace2":{"W":1440,"H":1037,"w":900,"h":831,"i":[["ext",[996,335,334,246],[965,327,402,278],[326,402,250,184],[0,402,322,222]],["awn",[103,578,355,459],[97,540,405,497],[328,0,266,344],[0,0,324,398]],["tv",[443,523,161,126],[436,516,181,147],[523,628,121,94],[659,402,145,118]],["side",[655,484,101,113],[647,475,126,130],[0,746,76,85],[103,628,101,104]],["foyer",[438,779,99,107],[433,765,119,123],[152,746,74,80],[332,628,95,98]],["b1",[1068,552,132,119],[1055,546,150,124],[648,628,99,89],[208,628,120,99]],["study",[624,156,62,157],[609,143,94,175],[808,402,46,118],[580,402,75,140]],["b3",[816,241,110,90],[804,227,128,111],[230,746,82,68],[751,628,102,89]],["b2",[345,416,117,131],[346,411,124,143],[431,628,88,98],[0,628,99,114]],["dress",[455,264,54,83],[440,257,85,105],[316,746,40,62],[80,746,68,84]]]},"terrace3":{"W":1440,"H":1037,"w":900,"h":2099,"i":[["fl1",[382,424,914,551],[386,451,900,497],[0,0,686,413],[0,417,720,398]],["fl2",[284,182,686,410],[287,176,679,401],[0,1541,514,308],[0,1216,543,321]],["kit",[832,356,446,204],[816,349,466,216],[0,1853,334,153],[518,1541,373,173]],["stair",[564,406,343,497],[559,401,353,491],[286,819,257,373],[0,819,282,393]],["wine",[644,484,124,121],[630,469,154,141],[744,1853,93,91],[338,1853,123,113]],["b1",[1068,552,132,119],[1110,546,101,119],[0,2010,99,89],[659,1853,81,95]],["b3",[816,241,110,90],[811,227,127,109],[209,2010,82,68],[103,2010,102,87]],["b2",[345,416,117,131],[345,411,122,139],[567,1853,88,98],[465,1853,98,111]],["lamp",[715,610,64,47],[710,619,75,44],[295,2010,48,35],[347,2010,60,35]]]},"villa1":{"W":1440,"H":950,"w":900,"h":240,"i":[["w2",[1018,513,124,96],[1004,503,152,111],[209,151,93,72],[0,151,122,89]],["wetk",[446,145,116,138],[430,132,145,165],[523,0,87,104],[86,0,116,132]],["dryk",[242,115,71,155],[227,101,102,184],[466,0,53,116],[0,0,82,147]],["w1",[438,485,55,134],[424,470,85,159],[696,0,41,100],[332,0,68,127]],["w3",[1065,580,69,85],[1050,576,99,96],[306,151,52,64],[126,151,79,77]],["w4",[1109,619,51,136],[1103,604,72,158],[614,0,38,102],[404,0,58,126]],["w5",[988,259,47,134],[973,244,70,164],[741,0,35,100],[272,0,56,131]],["w6",[1145,283,48,135],[1130,268,78,165],[656,0,36,101],[206,0,62,132]]]},"villa2":{"W":1440,"H":950,"w":900,"h":520,"i":[["ext",[446,50,184,233],[411,43,261,265],[0,266,138,175],[662,0,209,212]],["awn",[26,518,400,295],[0,491,443,328],[358,0,300,221],[0,0,354,262]],["study",[989,375,105,103],[976,361,133,123],[800,266,79,77],[412,266,106,98]],["tv",[120,380,73,164],[106,370,102,180],[228,266,55,123],[142,266,82,144]],["side",[401,265,85,83],[397,257,106,100],[654,445,64,62],[711,266,85,80]],["foyer",[352,516,44,108],[347,511,55,118],[674,266,33,81],[522,266,44,94]],["b1",[589,409,101,96],[574,394,120,90],[203,445,76,72],[283,445,96,72]],["b3",[1207,526,109,98],[1194,511,134,88],[117,445,82,74],[383,445,107,70]],["b4",[1043,255,123,92],[1033,248,141,94],[494,445,92,69],[0,445,113,75]],["b2",[986,618,133,112],[979,613,151,124],[570,266,100,84],[287,266,121,99]],["dress",[849,504,53,66],[843,496,75,81],[722,445,40,50],[590,445,60,65]]]},"villa3":{"W":1440,"H":950,"w":900,"h":2231,"i":[["fl2",[737,265,610,547],[737,258,615,533],[0,1298,458,410],[0,441,492,426]],["fl1",[121,119,642,564],[127,126,633,546],[0,871,482,423],[0,0,506,437]],["kit",[242,65,347,218],[234,58,371,229],[0,1899,260,164],[462,1298,297,183]],["stair",[532,371,787,218],[527,366,803,229],[264,1899,590,164],[0,1712,642,183]],["wine",[393,266,101,87],[388,261,112,98],[696,2067,76,65],[222,2067,90,78]],["b1",[589,409,101,96],[584,403,108,78],[402,2067,76,72],[0,2169,86,62]],["b3",[1207,526,109,98],[1203,520,125,79],[316,2067,82,74],[776,2067,100,63]],["b4",[1043,255,123,92],[1033,247,142,89],[600,2067,92,69],[482,2067,114,71]],["b2",[986,618,133,112],[981,613,143,122],[118,2067,100,84],[0,2067,114,98]],["lamp",[318,311,46,33],[313,320,56,30],[90,2169,34,25],[128,2169,45,24]]]}};
-const S = { h: 1, p: 0, bf: false }, fmt = n => Math.round(n).toLocaleString('en-US'), src = n => IMG + n + '.webp';
+const LAY={"condo1":{"W":1440,"H":1238,"w":900,"h":266,"i":[["w1",[358,562,147,303],[343,547,176,333],[145,0,110,227],[0,0,141,266]],["w3",[599,109,93,247],[583,94,126,276],[720,0,70,185],[376,0,101,221]],["w2",[856,700,110,253],[840,686,141,281],[568,0,82,190],[259,0,113,225]],["tv",[457,555,83,251],[452,544,104,273],[654,0,62,188],[481,0,83,218]]]},"condo2":{"W":1440,"H":1238,"w":900,"h":499,"i":[["tv",[435,489,148,373],[426,481,168,381],[138,0,111,280],[0,0,134,305]],["b1",[306,273,206,221],[293,266,198,238],[162,309,154,166],[0,309,158,190]],["foyer",[667,105,82,260],[651,91,115,288],[673,0,62,195],[431,0,92,230]],["b2",[1082,479,190,288],[1067,464,218,307],[527,0,142,216],[253,0,174,246]],["dress",[1062,682,125,160],[1049,671,150,173],[444,309,94,120],[320,309,120,138]]]},"condo3":{"W":1440,"H":1238,"w":978,"h":1922,"i":[["fl1",[97,170,1238,946],[113,163,1218,918],[0,738,928,710],[0,0,974,734]],["kit",[765,138,311,328],[761,123,329,348],[267,1452,233,246],[0,1452,263,278]],["b1",[306,273,206,221],[291,264,221,235],[181,1734,154,166],[0,1734,177,188]],["wine",[620,217,83,252],[614,202,98,272],[894,1452,62,189],[666,1452,78,218]],["b2",[1082,479,190,288],[1079,473,198,286],[748,1452,142,216],[504,1452,158,229]],["lamp",[751,449,35,67],[745,444,46,78],[380,1734,26,50],[339,1734,37,62]]]},"terrace1":{"W":1440,"H":1037,"w":900,"h":248,"i":[["dryk",[832,429,151,131],[816,417,183,158],[624,0,113,98],[213,0,146,126]],["wetk",[978,437,165,106],[973,423,185,111],[219,159,124,80],[0,159,148,89]],["w1",[1099,588,110,120],[1084,574,140,148],[741,0,82,90],[363,0,112,118]],["w4",[780,106,84,118],[763,92,117,147],[152,159,63,88],[479,0,94,118]],["w2",[437,385,70,171],[426,377,96,194],[157,0,52,128],[0,0,77,155]],["w3",[733,322,57,145],[716,308,90,173],[577,0,43,109],[81,0,72,138]]]},"terrace2":{"W":1440,"H":1037,"w":900,"h":841,"i":[["ext",[996,335,334,246],[965,327,402,288],[326,403,250,184],[0,403,322,230]],["awn",[103,578,355,459],[97,538,405,499],[328,0,266,344],[0,0,324,399]],["tv",[443,523,161,126],[437,512,184,151],[542,637,121,94],[659,403,147,121]],["side",[655,484,101,113],[642,472,131,133],[0,756,76,85],[112,637,105,106]],["foyer",[438,779,99,107],[433,765,119,123],[148,756,74,80],[351,637,95,98]],["b1",[1068,552,132,119],[1054,546,157,133],[667,637,99,89],[221,637,126,106]],["study",[624,156,62,157],[609,142,94,176],[810,403,46,118],[580,403,75,141]],["b3",[816,241,110,90],[802,227,131,111],[226,756,82,68],[770,637,105,89]],["b2",[345,416,117,131],[335,411,135,144],[450,637,88,98],[0,637,108,115]],["dress",[455,264,54,83],[439,257,80,104],[312,756,40,62],[80,756,64,83]]]},"terrace3":{"W":1440,"H":1037,"w":900,"h":2099,"i":[["fl1",[382,424,914,551],[386,451,900,497],[0,0,686,413],[0,417,720,398]],["fl2",[284,182,686,410],[287,176,679,401],[0,1541,514,308],[0,1216,543,321]],["kit",[832,356,446,204],[816,349,466,216],[0,1853,334,153],[518,1541,373,173]],["stair",[564,406,343,497],[559,401,353,491],[286,819,257,373],[0,819,282,393]],["wine",[644,484,124,121],[630,469,154,141],[744,1853,93,91],[338,1853,123,113]],["b1",[1068,552,132,119],[1110,546,101,119],[0,2010,99,89],[659,1853,81,95]],["b3",[816,241,110,90],[811,227,127,109],[209,2010,82,68],[103,2010,102,87]],["b2",[345,416,117,131],[345,411,122,139],[567,1853,88,98],[465,1853,98,111]],["lamp",[715,610,64,47],[710,619,75,44],[295,2010,48,35],[347,2010,60,35]]]},"villa1":{"W":1440,"H":950,"w":900,"h":240,"i":[["w2",[1018,513,124,96],[1004,503,152,111],[209,151,93,72],[0,151,122,89]],["wetk",[446,145,116,138],[430,132,145,165],[523,0,87,104],[86,0,116,132]],["dryk",[242,115,71,155],[227,101,102,184],[466,0,53,116],[0,0,82,147]],["w1",[438,485,55,134],[424,470,85,159],[696,0,41,100],[332,0,68,127]],["w3",[1065,580,69,85],[1050,576,99,96],[306,151,52,64],[126,151,79,77]],["w4",[1109,619,51,136],[1103,604,72,158],[614,0,38,102],[404,0,58,126]],["w5",[988,259,47,134],[973,244,70,164],[741,0,35,100],[272,0,56,131]],["w6",[1145,283,48,135],[1130,268,78,165],[656,0,36,101],[206,0,62,132]]]},"villa2":{"W":1440,"H":950,"w":900,"h":520,"i":[["ext",[446,50,184,233],[411,43,261,265],[0,266,138,175],[662,0,209,212]],["awn",[26,518,400,295],[0,491,443,328],[358,0,300,221],[0,0,354,262]],["study",[989,375,105,103],[976,361,133,123],[800,266,79,77],[412,266,106,98]],["tv",[120,380,73,164],[106,370,102,180],[228,266,55,123],[142,266,82,144]],["side",[401,265,85,83],[397,257,106,100],[654,445,64,62],[711,266,85,80]],["foyer",[352,516,44,108],[347,511,55,118],[674,266,33,81],[522,266,44,94]],["b1",[589,409,101,96],[574,394,120,90],[203,445,76,72],[283,445,96,72]],["b3",[1207,526,109,98],[1194,511,134,88],[117,445,82,74],[383,445,107,70]],["b4",[1043,255,123,92],[1033,248,141,94],[494,445,92,69],[0,445,113,75]],["b2",[986,618,133,112],[979,613,151,124],[570,266,100,84],[287,266,121,99]],["dress",[849,504,53,66],[843,496,75,81],[722,445,40,50],[590,445,60,65]]]},"villa3":{"W":1440,"H":950,"w":900,"h":2231,"i":[["fl2",[737,265,610,547],[737,258,615,533],[0,1298,458,410],[0,441,492,426]],["fl1",[121,119,642,564],[127,126,633,546],[0,871,482,423],[0,0,506,437]],["kit",[242,65,347,218],[234,58,371,229],[0,1899,260,164],[462,1298,297,183]],["stair",[532,371,787,218],[527,366,803,229],[264,1899,590,164],[0,1712,642,183]],["wine",[393,266,101,87],[388,261,112,98],[696,2067,76,65],[222,2067,90,78]],["b1",[589,409,101,96],[584,403,108,78],[402,2067,76,72],[0,2169,86,62]],["b3",[1207,526,109,98],[1203,520,125,79],[316,2067,82,74],[776,2067,100,63]],["b4",[1043,255,123,92],[1033,247,142,89],[600,2067,92,69],[482,2067,114,71]],["b2",[986,618,133,112],[981,613,143,122],[118,2067,100,84],[0,2067,114,98]],["lamp",[318,311,46,33],[313,320,56,30],[90,2169,34,25],[128,2169,45,24]]]}};
+const S = { h: 1, p: 0, bf: false }, fmt = n => Math.round(n).toLocaleString('en-US'), src = n => IMG + n + '.webp?v=2';
 const home = () => HOMES[S.h], pack = () => PACKS[S.p], G = () => home().id === 'condo' ? 'c' : 'l', shown = p => p.id === 's', rm = h => 'RM' + fmt(PRICE[h.id]);
 const AR = { condo: '1440/1238', terrace: '1440/1037', villa: '1440/950' }, FL = { condo: [], terrace: [[14, 56], [27, 13]], villa: [[28, 4], [77, 19]] };
 const keep = () => { try { localStorage.setItem('houzy-packages', JSON.stringify({ h: S.h, p: S.p })); } catch (e) { /* 无痕模式 */ } };
@@ -540,10 +671,10 @@ function stage(mv) {
   } else if (mv && !$('deal').classList.contains('wait')) slam();
 }
 function rooms() {
-  const rs = ROOMS.filter(r => (!r.h || r.h === G()) && (r.a[S.p] || !r.o)), k = S.p + lang + G(), box = $('rooms');
+  const rs = ROOMS.filter(r => (!r.h || r.h === G() || r.h === home().id[0]) && (r.a[S.p] || !r.o)), k = S.p + lang + home().id, box = $('rooms');
   $('rl').textContent = T(TX.rl) + rs.map(r => T(r.n)).join(zh() ? '、' : ', ');
   if (box.dataset.k === k) return; box.textContent = ''; box.dataset.k = ''; if (!$('rd').open) return; box.dataset.k = k;
-  box.innerHTML = rs.map((r, i) => { const a = r.a[S.p], t = T(r.n), cap = `<figcaption>${t}<span>${T(r.t[S.p])}</span></figcaption></figure>`, cmp = a && r.b;
+  box.innerHTML = rs.map((r, i) => { const a = r.a[S.p], t = T(r.n), cap = `<figcaption>${t}<span>${NB(T(r.t[S.p]))}</span></figcaption></figure>`, cmp = a && r.b;
     return `<figure class="rm${a && !i && rs.length % 2 ? ' w' : ''}" style="--x:${cmp ? 38 : 0}%"><div class="pic"><img src="${src(a || r.b)}" alt="${t}${sep()}${T(a ? TX.tf : TX.tu)}" loading="lazy">` + (cmp ? `<img class="bf" src="${src(r.b)}" alt="${t}${sep()}${T(TX.th)}" loading="lazy"><input type="range" min="0" max="100" value="38" aria-label="${t}${sep()}${T(TX.rs)}"><span class="bar2"></span><span class="tg a">${T(TX.th)}</span><span class="tg z">${T(TX.tf)}</span>` : a ? '' : `<span class="tg a">${T(TX.tu)}</span>`) + '</div>' + cap; }).join('');
 }
 function draw() {
@@ -556,7 +687,7 @@ function draw() {
   $('price').innerHTML = shown(p) ? T(TX.from, { p: '<b>' + rm(h) + '</b>' }) : T(HOOK);
   $('base').textContent = shown(p) ? T(TX.base, { a: fmt(h.area), h: S.h < 2 ? T(h.n).toLowerCase() : T(h.n), x: T(h.ex) }) : T(ASK[p.id][g]);
   $('rh').textContent = T(TX.rh, { n: p.n[0] }); $('ih').textContent = T(TX.ih, { n: p.n[0] });
-  $('inc').innerHTML = p.inc[g].map(x => `<li>${T(x, { e: h.ext, w: h.aw })}</li>`).join(''); $('exc').innerHTML = p.no[g].concat(NOT).map(x => `<li>${T(x)}</li>`).join('');
+  $('inc').innerHTML = (p.inc[h.id[0]] || p.inc[g]).map(x => `<li${x[2] === 'hz' ? ' class="hz"' : ''}><span>${NB(T(x, { e: h.ext, w: h.aw }))}</span>${x[2] ? '<span class="pl">' + x[2].split(' ').map(k => LOGO[k]()).join('') + '</span>' : ''}</li>`).join(''); $('exc').innerHTML = p.no[g].concat(NOT).map(x => `<li>${T(x)}</li>`).join('');
   $('know').textContent = T(h.know); $('wa2').href = $('wa3').href = wa(); $('planb').href = wa(true);
   rooms(); const k = S.h + '_' + S.p, mv = k !== hit; if (started) hit = k; stage(mv);
 }

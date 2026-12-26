@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="theme-color" content="#153927">
+<title>HOUZY HOME · 体验券</title><link rel="icon" href="/favicon.svg">
+<style>
+:root{--green:#153927;--gold:#c8a96e;--ink:#1f2d26;--muted:#56645c;--line:#e3ddd0;--bg:#f4f1ea;--red:#a02a1c;--ok:#12703a}
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif}
+header{background:var(--green);color:#fff;padding:16px}header a{color:var(--gold);font-size:14px;text-decoration:none}header h1{margin:4px 0 0;font-size:22px}
+main{max-width:760px;margin:0 auto;padding:0 14px 60px}
+nav{display:flex;gap:6px;padding:14px 0}nav button{flex:1;min-height:46px;border:1px solid #cfc7b6;background:#fff;color:var(--ink);font:inherit;cursor:pointer;border-radius:10px}nav button[aria-current=true]{background:var(--green);border-color:var(--green);color:#fff}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.hint{color:var(--muted);font-size:14px;margin:8px 0 0}
+label{display:block;font-size:15px;margin:0 0 4px}input,select{width:100%;min-height:48px;font:inherit;color:inherit;border:1px solid #a9a08d;border-radius:8px;padding:6px 12px;background:#fff}
+#q{font-size:22px;letter-spacing:.06em;min-height:58px;text-transform:uppercase}
+.btn{display:block;width:100%;min-height:54px;margin-top:10px;border:0;border-radius:10px;background:var(--green);color:#fff;font:600 18px/1.3 inherit;font-family:inherit;cursor:pointer}.btn.red{background:var(--red)}.btn.sec{background:#fff;color:var(--ink);border:1px solid #a9a08d}.btn.sm{width:auto;min-height:44px;margin:0;padding:0 14px;font-size:15px}.btn:disabled{opacity:.5}
+.st{display:inline-block;padding:4px 14px;border-radius:99px;font-weight:600;color:#fff;background:var(--ok)}.st.redeemed,.st.void,.st.expired{background:var(--red)}
+.code{font-size:26px;font-weight:700;letter-spacing:.04em;margin:8px 0 6px}dl{margin:0}dl div{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-top:1px solid var(--line)}dt{color:var(--muted)}dd{margin:0;text-align:right;font-weight:600}dd a{color:var(--green)}
+.big{font-size:22px;font-weight:700;color:var(--ok);margin:0 0 4px}.big.no{color:var(--red)}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.nums b{display:block;font-size:30px;line-height:1.2}
+.row{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.row>div{flex:1 1 220px}.row b{letter-spacing:.03em}.row small{display:block;color:var(--muted);font-size:14px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}#msg:not(:empty){padding:12px 14px;margin-bottom:12px;border-radius:10px;background:#fbe9e5;color:var(--red)}#msg.ok{background:#e4f3e9;color:var(--ok)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
+</head><body>
+<header><a href="staff.html">← 员工后台</a><h1>体验券</h1></header>
+<main>
+<nav hidden><button type="button" data-t="redeem" aria-current="true">核销</button><button type="button" data-t="list">名单</button><button type="button" data-t="set">活动设定</button></nav>
+<div id="msg" role="status"></div>
+<section id="redeem" hidden>
+ <form class="card" id="find"><label for="q">客人的编码，或申请时留的电话</label><input id="q" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="HZ27-XXXX-XXXX"><button class="btn">查这张券</button><p class="hint">也可以用手机自带的相机扫券上的二维码，会直接打开这一页并查好。</p></form>
+ <div id="out"></div>
+</section>
+<section id="list" hidden></section>
+<section id="set" hidden></section>
+</main>
+<script>
+(() => {
+'use strict';
+const $ = i => document.getElementById(i), PK = { s: 'Ready Home（简装）', h: 'Comfort Home（半装）', f: 'Dream Home（全装）' }, HM = { condo: '公寓', terrace: '排屋', villa: '半独立 / 洋房' };
+const ST = { issued: '可以核销', redeemed: '已经用过', void: '已作废', expired: '过了期限' }, LV = { staff: 1, store_manager: 2, regional_manager: 3, general_manager: 4, admin: 4, superadmin: 5 };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const rm = n => n == null ? '待定' : 'RM' + Number(n).toLocaleString('en-MY'), day = d => d || '待定', when = s => s ? new Date(s).toLocaleString('zh-CN', { timeZone: 'Asia/Kuala_Lumpur', dateStyle: 'medium', timeStyle: 'short' }) : '';
+const say = (t, ok) => { $('msg').textContent = t || ''; $('msg').className = ok ? 'ok' : ''; };
+let level = 0, data = null, cur = null, fresh = false, rpc;
+const run = async (fn, a) => { const r = await rpc(fn, a); if (r && r.error === 'login') throw new Error('你的账号没有权限做这一步，或登录已经过期。'); return r; };
+const guard = f => async e => { say(''); try { await f(e); } catch (x) { say(x.message || '网络不通，请再试一次。'); } };
+
+const card = (k, act) => `<div class="card"><span class="st ${k.state}">${ST[k.state]}</span><p class="code">${esc(k.code)}</p><dl><div><dt>活动</dt><dd>${esc(k.names && k.names['zh-CN'])}</dd></div><div><dt>客人</dt><dd>${esc(k.name)}</dd></div><div><dt>电话</dt><dd><a href="https://wa.me/${esc(k.phone)}" target="_blank" rel="noopener">+${esc(k.phone)}</a></dd></div><div><dt>房型</dt><dd>${HM[k.home]}</dd></div><div><dt>套餐</dt><dd>${PK[k.package] || '待定'}</dd></div><div><dt>体验价</dt><dd>${rm(k.price)}</dd></div><div><dt>到店核销截止</dt><dd>${day(k.valid_until)}</dd></div>${k.redeemed_at ? `<div><dt>核销</dt><dd>${when(k.redeemed_at)}　${esc(k.redeemed_by)}</dd></div>` : ''}${k.void_reason ? `<div><dt>作废原因</dt><dd>${esc(k.void_reason)}</dd></div>` : ''}</dl>${act && k.state === 'issued' ? `<button type="button" class="btn" data-use="${esc(k.code)}">核销这张券</button>` : ''}</div>`;
+async function find(q) {
+  const r = await run('trial_find', { p_q: q });
+  $('out').innerHTML = r.rows.length ? r.rows.map(k => card(k, true)).join('') : '<div class="card"><p class="big no">查不到这张券</p><p class="hint">核对编码，或改用客人申请时留的电话查。</p></div>';
+}
+$('find').onsubmit = guard(async e => { e.preventDefault(); const q = $('q').value.trim(); if (!q) return $('q').focus(); await find(q); });
+$('out').onclick = guard(async e => {
+  const b = e.target.closest('[data-use]'); if (!b) return;
+  if (!b.dataset.sure) { b.dataset.sure = 1; b.classList.add('red'); b.textContent = '确定核销，核销后不能再用'; return; }
+  b.disabled = true; let r; try { r = await run('trial_redeem', { p_code: b.dataset.use }); } catch (x) { b.disabled = false; throw x; }
+  const T = { used: '这张券之前已经用过了', void: '这张券已经作废', expired: '这张券过了期限', none: '查不到这张券' };
+  $('out').innerHTML = `<div class="card"><p class="big ${r.ok ? '' : 'no'}">${r.ok ? '核销成功' : T[r.error]}</p><p class="hint">${r.ok ? '给客人体验价，这张券不能再用。' : '不要给体验价，看下面的记录。'}</p></div>` + (r.row ? card(r.row) : ''); $('q').value = '';
+});
+
+async function load() { data = await run('trial_list', { p_campaign: cur }); cur = data.campaign && data.campaign.id; }
+const CS = { draft: '还没开始', open: '正在开', closed: '已停止' };
+const pick = add => `<div class="card"><label for="pk">哪一轮活动</label><select id="pk" class="pk">${data.all.map(c => `<option value="${esc(c.id)}" ${c.id === cur ? 'selected' : ''}>${esc(c.names['zh-CN'])}（${CS[c.state]}）</option>`).join('')}</select>${add && data.can_edit ? '<button type="button" class="btn sec" id="new">新开一轮活动</button>' : ''}</div>`;
+document.addEventListener('change', guard(async e => { if (!e.target.classList.contains('pk')) return; cur = e.target.value; await load(); $('set').hidden ? list() : set(); }));
+function list() {
+  const R = data.rows, n = s => R.filter(k => k.state === s).length, live = R.length - n('void');
+  $('list').innerHTML = pick() + `<div class="card nums"><div><b>${live}</b>已申请</div><div><b>${n('redeemed')}</b>已核销</div><div><b>${Math.max(0, data.campaign.quota - live)}</b>还剩</div></div><div class="card">${R.length ? R.map(k => `<div class="row"><div><b>${esc(k.code)}</b>　${esc(k.name)}<small>${HM[k.home]}　+${esc(k.phone)}　${when(k.issued_at)}</small></div><span class="st ${k.state}">${k.state === 'issued' ? '未核销' : ST[k.state]}</span>${k.state === 'issued' || k.state === 'expired' ? `<button type="button" class="btn sec sm" data-void="${esc(k.code)}">作废</button>` : ''}</div>`).join('') : '还没有人申请。'}</div><p class="hint">作废后名额会放回去，客人可以用同一个电话再申请。用过的券不能作废。</p>`;
+}
+$('list').onclick = guard(async e => { const b = e.target.closest('[data-void]'); if (!b) return; if (!b.dataset.sure) { b.dataset.sure = 1; b.classList.replace('sec', 'red'); b.textContent = '确定作废'; return; } b.disabled = true; const r = await run('trial_void', { p_code: b.dataset.void, p_reason: '' }); if (r.error) say('这张券刚刚被核销或作废了，没有改动。'); await load(); list(); });
+
+function set() {
+  const c = data.campaign, ed = data.can_edit, d = (k, t) => `<div><label for="s-${k}">${t}</label><input id="s-${k}" type="date" value="${esc(c[k])}"></div>`;
+  if (fresh) { $('set').innerHTML = '<form class="card" id="nf"><div class="g"><div><label for="n-zh">活动名称（中文）</label><input id="n-zh" maxlength="40"></div><div><label for="n-en">活动名称（英文）</label><input id="n-en" maxlength="60"></div><div><label for="n-px">券码开头，2 到 5 个字母或数字</label><input id="n-px" maxlength="5" placeholder="每一轮不同" autocapitalize="characters"></div><div><label for="n-q">限量几套</label><input id="n-q" type="number" min="1" max="1000" value="30"></div></div><button class="btn">建立</button><button type="button" class="btn sec" id="back">返回</button><p class="hint">建立后再填套餐、体验价和日期。这一轮的券码、名额和名单跟其他活动分开算。</p></form>'; return; }
+  $('set').innerHTML = pick(true) + `<form class="card"><fieldset ${ed ? '' : 'disabled'} style="border:0;padding:0;margin:0"><div class="g"><div><label for="s-zh">活动名称（中文）</label><input id="s-zh" maxlength="40" value="${esc(c.names['zh-CN'])}"></div><div><label for="s-en">活动名称（英文）</label><input id="s-en" maxlength="60" value="${esc(c.names.en)}"></div><div><label for="s-package">哪个套餐</label><select id="s-package"><option value="">待定</option>${Object.keys(PK).map(k => `<option value="${k}" ${c.package === k ? 'selected' : ''}>${PK[k]}</option>`).join('')}</select></div><div><label for="s-quota">限量几套</label><input id="s-quota" type="number" min="1" max="1000" value="${c.quota}"></div>${Object.keys(HM).map(k => `<div><label for="s-${k}">${HM[k]}体验价（RM）</label><input id="s-${k}" type="number" min="1" step="0.01" placeholder="不参加就留空" value="${c.prices[k] ?? ''}"></div>`).join('')}${d('starts_on', '哪天开始申请')}${d('ends_on', '申请到哪天')}${d('valid_until', '最后哪天到店核销')}<div><label for="s-state">活动</label><select id="s-state"><option value="draft">还没开始，官网不显示</option><option value="open">开始</option><option value="closed">停止申请</option></select></div></div>${ed ? '<button class="btn">保存</button>' : ''}</fieldset><p class="hint">${ed ? '套餐、至少一种房型的体验价和三个日期都填好，才能开始，同一时间只能开一轮。改价钱只影响之后申请的券，已经发出去的照原价。' : '总经理和管理员才能改。'}</p></form>`;
+  $('s-state').value = c.state;
+}
+$('set').onclick = e => { if (e.target.id === 'new' || e.target.id === 'back') { fresh = e.target.id === 'new'; set(); } };
+$('set').onsubmit = guard(async e => { e.preventDefault();
+  if (fresh) { const r = await run('trial_new', { p_zh: $('n-zh').value, p_en: $('n-en').value, p_prefix: $('n-px').value, p_quota: Number($('n-q').value) || null }); if (r.error) return say(r.error === 'prefix' ? '这个券码开头用过了，换一个。' : '建立不了：两个名称都要填，券码开头用 2 到 5 个字母或数字，第一个要是字母。'); fresh = false; cur = r.id; await load(); set(); return say('已建立，接着填套餐、体验价和日期。', true); }
+  const v = k => $('s-' + k).value, r = await run('trial_save', { p_campaign: cur, p: { zh: v('zh'), en: v('en'), package: v('package'), quota: v('quota'), state: v('state'), starts_on: v('starts_on'), ends_on: v('ends_on'), valid_until: v('valid_until'), prices: { condo: v('condo'), terrace: v('terrace'), villa: v('villa') } } });
+  if (r.error) return say(r.error === 'price' ? '体验价要填大过 0 的数字。' : r.error === 'other_open' ? '另一轮活动还开着，先把那一轮停止。' : '存不了：请填齐套餐、体验价和三个日期，并检查日期的先后。'); await load(); set(); say('已保存。', true); });
+
+const go = guard(async t => { fresh = false; if (t !== 'redeem') await load(); $('list').textContent = $('set').textContent = ''; if (t === 'list') list(); if (t === 'set') set(); for (const k of ['redeem', 'list', 'set']) $(k).hidden = k !== t; document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-current', b.dataset.t === t)); });
+document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.t); };
+/*API*/
+async function login() {
+  if (!window.supabase) throw new Error('登录组件加载失败，请刷新或检查网络');
+  const sb = supabase.createClient('https://csabbxiijzghooppayae.supabase.co', 'sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH');
+  rpc = async (fn, a) => { const r = await sb.rpc(fn, a); if (r.error) throw new Error(/PGRST202|Could not find the function/.test(r.error.code + r.error.message) ? '体验券还没启用。请负责人先在数据库跑一次体验券的脚本，再刷新这一页。' : r.error.message); return r.data; };
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { try { sessionStorage.setItem('houzy-coupon-scan', location.hash); } catch { /* 登录后手动输入编码 */ } location.replace('login.html?next=coupon.html'); return 0; }
+  const me = await sb.rpc('get_my_profile'); if (me.error || !me.data) throw new Error('读不到你的员工资料，请刷新再试。');
+  return me.data.active === false ? 0 : LV[me.data.role] || -1;
+}
+/*END*/
+const scan = () => { let h = location.hash; try { h = h || sessionStorage.getItem('houzy-coupon-scan') || ''; sessionStorage.removeItem('houzy-coupon-scan'); } catch { /* 同上 */ } h = decodeURIComponent(h.slice(1)); if (!/^[A-Za-z0-9-]{8,20}$/.test(h)) return; $('q').value = h; guard(() => find(h))(); };
+guard(async () => { level = await login(); if (!level) return; if (level < 0) throw new Error('这一页给门店员工用。'); document.querySelector('nav').hidden = level < 2; $('redeem').hidden = false; scan(); addEventListener('hashchange', scan); })();
+})();
+</script>
+<script src="ui-lang.js?v=20261224e"></script><script src="assistant.js?v=20261225c"></script></body></html>

@@ -73,7 +73,7 @@
   menu.className = 'hz-menu'; menu.id = 'hzMenu';
   menu.innerHTML = '<button class="hz-mx" type="button">×</button>' +
     '<a class="hz-portal" href="/portal/login.html">' + k('portal') + '</a>' +
-    '<p class="hz-g">' + k('g1') + '</p><a class="hz-h" href="/#packages">' + k('packages') + '</a><a class="hz-h" href="/kitchen.html">' + k('kitchen') + '</a>' +
+    '<p class="hz-g">' + k('g1') + '</p><a class="hz-h" href="/#packages">' + k('packages') + '<i class="hz-hui" hidden></i></a><a class="hz-h" href="/kitchen.html">' + k('kitchen') + '</a>' +
     '<a class="hz-h" href="/custom.html">' + k('custom') + '</a><a class="hz-h" href="/bathroom.html">' + k('bath') + '</a><a class="hz-h" href="/windows.html">' + k('windows') + '</a><a class="hz-h" href="https://houzyhomestore.com"' + ext + '>' + k('store') + '</a>' +
     '<p class="hz-g">' + k('g2') + '</p><a class="hz-h" href="/collections.html">' + k('styles') + '</a><a class="hz-h" href="/craft.html">' + k('craft') + '</a>' +
     '<p class="hz-g">' + k('g3') + '</p><a class="hz-h" href="/#about">' + k('story') + '</a><a class="hz-h" href="/partner.html">' + k('partners') + '</a>' +

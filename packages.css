@@ -171,3 +171,76 @@ html:not([lang^="zh"]) #packages .pk span, html:not([lang^="zh"]) #packages .pla
 html:not([lang^="zh"]) #packages #hp-homes button{letter-spacing:.02em}
 html:not([lang^="zh"]) #packages #hp-price:not(.ask){font-size:24px}
 html:not([lang^="zh"]) #packages #hp-price:not(.ask) b{font-size:clamp(36px,10.5vw,46px)}
+
+/* 往上移之后的排版：电脑一屏看得到标题、房型、图、套餐和价钱；手机先看到价钱和按钮 */
+.hk-hero{display:inline-flex;align-items:center;min-height:52px;margin-top:20px;padding:10px 26px;background:#c8a96e;color:#1C1C1A;font:400 17px/1.4 var(--sans);letter-spacing:.08em;pointer-events:auto;transition:background-color .3s}
+.hk-hero::after{content:"→";margin-left:12px}.hk-hero:hover{background:#dcc08a}
+html:not([lang^="zh"]) .hk-hero{letter-spacing:.02em}
+#hk-visit{margin:14px 0 0;width:100%}
+#packages{padding:28px 0 0;margin:0 0 var(--gap);border-top:0;--mh:max(200px,min(33svh,420px))}
+#packages .bh{margin-bottom:16px}
+#packages .mdl{width:min(100%,calc(var(--mh)*var(--ar)))}
+#packages #hp-stage .im{-webkit-mask:linear-gradient(90deg,#0000,#000 4%,#000 96%,#0000);mask:linear-gradient(90deg,#0000,#000 4%,#000 96%,#0000)}
+#packages .deal{position:static}
+#packages #hp-rd{margin-top:14px}
+#packages .sec{padding-top:clamp(36px,4vw,56px)}
+#packages .hook{margin-top:clamp(36px,4vw,56px)}
+@media(min-width:900px){
+  #packages .bh{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:flex-start;gap:4px 24px}
+  #packages .bh p{margin:0}
+}
+@media(min-width:1000px){
+  #packages{--mh:clamp(330px,calc(100svh - var(--hd) - 196px),640px)}
+  #packages .quote{grid-template-columns:minmax(0,1fr) 300px;gap:0 24px;align-items:stretch}
+  #packages .view,#packages .deal{display:flex;flex-direction:column}
+  #packages #hp-homes button{height:54px;padding:10px 4px}
+  #packages #hp-stage{flex:1;display:flex;align-items:center;margin-top:12px}
+  #packages .deal>h3{display:flex;align-items:center;height:54px;margin:0 0 12px;border-top:2px solid var(--rule);font:400 clamp(14px,1.45vw,19px)/1.5 var(--serif);letter-spacing:.08em;color:var(--ink)}
+  #packages .dp{flex:1;align-content:center;padding:16px 26px 20px}
+}
+@media(min-width:1200px){
+  #packages .quote{grid-template-columns:minmax(0,1fr) 360px;gap:0 32px}
+  html[lang^="zh"] #packages #hp-price:not(.ask){font-size:58px}
+  #packages #hp-tag{font-size:16px}#packages #hp-pz{margin:14px 0 6px}
+  #packages #hp-wa3{min-height:62px;margin-top:20px;font-size:19px}
+}
+@media(max-width:899px){
+  #packages{order:-1;padding-top:18px;margin-bottom:28px}
+  .hk-hero{margin-top:14px;min-height:50px;font-size:16px;padding:8px 20px}
+  #packages .bh{margin-bottom:8px}#packages .bh p{display:none}
+  #packages #pkg-h{font-size:26px;line-height:1.3}
+  #packages .quote{gap:10px}
+  #packages .deal>h3{margin-bottom:4px;font-size:12px;line-height:1.5}
+  #packages .pk{min-height:52px;padding:4px 2px}
+  #packages .dp{padding:12px 16px 18px}
+  #packages #hp-pz{min-height:54px;margin:2px 0 4px}
+  #packages #hp-wa3{margin-top:0}
+  #packages #hp-base,#packages #hp-tip,#packages #hp-planb{order:1}
+  #packages #hp-base{margin-top:10px;text-align:center}
+  #packages #hp-tip{margin:4px 0 12px}
+}
+
+/* 三个套餐的名字：名字放大、每个字一行，选中的整块变金色 */
+#packages #hp-packs{gap:6px}
+#packages .pk{gap:4px;min-height:92px;padding:10px 4px;color:var(--ink);border:1px solid var(--soft);border-bottom:0}
+#packages .pk b{width:min-content;margin:0 auto;font:500 24px/1.1 var(--serif);white-space:normal}
+#packages .pk span{font-size:13px;color:var(--soft)}
+#packages .pk:hover{background:var(--tile)}
+#packages .pk[aria-pressed=true]{background:#c8a96e;color:#1C1C1A;border-color:#c8a96e;box-shadow:none}
+#packages .pk[aria-pressed=true] span{color:#1C1C1A}
+@media(max-width:899px){
+  #packages .pk{min-height:72px;gap:2px;padding:6px 2px}
+  #packages .pk b{font-size:clamp(19px,5.6vw,22px);line-height:1.05}
+  #packages .pk span{font-size:12px;line-height:1.3}
+}
+/* 油漆品牌 logo：白底，不改颜色和比例 */
+#packages .pl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:8px}
+#packages .pl img{position:static;box-sizing:content-box;width:auto;height:26px;padding:6px 9px;background:#fff;opacity:1}
+#packages .pl .enf{display:inline-flex;align-items:center;height:38px;padding:0 12px;background:#1d5c40;color:#fff;font-weight:500;font-size:15px;letter-spacing:.04em;white-space:nowrap}
+#packages .pl img.own{height:38px;padding:0;background:none}
+#packages #hp-inc .hz{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 14px}
+#packages .hz .pl{margin:0}
+#packages .pl .lockup{width:135px;height:20px}
+#packages #hp-inc{counter-reset:n}
+#packages #hp-inc li{position:relative;padding-left:34px;counter-increment:n}
+#packages #hp-inc li::before{content:counter(n);position:absolute;left:0;color:var(--gold);font-size:16px;font-variant-numeric:tabular-nums}
