@@ -1535,55 +1535,32 @@ const share = (a, b) => pct(a, b); // 总览里 pct 是本月涨跌，用这个�
 const bar = (a, b) => { const v = b > 0 ? Math.max(0, Math.min(100, a / b * 100)) : 0; return `<div style="display:flex;align-items:center;gap:6px"><div class="fx-bar" style="flex:1"><i style="width:${v}%"></i></div><small style="color:var(--muted);min-width:34px">${Math.round(v)}%</small></div>`; };
 VIEWS.profit = async () => {
   [OV] = await Promise.all([getOV(), jcLoad()]);
-  // 普通订单只带最近 120 天或有支出的；还在做、或填过预计成本的旧单也要列出来
-  const ps = OV.projects, os = [...OV.orders, ...Object.values(JC || {}).filter(x => x.kind === 'order' && !OV.orders.some(o => o.id === x.id)).map(x => ({ id: x.id, store_id: x.store_id, order_no: x.no, customer_name: x.name, currency: x.currency, contract: x.contract, received: null, committed: x.spent, pending: 0 }))], sum = k => ps.reduce((t, p) => t + Number(p[k]), 0), store = Object.fromEntries(T.all_stores.map(s => [s.id, s.name]));
+  const ps = OV.projects, os = OV.orders, sum = k => ps.reduce((t, p) => t + Number(p[k]), 0), store = Object.fromEntries(T.all_stores.map(s => [s.id, s.name]));
   const c = sum('contract'), cm = sum('committed');
   // 普通订单按币种分开合计
   const oc = {}; os.filter(o => Number(o.committed) || Number(o.pending)).forEach(o => { const x = oc[o.currency] = oc[o.currency] || { contract: 0, committed: 0 }; x.contract += Number(o.contract); x.committed += Number(o.committed); });
   if (tab !== 'profit') return;
   $('view').innerHTML = `<h2 style="font-size:16px;margin:4px 0 8px">整装单</h2><div class="tot"><div><small>合同总额</small><b>${RM(c)}</b></div><div><small>已收款</small><b>${RM(sum('received'))}</b></div><div><small>已花（批准 + 已付）</small><b>${RM(cm)}</b></div><div><small>还没付</small><b>${RM(cm - sum('paid'))}</b></div><div><small>毛利</small><b class="${c - cm < 0 ? 'bad' : ''}">${RM(c - cm)}</b></div></div>
    <div class="card"><h2>每张整装单</h2><p class="hint">毛利 = 合同价（含增减项）− 已批准和已付的支出。门店房租等开销不算在单里，见「门店月账」。点一张整装单，打开它的看板：每期收款进度、支出明细、各子订单。</p><div class="scroll"><table class="resp"><thead><tr><th>整装单</th><th>合同价</th><th>收款进度</th><th>已收</th><th>已花</th><th>待批</th>${JC ? '<th>预计成本</th>' : ''}<th>毛利</th><th>毛利率</th></tr></thead><tbody>
-   ${ps.map(p => { const g = p.contract - p.committed; return `<tr data-open-p="${p.id}" style="cursor:pointer"><td><b>${E(p.contract_no)}</b> · ${E(p.customer_name)}<br><small style="color:var(--muted)">${E(store[p.store_id] || '')}</small></td><td data-l="合同价">${RM(p.contract)}</td><td data-l="收款进度">${bar(p.received, p.contract)}</td><td data-l="已收">${RM(p.received)}</td><td data-l="已花">${RM(p.committed)}</td><td data-l="待批">${Number(p.pending) ? RM(p.pending) : '—'}</td>${jcCell(p.id)}<td data-l="毛利" class="${g < 0 ? 'bad' : 'good'}">${RM(g)}</td><td data-l="毛利率" class="${g < 0 ? 'bad' : ''}">${pct(g, p.contract)}</td></tr>${jcRow(p.id, 9)}`; }).join('') || '<tr><td colspan="8">还没有已确认的整装单。</td></tr>'}
+   ${ps.map(p => { const g = p.contract - p.committed; return `<tr data-open-p="${p.id}" style="cursor:pointer"><td><b>${E(p.contract_no)}</b> · ${E(p.customer_name)}<br><small style="color:var(--muted)">${E(store[p.store_id] || '')}</small></td><td data-l="合同价">${RM(p.contract)}</td><td data-l="收款进度">${bar(p.received, p.contract)}</td><td data-l="已收">${RM(p.received)}</td><td data-l="已花">${RM(p.committed)}</td><td data-l="待批">${Number(p.pending) ? RM(p.pending) : '—'}</td>${jcCell(p.id)}<td data-l="毛利" class="${g < 0 ? 'bad' : 'good'}">${RM(g)}</td><td data-l="毛利率" class="${g < 0 ? 'bad' : ''}">${pct(g, p.contract)}</td></tr>`; }).join('') || '<tr><td colspan="8">还没有已确认的整装单。</td></tr>'}
    </tbody></table></div><p class="hint">子订单合同额按清单原价（优惠前），所以各子订单加起来会比合同价稍高。</p></div>
    <h2 style="font-size:16px;margin:16px 0 8px">普通订单</h2><div class="tot">${Object.entries(oc).map(([k, x]) => `<div><small>${k} 订单毛利（只算已记支出的单）</small><b class="${x.contract - x.committed < 0 ? 'bad' : ''}">${money(x.contract - x.committed, k)}</b><small>卖价 ${money(x.contract, k)} · 已花 ${money(x.committed, k)}</small></div>`).join('') || '<div><small>普通订单</small><b>—</b></div>'}</div>
    <div class="card"><h2>每张普通订单</h2><p class="hint">列出有支出的订单和最近 120 天的订单。毛利 = 订单金额 − 货款、运费、安装、佣金等支出。<b>还没记任何支出的订单，毛利不准</b>（显示为灰色）。</p><div class="scroll"><table class="resp"><thead><tr><th>订单</th><th>金额</th><th>已收</th><th>已花</th><th>待批</th>${JC ? '<th>预计成本</th>' : ''}<th>毛利</th><th>毛利率</th></tr></thead><tbody>
-   ${os.map(o => { const g = o.contract - o.committed, none = !Number(o.committed) && !Number(o.pending), cats = Object.entries(o.by_category || {}).map(([k, v]) => `${CAT[k]} ${money(v, o.currency)}`).join(' · '); return `<tr${none ? ' style="color:var(--muted)"' : ''}><td><b>${E(o.order_no)}</b> · ${E(o.customer_name || '')}<br><small style="color:var(--muted)">${E(store[o.store_id] || '')}${o.supplier ? ' · ' + E(o.supplier) : ''}${cats ? '<br>' + cats : ''}</small></td><td data-l="金额">${money(o.contract, o.currency)}</td><td data-l="已收">${o.received == null ? '—' : money(o.received, o.currency)}</td><td data-l="已花">${money(o.committed, o.currency)}</td><td data-l="待批">${Number(o.pending) ? money(o.pending, o.currency) : '—'}</td>${jcCell(o.id)}<td data-l="毛利" class="${none ? '' : g < 0 ? 'bad' : 'good'}">${none ? '未记支出' : money(g, o.currency)}</td><td data-l="毛利率" class="${!none && g < 0 ? 'bad' : ''}">${none ? '—' : pct(g, o.contract)}</td></tr>${jcRow(o.id, 8)}`; }).join('') || '<tr><td colspan="7">没有普通订单。</td></tr>'}
+   ${os.map(o => { const g = o.contract - o.committed, none = !Number(o.committed) && !Number(o.pending), cats = Object.entries(o.by_category || {}).map(([k, v]) => `${CAT[k]} ${money(v, o.currency)}`).join(' · '); return `<tr${none ? ' style="color:var(--muted)"' : ''}><td><b>${E(o.order_no)}</b> · ${E(o.customer_name || '')}<br><small style="color:var(--muted)">${E(store[o.store_id] || '')}${o.supplier ? ' · ' + E(o.supplier) : ''}${cats ? '<br>' + cats : ''}</small></td><td data-l="金额">${money(o.contract, o.currency)}</td><td data-l="已收">${money(o.received, o.currency)}</td><td data-l="已花">${money(o.committed, o.currency)}</td><td data-l="待批">${Number(o.pending) ? money(o.pending, o.currency) : '—'}</td>${jcCell(o.id)}<td data-l="毛利" class="${none ? '' : g < 0 ? 'bad' : 'good'}">${none ? '未记支出' : money(g, o.currency)}</td><td data-l="毛利率" class="${!none && g < 0 ? 'bad' : ''}">${none ? '—' : pct(g, o.contract)}</td></tr>`; }).join('') || '<tr><td colspan="7">没有普通订单。</td></tr>'}
    </tbody></table></div></div>`;
 };
 $('view').addEventListener('change', e => { if (tab === 'month' && e.target.matches('[data-month-store]')) { boardStore = e.target.value; show(); } });
-$('view').addEventListener('click', e => { const r = e.target.closest('[data-jc]') ? null : e.target.closest('[data-open-p]'); if (r && (tab === 'profit' || tab === 'sum')) { projId = r.dataset.openP; tab = 'project'; show(); window.scrollTo({ top: 0 }); } });
+$('view').addEventListener('click', e => { const r = e.target.closest('[data-open-p]'); if (r && (tab === 'profit' || tab === 'sum')) { projId = r.dataset.openP; tab = 'project'; show(); window.scrollTo({ top: 0 }); } });
 
-// ---------- 每张单的预计成本：开工前先填，做的时候和实际支出比 ----------
-let JC = null, jcForm = null; // JC：单号 → 预计成本；null = 没权限或数据库还没开通
-const JC_CATS = ['material', 'labour', 'subcontract', 'transport', 'misc', 'commission'];
+// ---------- 每张单的预计成本 = 合同价 × 门店成本比例，和实际支出比 ----------
+let JC = null; // 单号 → 预计成本；null = 没权限或数据库还没开通
 const jcLoad = () => !(isMgr() || isFin()) ? Promise.resolve(null) : rpc('job_cost_list').then(r => { JC = Object.fromEntries((r || []).map(x => [x.id, x])); return JC; }).catch(e => { JC = null; if (/function|schema cache/i.test(e.message || '')) return null; throw e; });
-const jcSum = l => JC_CATS.reduce((s, k) => s + (Number(String(l[k] ?? '').replace(/[,\s]/g, '')) || 0), 0);
-const jcLeft = (x, extra = 0) => { const v = Math.round((Number(x.est) - Number(x.spent) - extra) * 100) / 100; return v < 0 ? `<span style="color:var(--red);font-weight:600">超出 ${money(-v, x.currency)}</span>` : `还能花 ${money(v, x.currency)}`; };
-const jcCell = id => { const x = JC?.[id]; if (!JC) return ''; return `<td data-l="预计成本" data-jc>${!x ? '—' : x.est == null ? `<button type="button" class="fx-act" data-jc-open="${E(id)}">填预计成本</button>` : `${money(x.est, x.currency)}<br><small>${jcLeft(x)}</small> <button type="button" class="fx-act" data-jc-open="${E(id)}">改</button>`}</td>`; };
-const jcFormHTML = () => { const x = JC?.[jcForm?.id]; if (!x) return ''; const n = jcSum(jcForm.lines);
-  return `<div data-jc style="text-align:left;white-space:normal;padding:8px 0"><b>${E(x.no)} · ${E(x.name)} 的预计成本</b><p class="hint">从开工到完工，每样大约总共要花多少，已经花掉的也算在里面。没有的空着。</p>
-   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0 10px">${JC_CATS.map(k => `<label>${CAT[k]}<input data-jc-in="${k}" inputmode="decimal" value="${E(jcForm.lines[k] ?? '')}"></label>`).join('')}</div>
-   ${x.est != null ? `<label>为什么改<input data-jc-why maxlength="300" value="${E(jcForm.why)}" placeholder="例如：客户加了两个房间"></label>` : ''}
-   <p class="hint" data-jc-total>${jcTotalHTML(x, n)}</p>${jcForm.msg ? `<p class="msg err">${E(jcForm.msg)}</p>` : ''}
-   <div class="acts" style="display:flex;gap:8px"><button type="button" class="btn" data-jc-save>保存</button><button type="button" class="btn sec" data-jc-cancel>取消</button></div></div>`; };
-const jcTotalHTML = (x, n) => { const g = Number(x.contract) - n; return `合计 <b>${money(n, x.currency)}</b> · 合同价 ${money(x.contract, x.currency)} · 预计毛利 <b class="${g < 0 ? 'bad' : ''}">${money(g, x.currency)}</b>（${pct(g, Number(x.contract))}）`; };
-const jcRow = (id, span) => jcForm?.id === id && JC ? `<tr><td colspan="${span}">${jcFormHTML()}</td></tr>` : '';
-// 整装单看板里：每一类预计多少、已经花了多少
-const jcPanelHTML = (id, cats) => { const x = JC?.[id]; if (!x) return ''; const edit = jcForm?.id === id;
-  return `<section class="fx-panel" style="margin-bottom:12px"><div class="fx-ph"><b>预计成本</b><span>${x.est == null ? '还没填' : `预计 ${money(x.est, x.currency)} · 已花 ${money(x.spent, x.currency)} · ${jcLeft(x)}`}</span></div>
-   ${x.est == null || edit ? '' : JC_CATS.filter(k => Number(x.lines[k]) || Number(cats[k])).map(k => { const e = Number(x.lines[k]) || 0, c = Number(cats[k]) || 0, over = c > e + 0.004; return `<div class="fx-inst"><span>${CAT[k]}</span><span style="text-align:right${over ? ';color:var(--red)' : ''}">已花 ${money(c, x.currency)} / 预计 ${money(e, x.currency)}${over ? ' 超出' : ''}</span><div class="fx-bar" style="grid-column:1/-1"><i style="width:${e > 0 ? Math.min(100, c / e * 100) : c > 0 ? 100 : 0}%"></i></div></div>`; }).join('')}
-   <div style="padding:8px 15px 12px;border-top:1px solid var(--line)">${edit ? jcFormHTML() : `<button type="button" class="btn sec" data-jc-open="${E(id)}" style="width:100%">${x.est == null ? '填预计成本' : '改预计成本'}</button>`}
-   ${x.est != null && !edit ? `<p class="hint">预计毛利 ${money(x.contract - x.est, x.currency)}（${pct(x.contract - x.est, Number(x.contract))}）${x.by ? ' · ' + E(x.by) + ' 填' : ''}</p>${(x.history || []).slice().reverse().map(h => `<p class="hint">之前是 ${money(h.total, x.currency)}${h.by ? '（' + E(h.by) + ' 填）' : ''}，改的原因：<ai-tr>${E(h.why)}</ai-tr></p>`).join('')}` : ''}</div></section>`; };
+const jcLeft = x => { const v = Math.round((Number(x.est) - Number(x.spent)) * 100) / 100; return v < 0 ? `<span style="color:var(--red);font-weight:600">超出 ${money(-v, x.currency)}</span>` : `还能花 ${money(v, x.currency)}`; };
+const jcCell = id => { const x = JC?.[id]; return !JC ? '' : `<td data-l="预计成本">${x?.est == null ? '—' : `${money(x.est, x.currency)}${x.open || Number(x.spent) > Number(x.est) ? `<br><small>${jcLeft(x)}</small>` : ''}`}</td>`; };
+const jcPanelHTML = id => { const x = JC?.[id]; if (x?.est == null) return ''; const e = Number(x.est), c = Number(x.spent);
+  return `<section class="fx-panel" style="margin-bottom:12px"><div class="fx-ph"><b>预计成本</b><span>合同价 × ${E(x.pct)}%（门店成本比例）</span></div><div class="fx-inst"><span>已花 ${money(c, x.currency)} / 预计 ${money(e, x.currency)}</span><span style="text-align:right">${jcLeft(x)}</span><div class="fx-bar" style="grid-column:1/-1"><i style="width:${e > 0 ? Math.min(100, c / e * 100) : 0}%"></i></div></div></section>`; };
 // 批准前先看：批了这笔，这张单还剩多少能花
 const jcApproveLine = x => { const j = JC?.[x.project_id || x.order_id]; if (!j || j.est == null || j.currency !== (x.currency || 'MYR')) return ''; const left = Number(j.est) - Number(j.spent) - Number(x.amount); return `<p class="hint" style="margin:6px 0 0${left < -0.004 ? ';color:var(--red);font-weight:600' : ''}">${left < -0.004 ? `批了会超出预计成本 ${money(-left, j.currency)}` : `批了之后，这张单还能花 ${money(left, j.currency)}`}（预计 ${money(j.est, j.currency)}，已花 ${money(j.spent, j.currency)}）</p>`; };
-$('view').addEventListener('input', e => { if (!jcForm) return; const k = e.target.dataset?.jcIn; if (k) { jcForm.lines[k] = e.target.value; const o = $('view').querySelector('[data-jc-total]'), x = JC?.[jcForm.id]; if (o && x) o.innerHTML = jcTotalHTML(x, jcSum(jcForm.lines)); } else if (e.target.matches('[data-jc-why]')) jcForm.why = e.target.value; });
-$('view').addEventListener('click', async e => {
-  const o = e.target.closest('[data-jc-open]'); if (o) { jcForm = { id: o.dataset.jcOpen, lines: { ...(JC?.[o.dataset.jcOpen]?.lines || {}) }, why: '', msg: '' }; await show(); $('view').querySelector('[data-jc-in]')?.focus(); return; }
-  if (e.target.closest('[data-jc-cancel]')) { jcForm = null; show(); return; }
-  const s = e.target.closest('[data-jc-save]'); if (!s || !jcForm) return; const F = jcForm; s.disabled = true;
-  const lines = Object.fromEntries(JC_CATS.map(k => [k, String(F.lines[k] ?? '').replace(/[,\s]/g, '')]).filter(([, v]) => v !== ''));
-  try { await rpc('job_cost_save', { p_job: F.id, p_lines: lines, p_reason: F.why }); if (jcForm === F) jcForm = null; useCache = null; homeListsAt = 0; } catch (err) { F.msg = err.message; }
-  show(); });
 
 // ---------- 整装单看板：一张单的收款进度（按期）、总支出、子订单、收款和支出记录 ----------
 let projId = null;
@@ -1624,7 +1601,7 @@ VIEWS.project = async () => {
      ${Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="fx-inst"><span>${CAT[k] || E(k)}</span><span style="text-align:right"><b>${RM(v)}</b></span><div class="fx-bar"><i style="width:${v / maxCat * 100}%"></i></div></div>`).join('') || '<p class="hint" style="padding:0 15px">还没有支出。</p>'}
      ${op.work_orders.length ? `<div class="fx-ph" style="border-top:1px solid var(--line)"><b>各子订单</b><span>合同额按清单原价</span></div>${op.work_orders.map(o => { const over = o.committed > o.contract && o.contract > 0; return `<div class="fx-inst"><span>${E(o.name)}</span><span style="text-align:right" class="${over ? 'bad' : ''}">已花 ${RM(o.committed)}${over ? ' 超支' : ''}</span><small>合同 ${RM(o.contract)} · 毛利率 ${pct(o.contract - o.committed, o.contract)}</small></div>`; }).join('')}<div class="fx-inst"><span>整单公共（清运、运费等）</span><span style="text-align:right">已花 ${RM(op.shared)}</span></div>` : ''}</article>
    </section>
-   ${jcPanelHTML(d.id, cats)}${pcPanelHTML(pcd)}
+   ${jcPanelHTML(d.id)}${pcPanelHTML(pcd)}
    <section class="fx-panel" style="margin-bottom:12px"><div class="fx-ph"><b>收款记录</b><span>${pays.length} 笔</span></div><div style="overflow:auto"><table class="fx-table fx-t6"><thead><tr><th>日期</th><th>类型</th><th>期数</th><th>方式 / 参考号</th><th>状态</th><th style="text-align:right">金额</th></tr></thead><tbody>
     ${pays.map(x => `<tr><td>${E(String(x.paid_on || ''))}</td><td><span class="fx-pill ${x.kind === 'refund' ? 'p-refund' : 'p-ok'}">${x.kind === 'refund' ? '退款' : '收款'}</span></td><td>${x.installment ? '第 ' + x.installment + ' 期' : '多期合并'}</td><td>${E(PMETHOD[x.method] || x.method)}<span class="sub">${E(x.reference || '')}${x.by ? ' · ' + E(x.by) : ''}</span></td><td>${payState(x)}</td><td class="amt">${x.kind === 'refund' ? '− ' : '+ '}${RM(x.amount)}</td></tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted)">还没有收款。</td></tr>'}
    </tbody></table></div></section>
@@ -1778,8 +1755,8 @@ VIEWS.overview = async () => {
     bank: isFin() ? row((stmt.missing || []).length, `导入 UOB 银行流水`, `还没导：${(stmt.missing || []).map(E).join('、')}`, '', '去导入', 'bankout', true) + row(Number(counts.bankout || 0), `核对 ${Number(counts.bankout || 0)} 笔已付的款`, '对银行流水的金额、日期和参考号', '', '去核对', 'bankout')
       + row(Number(u.paid_no_account), `${Number(u.paid_no_account)} 笔已付款没选户口`, '在付款对账里补上', '', '去补', 'bankout!') + row(unN, `公司总账还有 ${unN} 笔没归`, un.map(([k, n]) => u[k] + ' 笔' + n).join(' · '), '', '去处理', 'company-ledger.html') + (c && !c.closed ? row(cN, `对 ${ymZh(c.month)}底的余额`, `还有 ${cN} 个户口没对`, '', '去对', 'close') : '') : '' };
   const sec = (h, body) => body ? `<section class="td-sec"><h3>${h}</h3><div class="td-list">${body}</div></section>` : '';
-  const jc = Object.values(JC || {}).filter(x => x.open), jcOver = jc.filter(x => x.est != null && Number(x.spent) > Number(x.est) + 0.004), jcMiss = jc.filter(x => x.est == null), jcNos = a => a.slice(0, 3).map(x => E(x.no)).join('、') + (a.length > 3 ? ' 等' : '');
-  const cost = isMgr() ? row(jcOver.length, `${jcOver.length} 张单超出预计成本`, jcNos(jcOver), '', '去看', 'profit', true) + row(jcMiss.length, `填 ${jcMiss.length} 张单的预计成本`, jcNos(jcMiss), '', '去填', 'profit') : '';
+  const jcOver = isMgr() ? Object.values(JC || {}).filter(x => x.open && x.est != null && Number(x.spent) > Number(x.est) + 0.004) : [];
+  const cost = row(jcOver.length, `${jcOver.length} 张单超出预计成本`, jcOver.slice(0, 3).map(x => E(x.no)).join('、') + (jcOver.length > 3 ? ' 等' : ''), '', '去看', 'profit', true);
   const todo = sec('等你批准', grp.appr) + sec('单子成本', cost) + (isOwner() ? sec('财务还没做完', grp.in + grp.out + grp.bank) : sec('收钱', grp.in) + sec('付钱', grp.out) + sec('银行核对', grp.bank));
   // 需要处理的记录：待对账收款 + 待批准 + 待付款，按日期从新到旧（收起来，要找某一笔时才打开）
   const rows = [
@@ -1814,7 +1791,6 @@ const usableHTML = u => {
   if (!u.ready) return '<section class="td-sec"><h3>真正能动用的钱</h3><div class="td-list"><div class="td-row"><div><small>还没有银行流水，导入后才算得出来。</small></div></div></div></section>';
   const neg = v => (v < 0 ? '− ' : '') + RM(Math.abs(v)), minus = v => '− ' + RM(v), md = String(u.as_of).slice(5);
   const row = (n, s, v) => `<div class="td-row"><div><b>${n}</b>${s ? `<small>${s}</small>` : ''}</div><div class="td-amt">${v}</div></div>`;
-  const pct = (k, v, ph) => `<input data-use-pct="${E(k)}" inputmode="decimal" value="${E(v ?? '')}" placeholder="${E(ph ?? '')}" aria-label="成本比例" style="width:64px;text-align:right">`;
   return `<section class="td-sec"><h3>真正能动用的钱</h3><div class="td-list"><div class="td-row"><div><b>${u.usable < 0 ? '不够，还差' : '能动用'}</b><small>${u.usable < 0 ? '现在的钱不够付已批准的款和客户单子还要花的成本，先不要另外用钱' : '扣掉已批准没付的，和客户单子还要花的成本'}</small></div><div class="td-amt" style="font-size:20px${u.usable < 0 ? ';color:var(--red)' : ''}">${RM(Math.abs(u.usable))}</div></div></div></section>
    <details class="td-more" data-use ${useOpen ? 'open' : ''}><summary>怎么算出来的</summary><div class="td-list">
     ${row('马币户口余额', `按银行流水，截至 ${E(md)}`, neg(u.balance))}
@@ -1825,16 +1801,16 @@ const usableHTML = u => {
     ${Number(u.payroll) ? row('− 工资、社保和税', '批了还没发的工资；社保和税留到下个月 15 号', minus(u.payroll)) : ''}
     ${Number(u.refunds) ? row('− 要退给客户的', '含还没批的', minus(u.refunds)) : ''}
     ${row('− 客户单子还要花的成本', '客户付来的钱里，要留着付材料和师傅的', minus(u.reserve))}</div>
-    <div class="card" style="margin-top:10px"><h2>每张单要留多少</h2><p class="hint">要留的 = 已收 × 成本比例 − 这张单已批准和已付的支出。填了预计成本的单，比例就是预计成本 ÷ 合同价。还没填的先用下面的总比例估，不太准，请到「报表 → 每单利润」填。</p>
-     <div class="row"><label>整装单成本比例 %${pct('reno', u.pct.reno)}</label><label>商品单成本比例 %${pct('order', u.pct.order)}</label></div>
-     ${u.jobs.length ? `<div class="scroll"><table class="resp"><thead><tr><th>单</th><th>已收</th><th>已花</th><th>成本比例 %</th><th>还要留</th></tr></thead><tbody>${u.jobs.map(j => `<tr><td><b>${E(j.no)}</b> · ${E(j.name)}</td><td data-l="已收">${RM(j.got)}</td><td data-l="已花">${RM(j.spent)}</td><td data-l="成本比例 %">${j.est != null ? `${E(j.pct)}（预计 ${RM(j.est)}）` : pct(j.id, j.own ? j.pct : null, j.pct)}</td><td data-l="还要留">${RM(j.keep)}</td></tr>`).join('')}</tbody></table></div><p class="hint">单独一张单的比例空着，就跟上面的总比例。已完成、已验收的单不留。</p>` : '<p class="hint">现在没有收了钱还没做完的单。</p>'}
+    <div class="card" style="margin-top:10px"><h2>每张单要留多少</h2><p class="hint">要留的 = 已收 × 门店成本比例 − 这张单已批准和已付的支出。成本比例：客户每付 100 块，大约多少要花在材料、师傅、厂家和运输上。每家店设一个，所有单都照它算，不用逐张填。</p>
+     <div class="row" style="flex-wrap:wrap">${(u.stores || []).map(s => `<label>${E(s.name)} 成本比例 %<input data-use-pct="${E(s.id)}" inputmode="decimal" value="${E(s.pct)}" style="width:80px;text-align:right"></label>`).join('')}</div>
+     ${u.jobs.length ? `<div class="scroll"><table class="resp"><thead><tr><th>单</th><th>已收</th><th>已花</th><th>成本比例 %</th><th>还要留</th></tr></thead><tbody>${u.jobs.map(j => `<tr><td><b>${E(j.no)}</b> · ${E(j.name)}</td><td data-l="已收">${RM(j.got)}</td><td data-l="已花">${RM(j.spent)}</td><td data-l="成本比例 %">${E(j.pct)}</td><td data-l="还要留">${RM(j.keep)}</td></tr>`).join('')}</tbody></table></div><p class="hint">已完成、已验收的单不留。</p>` : '<p class="hint">现在没有收了钱还没做完的单。</p>'}
      ${Number(u.unverified) ? `<p class="hint">另外有 ${RM(u.unverified)} 收款财务还没查到账，没有算进来。</p>` : ''}${Number(u.cash_hand) ? `<p class="hint">另外有 ${RM(u.cash_hand)} 现金收款，存进银行后才算进来。</p>` : ''}<p class="hint">只算马币。人民币户口、公司欠个人的垫付、房租等还没请款的开销，都没有算进来。</p></div></details>`;
 };
 const fillUsable = () => { const box = $('own-use'); if (!box) return; if (useCache) box.innerHTML = usableHTML(useCache);
   return rpc('finance_usable_cash').then(u => { useCache = u; if (box.isConnected) box.innerHTML = u ? usableHTML(u) : ''; }).catch(e => { useCache = null; if (box.isConnected) box.innerHTML = /function|schema cache/i.test(e.message || '') ? '' : `<p class="msg err">「真正能动用的钱」没读到：${E(e.message)}</p>`; }); };
-$('view').addEventListener('change', async e => { const i = e.target.closest('[data-use-pct]'); if (!i) return; const v = i.value.trim().replace('%', ''), all = ['reno', 'order'].includes(i.dataset.usePct);
-  if (v === '' ? all : !(Number(v) >= 1 && Number(v) <= 200)) { say('成本比例请填 1 到 200', true); fillUsable(); return; }
-  i.disabled = true; try { await rpc('finance_cost_pct_set', { p_key: i.dataset.usePct, p_pct: v === '' ? null : Number(v) }); say(''); } catch (err) { say(err.message, true); } fillUsable(); });
+$('view').addEventListener('change', async e => { const i = e.target.closest('[data-use-pct]'); if (!i) return; const v = i.value.trim().replace('%', '');
+  if (!(Number(v) >= 1 && Number(v) <= 200)) { say('成本比例请填 1 到 200', true); fillUsable(); return; }
+  i.disabled = true; try { await rpc('finance_cost_pct_set', { p_key: i.dataset.usePct, p_pct: Number(v) }); homeListsAt = 0; say(''); } catch (err) { say(err.message, true); } fillUsable(); });
 let homeOpen = false;
 $('view').addEventListener('toggle', e => { if (e.target.matches?.('[data-use]')) useOpen = e.target.open; else if (e.target.matches?.('.td-more')) homeOpen = e.target.open; }, true);
 // 报表 › 总览：收支、趋势、支出构成、收款进度

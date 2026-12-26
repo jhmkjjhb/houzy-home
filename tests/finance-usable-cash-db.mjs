@@ -7,9 +7,9 @@ await db.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE SCHEMA auth;GRA
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$SELECT nullif(current_setting('t.uid',true),'')::uuid$$;
 CREATE FUNCTION _is_owner() RETURNS bool LANGUAGE sql AS $$SELECT auth.uid()='${B}'$$;
 CREATE TABLE finance_rules(id int PRIMARY KEY DEFAULT 1,refund_owner_over numeric NOT NULL DEFAULT 5000);INSERT INTO finance_rules VALUES(1,5000);
-CREATE TABLE customers(id uuid,name text);
-CREATE TABLE orders(id uuid,order_no text,customer_id uuid,amount numeric,status text,currency text,payment_status text);
-CREATE TABLE renovation_projects(id uuid,contract_no text,customer_name text,current_total numeric,state text);
+CREATE TABLE customers(id uuid,name text);CREATE TABLE stores(id uuid,name text,is_entity bool DEFAULT false,active bool DEFAULT true);INSERT INTO stores VALUES('${id(50)}','A 店'),('${id(51)}','B 店');INSERT INTO stores VALUES('${id(52)}','国内公司',true,true),('${id(53)}','旧店',false,false);
+CREATE TABLE orders(id uuid,order_no text,customer_id uuid,amount numeric,status text,currency text,payment_status text,store_id uuid DEFAULT '${id(50)}');
+CREATE TABLE renovation_projects(id uuid,contract_no text,customer_name text,current_total numeric,state text,store_id uuid DEFAULT '${id(50)}');
 CREATE TABLE renovation_payments(project_id uuid,kind text,amount numeric,paid_on date,voided_at timestamptz,reconcile_status text,method text DEFAULT 'bank_transfer');
 CREATE TABLE order_payments(id uuid DEFAULT gen_random_uuid(),order_id uuid,amount numeric,paid_at timestamptz,method text DEFAULT 'transfer');
 CREATE TABLE order_finance_items(order_id uuid,kind text,amount numeric,currency text DEFAULT 'MYR',paid_on date,voided_at timestamptz,reconcile_status text,payment_ids uuid[],method text DEFAULT 'transfer');
@@ -18,7 +18,7 @@ CREATE TABLE renovation_expenses(id uuid DEFAULT gen_random_uuid(),project_id uu
 CREATE TABLE company_ledger_entries(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),asset_id uuid,pair_key text DEFAULT '',entry_kind text DEFAULT 'unclassified',entry_date date,currency text,account_name text,direction text,amount numeric,status text DEFAULT 'confirmed',source_file text DEFAULT '',stmt_keys text[] DEFAULT '{}',expense_id uuid,income_project_id uuid,income_order_id uuid);
 CREATE TABLE payroll_runs(id uuid,month text DEFAULT '2026-12',status text,approved_at timestamptz,paid_on date);
 CREATE TABLE payroll_lines(run_id uuid,net numeric,epf_ee numeric DEFAULT 0,epf_er numeric DEFAULT 0,socso_ee numeric DEFAULT 0,socso_er numeric DEFAULT 0,eis_ee numeric DEFAULT 0,eis_er numeric DEFAULT 0,pcb numeric DEFAULT 0);`);
-const sql=fs.readFileSync('supabase/finance_usable_cash_migration.sql','utf8')+fs.readFileSync('supabase/job_cost_migration.sql','utf8');await db.exec(sql);
+const sql=fs.readFileSync('supabase/finance_usable_cash_migration.sql','utf8')+fs.readFileSync('supabase/store_cost_pct_migration.sql','utf8');await db.exec(sql);
 const as=async(u,q,p=[])=>{await db.exec(`SET t.uid='${u}';SET ROLE authenticated`);try{return (await db.query(q,p)).rows[0]?.r;}finally{await db.exec('RESET ROLE');}};
 const use=()=>as(B,'SELECT finance_usable_cash() r'),set=(k,v,u=B)=>as(u,'SELECT finance_cost_pct_set($1,$2) r',[k,v]),bad=async(f,re)=>{await assert.rejects(f,re);n++;};
 await bad(()=>as(F,'SELECT finance_usable_cash() r'),/只有总经理/);await bad(()=>set('reno',50,F),/只有总经理/);
@@ -58,13 +58,17 @@ await db.exec(`UPDATE payroll_runs SET approved_at='2026-12-24'`);eq((await use(
 await db.exec(`UPDATE payroll_runs SET status='paid',paid_on='2026-12-28'`);u=await use();eq(u.usable,76600,'paying wages does not bring the money back');eq(u.payroll,200,'EPF and tax still owed');
 await led('2026-12-21','MYR','UOB 1','in',2000);await led('2026-12-23','MYR','UOB 1','out',1000);await led('2026-12-28','MYR','UOB 1','out',800);u=await use();eq(u.out_after,0,'refund and wage found on the statement');eq(u.usable,76600);
 await db.exec(`DELETE FROM payroll_lines;DELETE FROM company_ledger_entries WHERE amount=800`);eq((await use()).usable,77600);
-// 比例
-await set(P,50);u=await use();ok(u.jobs.find(j=>j.id===P).own,'own rate');eq(u.jobs.find(j=>j.id===P).keep,17000);await set('reno',80);eq((await use()).jobs.find(j=>j.id===P).keep,17000,'own rate wins');
-await set(P,null);u=await use();eq(u.jobs.find(j=>j.id===P).keep,35000);ok(!u.jobs.find(j=>j.id===P).own,'back to the general rate');
-await bad(()=>set('reno',0),/1 到 200/);await bad(()=>set('reno',null),/请填/);await bad(()=>set('reno','NaN'),/1 到 200/);await bad(()=>set(id(99),50),/找不到/);
-await db.exec(sql);eq((await use()).pct.reno,80,'running the file again keeps the rates');eq((await db.query('SELECT refund_owner_over v FROM finance_rules')).rows[0].v,5000);
+// 比例：每家店一个，全店的单都照它算
+const SA=id(50),SB=id(51),keep=async()=>{const m={};for(const j of (await use()).jobs)m[j.no]=Number(j.keep);return m;};
+ok((await use()).stores.map(s=>s.name+s.pct).join()==='A 店70,B 店70','own companies and closed stores are not listed');
+await db.exec(`UPDATE orders SET store_id='${SB}'`);const k0=await keep();await set(SA,50);const k1=await keep();ok(k0['HZ-1']===29000&&k1['HZ-1']===17000&&k1.J1===k0.J1&&k1.J1===1400,'one store only: '+JSON.stringify([k0,k1]));
+await set(SB,60);ok((await keep()).J1===1200,'goods orders follow their store');
+for(const v of [0,null,'NaN',201])await bad(()=>set(SA,v),/1 到 200/);await bad(()=>set(id(99),50),/找不到这家店/);await bad(()=>set('reno',50),/找不到这家店/);
+await db.exec(`INSERT INTO renovation_projects(id,contract_no,state,store_id) VALUES('${id(60)}','HZ-OLD','executing','${id(53)}')`);ok((await use()).stores.some(s=>s.name==='旧店'),'a closed store with open jobs can still be set');
+await db.exec(sql);ok((await use()).stores.find(s=>s.id===SA).pct===50,'running the file again keeps the rates');eq((await db.query('SELECT refund_owner_over v FROM finance_rules')).rows[0].v,5000);
+await db.exec('CREATE TABLE job_costs(a int);INSERT INTO job_costs VALUES(1)');await bad(()=>db.exec(sql),/已经有 1 张单填过/);await db.exec('ROLLBACK;DROP TABLE job_costs');
 // —— 复核找到的情况：每个都从 100,000、流水截至 12-26 开始
-const reset=async()=>{await db.exec('TRUNCATE company_ledger_entries,renovation_projects,renovation_payments,renovation_expenses,orders,order_payments,order_finance_items,order_finance_refunds,payroll_runs,payroll_lines');await db.exec(`UPDATE finance_rules SET cost_pct='{"reno":70,"order":70}'`);await led('2026-12-26','MYR','UOB 1','in',100000);},is=async(v,m)=>eq((await use()).usable,v,m);
+const reset=async()=>{await db.exec('TRUNCATE company_ledger_entries,renovation_projects,renovation_payments,renovation_expenses,orders,order_payments,order_finance_items,order_finance_refunds,payroll_runs,payroll_lines');await db.exec(`UPDATE finance_rules SET cost_pct='{}'`);await led('2026-12-26','MYR','UOB 1','in',100000);},is=async(v,m)=>eq((await use()).usable,v,m);
 const E=id(40),exp=(a,st,x={})=>db.query('INSERT INTO renovation_expenses(id,amount,status,spent_on,paid_on,paid_account,orig_currency) VALUES($1,$2,$3,$4,$5,$6,$7)',[x.id||E,a,st,x.s||'2026-12-24',x.p||null,x.a||null,x.o||null]);
 await reset();await exp(5000,'approved');await is(95000);await db.exec("UPDATE renovation_expenses SET status='paid',paid_on='2026-12-26'");await is(95000,'paid on the last statement day, not on the statement yet');
 await led('2026-12-26','MYR','UOB 1','out',5000,{s:'review'});await is(95000,'then the statement catches up');
@@ -91,8 +95,4 @@ await reset();await db.exec(`INSERT INTO renovation_projects VALUES('${P}','HZ',
 await reset();await db.exec(`INSERT INTO renovation_projects VALUES('${P}','HZ','a',1,'accepted');INSERT INTO renovation_payments VALUES('${P}','refund',1000,'2026-12-28',NULL,NULL,'cash')`);await is(100000,'cash refund does not leave the bank');
 // 工资流水已由财务归到门店开销（记成从银行来的支出）：不再扣一次
 for(const st of ['paid','draft']){await reset();await sal(st,st==='paid'?"'2026-12-28'":'NULL');await db.exec(`INSERT INTO renovation_expenses(id,amount,status,paid_on,source) VALUES('${E}',30000,'paid','2026-12-28','bank')`);await led('2026-12-28','MYR','UOB 1','out',30000,{e:E});await db.exec("UPDATE company_ledger_entries SET entry_kind='operating_expense' WHERE amount=30000");await is(70000,'wages already filed from the statement '+st);}
-// 填了预计成本：用它，不用 70%；也压过老板单独定的比例；花超了不会变负
-await reset();await db.exec(`INSERT INTO renovation_projects VALUES('${P}','HZ','a',100000,'executing');INSERT INTO renovation_payments VALUES('${P}','receipt',50000,'2026-12-20',NULL,'ok')`);await is(65000);await set(P,90);await is(55000);
-await db.exec(`INSERT INTO job_costs(job_id,kind,lines,total) VALUES('${P}','reno','{"material":60000}',60000)`);u=await use();eq(u.usable,70000,'estimate wins');eq(u.jobs[0].est,60000);eq(u.jobs[0].pct,60);
-await db.exec(`INSERT INTO renovation_expenses(project_id,amount,status,paid_on) VALUES('${P}',65000,'paid','2026-12-01')`);eq((await use()).reserve,0);
 console.log('usable cash db: '+n+' checks passed');

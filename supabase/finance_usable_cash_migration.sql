@@ -3,7 +3,7 @@
 -- 现在的钱 = 总账余额 + 流水之后财务已查到账的收款 − 流水之后已付、总账还没有的款
 -- 还没查到账的收款不算；它带来的成本也不预留。现金存进银行才算。个人垫付不是公司的钱，不算。
 -- 每张单要预留 = 已收 × 成本比例 − 已批准和已付的支出，最少 0。比例由老板定，可以每张单单独定。
--- 注意：finance_usable_cash() 后来在 job_cost_migration.sql 里改过；重跑这份之后要再跑那一份。
+-- 注意：finance_usable_cash() 后来在 store_cost_pct_migration.sql 里改过；重跑这份之后要再跑那一份。
 -- 可以重复执行；不改任何现有数据。
 
 ALTER TABLE public.finance_rules ADD COLUMN IF NOT EXISTS cost_pct jsonb NOT NULL DEFAULT '{"reno":70,"order":70}';

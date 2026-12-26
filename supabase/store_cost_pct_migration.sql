@@ -1,18 +1,42 @@
--- 每张单的预计成本：开工前先填材料、工人、厂家等大约要花多少，做的时候和实际支出比，超出就提醒
--- 只有店长以上（自己管的门店）和财务看得到、能填；店员、监理看不到。改的时候要写原因，旧数字都留着。
--- 「真正能动用的钱」有预计成本的单，就用预计成本，不再用 70% 估。
--- 要先跑过 finance_usable_cash_migration.sql。可以重复执行；不改任何现有数据。
+-- 每家店一个固定成本比例：预计成本 = 合同价 × 该店比例，不用逐张单填；加减项改了合同价，预计成本自动跟着变
+-- 只有总经理 / 管理员能改比例（没设的店先用 70%）；店长以上和财务看得到预计成本，店员、监理看不到。
+-- 取代之前「逐张单填预计成本」：那张表是空的才会删掉，里面有资料就停下来，什么都不改。
+-- 要先跑过 finance_usable_cash_migration.sql；那一份以后重跑了，这一份也要再跑。可以重复执行；不改订单和账目。
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS public.job_costs (
- job_id uuid PRIMARY KEY, kind text NOT NULL CHECK (kind IN ('reno', 'order')), lines jsonb NOT NULL, total numeric(12,2) NOT NULL CHECK (total > 0),
- set_by uuid, set_at timestamptz NOT NULL DEFAULT now(), history jsonb NOT NULL DEFAULT '[]');
-ALTER TABLE public.job_costs ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.job_costs FROM PUBLIC, anon, authenticated;
+DO $$ DECLARE n int; BEGIN
+ IF to_regclass('public.job_costs') IS NOT NULL THEN
+  EXECUTE 'SELECT count(*) FROM public.job_costs' INTO n;
+  IF n > 0 THEN RAISE EXCEPTION '已经有 % 张单填过预计成本，先停下来看清楚', n; END IF;
+  DROP TABLE public.job_costs;
+ END IF;
+END $$;
+DROP FUNCTION IF EXISTS public.job_cost_save(uuid, jsonb, text);
+
+-- 只留门店的比例（以前按整装 / 商品、按单设的不用了）
+ALTER TABLE public.finance_rules ALTER COLUMN cost_pct SET DEFAULT '{}';
+UPDATE public.finance_rules r SET cost_pct = coalesce((SELECT jsonb_object_agg(key, value) FROM jsonb_each(r.cost_pct) WHERE key IN (SELECT id::text FROM public.stores)), '{}') WHERE id = 1;
+
+CREATE OR REPLACE FUNCTION public._store_cost_pct(p_store uuid) RETURNS numeric LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+ SELECT coalesce((SELECT (cost_pct ->> p_store::text)::numeric FROM finance_rules WHERE id = 1), 70)
+$$;
+
+CREATE OR REPLACE FUNCTION public.finance_cost_pct_set(p_key text, p_pct numeric) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+BEGIN
+ IF NOT public._is_owner() THEN RAISE EXCEPTION '只有总经理 / 管理员能改成本比例' USING ERRCODE = '42501'; END IF;
+ IF p_pct IS NULL OR p_pct <> p_pct OR p_pct < 1 OR p_pct > 200 THEN RAISE EXCEPTION '成本比例请填 1 到 200'; END IF;
+ IF NOT EXISTS (SELECT 1 FROM stores WHERE id::text = p_key) THEN RAISE EXCEPTION '找不到这家店'; END IF;
+ UPDATE finance_rules SET cost_pct = cost_pct || jsonb_build_object(p_key, round(p_pct, 1)) WHERE id = 1;
+END $$;
 
 -- 单上已经花的（已批准 + 已付，同币种）；跟「每单利润」同一个算法
 CREATE OR REPLACE FUNCTION public._job_spent(p_job uuid) RETURNS numeric LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
  SELECT coalesce(sum(amount), 0) FROM renovation_expenses WHERE p_job IN (project_id, order_id) AND status IN ('approved', 'paid')
+$$;
+
+-- 预计成本；合同价是 0 的单没有预计成本
+CREATE OR REPLACE FUNCTION public._job_est(p_job uuid) RETURNS numeric LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+ SELECT round(v * public._store_cost_pct(s) / 100, 2) FROM (SELECT store_id s, current_total v FROM renovation_projects WHERE id = p_job UNION ALL SELECT store_id, amount FROM orders WHERE id = p_job) j WHERE v > 0
 $$;
 
 CREATE OR REPLACE FUNCTION public.job_cost_list() RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
@@ -20,40 +44,10 @@ BEGIN
  IF NOT public._is_finance() AND NOT EXISTS (SELECT 1 FROM stores s WHERE public._expense_manager(s.id)) THEN RAISE EXCEPTION '只有店长以上和财务能看预计成本' USING ERRCODE = '42501'; END IF;
  RETURN coalesce((WITH vis AS (SELECT id FROM stores s WHERE public._is_finance() OR public._expense_manager(s.id)),
   job AS (
-   SELECT 'reno' kind, p.id, p.contract_no no, coalesce(p.customer_name, '') nm, 'MYR' cur, p.current_total total, p.state IN ('confirmed', 'executing') open, p.store_id sid
-    FROM renovation_projects p WHERE p.store_id IN (SELECT id FROM vis) AND p.state <> 'draft'
+   SELECT p.id, p.store_id sid, p.contract_no no, 'MYR' cur, p.current_total total, p.state IN ('confirmed', 'executing') open FROM renovation_projects p WHERE p.store_id IN (SELECT id FROM vis) AND p.state <> 'draft'
    UNION ALL
-   SELECT 'order', o.id, o.order_no, coalesce(c.name, ''), upper(coalesce(nullif(o.currency, ''), 'MYR')), o.amount, o.status NOT IN ('draft', 'pending_payment', 'completed', 'after_sales', 'closed'), o.store_id
-    FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE o.store_id IN (SELECT id FROM vis) AND o.status <> 'cancelled')
-  SELECT jsonb_agg(jsonb_build_object('id', j.id, 'kind', j.kind, 'no', j.no, 'name', j.nm, 'store_id', j.sid, 'currency', j.cur, 'contract', j.total, 'open', j.open, 'spent', public._job_spent(j.id),
-    'est', k.total, 'lines', k.lines, 'by', public._push_who(k.set_by), 'at', k.set_at, 'history', coalesce(k.history, '[]')) ORDER BY j.kind DESC, j.no DESC)
-  FROM job j LEFT JOIN job_costs k ON k.job_id = j.id WHERE j.open OR k.job_id IS NOT NULL), '[]');
-END $$;
-
-CREATE OR REPLACE FUNCTION public.job_cost_save(p_job uuid, p_lines jsonb, p_reason text DEFAULT '') RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
-DECLARE v_store uuid; v_kind text; v_open boolean; o job_costs; x record; a numeric; l jsonb := '{}'; t numeric := 0; why text := left(btrim(coalesce(p_reason, '')), 300);
-BEGIN
- SELECT store_id, 'reno', state <> 'draft' INTO v_store, v_kind, v_open FROM renovation_projects WHERE id = p_job;
- IF NOT FOUND THEN SELECT store_id, 'order', status NOT IN ('draft', 'cancelled') INTO v_store, v_kind, v_open FROM orders WHERE id = p_job; END IF;
- IF v_kind IS NULL OR NOT (public._is_finance() OR public._expense_manager(v_store)) THEN RAISE EXCEPTION '找不到这张单，或你不能填它的预计成本' USING ERRCODE = '42501'; END IF;
- IF NOT v_open THEN RAISE EXCEPTION '草稿或已取消的单不用填预计成本'; END IF;
- IF jsonb_typeof(p_lines) IS DISTINCT FROM 'object' THEN RAISE EXCEPTION '请填预计成本'; END IF;
- FOR x IN SELECT key, btrim(value) v FROM jsonb_each_text(p_lines) LOOP
-  IF x.key NOT IN ('material', 'labour', 'subcontract', 'transport', 'misc', 'commission') THEN RAISE EXCEPTION '不认识的成本类别：%', x.key; END IF;
-  CONTINUE WHEN coalesce(x.v, '') = '';
-  IF x.v !~ '^[0-9]{1,8}(\.[0-9]{1,2})?$' THEN RAISE EXCEPTION '金额没填对：%', x.v; END IF;
-  a := x.v::numeric; IF a > 0 THEN l := l || jsonb_build_object(x.key, a); t := t + a; END IF;
- END LOOP;
- IF t <= 0 THEN RAISE EXCEPTION '请至少填一项预计成本'; END IF;
- SELECT * INTO o FROM job_costs WHERE job_id = p_job FOR UPDATE;
- IF FOUND THEN
-  IF o.lines = l THEN RETURN; END IF;
-  IF why = '' THEN RAISE EXCEPTION '改预计成本要写原因'; END IF;
-  UPDATE job_costs SET lines = l, total = t, set_by = auth.uid(), set_at = now(),
-   history = history || jsonb_build_array(jsonb_build_object('total', o.total, 'lines', o.lines, 'by', public._push_who(o.set_by), 'at', o.set_at, 'why', why)) WHERE job_id = p_job;
- ELSE
-  INSERT INTO job_costs(job_id, kind, lines, total, set_by) VALUES (p_job, v_kind, l, t, auth.uid());
- END IF;
+   SELECT o.id, o.store_id, o.order_no, upper(coalesce(nullif(o.currency, ''), 'MYR')), o.amount, o.status NOT IN ('draft', 'pending_payment', 'completed', 'after_sales', 'closed') FROM orders o WHERE o.store_id IN (SELECT id FROM vis) AND o.status <> 'cancelled')
+  SELECT jsonb_agg(jsonb_build_object('id', id, 'no', no, 'currency', cur, 'contract', total, 'open', open, 'pct', public._store_cost_pct(sid), 'spent', public._job_spent(id), 'est', public._job_est(id)) ORDER BY no DESC) FROM job), '[]');
 END $$;
 
 -- 批准或付款让一张单第一次超出预计成本：马上提醒店长和老板。提醒失败不能挡住付款
@@ -61,7 +55,7 @@ CREATE OR REPLACE FUNCTION public._job_cost_alert() RETURNS trigger LANGUAGE plp
 DECLARE j uuid := coalesce(NEW.project_id, NEW.order_id); est numeric; now_ numeric; was numeric; nm text; cur text := CASE WHEN NEW.currency = 'MYR' THEN 'RM ' ELSE NEW.currency || ' ' END;
 BEGIN
  IF j IS NULL OR NEW.status NOT IN ('approved', 'paid') THEN RETURN NULL; END IF;
- SELECT total INTO est FROM job_costs WHERE job_id = j;
+ est := public._job_est(j);
  IF est IS NULL THEN RETURN NULL; END IF;
  now_ := public._job_spent(j); was := now_ - NEW.amount;
  IF TG_OP = 'UPDATE' THEN IF OLD.status IN ('approved', 'paid') AND coalesce(OLD.project_id, OLD.order_id) = j THEN was := was + OLD.amount; END IF; END IF;
@@ -77,15 +71,12 @@ END $$;
 DROP TRIGGER IF EXISTS zz_job_cost_alert ON public.renovation_expenses;
 CREATE TRIGGER zz_job_cost_alert AFTER INSERT OR UPDATE OF status, amount, project_id, order_id ON public.renovation_expenses FOR EACH ROW EXECUTE FUNCTION public._job_cost_alert();
 
--- 「真正能动用的钱」：只多了「有预计成本就用预计成本」
+-- 「真正能动用的钱」：每张单按所属门店的比例留成本
 CREATE OR REPLACE FUNCTION public.finance_usable_cash() RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
-DECLARE pctj jsonb; d date; bal numeric; r_in numeric := 0; r_out numeric := 0; ap numeric := 0; ap_n int := 0; fx numeric := 0; pay numeric := 0; ref numeric := 0; unv numeric := 0; cash numeric := 0; jobs jsonb; res numeric;
+DECLARE d date; bal numeric; r_in numeric := 0; r_out numeric := 0; ap numeric := 0; ap_n int := 0; fx numeric := 0; pay numeric := 0; ref numeric := 0; unv numeric := 0; cash numeric := 0; jobs jsonb; res numeric;
  used uuid[] := '{}'; hit uuid; x record; got jsonb := '{}'; un jsonb := '{}'; rf jsonb := '{}'; k text; v numeric; y record;
 BEGIN
  IF NOT public._is_owner() THEN RAISE EXCEPTION '只有总经理 / 管理员能看' USING ERRCODE = '42501'; END IF;
- SELECT cost_pct INTO pctj FROM finance_rules WHERE id = 1;
- pctj := '{"reno":70,"order":70}'::jsonb || coalesce(pctj, '{}');
-
  -- d = 流水最后一笔的日期。那一天可能还没完，所以当天付的要到总账里找过才知道扣了没有
  SELECT coalesce(sum(CASE direction WHEN 'in' THEN amount ELSE -amount END), 0),
         max(entry_date) FILTER (WHERE account_name ~* 'uob' AND (btrim(coalesce(source_file, '')) <> '' OR cardinality(stmt_keys) > 0))
@@ -182,27 +173,27 @@ BEGIN
  END LOOP;
 
  WITH job AS (
-  SELECT 'reno' k, p.id, p.contract_no no, p.customer_name nm, p.current_total total FROM renovation_projects p WHERE p.state <> 'accepted'
+  SELECT 'reno' k, p.id, p.contract_no no, p.customer_name nm, p.store_id sid FROM renovation_projects p WHERE p.state <> 'accepted'
   UNION ALL
-  SELECT 'order', o.id, o.order_no, c.name, o.amount FROM orders o LEFT JOIN customers c ON c.id = o.customer_id
+  SELECT 'order', o.id, o.order_no, c.name, o.store_id FROM orders o LEFT JOIN customers c ON c.id = o.customer_id
    WHERE o.status NOT IN ('draft', 'cancelled', 'completed', 'after_sales', 'closed') AND upper(coalesce(nullif(o.currency, ''), 'MYR')) = 'MYR'
  ), j AS (
   SELECT job.*, coalesce((got ->> job.id::text)::numeric, 0) - coalesce((rf ->> job.id::text)::numeric, 0) g,
    coalesce((SELECT sum(e.amount) FROM renovation_expenses e WHERE e.status IN ('approved', 'paid') AND e.currency = 'MYR' AND job.id IN (e.order_id, e.project_id)), 0) spent,
-   -- 填了预计成本：比例 = 预计成本 ÷ 合同价；没填才用老板定的比例
-   coalesce(round(c.total / nullif(job.total, 0) * 100, 6), (pctj ->> job.id::text)::numeric, (pctj ->> job.k)::numeric) pct, pctj ? job.id::text own, c.total est
-   FROM job LEFT JOIN job_costs c ON c.job_id = job.id
+   public._store_cost_pct(job.sid) pct FROM job
  ), z AS (SELECT j.*, greatest(0, round(g * pct / 100, 2) - spent) keep FROM j WHERE g > 0)
- SELECT coalesce(jsonb_agg(jsonb_build_object('id', z.id, 'kind', z.k, 'no', z.no, 'name', coalesce(z.nm, ''), 'got', z.g, 'spent', z.spent, 'pct', round(z.pct, 1), 'own', z.own, 'est', z.est, 'keep', z.keep) ORDER BY z.keep DESC, z.no), '[]'), coalesce(sum(z.keep), 0)
+ SELECT coalesce(jsonb_agg(jsonb_build_object('id', z.id, 'kind', z.k, 'no', z.no, 'name', coalesce(z.nm, ''), 'got', z.g, 'spent', z.spent, 'pct', z.pct, 'keep', z.keep) ORDER BY z.keep DESC, z.no), '[]'), coalesce(sum(z.keep), 0)
   INTO jobs, res FROM z;
 
  RETURN jsonb_build_object('ready', true, 'as_of', d, 'balance', bal, 'in_after', r_in, 'out_after', r_out, 'cash', bal + r_in - r_out,
   'approved', ap, 'approved_n', ap_n, 'approved_fx', fx, 'payroll', pay, 'refunds', ref, 'reserve', res, 'jobs', jobs, 'unverified', unv, 'cash_hand', cash,
-  'pct', jsonb_build_object('reno', pctj -> 'reno', 'order', pctj -> 'order'), 'usable', bal + r_in - r_out - ap - pay - ref - res);
+  'stores', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'name', s.name, 'pct', public._store_cost_pct(s.id)) ORDER BY s.name), '[]') FROM stores s
+    WHERE coalesce(to_jsonb(s) ->> 'is_entity', 'false') <> 'true' AND (coalesce(to_jsonb(s) ->> 'active', 'true') <> 'false'
+     OR EXISTS (SELECT 1 FROM renovation_projects p WHERE p.store_id = s.id AND p.state <> 'accepted') OR EXISTS (SELECT 1 FROM orders o WHERE o.store_id = s.id AND o.status NOT IN ('draft', 'cancelled', 'completed', 'after_sales', 'closed')))), 'usable', bal + r_in - r_out - ap - pay - ref - res);
 END $$;
 
-REVOKE ALL ON FUNCTION public._job_spent(uuid), public._job_cost_alert() FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.job_cost_list(), public.job_cost_save(uuid, jsonb, text), public.finance_usable_cash() FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.job_cost_list(), public.job_cost_save(uuid, jsonb, text), public.finance_usable_cash() TO authenticated;
+REVOKE ALL ON FUNCTION public._store_cost_pct(uuid), public._job_spent(uuid), public._job_est(uuid), public._job_cost_alert() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.job_cost_list(), public.finance_cost_pct_set(text, numeric), public.finance_usable_cash() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.job_cost_list(), public.finance_cost_pct_set(text, numeric), public.finance_usable_cash() TO authenticated;
 NOTIFY pgrst, 'reload schema';
 COMMIT;
