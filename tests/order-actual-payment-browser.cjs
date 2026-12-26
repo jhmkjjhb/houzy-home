@@ -59,6 +59,10 @@ try{
  await page.evaluate(()=>{show();window.__reply=[{data:{ok:false,duplicate_reference:true},error:null},{data:{ok:true},error:null}];});await page.selectOption('#pay-method-2','transfer');await page.click('#pay-action-2');await page.waitForFunction(()=>window.__recalc===2);ok(dialogs.at(-1).includes('已经登记过')&&(await last()).a.p_allow_dup===true,'重复参考号先问');
  await page.evaluate(()=>{show();window.__reply=[{data:null,error:{message:'请先收第 2 期'}}];});await page.selectOption('#pay-method-2','transfer');await page.click('#pay-action-2');await page.waitForTimeout(200);ok(dialogs.at(-1).includes('没有记下')&&await page.evaluate(()=>window.__recalc)===2&&await page.locator('#pay-action-2').isEnabled(),'失败会说，可以再试');
  await page.evaluate(()=>{profile.role='staff';show();});ok(await page.locator('#pay-actual-2').count()===0&&!(await txt()).includes('AI 识别'),'店员看不到收款');
+ // 财务对账结果给门店看：三种状态各写在自己那一期，退款写明退多少、为什么不退；还没开通时什么都不显示
+ const fin=f=>page.evaluate(f=>{document.body.innerHTML='<div id="t"></div>';document.getElementById('t').innerHTML=renderPaymentPanel({id:'o1',status:'cancelled',payment_status:'paid',currency:'MYR',amount:900,installments:3,pay_splits:[30,40,30]},[1,2,3].map(q=>({id:'x'+q,seq:q,pct:[30,40,30][q-1],amount:300,method:'transfer',paid_at:'2026-12-01'})),f);return document.getElementById('t').innerText;},f);
+ let ft=await fin({items:[{payment_ids:['x1'],status:'ok',note:''},{payment_ids:['x2'],status:'problem',note:'银行没有<b>'},{payment_ids:['x3'],status:null,note:''}],refunds:[{status:'done',due:900,refunded:600,kept:300,kept_reason:'订金不退'},{status:'open',due:50}]});
+ ok(/财务已对账[\s\S]*财务说有问题：银行没有<b>[\s\S]*等财务对账/.test(ft)&&/退 RM 600\.00，不退 RM 300\.00（订金不退）/.test(ft)&&/待财务处理退款 RM 50\.00/.test(ft),ft);ok(!/财务/.test(await fin(null)),'没开通时不显示');
  ok(!errors.length,'no page errors: '+errors.join(' | '));
  console.log('order actual payment: '+checks+' checks passed');
 }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exit(1);});

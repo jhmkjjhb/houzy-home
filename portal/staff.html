@@ -5102,6 +5102,8 @@ async function openDetail(id, backView) {
   const { data: _shipments } = await sb.rpc('supplier_shipments_for_order', { p_order_id: id });
   // 跟单店员（没开通时返回 null，不显示）
   const { data: _follow } = await sb.rpc('order_follow_info', { p_order: id });
+  // 财务对账和退款结果（没开通时返回 null，不显示）
+  const { data: _finStatus } = await sb.rpc('order_finance_status', { p_order: id });
   // 工厂免登录链接（没开通时返回 null，画面照旧）
   const { data: _facLinks } = await sb.rpc('factory_link_list', { p_order: id });
   await facLoadFiles(_drawings, _facLinks);
@@ -5206,7 +5208,7 @@ async function openDetail(id, backView) {
     ['after_sales','completed'].includes(o.status) ? _fold('warranty','🛡','质保信息',renderWarrantyPanel(o,logs,o.id),true) : '',
   ].filter(Boolean).join('');
   const _sideFolds = [
-    _fold('pay','💵','付款进度',renderPaymentPanel(o,payments),_foldOpen.has('pay')),
+    _fold('pay','💵','付款进度',renderPaymentPanel(o,payments,_finStatus),_foldOpen.has('pay')),
     o.designer_id ? _fold('designer','🎨','合作设计师',renderDesignerCard(o,items),_foldOpen.has('designer')) : '',
     _fold('logs','📜','操作日志',`<div>${logsHtml || `<p class="text-gray-400 text-sm">${t('no_logs')}</p>`}</div>`,_foldOpen.has('logs')),
   ].filter(Boolean).join('');
@@ -7308,7 +7310,19 @@ function payStagesInOrder(stages) {
 // 比例 0 = 后面多出来的一期：收齐后补录加的钱（_spread_order_addon），或最后一期少付剩下的余款（order_record_payment）
 const payTermName = (seq, pct, extra = '补录款') => Number(pct) === 0 ? extra : `第${seq}期 · ${pct}%`;
 
-function renderPaymentPanel(o, payments) {
+// 财务处理结果：门店只看，不能改
+function finRefundNote(fin, currency) {
+  return (fin?.refunds || []).map(r => `<div class="mb-3 rounded-lg px-3 py-2.5 text-sm" style="${r.status === 'open' ? 'background:#fef3c7;color:#92400e' : 'background:#f1f5f9;color:#334155'}">${r.status === 'open'
+    ? `待财务处理退款 ${fmtAmt(Number(r.due), currency)}`
+    : `财务已处理退款：退 ${fmtAmt(Number(r.refunded), currency)}${Number(r.kept) ? `，不退 ${fmtAmt(Number(r.kept), currency)}（${escHtml(r.kept_reason)}）` : ''}`}</div>`).join('');
+}
+function finPayNote(fin, paymentId) {
+  const f = (fin?.items || []).find(x => (x.payment_ids || []).includes(paymentId));
+  if (!f) return '';
+  return f.status === 'ok' ? '<div class="text-xs" style="color:#166534">财务已对账 ✓</div>' : f.status === 'problem' ? `<div class="text-xs" style="color:#b91c1c">财务说有问题：${escHtml(f.note)}</div>` : '<div class="text-xs text-gray-400">等财务对账</div>';
+}
+
+function renderPaymentPanel(o, payments, fin) {
   if (o.status === 'draft' || o.draft_pending) return `<div class="card p-5 mb-4 text-sm text-indigo-700 bg-indigo-50">
     ${o.status === 'draft' ? '内部草稿：尚未确认正式订单，不能收款或生成付款链接。' : '正在关闭旧付款链接：暂时不能收款。'}
   </div>`;
@@ -7352,6 +7366,7 @@ function renderPaymentPanel(o, payments) {
         <span class="text-xs px-2.5 py-1 rounded-full font-medium bg-green-50 text-green-700">全款已收</span>
       </div>
       <p class="text-xs text-gray-400 mt-1">全款 ${fmtAmt(o.amount, currency)} · 付款方式：HitPay · 付款时间：${o.hitpay_paid_at ? fmtDate(o.hitpay_paid_at) : '已确认'}</p>
+      ${finRefundNote(fin, currency)}
     </div>`;
   }
 
@@ -7396,6 +7411,7 @@ function renderPaymentPanel(o, payments) {
           <div>
             <div class="text-sm font-medium text-gray-800">${n > 1 ? payTermName(seq, pct, extraName) : '全款'}</div>
             <div class="text-xs text-gray-400">${fmtAmt(instAmt, currency)} · ${pmLabel[paid.method]||paid.method||'—'} · ${fmtDate(paid.paid_at)}</div>
+            ${finPayNote(fin, paid.id)}
           </div>
         </div>
         ${rightSide}
@@ -7484,6 +7500,7 @@ function renderPaymentPanel(o, payments) {
       <h3 class="font-semibold text-gray-800">付款进度</h3>
       ${badge}
     </div>
+    ${finRefundNote(fin, currency)}
     ${collectionBanner}
     ${stageUnset}
     ${rows}
@@ -7674,11 +7691,12 @@ async function refreshPaymentFold(orderId) {
   if (_openDetailId !== orderId || document.getElementById('v-detail')?.classList.contains('hidden')) return;
   const body = document.querySelector('[data-fold-key="pay"] .fold-body');
   if (!body) return;
-  const [{ data: order }, { data: payments }] = await Promise.all([
+  const [{ data: order }, { data: payments }, { data: fin }] = await Promise.all([
     sb.from('orders').select('*').eq('id', orderId).single(),
     sb.from('order_payments').select('*').eq('order_id', orderId).order('seq'),
+    sb.rpc('order_finance_status', { p_order: orderId }),
   ]);
-  if (order) body.innerHTML = renderPaymentPanel(order, payments || []);
+  if (order) body.innerHTML = renderPaymentPanel(order, payments || [], fin);
 }
 
 // 员工和客户共用同一条付款链接：金额由服务器按当前这一期计算
