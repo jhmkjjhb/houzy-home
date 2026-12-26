@@ -1,0 +1,64 @@
+// 线下收款填实收金额 + AI 读付款截图：少付多付要先说清楚钱去哪、要写原因；AI 只填格子，不会自己记账。
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const out='output/playwright/order-actual-payment';fs.mkdirSync(out,{recursive:true});
+const stub=`(()=>{const calls=window.__calls=[];
+const profile={id:'u1',name:'Amy',role:'store_manager',store_id:'s1',active:true,region:'JB'};
+const rows=window.__rows={stores:[{id:'s1',name:'Austin',code:'001',active:true,region:'JB'}],
+ products:[{id:'p1',sku:'HH-B01-0001',name:'熔岩白',unit:'片',category:'CZ',price:12},{id:'p2',sku:'HH-WJ-0002',name:'铰链',unit:'个',category:'WJ',price:null}],
+ inventory:[{product_id:'p1',qty_on_hand:8,qty_reserved:3,unit_cost:5,cost_at:'2026-10-01T00:00:00Z'},{product_id:'p1',warehouse_id:'w3',qty_on_hand:2,qty_reserved:0,unit_cost:6,cost_at:null},{product_id:'p1',warehouse_id:'w2',qty_on_hand:0,qty_reserved:0,unit_cost:4,cost_at:'2026-11-20T00:00:00Z'},{product_id:'p2',qty_on_hand:0,qty_reserved:0,unit_cost:7}]};
+function q(table){const eqs={};const f={select(){return f},eq(k,v){eqs[k]=v;return f},neq(){return f},in(){return f},is(){return f},gte(){return f},lte(){return f},lt(){return f},gt(){return f},not(){return f},or(){return f},ilike(){return f},order(){return f},limit(){return f},range(){return f},
+ single(){f.s=1;return f},maybeSingle(){f.s=1;return f},insert(){return f},update(){return f},delete(){return f},upsert(){return f},
+ then(ok,no){let data=(rows[table]||[]).filter(r=>Object.entries(eqs).every(([k,v])=>!(k in r)||r[k]===v));if(f.s)data=data[0]||null;return Promise.resolve({data,error:null,count:0}).then(ok,no);}};return f;}
+window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{user:{id:'u1'}}}}),onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}},signOut:async()=>({})},from:q,
+ channel(){const c={on(){return c},subscribe(){return c}};return c},removeChannel(){},functions:{invoke:async()=>({data:null,error:null})},
+ storage:{from:()=>({upload:async()=>({error:null}),getPublicUrl:()=>({data:{publicUrl:''}})})},
+ rpc:async(name)=>{calls.push({rpc:name});if(name==='get_my_profile')return {data:profile,error:null};return {data:null,error:null};}})};})();`;
+const server=http.createServer((q,s)=>{const p=path.join(process.cwd(),decodeURIComponent(new URL(q.url,'http://x').pathname));fs.readFile(p,(e,b)=>{if(e){s.writeHead(404);s.end();return;}s.writeHead(200,{'content-type':p.endsWith('.html')?'text/html; charset=utf-8':'application/javascript'});s.end(b);});});
+
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${server.address().port}`;
+const browser=await chromium.launch({channel:'chrome',headless:true});const errors=[],dialogs=[];let checks=0;const ok=(v,m)=>{assert(v,m);checks++;};
+try{
+ const page=await browser.newPage({viewport:{width:390,height:900}});page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>{dialogs.push(d.message());d.accept();});
+ await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname==='127.0.0.1')return r.continue();if(u.pathname.includes('supabase'))return r.fulfill({contentType:'application/javascript',body:stub});if(u.hostname==='cdn.tailwindcss.com')return r.fulfill({contentType:'application/javascript',body:'window.tailwind={}'});return r.abort();});
+ await page.addInitScript(()=>{addEventListener('DOMContentLoaded',()=>{const st=document.createElement('style');st.textContent='.hidden{display:none!important}';document.head.append(st);});});
+ await page.goto(base+'/portal/staff.html');await page.waitForFunction(()=>typeof goto==='function'&&window.__calls?.some(c=>c.rpc==='get_my_profile'));await page.waitForTimeout(500);
+
+ // 只画付款进度；数据库和 AI 都用假的，看页面送出去什么
+ await page.evaluate(()=>{window.__rpc=[];window.__fn=[];window.openDetail=()=>{};window.loadOrders=async()=>{};window._recalcPaymentStatus=async()=>{window.__recalc=(window.__recalc||0)+1;};
+  sb.rpc=async(n,a)=>{__rpc.push({n,a});return window.__reply?.shift()||{data:{ok:true},error:null};};
+  sb.functions.invoke=async(n,o)=>{__fn.push({n,kind:o.body.kind,img:(o.body.images?.[0]||'').slice(0,23)});return {data:window.__slip,error:null};};
+  window.show=(o,pays)=>{document.body.innerHTML='<div id="t" style="padding:12px"></div>';document.getElementById('t').innerHTML=renderPaymentPanel({id:'o1',status:'paid',payment_status:'partial',currency:'MYR',amount:10000,installments:3,pay_splits:[30,40,30],pay_stages:[null,'before_ship','on_arrival'],...o},pays??[{seq:1,pct:30,amount:3000,method:'transfer',paid_at:'2026-12-01T00:00:00Z'}]);};show();});
+ const txt=()=>page.locator('#t').innerText(),val=id=>page.locator('#pay-'+id).inputValue(),last=()=>page.evaluate(()=>__rpc.at(-1));
+ ok(await page.locator('#pay-offline-2').isHidden(),'选 HitPay 时没有实收格子');ok(await page.locator('#pay-actual-3').count()===0,'只有轮到的那一期可以填实收');
+ await page.selectOption('#pay-method-2','transfer');ok(await page.locator('#pay-actual-2').isVisible()&&await val('actual-2')==='4000.00','银行转账：实收先填好应收 4000');ok(await page.locator('#pay-diff-2').isHidden(),'一样就不用写原因');
+ // 少付
+ await page.fill('#pay-actual-2','2500');let d=await page.locator('#pay-diff-text-2').innerText();ok(/少 RM 1,500\.00，会加到第 3 期。.*照常往下走/.test(d),d);
+ let n=await page.evaluate(()=>__rpc.length);await page.click('#pay-action-2');ok(dialogs.at(-1).includes('写原因')&&await page.evaluate(()=>__rpc.length)===n,'没写原因不送出');
+ await page.fill('#pay-why-2','客户下周补');await page.fill('#pay-date-2','2026-12-20');await page.fill('#pay-ref-2','MBB1');await page.screenshot({path:out+'/short.png'});await page.click('#pay-action-2');await page.waitForFunction(()=>window.__recalc===1);
+ let c=await last();ok(c.n==='order_record_payment'&&JSON.stringify(c.a)===JSON.stringify({p_order:'o1',p_seq:2,p_due:4000,p_amount:2500,p_method:'transfer',p_paid_on:'2026-12-20',p_reference:'MBB1',p_reason:'客户下周补',p_allow_dup:false}),JSON.stringify(c));
+ ok(dialogs.at(-1).includes('实收 RM 2,500.00（应收 RM 4,000.00）'),'确认框写明实收和应收');ok(await page.evaluate(()=>__fn.at(-1).n)==='hitpay-close-links','旧付款链接一起关');
+ // 多付、超额、最后一期
+ const hint=async v=>{await page.fill('#pay-actual-2',v);return page.locator('#pay-diff-text-2').innerText();};await page.evaluate(()=>show());await page.selectOption('#pay-method-2','cash');
+ ok((await hint('4500')).includes('多 RM 500.00，会抵第 3 期 RM 500.00。'),'多付抵下一期');ok((await hint('7000')).includes('第 2 期、第 3 期一起记已收。'),'刚好两期');ok((await hint('7000.01')).includes('超过整张单还欠的 RM 7,000.00'),'超额');
+ n=await page.evaluate(()=>__rpc.length);await page.click('#pay-action-2');ok(await page.evaluate(()=>__rpc.length)===n,'超额不送出');
+ await page.evaluate(()=>show({installments:4,pay_splits:[20,30,30,20],pay_stages:null}));await page.selectOption('#pay-method-2','cash');const four=await page.evaluate(()=>[payDiffText(2,1000).text,payDiffText(2,4000).text]);ok(four[0].includes('平均加到第 3 期、第 4 期'),four[0]);ok(four[1].includes('抵第 3 期 RM 1,000.00'),four[1]);
+ await page.evaluate(()=>show({installments:2,pay_splits:[30,70],pay_stages:[null,'before_ship']}));await page.selectOption('#pay-method-2','cash');ok((await hint('6000')).includes('会多出一期「余款」'),'最后一期少付');
+ // 记完以后：余款、少收的标注；补录款照旧叫补录款
+ await page.evaluate(()=>show({pay_adjust:[0,-1500,1500]},[{seq:1,pct:30,amount:3000,method:'transfer',paid_at:'2026-12-01T00:00:00Z'},{seq:2,pct:40,amount:2500,method:'transfer',paid_at:'2026-12-20T00:00:00Z'}]));let s=await txt();ok(s.includes('RM 2,500.00')&&s.includes('应收 RM 4,500.00')&&s.includes('含前面少收的 RM 1,500.00'),s);
+ await page.evaluate(()=>show({installments:3,pay_splits:[50,50,0],pay_stages:[null,'before_ship','before_ship'],pay_adjust:[0,-800,800]},[{seq:1,pct:50,amount:5000,method:'transfer',paid_at:'2026-12-01T00:00:00Z'},{seq:2,pct:50,amount:4200,method:'transfer',paid_at:'2026-12-20T00:00:00Z'}]));s=await txt();ok(s.includes('发货前要先收余款')&&s.includes('应收 RM 800.00')&&!s.includes('补录'),s);
+ // AI 填：填好但不会自己记账
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64');
+ const read=async slip=>{await page.evaluate(x=>{show();window.__slip=x;},slip);await page.setInputFiles('#pay-slip-2',{name:'a.png',mimeType:'image/png',buffer:png});await page.waitForFunction(()=>!document.getElementById('pay-ai-msg-2').dataset.busy&&document.getElementById('pay-ai-msg-2').textContent);return page.locator('#pay-ai-msg-2').innerText();};
+ n=await page.evaluate(()=>__rpc.length);let m=await read({payer:'TAN AH KOW',amount:2500,date:'2026-12-22',currency:'MYR',reference:'REF99',method:'bank_transfer',bank:'Maybank',notes:''});
+ const f=await page.evaluate(()=>__fn.at(-1));ok(f.n==='expense-receipt-ai'&&f.kind==='payment'&&f.img==='data:image/jpeg;base64,','沿用整装的收款识别');
+ ok([await val('method-2'),await val('actual-2'),await val('date-2'),await val('ref-2')].join()==='transfer,2500.00,2026-12-22,REF99','四格都填好');ok(m.includes('TAN AH KOW')&&m.includes('核对钱已到账'),m);ok(await page.locator('#pay-diff-2').isVisible()&&(await page.locator('#pay-action-2').innerText())==='确认收款','自动算差额，按钮变确认收款');
+ ok(await page.evaluate(()=>__rpc.length)===n,'AI 不会自己记账');await page.screenshot({path:out+'/ai.png'});ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'手机不会左右滑');
+ m=await read({payer:'',amount:900,date:'2027-05-01',currency:'SGD',reference:'',method:'',bank:'',notes:'收款方不是 HOUZY'});ok(await val('actual-2')===''&&m.includes('币种')&&m.includes('日期没读清楚')&&m.includes('收款方不是 HOUZY'),m);
+ m=await read({payer:'',amount:null,date:null,currency:'MYR',reference:'',method:'ewallet',bank:'',notes:''});ok(await val('actual-2')===''&&await val('method-2')==='ewallet'&&m.includes('没读出金额'),'读不出金额就留空，不留应收');
+ // 同一参考号先问；数据库拒绝就不更新状态
+ await page.evaluate(()=>{show();window.__reply=[{data:{ok:false,duplicate_reference:true},error:null},{data:{ok:true},error:null}];});await page.selectOption('#pay-method-2','transfer');await page.click('#pay-action-2');await page.waitForFunction(()=>window.__recalc===2);ok(dialogs.at(-1).includes('已经登记过')&&(await last()).a.p_allow_dup===true,'重复参考号先问');
+ await page.evaluate(()=>{show();window.__reply=[{data:null,error:{message:'请先收第 2 期'}}];});await page.selectOption('#pay-method-2','transfer');await page.click('#pay-action-2');await page.waitForTimeout(200);ok(dialogs.at(-1).includes('没有记下')&&await page.evaluate(()=>window.__recalc)===2&&await page.locator('#pay-action-2').isEnabled(),'失败会说，可以再试');
+ await page.evaluate(()=>{profile.role='staff';show();});ok(await page.locator('#pay-actual-2').count()===0&&!(await txt()).includes('AI 识别'),'店员看不到收款');
+ ok(!errors.length,'no page errors: '+errors.join(' | '));
+ console.log('order actual payment: '+checks+' checks passed');
+}finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exit(1);});

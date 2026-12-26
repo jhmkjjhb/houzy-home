@@ -7305,8 +7305,8 @@ function payStagesInOrder(stages) {
   return stages.every((k, i) => i < 2 || PAY_STAGE_ORDER[k] >= PAY_STAGE_ORDER[stages[i - 1]]);
 }
 
-// 比例 0 = 全部收齐后补录加的钱（数据库 _spread_order_addon 自动加的一期）
-const payTermName = (seq, pct) => Number(pct) === 0 ? '补录款' : `第${seq}期 · ${pct}%`;
+// 比例 0 = 后面多出来的一期：收齐后补录加的钱（_spread_order_addon），或最后一期少付剩下的余款（order_record_payment）
+const payTermName = (seq, pct, extra = '补录款') => Number(pct) === 0 ? extra : `第${seq}期 · ${pct}%`;
 
 function renderPaymentPanel(o, payments) {
   if (o.status === 'draft' || o.draft_pending) return `<div class="card p-5 mb-4 text-sm text-indigo-700 bg-indigo-50">
@@ -7365,6 +7365,9 @@ function renderPaymentPanel(o, payments) {
   // 收款后补录加的钱，平均分到还没收的几期（数据库 _spread_order_addon 写入；算法和 _order_payment_quote 一致）
   const adjust   = Array.isArray(o.pay_adjust) && o.pay_adjust.length === n ? o.pay_adjust.map(Number) : Array(n).fill(0);
   const baseAmt  = Number(o.amount) - adjust.reduce((a, b) => a + b, 0);
+  // 少收转到后面的钱，各期调整加起来是 0；补录加的钱大于 0
+  const extraName = adjust.reduce((a, b) => a + b, 0) > 0.004 ? '补录款' : '余款';
+  const firstDue  = Array.from({ length: n }, (_, i) => i + 1).find(q => !payments?.some(p => p.seq === q));
   let recordedSoFar = 0;
   const rows = Array.from({ length: n }, (_, i) => {
     const seq     = i + 1;
@@ -7372,7 +7375,7 @@ function renderPaymentPanel(o, payments) {
     const rec     = payments?.find(p => p.seq === seq);
     const instAmt = rec?.amount != null ? Number(rec.amount) : i === n - 1 ? cents(o.amount - recordedSoFar) : cents(cents(baseAmt * pct / 100) + adjust[i]);
     recordedSoFar += instAmt;
-    if (!rec) unpaid.push({ seq, amt: instAmt, stage: stages[i], extra: pct === 0 });
+    if (!rec) unpaid.push({ seq, amt: instAmt, stage: stages[i], extra: pct === 0 ? extraName : '' });
     const paid    = payments?.find(p => p.seq === seq);
     const divider = i < n - 1 ? 'border-b border-gray-100' : '';
 
@@ -7391,7 +7394,7 @@ function renderPaymentPanel(o, payments) {
         <div class="flex items-center gap-3">
           <span class="${pendingVerify?'text-amber-500':'text-green-500'} text-base">${pendingVerify?'⏳':'✅'}</span>
           <div>
-            <div class="text-sm font-medium text-gray-800">${n > 1 ? payTermName(seq, pct) : '全款'}</div>
+            <div class="text-sm font-medium text-gray-800">${n > 1 ? payTermName(seq, pct, extraName) : '全款'}</div>
             <div class="text-xs text-gray-400">${fmtAmt(instAmt, currency)} · ${pmLabel[paid.method]||paid.method||'—'} · ${fmtDate(paid.paid_at)}</div>
           </div>
         </div>
@@ -7403,9 +7406,9 @@ function renderPaymentPanel(o, payments) {
         <div class="flex items-center gap-3">
           <span class="text-gray-300 text-base">◯</span>
           <div>
-            <div id="pay-term-${seq}" class="text-sm font-medium text-gray-800">${n > 1 ? payTermName(seq, pct) : '全款'}</div>
+            <div id="pay-term-${seq}" class="text-sm font-medium text-gray-800">${n > 1 ? payTermName(seq, pct, extraName) : '全款'}</div>
             <div class="text-xs text-gray-400">应收 ${fmtAmt(instAmt, currency)}</div>
-            ${adjust[i] > 0 && pct > 0 ? `<div class="text-xs" style="color:#b45309">含补录加的 ${fmtAmt(adjust[i], currency)}</div>` : ''}
+            ${adjust[i] > 0 && pct > 0 ? `<div class="text-xs" style="color:#b45309">${extraName === '补录款' ? '含补录加的' : '含前面少收的'} ${fmtAmt(adjust[i], currency)}</div>` : ''}
             ${seq > 1 && stages[i] ? (canStage && pct > 0
               ? `<label class="text-xs text-gray-500 flex items-center gap-1 mt-1 whitespace-nowrap">什么时候收
                    <select id="pay-stage-${seq}" onchange="savePayStage('${o.id}',${seq})" class="border border-gray-200 rounded px-1 py-1 text-xs">${payStageOptions(seq, stages[i])}</select></label>`
@@ -7429,12 +7432,28 @@ function renderPaymentPanel(o, payments) {
           立即支付
         </button>
       </div>
+      ${seq === firstDue && !planMissing ? `<div class="ml-7 mt-2">
+        <label class="inline-flex items-center gap-1 text-sm font-medium cursor-pointer py-1.5" style="color:#166534">📷 <span class="underline">AI 识别付款截图，自动填收款</span>
+          <input id="pay-slip-${seq}" type="file" accept="image/*,application/pdf" class="hidden" onchange="readPaySlip('${o.id}',${seq},'${currency}',this)"></label>
+        <div id="pay-ai-msg-${seq}" class="text-xs" aria-live="polite"></div>
+        <div id="pay-offline-${seq}" class="hidden grid grid-cols-2 gap-2 mt-1">
+          <label class="text-xs text-gray-500">实收金额（${currency}）<input id="pay-actual-${seq}" type="number" inputmode="decimal" min="0.01" step="0.01" value="${instAmt.toFixed(2)}" oninput="payActualHint(${seq})" class="input text-sm py-1.5 w-full"></label>
+          <label class="text-xs text-gray-500">收款日期<input id="pay-date-${seq}" type="date" value="${payToday()}" max="${payToday()}" class="input text-sm py-1.5 w-full"></label>
+          <label class="text-xs text-gray-500 col-span-2">参考号（可不填）<input id="pay-ref-${seq}" maxlength="200" class="input text-sm py-1.5 w-full"></label>
+          <div id="pay-diff-${seq}" class="hidden col-span-2">
+            <div id="pay-diff-text-${seq}" class="text-xs rounded-lg px-3 py-2" style="background:#fef3c7;color:#92400e"></div>
+            <label class="text-xs text-gray-500 block mt-2">为什么和应收不一样（必填）<input id="pay-why-${seq}" maxlength="200" class="input text-sm py-1.5 w-full"></label>
+          </div>
+        </div>
+      </div>` : ''}
       <div id="pay-share-${seq}" class="mt-2 flex gap-3 justify-end text-xs">
         <button type="button" onclick="shareHitPayLink('${o.id}',${seq},false)" class="underline text-gray-600">复制链接</button>
         <button type="button" onclick="shareHitPayLink('${o.id}',${seq},true)" class="underline text-gray-600">发 WhatsApp</button>
       </div>` : ''}
     </div>`;
   }).join('');
+
+  _payDue = { orderId: o.id, currency, list: unpaid };
 
   const badge = paidCnt === 0
     ? `<span class="text-xs px-2.5 py-1 rounded-full font-medium bg-red-50 text-red-500">未收款</span>`
@@ -7473,13 +7492,73 @@ function renderPaymentPanel(o, payments) {
   </div>`;
 }
 
+// 线下收款：实收可以和应收不同；差额怎么分由数据库 order_record_payment 决定，这里只是先说给店长听
+let _payDue = null;
+const payToday = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); // 马来西亚日期
+function payDiffText(seq, actual) {
+  const list = _payDue.list, cur = _payDue.currency, due = list[0], rest = list.slice(1);
+  const c = v => Math.round(v * 100), name = u => u.extra || `第 ${u.seq} 期`, diff = c(actual) - c(due.amt);
+  const total = list.reduce((s, u) => s + c(u.amt), 0);
+  if (!(c(actual) > 0)) return { bad: true, text: '请填实际收到的金额。' };
+  if (c(actual) > total) return { bad: true, text: `超过整张单还欠的 ${fmtAmt(total / 100, cur)}，请核对。` };
+  if (!diff) return null;
+  if (diff < 0) return { text: `比应收少 ${fmtAmt(-diff / 100, cur)}，` + (rest.length
+    ? (rest.length > 1 ? `会平均加到${rest.map(name).join('、')}。` : `会加到${name(rest[0])}。`) : '会多出一期「余款」，收齐才算付清。') + '这一期算已收，订单会照常往下走。' };
+  let left = c(actual); const full = [];
+  for (const u of list) { if (left < c(u.amt)) break; left -= c(u.amt); full.push(u); }
+  const next = list[full.length];
+  return { text: `比应收多 ${fmtAmt(diff / 100, cur)}，` + (full.length > 1 ? `${full.map(name).join('、')}一起记已收` : '') +
+    (left ? `${full.length > 1 ? '，再' : '会'}抵${name(next)} ${fmtAmt(left / 100, cur)}` : '') + '。' };
+}
+function payActualHint(seq) {
+  const el = id => document.getElementById(`pay-${id}-${seq}`);
+  const d = payDiffText(seq, Number(el('actual').value));
+  el('diff').classList.toggle('hidden', !d);
+  el('diff-text').textContent = d?.text || '';
+}
+async function _paySlipImage(file) {
+  if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) return _aoShrink(file);
+  const base = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/', pdfjs = await import(base + 'pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.mjs';
+  const page = await (await pdfjs.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise).getPage(1);
+  const v0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(2, 1600 / Math.max(v0.width, v0.height)) }), c = document.createElement('canvas');
+  c.width = vp.width; c.height = vp.height;
+  await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+  return c.toDataURL('image/jpeg', 0.85);
+}
+// AI 只负责填格子，金额对不对由店长核对后点「确认收款」
+async function readPaySlip(orderId, seq, currency, input) {
+  const file = input.files[0]; input.value = ''; if (!file) return;
+  const el = id => document.getElementById(`pay-${id}-${seq}`), msg = el('ai-msg');
+  if (msg.dataset.busy) return;
+  const say = (text, color) => { msg.style.color = color; msg.textContent = text; };
+  msg.dataset.busy = '1'; say('正在识别，约 10–30 秒…', '#6b7280');
+  try {
+    const { data: r, error } = await sb.functions.invoke('expense-receipt-ai', { body: { kind: 'payment', images: [await _paySlipImage(file)] } });
+    if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
+    if (r?.error) throw new Error(r.error);
+    if (!msg.isConnected) return; // 已经离开这张单
+    const wrongCur = r.currency !== currency, future = r.date && r.date > payToday();
+    el('method').value = { ewallet: 'ewallet', card: 'card', cash: 'cash' }[r.method] || 'transfer';
+    updatePaymentAction(seq);
+    // 读不出金额或币种不同就清空，不能留着应收金额让人以为是读出来的
+    el('actual').value = r.amount != null && !wrongCur ? Number(r.amount).toFixed(2) : '';
+    if (r.date && !future) el('date').value = r.date;
+    el('ref').value = r.reference || '';
+    payActualHint(seq);
+    const warn = [wrongCur && r.amount != null && `截图币种和订单（${currency}）不一样，金额没有填`, r.amount == null && '没读出金额，请手工填', (!r.date || future) && '日期没读清楚，请核对', r.notes].filter(Boolean);
+    say([r.payer && `付款人 ${r.payer}`, r.bank].filter(Boolean).join(' · ') + (r.payer || r.bank ? '。' : '') + (warn.length ? '⚠ ' + warn.join('；') + '。' : '') + '已填好，请核对钱已到账，再点「确认收款」。', warn.length ? '#b45309' : '#166534');
+  } catch (e) { if (msg.isConnected) say('识别失败：' + (e.message || e) + '。可以手工填写。', '#b91c1c'); }
+  finally { delete msg.dataset.busy; }
+}
+
 // 催款提醒：到了收款阶段还没收的那几期；被挡住时店长可填原因放行
 function renderStageBanner(o, unpaid, currency, n) {
   const noInstall = o.needs_install === false;
   const upto = { paid: 1, in_production: 1, production_complete: 1, shipped: 1, in_transit: 1, arrived: noInstall ? 3 : 2, installing: 3 }[o.status] || 0;
   const due  = unpaid.filter(u => (PAY_STAGE_ORDER[u.stage] || 1) <= upto);
   if (!due.length) return '';
-  const what = n === 1 ? '款项' : due.map(u => u.extra ? '补录款' : `第${u.seq}期款`).join('、');
+  const what = n === 1 ? '款项' : due.map(u => u.extra || `第${u.seq}期款`).join('、');
   const amt  = due.reduce((s, u) => s + u.amt, 0);
   const gate = ['paid', 'in_production', 'production_complete'].includes(o.status) ? 'before_ship' : o.status === 'arrived' && !noInstall ? 'on_arrival' : null;
   // 放行只对选过阶段的单有意义；旧单照旧规则
@@ -7644,7 +7723,7 @@ async function shareHitPayLink(orderId, seq, whatsapp) {
   if (!data) { tab?.close(); return; }
   if (whatsapp) {
     const phone = String(data.customer_phone || '').replace(/\D/g, '');
-    const label = data.installments > 1 ? (document.getElementById(`pay-term-${data.seq}`)?.textContent === '补录款' ? '补录款' : `第${data.seq}期`) : '全款';
+    const label = data.installments > 1 ? (document.getElementById(`pay-term-${data.seq}`)?.textContent.match(/^(补录款|余款)$/)?.[0] || `第${data.seq}期`) : '全款';
     const text = `您好，这是您 HOUZY HOME 订单的付款链接（${label} RM ${Number(data.amount).toFixed(2)}）：\n${data.payment_url}`;
     if (tab) tab.location = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
     return;
@@ -7724,12 +7803,38 @@ function updatePaymentAction(seq) {
   const button = document.getElementById(`pay-action-${seq}`);
   if (button) button.textContent = method === 'hitpay' ? '立即支付' : '确认收款';
   document.getElementById(`pay-share-${seq}`)?.classList.toggle('hidden', method !== 'hitpay');
+  document.getElementById(`pay-offline-${seq}`)?.classList.toggle('hidden', method === 'hitpay');
 }
 
 async function handlePaymentAction(orderId, seq, pct, amount, currency) {
   const method = document.getElementById(`pay-method-${seq}`)?.value || 'hitpay';
   if (method === 'hitpay') return generateHitPayLink(orderId, seq);
+  if (document.getElementById(`pay-actual-${seq}`)) return recordActualPayment(orderId, seq, pct, amount, currency);
   return recordPayment(orderId, seq, pct, amount, currency);
+}
+
+// 有「实收金额」格子的走数据库 order_record_payment；开单时分期没存进去的旧单照旧按应收记
+async function recordActualPayment(orderId, seq, pct, amount, currency) {
+  const el = id => document.getElementById(`pay-${id}-${seq}`), val = id => el(id).value.trim();
+  const method = val('method'), actual = Number(val('actual')), why = val('why'), d = payDiffText(seq, actual);
+  if (d?.bad) { alert(d.text); return; }
+  if (!val('date')) { alert('请选收款日期。'); return; }
+  if (d && !why) { alert('实收和应收不一样，请写原因。'); el('why').focus(); return; }
+  if (!confirm(`确认收款：${el('term').textContent}\n实收 ${fmtAmt(actual, currency)}（应收 ${fmtAmt(Number(amount), currency)}）\n收款日期 ${val('date')}${d ? '\n\n' + d.text : ''}\n\n记下后不能自己改，请核对。`)) return;
+  const btn = el('action'); btn.disabled = true;
+  const send = dup => sb.rpc('order_record_payment', { p_order: orderId, p_seq: seq, p_due: Number(amount), p_amount: actual, p_method: method,
+    p_paid_on: val('date'), p_reference: val('ref') || null, p_reason: d ? why : null, p_allow_dup: dup });
+  let { data, error } = await send(false);
+  if (data?.duplicate_reference) {
+    if (!confirm('这个参考号已经登记过收款，可能是同一张付款截图。确定是另一笔，还要继续记吗？')) { btn.disabled = false; return; }
+    ({ data, error } = await send(true));
+  }
+  if (error || !data?.ok) { btn.disabled = false; alert('没有记下：' + (error?.message || '请刷新后再试')); return; }
+  await _recalcPaymentStatus(orderId);
+  sb.functions.invoke('hitpay-close-links', { body: {} }).catch(() => {}); // 旧付款链接已作废，通知 HitPay 关掉
+  if (method === 'cash') alert('已记录现金收款，需店长在「付款进度」点「核对确认」后才计入、才会推进订单状态。');
+  await loadOrders();
+  openDetail(orderId);
 }
 
 async function recordPayment(orderId, seq, pct, amount, currency) {
@@ -7815,7 +7920,7 @@ async function verifyCashPayment(paymentId, orderId) {
   await sb.from('order_logs').insert({
     order_id: orderId, status: '',
     operator_id: profile.id, operator_role: profile.role, operator_name: profile.name,
-    notes: `店长核对现金收款 ${Number(upd[0].pct) === 0 ? '补录款' : `第${upd[0].seq}期 ${upd[0].pct}%`}（核对人：${profile.name}）`,
+    notes: `店长核对现金收款 ${Number(upd[0].pct) === 0 ? '余款 / 补录款' : `第${upd[0].seq}期 ${upd[0].pct}%`}（核对人：${profile.name}）`,
   });
   alert('✅ 已核对，该笔现金已计入收款');
   await loadOrders();
