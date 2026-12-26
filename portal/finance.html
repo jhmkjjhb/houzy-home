@@ -1755,7 +1755,7 @@ VIEWS.overview = async () => {
   if (tab !== 'overview') return;   // 读的时候已经点去别页
   $('view').innerHTML = `<div class="fx-head"><div><h2>今天要做</h2><p>从上往下做，做完一项少一项。</p></div>
     <div class="fx-tools"><button type="button" class="cta" data-go="new">＋ 新请款</button></div></div>
-   ${isOwner() ? `<section id="own-sum" aria-label="公司的钱"></section>` : ''}
+   ${isOwner() ? `<section id="own-sum" aria-label="公司的钱"></section><div id="own-use"></div>` : ''}
    ${lists.homeErr ? '<p class="msg err">有些资料没读到，下面可能不齐，请刷新再看。</p>' : ''}
    ${todo || (lists.homeErr ? '' : '<div class="card"><h2>✓ 都做完了</h2><p class="hint">现在没有要你处理的款项。</p></div>')}
    ${rows.length || homeQ || homeKind !== 'all' ? `<details class="td-more" ${homeOpen ? 'open' : ''}><summary>找某一笔（按日期列出全部）</summary><section class="fx-panel"><div class="fx-th"><div><b>需要处理的财务记录</b><small>整装收款待对账、请款待批准、请款待付款，一起看</small></div>
@@ -1764,7 +1764,7 @@ VIEWS.overview = async () => {
      ${rows.slice(0, 30).map(r => `<tr><td>${E(String(r.d || '').slice(5).replace('-', '月'))}${r.d ? '日' : ''}</td><td><span class="fx-pill ${r.pill}">${r.kind}</span></td><td><span class="ord">${E(r.ord)}</span><span class="sub">${E(r.sub)}</span></td><td>${E(r.store)}</td><td>${E(r.how)}<span class="sub">${E(r.howSub)}</span></td><td><span class="fx-pill ${r.stp}">${r.st}</span></td><td class="amt">${r.amt}</td><td><button type="button" class="fx-act" data-go="${r.go}">${r.act}</button></td></tr>`).join('') || '<tr><td colspan="8" style="color:var(--muted)">没有需要处理的记录。</td></tr>'}
     </tbody></table></div>
     <div class="fx-tfoot"><span>共 ${rows.length} 条${rows.length > 30 ? '，显示最新 30 条' : ''}</span></div></section></details>` : ''}`;
-  if (isOwner()) fillOwnSum();
+  if (isOwner()) { fillOwnSum(); fillUsable(); }
 };
 // 老板第一眼：公司余额（按币种分开，不相加）、本月马币收款和支出
 let ownHtml = '';
@@ -1772,8 +1772,35 @@ const fillOwnSum = () => { const box = $('own-sum'); if (!box) return; const cel
   Promise.all([loadBalances(true).catch(() => null), getOV().catch(() => null)]).then(([bal, ov]) => { if (!box.isConnected) return;
     const own = (bal || []).filter(a => a.kind !== 'advance'), last = own.map(a => a.last_date).filter(Boolean).sort()[0], m = ov && boardSums(ov.months, 'MYR', monthsBack(1)[0]);
     box.innerHTML = ownHtml = cell('公司余额', bal ? byCurrency(own, x => Number(x.balance)) || RM(0) : '读不到', last ? '按已导入的流水，最旧截至 ' + E(String(last).slice(5)) : '导入流水后才有') + cell('本月收款', m ? RM(m.income) : '读不到', '门店登记的，含还没查到账的') + cell('本月支出', m ? RM(m.cost) : '读不到', '含已批准还没付的'); }); };
+// 老板：真正能动用的钱 = 现在的钱 − 已批准没付的 − 客户付来的钱里还要花在他们单上的成本
+let useCache = null, useOpen = false;
+const usableHTML = u => {
+  if (!u.ready) return '<section class="td-sec"><h3>真正能动用的钱</h3><div class="td-list"><div class="td-row"><div><small>还没有银行流水，导入后才算得出来。</small></div></div></div></section>';
+  const neg = v => (v < 0 ? '− ' : '') + RM(Math.abs(v)), minus = v => '− ' + RM(v), md = String(u.as_of).slice(5);
+  const row = (n, s, v) => `<div class="td-row"><div><b>${n}</b>${s ? `<small>${s}</small>` : ''}</div><div class="td-amt">${v}</div></div>`;
+  const pct = (k, v, ph) => `<input data-use-pct="${E(k)}" inputmode="decimal" value="${E(v ?? '')}" placeholder="${E(ph ?? '')}" aria-label="成本比例" style="width:64px;text-align:right">`;
+  return `<section class="td-sec"><h3>真正能动用的钱</h3><div class="td-list"><div class="td-row"><div><b>${u.usable < 0 ? '不够，还差' : '能动用'}</b><small>${u.usable < 0 ? '现在的钱不够付已批准的款和客户单子还要花的成本，先不要另外用钱' : '扣掉已批准没付的，和客户单子还要花的成本'}</small></div><div class="td-amt" style="font-size:20px${u.usable < 0 ? ';color:var(--red)' : ''}">${RM(Math.abs(u.usable))}</div></div></div></section>
+   <details class="td-more" data-use ${useOpen ? 'open' : ''}><summary>怎么算出来的</summary><div class="td-list">
+    ${row('马币户口余额', `按银行流水，截至 ${E(md)}`, neg(u.balance))}
+    ${row('＋ 之后收到的', `${E(md)} 以后，财务已查到账的收款，减去已退的款`, neg(u.in_after))}
+    ${row('− 之后付掉的', `${E(md)} 以后已付、流水还没导进来的`, minus(u.out_after))}
+    ${row('＝ 现在大约有', '导入最新流水后更准', neg(u.cash))}
+    ${row('− 已批准还没付的请款', u.approved_n + ' 笔' + (Number(u.approved_fx) ? `，其中 ${RM(u.approved_fx)} 是人民币请款折的` : ''), minus(u.approved))}
+    ${Number(u.payroll) ? row('− 工资、社保和税', '批了还没发的工资；社保和税留到下个月 15 号', minus(u.payroll)) : ''}
+    ${Number(u.refunds) ? row('− 要退给客户的', '含还没批的', minus(u.refunds)) : ''}
+    ${row('− 客户单子还要花的成本', '客户付来的钱里，要留着付材料和师傅的', minus(u.reserve))}</div>
+    <div class="card" style="margin-top:10px"><h2>每张单要留多少</h2><p class="hint">要留的 = 已收 × 成本比例 − 这张单已批准和已付的支出。系统没有每张单的预计成本，所以用比例估：客户每付 100 块，大约多少要花在材料和师傅上。比例越准，上面的数字越准。</p>
+     <div class="row"><label>整装单成本比例 %${pct('reno', u.pct.reno)}</label><label>商品单成本比例 %${pct('order', u.pct.order)}</label></div>
+     ${u.jobs.length ? `<div class="scroll"><table class="resp"><thead><tr><th>单</th><th>已收</th><th>已花</th><th>成本比例 %</th><th>还要留</th></tr></thead><tbody>${u.jobs.map(j => `<tr><td><b>${E(j.no)}</b> · ${E(j.name)}</td><td data-l="已收">${RM(j.got)}</td><td data-l="已花">${RM(j.spent)}</td><td data-l="成本比例 %">${pct(j.id, j.own ? j.pct : null, j.pct)}</td><td data-l="还要留">${RM(j.keep)}</td></tr>`).join('')}</tbody></table></div><p class="hint">单独一张单的比例空着，就跟上面的总比例。已完成、已验收的单不留。</p>` : '<p class="hint">现在没有收了钱还没做完的单。</p>'}
+     ${Number(u.unverified) ? `<p class="hint">另外有 ${RM(u.unverified)} 收款财务还没查到账，没有算进来。</p>` : ''}${Number(u.cash_hand) ? `<p class="hint">另外有 ${RM(u.cash_hand)} 现金收款，存进银行后才算进来。</p>` : ''}<p class="hint">只算马币。人民币户口、公司欠个人的垫付、房租等还没请款的开销，都没有算进来。</p></div></details>`;
+};
+const fillUsable = () => { const box = $('own-use'); if (!box) return; if (useCache) box.innerHTML = usableHTML(useCache);
+  return rpc('finance_usable_cash').then(u => { useCache = u; if (box.isConnected) box.innerHTML = u ? usableHTML(u) : ''; }).catch(e => { useCache = null; if (box.isConnected) box.innerHTML = /function|schema cache/i.test(e.message || '') ? '' : `<p class="msg err">「真正能动用的钱」没读到：${E(e.message)}</p>`; }); };
+$('view').addEventListener('change', async e => { const i = e.target.closest('[data-use-pct]'); if (!i) return; const v = i.value.trim().replace('%', ''), all = ['reno', 'order'].includes(i.dataset.usePct);
+  if (v === '' ? all : !(Number(v) >= 1 && Number(v) <= 200)) { say('成本比例请填 1 到 200', true); fillUsable(); return; }
+  i.disabled = true; try { await rpc('finance_cost_pct_set', { p_key: i.dataset.usePct, p_pct: v === '' ? null : Number(v) }); say(''); } catch (err) { say(err.message, true); } fillUsable(); });
 let homeOpen = false;
-$('view').addEventListener('toggle', e => { if (e.target.matches?.('.td-more')) homeOpen = e.target.open; }, true);
+$('view').addEventListener('toggle', e => { if (e.target.matches?.('[data-use]')) useOpen = e.target.open; else if (e.target.matches?.('.td-more')) homeOpen = e.target.open; }, true);
 // 报表 › 总览：收支、趋势、支出构成、收款进度
 VIEWS.sum = async () => {
   OV = await getOV();

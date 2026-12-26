@@ -4,6 +4,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const http
 const stub=`(()=>{const q=new URLSearchParams(location.search),role=q.get('r'),fin=role==='finance'||role==='superadmin'||q.has('fin'),empty=q.has('empty'),fail=q.has('fail');const calls=window.__calls=[];
 const mon=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kuala_Lumpur'}).slice(0,7);
 const ex=(id,a,s)=>({id,amount:a,currency:'MYR',status:s,payee:'<b>厂家</b>',spent_on:mon+'-01',store_id:'s1',store_name:'AUSTIN',category:'material',docs:[],doc_type:'invoice',creator:'李'});
+const U={ready:true,as_of:'2026-11-26',balance:9000,in_after:40000,out_after:3000,cash:46000,approved:1240.5,approved_n:2,payroll:0,refunds:0,reserve:21000,unverified:5660,pct:{reno:70,order:70},usable:23759.5,jobs:[{id:'j1',kind:'reno',no:'HZ-1',name:'<b>魏</b>',total:90000,got:50000,spent:14000,pct:70,own:false,keep:21000}]};
 window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{user:{id:'me'}}}}),onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}}},
  from(){const f={select(){return f},eq(){return f},in(){return f},order(){return f},limit(){return f},gte(){return f},is(){return f},maybeSingle:async()=>({data:null,error:null}),then(ok){return Promise.resolve({data:[],error:null}).then(ok)}};return f},
  channel(){const c={on(){return c},subscribe(){return c}};return c},removeChannel(){},functions:{invoke:async()=>({data:null,error:null})},storage:{from:()=>({})},
@@ -13,6 +14,8 @@ window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{u
   if(name==='approval_list')return D(empty?{}:role==='finance'?{}:{limit:5000,owner:role==='superadmin',refunds:[{id:'r1',due:8000,currency:'MYR',order_no:'J1',customer_name:'林',reason:'cancelled',created_at:'2026-12-26T01:00:00Z'}],late:[],payroll:role==='superadmin'?[{id:'w1',month:'2026-12',people:9,net:31000,submitted_by:'F'}]:[]});
   if(name==='order_finance_recon'||name==='renovation_finance_recon'||name==='renovation_payment_recon_list')return D(null);
   if(name==='finance_balances')return D([{account:'UOB',currency:'MYR',kind:'bank',balance:182400,count:9,last_date:'2026-12-20'},{account:'工行',currency:'CNY',kind:'bank',balance:500,count:1,last_date:'2026-12-18'},{account:'垫付',currency:'MYR',kind:'advance',balance:-99,count:1,last_date:'2026-01-01'}]);
+  if(name==='finance_cost_pct_set'){if(args.p_key==='reno')U.pct.reno=args.p_pct;return D(null);}
+  if(name==='finance_usable_cash'){if(q.has('nosql'))return {data:null,error:{message:'Could not find the function public.finance_usable_cash in the schema cache'}};return D({...U,...(q.has('short')?{usable:-41234.5}:{})});}
   if(name==='renovation_finance_overview')return D({projects:[],orders:[],months:[{store_id:'s1',month:mon,currency:'MYR',income:96300,project_cost:50000,order_cost:8000,overhead:900}]});
   return D(null)}})};})();`;
 const server=http.createServer((q,s)=>{fs.readFile(path.join(process.cwd(),decodeURIComponent(new URL(q.url,'http://x').pathname)),(e,b)=>{if(e){s.writeHead(404);s.end();return;}const p=q.url.split('?')[0];s.writeHead(200,{'content-type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':'image/png'});s.end(b);});});
@@ -48,9 +51,17 @@ try{
  await open('store_manager&tab=approve');ok(await page.locator('#subnav .on').getAttribute('data-tab')==='approve','link from notifications still works');
  await open('staff&fin=1');m=await map();ok(m.in&&m.bank&&!m.out.includes('approve')&&!m.out.includes('record'),'part-time finance');
  await open('staff');ok((await names()).join()==='new,mine'&&!(await page.locator('#subnav > *').count()),'staff only request');
+ // 老板：真正能动用的钱；差多少说清楚；改比例；没跑 SQL 时不出错；别人看不到
+ await open('superadmin');v=await view();ok(/真正能动用的钱[\s\S]*能动用[\s\S]*23,759\.50/.test(v),v);await page.click('[data-use] summary');await page.waitForTimeout(100);await shot('use-own');v=await view();
+ ok(/11-26[\s\S]*9,000\.00[\s\S]*40,000\.00[\s\S]*3,000\.00[\s\S]*46,000\.00[\s\S]*1,240\.50[\s\S]*21,000\.00[\s\S]*<b>魏<\/b>[\s\S]*5,660\.00/.test(v),'every step is shown: '+v);
+ await page.fill('[data-use-pct="reno"]','65%');await page.locator('[data-use-pct="reno"]').blur();await page.waitForTimeout(200);let c1=await page.evaluate(()=>__calls.filter(c=>c.rpc==='finance_cost_pct_set'));ok(c1.length===1&&c1[0].args.p_pct===65&&await page.locator('[data-use]').evaluate(d=>d.open)&&await page.inputValue('[data-use-pct="reno"]')==='65','rate saved, stays open');
+ await page.fill('[data-use-pct="reno"]','');await page.locator('[data-use-pct="reno"]').blur();await page.waitForTimeout(200);ok((await page.evaluate(()=>__calls.filter(c=>c.rpc==='finance_cost_pct_set').length))===1&&/1 到 200/.test(await page.locator('#msg').innerText()),'empty general rate refused');
+ await open('superadmin&short=1');v=await view();ok(/不够，还差[\s\S]*41,234\.50/.test(v),v);await open('superadmin&nosql=1');v=await view();ok(!/能动用|没读到/.test(v)&&/公司余额/.test(v),'page works before the SQL is run');
+ for(const r of ['finance','store_manager']){await open(r);ok(!/能动用/.test(await view())&&!(await page.evaluate(()=>__calls.some(c=>c.rpc==='finance_usable_cash'))),r+' never asks for it');}
  // 做完 / 读不到
  await open('superadmin&empty=1');ok(/都做完了/.test(await view()),'all done');await open('superadmin&fail=1');v=await view();ok(/没读到/.test(v)&&!/都做完了/.test(v),'never claims done when data is missing');
  // 手机
+ await page.setViewportSize({width:390,height:844});await open('superadmin&short=1');await page.click('[data-use] summary');await page.waitForTimeout(100);await shot('use-m');ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'usable cash fits the phone');
  await page.setViewportSize({width:390,height:844});for(const [r,n] of [['superadmin',5],['finance',5],['store_manager',3],['staff',3]]){await open(r);ok(await page.locator('#mobile-tabs > *').count()===n,r+' dock');await shot('menu-m-'+r);for(let i=0;i<(r==='staff'?2:n);i++){await page.locator('#mobile-tabs > *').nth(i).click();await page.waitForTimeout(120);ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),r+' fits '+i);ok(await page.locator('#mobile-tabs > *').nth(i).evaluate(b=>b.classList.contains('active')),'active');}}
  ok(!errors.length,errors.join(' | '));console.log('finance menu: '+checks+' checks passed');
 }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exit(1);});
