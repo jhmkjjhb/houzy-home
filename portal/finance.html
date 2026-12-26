@@ -1649,11 +1649,11 @@ $('view').addEventListener('click', async e => {
 // ---------- 付钱 › 应付：欠哪家、还没付多少、下次哪天付（付款合同 + 没挂合同的请款） ----------
 let AP = null; // null = 没权限或数据库还没开通
 const apLoad = () => !(isMgr() || isFin()) ? Promise.resolve(null) : rpc('payables_list').then(r => AP = r).catch(e => { AP = null; if (/function|schema cache/i.test(e.message || '')) return null; throw e; });
-const apNext = x => Math.max(0, (x.due_amount == null ? Number(x.owed) : Number(x.due_amount)) - Number(x.asked)); // 这次要付、还没请款的
+const apNext = x => Number(x.next || 0); // 这次要付、还没请款的（数据库算好）
 const apIn = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
 const apNear = d => (d?.rows || []).filter(x => x.kind === 'contract' && x.due_on && x.due_on <= apIn(d.today, 7) && apNext(x) > 0.004);
 const apKey = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') || String(s || '');
-let apMsg = null;
+let apMsg = null, apKeep = {}; // apKeep：填了还没按「记下」的，重画时留住
 VIEWS.payable = async () => {
   await apLoad(); if (tab !== 'payable') return;
   if (!AP) { $('view').innerHTML = '<div class="card"><h2>应付</h2><p class="hint">应付的数据库脚本还没运行。</p></div>'; return; }
@@ -1669,8 +1669,9 @@ VIEWS.payable = async () => {
     const isLate = x.due_on && x.due_on < AP.today && apNext(x) > 0.004;
     return `<div class="fx-inst"><span><b>${E(x.item)}</b> ${pcTag(x)}</span><span style="text-align:right"><b>${RM(x.owed)}</b></span>
      <small>${job} · ${E(x.store)}</small><small style="text-align:right">总价 ${RM(x.total)} · 已付 ${RM(x.paid)}${Number(x.asked) ? ` · 已请款等付 ${RM(x.asked)}` : ''}</small>
-     <div style="grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center" data-ap="${E(x.id)}"><small${isLate ? ' style="color:var(--red);font-weight:600"' : ''}>${isLate ? '过了付款日' : '下次付款'}</small>
-      <input type="date" data-ap-due value="${E(x.due_on || '')}" aria-label="下次付款日" style="flex:0 1 160px;min-height:36px"><input data-ap-amt inputmode="decimal" value="${x.due_amount == null ? '' : E(String(x.due_amount))}" placeholder="付多少（空 = 全部）" aria-label="下次付多少" style="flex:0 1 180px;min-height:36px">
+     ${Number(x.loose) ? `<small style="grid-column:1/-1;color:var(--red)">这张单另外有 ${RM(x.loose)} 付给同一家，没挂到付款合同，可能算了两次。点单号，在「还没挂合同的请款」挂上。</small>` : ''}
+     <div style="grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center" data-ap="${E(x.id)}"><small${isLate ? ' style="color:var(--red);font-weight:600"' : ''}>${isLate ? '过了付款日' : '下次付款'}${x.due_on && x.due_amount != null && Math.abs(apNext(x) - Number(x.due_amount)) > 0.004 ? `（还要请款 ${RM(apNext(x))}）` : ''}</small>
+      <input type="date" data-ap-due value="${E(apKeep[x.id]?.d ?? x.due_on ?? '')}" aria-label="下次付款日" style="flex:0 1 160px;min-height:36px"><input data-ap-amt inputmode="decimal" value="${E(apKeep[x.id]?.a ?? x.due_amount ?? '')}" placeholder="付多少（空 = 全部）" aria-label="下次付多少" style="flex:0 1 180px;min-height:36px">
       <button type="button" class="btn sec" data-ap-save style="min-height:36px;padding:4px 12px;font-size:13px">记下</button>${apMsg?.id === x.id ? `<small role="status" style="color:var(--${apMsg.bad ? 'red' : 'green'})">${E(apMsg.t)}</small>` : ''}</div></div>`;
   };
   $('view').innerHTML = `<div class="card"><h2>应付 · ${gs.length} 家</h2><p class="hint">谈好的总价减掉已经付的，加上已请款还没付的。有些活还没做完，不等于今天就要付。</p>
@@ -1683,9 +1684,11 @@ $('view').addEventListener('click', async e => {
   const box = b.closest('[data-ap]'), id = box.dataset.ap, due = box.querySelector('[data-ap-due]').value || null, raw = box.querySelector('[data-ap-amt]').value.replace(/[,\s]|RM/gi, '');
   if (raw && !(Number(raw) > 0)) return say('金额要填大于 0 的数字', true);
   b.disabled = true;
-  try { await rpc('pay_contract_due', { p_id: id, p_due: due, p_amount: raw ? Number(raw) : null }); apMsg = { id, t: due ? '已记下' : '已清掉' }; await show(); }
+  try { await rpc('pay_contract_due', { p_id: id, p_due: due, p_amount: raw ? Number(raw) : null }); apMsg = { id, t: due ? '已记下' : '已清掉' };
+    document.querySelectorAll('[data-ap]').forEach(q => { const d = q.querySelector('[data-ap-due]'), a = q.querySelector('[data-ap-amt]'), o = AP.rows.find(r => r.id === q.dataset.ap); if (q.dataset.ap !== id && o && (d.value !== (o.due_on || '') || a.value !== String(o.due_amount ?? ''))) apKeep[q.dataset.ap] = { d: d.value, a: a.value }; });
+    await show(); }
   catch (err) { say(err.message || String(err), true); b.disabled = false; }
-  finally { apMsg = null; }
+  finally { apMsg = null; apKeep = {}; }
 });
 
 // ---------- 首页「今天要做」+ 报表 › 总览（收支、趋势、支出构成） ----------
@@ -1851,11 +1854,16 @@ const usableHTML = u => {
      ${u.jobs.length ? `<div class="scroll"><table class="resp"><thead><tr><th>单</th><th>已收</th><th>已花</th><th>成本比例 %</th><th>还要留</th></tr></thead><tbody>${u.jobs.map(j => `<tr><td><b>${E(j.no)}</b> · ${E(j.name)}</td><td data-l="已收">${RM(j.got)}</td><td data-l="已花">${RM(j.spent)}</td><td data-l="成本比例 %">${E(j.pct)}</td><td data-l="还要留">${RM(j.keep)}</td></tr>`).join('')}</tbody></table></div><p class="hint">已完成、已验收的单不留。</p>` : '<p class="hint">现在没有收了钱还没做完的单。</p>'}
      ${Number(u.unverified) ? `<p class="hint">另外有 ${RM(u.unverified)} 收款财务还没查到账，没有算进来。</p>` : ''}${Number(u.cash_hand) ? `<p class="hint">另外有 ${RM(u.cash_hand)} 现金收款，存进银行后才算进来。</p>` : ''}<p class="hint">只算马币。人民币户口、公司欠个人的垫付、房租等还没请款的开销，都没有算进来。</p></div></details>`;
 };
-const fillUsable = () => { const box = $('own-use'); if (!box) return; if (useCache) box.innerHTML = usableHTML(useCache);
-  return rpc('finance_usable_cash').then(u => { useCache = u; if (box.isConnected) box.innerHTML = u ? usableHTML(u) : ''; }).catch(e => { useCache = null; if (box.isConnected) box.innerHTML = /function|schema cache/i.test(e.message || '') ? '' : `<p class="msg err">「真正能动用的钱」没读到：${E(e.message)}</p>`; }); };
+// 正在填比例时先不重画，等离开输入框再画，不然只打了一半的数字会被存进去
+let useWait = false;
+const useTyping = () => document.activeElement?.matches?.('[data-use-pct]');
+const usePaint = box => { useWait = !!useTyping(); if (!useWait) box.innerHTML = usableHTML(useCache); };
+$('view').addEventListener('focusout', () => setTimeout(() => { const box = $('own-use'); if (useWait && box && useCache && !useTyping()) usePaint(box); }));
+const fillUsable = () => { const box = $('own-use'); if (!box) return; if (useCache) usePaint(box);
+  return rpc('finance_usable_cash').then(u => { useCache = u; if (box.isConnected) { if (u) usePaint(box); else box.innerHTML = ''; } }).catch(e => { useCache = null; if (box.isConnected) box.innerHTML = /function|schema cache/i.test(e.message || '') ? '' : `<p class="msg err">「真正能动用的钱」没读到：${E(e.message)}</p>`; }); };
 $('view').addEventListener('change', async e => { const i = e.target.closest('[data-use-pct]'); if (!i) return; const v = i.value.trim().replace('%', '');
-  if (!(Number(v) >= 1 && Number(v) <= 200)) { say('成本比例请填 1 到 200', true); fillUsable(); return; }
-  i.disabled = true; try { await rpc('finance_cost_pct_set', { p_key: i.dataset.usePct, p_pct: Number(v) }); homeListsAt = 0; say(''); } catch (err) { say(err.message, true); } fillUsable(); });
+  if (!(Number(v) >= 1 && Number(v) <= 200)) { say('成本比例请填 1 到 200', true); i.value = i.defaultValue; return; }
+  i.disabled = true; try { await rpc('finance_cost_pct_set', { p_key: i.dataset.usePct, p_pct: Number(v) }); i.defaultValue = v; homeListsAt = 0; say(''); } catch (err) { say(err.message, true); i.value = i.defaultValue; } i.disabled = false; fillUsable(); });
 let homeOpen = false;
 $('view').addEventListener('toggle', e => { if (e.target.matches?.('[data-use]')) useOpen = e.target.open; else if (e.target.matches?.('.td-more')) homeOpen = e.target.open; }, true);
 // 报表 › 总览：收支、趋势、支出构成、收款进度

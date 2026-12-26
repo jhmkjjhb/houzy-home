@@ -1,4 +1,4 @@
-// 应付：谈好的总价减已付；挂了合同的请款不能再算一次；付了一期付款日要清掉（不然一直喊过期）；补挂旧账不清；店员看不到，店长只看自己店。
+// 应付：谈好的总价减已付；挂了合同的请款不能再算一次；付够这一期才清付款日，付别的旧款、只付一部分都不能清（清早了没人提醒，清晚了会付两次）；同一单没挂合同的要提醒；店员看不到，店长只看自己店。
 import fs from 'node:fs';import assert from 'node:assert/strict';
 const {PGlite}=await import(process.env.RENO_PGLITE_MODULE||'@electric-sql/pglite');const db=new PGlite();let n=0;const ok=(v,m)=>{assert(v,m);n++;};
 const id=i=>`00000000-0000-4000-8000-0000000000${String(i).padStart(2,'0')}`,F=id(1),M=id(2),M2=id(3),W=id(4),S1=id(5),S2=id(6),P=id(7),P2=id(8),O=id(9),C1=id(11),C2=id(12),C3=id(13),C4=id(14),C5=id(15);
@@ -12,7 +12,7 @@ CREATE TABLE orders(id uuid,order_no text);INSERT INTO orders VALUES('${O}','J1'
 CREATE TABLE renovation_audit(project_id uuid,actor uuid,action text,payload jsonb);
 CREATE TABLE renovation_pay_contracts(id uuid PRIMARY KEY,project_id uuid,store_id uuid,item text,payee text,category text,total numeric(14,2),note text,status text,updated_at timestamptz);
 INSERT INTO renovation_pay_contracts VALUES('${C1}','${P}','${S1}','油漆','阿明','labour',10000,'','confirmed'),('${C2}','${P2}','${S2}','电工','Seng','labour',5000,'','draft'),('${C3}','${P}','${S1}','作废','x','labour',900,'','void'),('${C4}','${P}','${S1}','付完','y','labour',900,'','confirmed'),('${C5}','${P}','${S1}','超出','z','labour',1000,'','confirmed');
-CREATE TABLE renovation_expenses(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),store_id uuid DEFAULT '${S1}',project_id uuid,order_id uuid,contract_id uuid,payee text DEFAULT 'q',note text DEFAULT '',amount numeric,currency text DEFAULT 'MYR',status text,paid_on date);
+CREATE TABLE renovation_expenses(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),store_id uuid DEFAULT '${S1}',project_id uuid,order_id uuid,contract_id uuid,payee text DEFAULT 'q',note text DEFAULT '',amount numeric,currency text DEFAULT 'MYR',status text,paid_on date,created_at timestamptz DEFAULT now());
 INSERT INTO renovation_expenses(project_id,contract_id,amount,status) VALUES('${P}','${C1}',3000,'paid'),('${P}','${C1}',2000,'approved'),('${P}','${C1}',500,'pending'),('${P}','${C1}',7777,'rejected'),('${P}','${C4}',900,'paid'),('${P}','${C5}',900,'paid'),('${P}','${C5}',300,'pending');
 INSERT INTO renovation_expenses(project_id,order_id,payee,note,amount,status,currency) VALUES('${P}',NULL,'GCT','运费',800,'approved','MYR'),(NULL,'${O}','厂','',60,'pending','CNY'),(NULL,NULL,'房东','租',1,'paid','MYR');`);
 const sql=fs.readFileSync('supabase/payables_migration.sql','utf8');await db.exec(sql);await db.exec(sql);
@@ -26,12 +26,18 @@ ok(l.rows.filter(x=>x.kind==='request').map(x=>[x.payee,x.no,x.owed,x.currency].
 ok((await list(M2)).rows.map(x=>x.id).join()===C2,'manager sees own store only');await bad(()=>list(W),/只有店长以上/);await bad(()=>due(W,C1,today),/只有店长以上/);await bad(()=>due(M2,C1,today),/只有店长以上/);
 await db.exec('SET ROLE anon');await bad(()=>db.query('SELECT payables_list()'),/permission denied/);await db.exec('RESET ROLE');
 await due(M,C1,today,2500);l=await list(F);ok(g(C1).due_on===today&&g(C1).due_amount===2500&&l.rows[0].id===C1,'dated ones first');ok((await db.query("SELECT count(*)::int c FROM renovation_audit WHERE action='pay_contract_due'")).rows[0].c===1,'audited');
-await bad(()=>due(M,C1,today,7001),/比还没付的 RM 7,000\.00 多/);await bad(()=>due(M,C1,today,0),/大于 0/);await bad(()=>due(M,C1,today,'NaN'),/请再看一次/);await bad(()=>due(M,C1,null,5),/哪天付/);await bad(()=>due(M,C1,'2099-01-01'),/付款日不对/);await bad(()=>due(M,C3,today),/作废/);
-// 付款：日子清掉；补挂更早付的旧账不清
-const old=(await db.query("INSERT INTO renovation_expenses(project_id,amount,status,paid_on) VALUES($1,10,'paid','2026-01-01') RETURNING id",[P])).rows[0].id;
-await db.query('UPDATE renovation_expenses SET contract_id=$1 WHERE id=$2',[C1,old]);ok((await row(C1)).d===today,'linking an old payment keeps the date');
-await db.exec(`UPDATE renovation_expenses SET status='approved' WHERE status='pending' AND contract_id='${C1}'`);ok((await row(C1)).d===today,'approving is not paying');
-await db.query("UPDATE renovation_expenses SET status='paid',paid_on=$2 WHERE amount=2000 AND contract_id=$1",[C1,today]);ok((await row(C1)).d===null&&(await row(C1)).a===null,'paid: waiting for the next date');
-await due(F,C1,today);await db.query('UPDATE renovation_expenses SET note=$1 WHERE contract_id=$2',['x',C1]);ok((await row(C1)).d===today,'other edits do not clear');await due(F,C1,null);ok((await row(C1)).d===null,'can be cleared');
+await bad(()=>due(M,C1,today,4500.01),/比还没请款的 RM 4,500\.00 多/);await bad(()=>due(M,C1,today,0),/大于 0/);await bad(()=>due(M,C1,today,'NaN'),/请再看一次/);await bad(()=>due(M,C1,null,5),/哪天付/);await bad(()=>due(M,C1,'2099-01-01'),/付款日不对/);await bad(()=>due(M,C3,today),/作废/);
+const cur=async c=>{l=await list(F);return g(c);},add=(c,a,s,at='now()',p='q')=>db.query(`INSERT INTO renovation_expenses(project_id,contract_id,amount,status,payee,created_at) VALUES('${P}',$1,$2,$3,$4,${at}) RETURNING id`,[c,a,s,p]);
+let x=await cur(C1);ok(x.next===2500,'requests made before the date was set are not this instalment');
+await db.query("UPDATE renovation_expenses SET status='paid' WHERE amount=2000 AND contract_id=$1",[C1]);x=await cur(C1);ok(x.due_on===today&&x.next===2500,'paying an older request keeps the next instalment');
+await add(C1,1000,'pending');x=await cur(C1);ok(x.next===1500,'part requested');await db.query("UPDATE renovation_expenses SET status='paid' WHERE amount=1000 AND contract_id=$1",[C1]);x=await cur(C1);ok(x.due_on===today&&x.next===1500,'part paid still reminds about the rest');
+await due(M,C1,'2027-03-01',2500);x=await cur(C1);ok(x.due_on==='2027-03-01'&&x.next===1500,'only moving the date does not restart the instalment');
+const o=(await add(null,300,'paid',"now()-interval '90 days'",'别家')).rows[0].id;await db.query('UPDATE renovation_expenses SET contract_id=$1 WHERE id=$2',[C1,o]);x=await cur(C1);ok(x.next===1500,'linking an old payment is not this instalment');
+await add(C1,1500,'paid');x=await cur(C1);ok(x.due_on===null&&x.due_amount===null&&x.next===0&&x.owed===2200,'paid in full, also when entered later: waiting for the next date '+JSON.stringify(x));
+await due(M,C1,today,1500);x=await cur(C1);ok(x.next===1500,'same amount again is a new instalment');
+await db.exec(`UPDATE renovation_pay_contracts SET total=8800 WHERE id='${C1}'`);x=await cur(C1);ok(x.owed===1000&&x.next===500,'never more than what is left');
+await due(F,C1,today);x=await cur(C1);ok(x.next===500&&x.due_amount===null,'no amount = the rest');await add(C1,100,'paid');x=await cur(C1);ok(x.due_on===today&&x.next===400,'stays until all is paid');
+await due(F,C1,null);x=await cur(C1);ok(x.due_on===null&&x.next===0,'can be cleared');
+ok(x.loose===0);await add(null,250,'paid','now()',' 阿明.');await add(null,50,'rejected','now()','阿明');x=await cur(C1);ok(x.loose===250,'same job and payee, not linked: '+x.loose);ok((await cur(C2)).loose===0);
 await due(F,C1,today,100);await db.exec(sql);ok((await row(C1)).a===100,'running the file again keeps dates');
 console.log('payables db: '+n+' checks passed');
