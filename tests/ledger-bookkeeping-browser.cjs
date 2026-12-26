@@ -19,7 +19,7 @@ window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{u
   if(n==='company_ledger_summary')return {data:{currencies:[{currency:'CNY',income:0,expense:10000,net:-10000},{currency:'MYR',income:5000,expense:300,net:4700}]},error:null};
   if(n==='finance_balances')return {data:[{account:'UOB 马币',kind:'bank',currency:'MYR',balance:4700,count:2},{account:'Maybank 马币',kind:'bank',currency:'MYR',balance:0,count:0},{account:'国内银行',kind:'bank',currency:'CNY',balance:-10000,count:1}],error:null};
   if(n==='company_ledger_import'){a.p_rows.forEach(r=>ENTRIES.unshift({...r,id:'new1',status:'review',amount:Number(r.amount)}));return {data:{inserted:1},error:null};}
-  if(n==='company_ledger_transfer'&&!a.p_data.same)return {data:null,error:{code:'HZSAM',message:'总账里已经有银行流水 2026-12-05 的一笔 1000'}};
+  if(n==='company_ledger_transfer'&&!a.p_data.same)return {data:null,error:{code:'HZSAM',message:'x',details:JSON.stringify([{id:'g1',text:'2026-12-04 的一笔 1000（供应商）'},{id:'g2',text:'2026-12-06 的一笔 1000（FX）'}])}};
   if(n==='company_ledger_transfer')return {data:{pair_key:'FX-20261205-abc123',rate:'汇率 1 马币 = 1.54 人民币'},error:null};
   return {data:null,error:null};}})};
 window.XLSX={utils:{book_new:()=>({sheets:[]}),aoa_to_sheet:a=>a,book_append_sheet:(wb,sh,name)=>wb.sheets.push({name,sh})},writeFile:(wb,name)=>{window.__xlsx={name,sheets:wb.sheets};}};})();`;
@@ -27,7 +27,7 @@ const server=http.createServer((q,s)=>{const p=path.join(process.cwd(),decodeURI
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${server.address().port}`;
 const browser=await chromium.launch({channel:'chrome',headless:true});const errors=[];let checks=0;const ok=(v,m)=>{assert(v,m);checks++;};
 try{
- const page=await browser.newPage({viewport:{width:1200,height:1000}});const asked=[];page.on('dialog',d=>{asked.push(d.message());d.accept();});page.on('pageerror',e=>errors.push(e.message));
+ const page=await browser.newPage({viewport:{width:1200,height:1000}});const asked=[];page.on('dialog',d=>{asked.push(d.message());return /供应商/.test(d.message())?d.dismiss():d.accept();});page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>{try{localStorage.setItem('houzy-ledger-side','CNY')}catch{}});
  await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname==='127.0.0.1')return r.continue();if(u.pathname.includes('supabase'))return r.fulfill({contentType:'application/javascript',body:stub});return r.fulfill({contentType:'application/javascript',body:''});});
  await page.goto(base+'/portal/company-ledger.html');await page.waitForFunction(()=>/已载入/.test(document.getElementById('count-note').textContent));await page.locator('#status-filter').selectOption('');
@@ -52,7 +52,7 @@ try{
  await d.locator('[data-t="fa"]').fill('UOB 马币');await d.locator('[data-t="fm"]').fill('10,000');await d.locator('[data-t="ta"]').fill('国内银行');await d.locator('[data-t="tm"]').fill('15400');
  ok(/1 马币 = 1\.54 人民币/.test(await d.locator('#t-rate').innerText()),'rate is shown before saving');
  await d.locator('[data-t-ok]').click();await page.waitForFunction(()=>__calls.some(c=>c.rpc==='company_ledger_transfer'));
- await page.waitForFunction(()=>__calls.filter(c=>c.rpc==='company_ledger_transfer').length===2);const x=await page.evaluate(()=>__calls.filter(c=>c.rpc==='company_ledger_transfer')[1].args.p_data);ok(x.same==='yes'&&asked.some(m=>/是不是就是这一笔/.test(m)),'asks whether it is the imported line');
+ await page.waitForFunction(()=>__calls.filter(c=>c.rpc==='company_ledger_transfer').length===2);const x=await page.evaluate(()=>__calls.filter(c=>c.rpc==='company_ledger_transfer')[1].args.p_data);ok(x.same==='g2'&&asked.some(m=>/是不是就是这一笔/.test(m)),'asks whether it is the imported line');
  ok(x.from_amount===10000&&x.to_amount===15400&&x.from_currency==='MYR'&&x.to_currency==='CNY'&&x.from_account==='UOB 马币'&&x.to_account==='国内银行','both sides sent exactly as typed (comma in 10,000 handled)');
  await page.waitForFunction(()=>/FX-20261205/.test(document.getElementById('message').textContent));checks++;
  await page.locator('#open-transfer').click();await d.locator('[data-t-ok]').click();ok(/请选转出和转入的户口/.test(await d.locator('#t-err').innerText()),'empty exchange is refused with a reason');await d.locator('[data-t-cancel]').click();

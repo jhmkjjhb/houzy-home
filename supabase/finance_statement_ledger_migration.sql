@@ -15,7 +15,8 @@ CREATE OR REPLACE FUNCTION public._ledger_twin(p_id uuid) RETURNS text LANGUAGE 
    AND ((e.status = 'paid' AND g.entry_date BETWEEN least(coalesce(e.spent_on, e.paid_on), e.paid_on) - 5 AND e.paid_on + 5) OR (e.status = 'approved' AND g.entry_date BETWEEN e.spent_on - 5 AND e.spent_on + 60))
   WHERE NOT EXISTS (SELECT 1 FROM company_ledger_entries x WHERE x.expense_id = e.id AND x.status <> 'void')),
  hit AS (
-  SELECT 1 n, abs(coalesce(paid_on, spent_on) - entry_date) far, CASE WHEN status = 'paid' THEN to_char(paid_on, 'YYYY-MM-DD') || ' 已付给 ' ELSE to_char(spent_on, 'YYYY-MM-DD') || ' 已批准、还没点已付：' END || payee w FROM c WHERE amount = want
+  SELECT 0 n, 0 far, split_part(review_note, ' · ', 1) w FROM g WHERE status = 'review' AND review_note LIKE '疑似%' -- 财务还没看过的疑似重复，不能自动归
+  UNION ALL SELECT 1, abs(coalesce(paid_on, spent_on) - entry_date) far, CASE WHEN status = 'paid' THEN to_char(paid_on, 'YYYY-MM-DD') || ' 已付给 ' ELSE to_char(spent_on, 'YYYY-MM-DD') || ' 已批准、还没点已付：' END || payee w FROM c WHERE amount = want
   UNION ALL SELECT 2, 0, '两张请款加起来刚好是这个数：' || a.payee || ' ' || a.amount || ' + ' || b.payee || ' ' || b.amount FROM c a JOIN c b ON a.id < b.id AND a.amount + b.amount = a.want)
  SELECT w FROM hit ORDER BY n, far LIMIT 1
 $$;
@@ -96,7 +97,7 @@ BEGIN
    INSERT INTO company_ledger_entries(entry_date, currency, account_name, direction, entry_kind, amount, description, counterparty, source_file, source_key, review_note, status)
      VALUES (v_day, 'MYR', acct, v_side, 'unclassified', v_amt, left(coalesce(x->>'desc', ''), 800), left(coalesce(x->>'cp', ''), 200), left(coalesce(x->>'file', ''), 200), 'stmt:' || (x->>'key'), concat_ws(' · ', v_sus, '从 UOB 流水自动记入，待财务复核'), 'review')
      RETURNING id INTO v_id;
-   n_new := n_new + 1;
+   used := used || v_id; n_new := n_new + 1;
   ELSE n_had := n_had + 1; END IF;
   SELECT * INTO g FROM company_ledger_entries WHERE id = v_id FOR UPDATE;
   IF g.expense_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM renovation_expenses WHERE id = g.expense_id AND status IN ('pending', 'approved', 'paid')) THEN g.expense_id := NULL; g.expense_where := ''; END IF; -- 归过的那笔已作废，可以重新归
@@ -104,7 +105,7 @@ BEGIN
   IF g.status <> 'void' AND g.entry_kind IN ('unclassified', 'operating_expense', 'income') AND g.expense_id IS NULL AND g.asset_id IS NULL AND g.income_project_id IS NULL AND g.income_order_id IS NULL AND (btrim(g.income_note) = '' OR (coalesce(v_ref->>'kind', '') IN ('renovation', 'order') AND g.income_note !~* '利息|interest')) AND coalesce(g.entry_date > k, true) THEN
    v_rid := NULL; v_proj := NULL; v_order := NULL; v_cnt := 0;
    IF v_side = 'out' AND coalesce(v_ref->>'kind', 'expense') = 'expense' THEN
-    IF v_ref->>'id' IS NOT NULL THEN SELECT id INTO v_rid FROM renovation_expenses e WHERE id = (v_ref->>'id')::uuid AND status = 'paid' AND currency = 'MYR' AND abs(amount - g.amount) <= g.amount * 0.02 AND NOT EXISTS (SELECT 1 FROM company_ledger_entries y WHERE y.expense_id = e.id AND y.status <> 'void'); -- 财务亲手选的，允许差手续费（2% 内）
+    IF v_ref->>'id' IS NOT NULL THEN SELECT id INTO v_rid FROM renovation_expenses e WHERE id = (v_ref->>'id')::uuid AND status = 'paid' AND currency = 'MYR' AND abs(amount - g.amount) <= greatest(1, g.amount * 0.02) AND NOT EXISTS (SELECT 1 FROM company_ledger_entries y WHERE y.expense_id = e.id AND y.status <> 'void'); -- 财务亲手选的，允许差手续费（RM1 或 2% 内，和页面一样）
      IF v_rid IS NULL THEN RAISE EXCEPTION '这笔付款和流水对不上，或已经对过别的流水，请重新导入流水'; END IF;
     ELSE
      SELECT id INTO v_rid FROM renovation_expenses e WHERE bank_key = x->>'key' AND status = 'paid' AND NOT EXISTS (SELECT 1 FROM company_ledger_entries y WHERE y.expense_id = e.id AND y.status <> 'void') LIMIT 1;
@@ -161,7 +162,7 @@ BEGIN
  IF g.status = 'void' THEN RAISE EXCEPTION '已作废的不能归'; END IF;
  IF g.expense_id IS NOT NULL AND EXISTS (SELECT 1 FROM renovation_expenses WHERE id = g.expense_id AND status IN ('pending', 'approved', 'paid')) THEN RAISE EXCEPTION '这笔已经归到 %', g.expense_where; END IF;
  IF g.amount <= 0 OR g.entry_date IS NULL THEN RAISE EXCEPTION '请先补齐日期和金额'; END IF;
- IF coalesce(p_data->>'not_dup', '') <> 'true' AND public._ledger_twin(g.id) IS NOT NULL THEN RAISE EXCEPTION '系统里已有一笔同金额的请款：%。再归一次，成本会算两次', public._ledger_twin(g.id) USING ERRCODE = 'HZDUP'; END IF;
+ IF coalesce(p_data->>'not_dup', '') <> 'true' AND public._ledger_twin(g.id) IS NOT NULL THEN RAISE EXCEPTION '这笔钱可能已经记过：%。再归一次，成本会算两次', public._ledger_twin(g.id) USING ERRCODE = 'HZDUP'; END IF;
  IF coalesce(p_data->>'project_id', '') <> '' THEN
   SELECT * INTO p FROM renovation_projects WHERE id = (p_data->>'project_id')::uuid;
   IF p.id IS NULL OR NOT public._expense_project_ok(p.id) THEN RAISE EXCEPTION '这张整装单还没确认合同，不能记支出'; END IF;
@@ -259,14 +260,20 @@ END $function$;
 -- 手工记账时，流水可能已经导进来一行：找前后 5 天、同方向同金额、还没归、也不像别的请款的那一行
 DROP FUNCTION IF EXISTS public._ledger_open_uob(text,text,text,numeric,date);
 CREATE OR REPLACE FUNCTION public._ledger_open_uob(p_acct text, p_cur text, p_side text, p_amt numeric, p_day date, p_same text, p_stmt_only boolean DEFAULT false) RETURNS uuid LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public','pg_temp' AS $$
-DECLARE v uuid; d date; w text; n int;
+DECLARE v uuid; c jsonb;
 BEGIN
+ -- p_same：空 = 有候选就先问；no = 财务说都不是，另记；编号 = 就是那一行
  IF p_same = 'no' OR coalesce(p_acct, '') !~* 'uob' OR p_cur IS DISTINCT FROM 'MYR' OR p_day IS NULL THEN RETURN NULL; END IF;
- SELECT count(*) OVER (), id, entry_date, left(coalesce(nullif(description, ''), nullif(counterparty, ''), '没有摘要'), 80) INTO n, v, d, w FROM company_ledger_entries WHERE currency = 'MYR' AND account_name ~* 'uob' AND direction = p_side AND amount = p_amt AND abs(entry_date - p_day) <= 5 AND status <> 'void'
+ SELECT jsonb_agg(jsonb_build_object('id', z.id, 'text', z.w) ORDER BY z.far, z.created_at) INTO c FROM (SELECT id, abs(entry_date - p_day) far, created_at, to_char(entry_date, 'YYYY-MM-DD') || ' 的一笔 ' || amount || '（' || left(coalesce(nullif(description, ''), nullif(counterparty, ''), '没有摘要'), 80) || '）' || coalesce('，也像：' || public._ledger_twin(id), '') w
+  FROM company_ledger_entries WHERE currency = 'MYR' AND account_name ~* 'uob' AND direction = p_side AND amount = p_amt AND abs(entry_date - p_day) <= 5 AND status <> 'void'
   AND entry_date > coalesce(public._finance_locked_through(), '-infinity') AND entry_kind IN ('unclassified', 'operating_expense') AND expense_id IS NULL AND asset_id IS NULL AND income_project_id IS NULL AND income_order_id IS NULL AND btrim(income_note) = '' AND btrim(pair_key) = ''
-  AND (NOT p_stmt_only OR source_key LIKE 'stmt:%') AND public._ledger_twin(id) IS NULL ORDER BY abs(entry_date - p_day), created_at LIMIT 1;
- IF v IS NULL OR p_same = 'yes' THEN RETURN v; END IF;
- RAISE EXCEPTION '总账里已经有银行流水 % 的一笔 %（%），还没归类', d, p_amt, w USING ERRCODE = 'HZSAM';
+  AND (NOT p_stmt_only OR source_key LIKE 'stmt:%')) z;
+ IF coalesce(p_same, '') <> '' THEN
+  SELECT (q->>'id')::uuid INTO v FROM jsonb_array_elements(c) q WHERE q->>'id' = p_same;
+  IF v IS NULL THEN RAISE EXCEPTION '总账那一笔刚被改过，请刷新再试'; END IF;
+  RETURN v; END IF;
+ IF c IS NULL THEN RETURN NULL; END IF;
+ RAISE EXCEPTION '总账里已经有银行流水 %，还没归类', c->0->>'text' USING ERRCODE = 'HZSAM', DETAIL = c::text;
 END $$;
 
 -- 总账手工新增、还垫付、导入旧总账：流水已经记过的不再多记一笔
@@ -329,14 +336,14 @@ CREATE OR REPLACE FUNCTION public.company_ledger_import(p_rows jsonb)
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$
-DECLARE x jsonb; n integer:=0; skipped integer:=0; v_key text; v_id uuid; v_cur text; v_dir text; v_amt numeric; v_day date;
+DECLARE x jsonb; n integer:=0; skipped integer:=0; v_key text; v_id uuid; v_cur text; v_dir text; v_amt numeric; v_day date; v_sus text;
 BEGIN
  IF NOT public._is_finance() THEN RAISE EXCEPTION '仅公司财务和管理员可操作总账' USING ERRCODE='42501'; END IF;
  IF jsonb_typeof(p_rows) IS DISTINCT FROM 'array' OR jsonb_array_length(p_rows)>500 THEN RAISE EXCEPTION '每次最多导入500行'; END IF;
  FOR x IN SELECT value FROM jsonb_array_elements(p_rows) LOOP
   v_key:=nullif(x->>'source_key','');
   IF v_key IS NULL THEN RAISE EXCEPTION '导入行缺少来源编号'; END IF;
-  v_cur:=upper(coalesce(nullif(x->>'currency',''),'CNY')); v_dir:=CASE WHEN x->>'direction'='in' THEN 'in' ELSE 'out' END; v_amt:=greatest(0,coalesce(nullif(x->>'amount','')::numeric,0)); v_day:=nullif(x->>'entry_date','')::date; v_id:=NULL;
+  v_cur:=upper(coalesce(nullif(x->>'currency',''),'CNY')); v_dir:=CASE WHEN x->>'direction'='in' THEN 'in' ELSE 'out' END; v_amt:=greatest(0,coalesce(nullif(x->>'amount','')::numeric,0)); v_day:=nullif(x->>'entry_date','')::date; v_id:=NULL; v_sus:=NULL;
   IF v_key LIKE 'manual:%' THEN
    v_id:=public._ledger_open_uob(x->>'account_name',v_cur,v_dir,v_amt,v_day,x->>'same',true);
    IF v_id IS NOT NULL THEN -- 就是流水那一笔：在那一行上写清楚用途，不另记
@@ -347,15 +354,16 @@ BEGIN
   ELSIF v_cur='MYR' AND x->>'account_name'~*'uob' THEN -- 整份旧总账：流水记过的同一天同金额，一笔抵一笔
    IF EXISTS(SELECT 1 FROM company_ledger_entries WHERE v_key=ANY(stmt_keys)) THEN skipped:=skipped+1; CONTINUE; END IF;
    IF NOT EXISTS(SELECT 1 FROM company_ledger_entries WHERE source_key=v_key) THEN
-    SELECT id INTO v_id FROM company_ledger_entries e WHERE source_key LIKE 'stmt:%' AND status<>'void' AND direction=v_dir AND amount=v_amt AND entry_date=v_day AND (public._finance_locked_through() IS NULL OR entry_date>public._finance_locked_through()) AND NOT EXISTS(SELECT 1 FROM unnest(e.stmt_keys) q WHERE q NOT LIKE 'bank:%') ORDER BY created_at LIMIT 1;
+    SELECT id INTO v_id FROM company_ledger_entries e WHERE currency='MYR' AND account_name~*'uob' AND source_key NOT LIKE 'uob-%' AND (source_key LIKE 'stmt:%' OR EXISTS(SELECT 1 FROM unnest(e.stmt_keys) q WHERE q LIKE 'bank:%')) AND status<>'void' AND direction=v_dir AND amount=v_amt AND entry_date=v_day AND (public._finance_locked_through() IS NULL OR entry_date>public._finance_locked_through()) AND NOT EXISTS(SELECT 1 FROM unnest(e.stmt_keys) q WHERE q NOT LIKE 'bank:%') ORDER BY created_at LIMIT 1;
     IF v_id IS NOT NULL THEN UPDATE company_ledger_entries SET stmt_keys=array_append(stmt_keys,v_key) WHERE id=v_id; skipped:=skipped+1; CONTINUE; END IF;
+    SELECT '疑似和银行流水 '||to_char(entry_date,'YYYY-MM-DD')||' 那笔同一笔钱。是的话，把其中一笔作废' INTO v_sus FROM company_ledger_entries WHERE currency='MYR' AND account_name~*'uob' AND source_key LIKE 'stmt:%' AND status<>'void' AND direction=v_dir AND amount=v_amt AND entry_date<>v_day AND abs(entry_date-v_day)<=5 ORDER BY abs(entry_date-v_day) LIMIT 1;
    END IF;
   END IF;
   INSERT INTO public.company_ledger_entries(entry_date,currency,account_name,direction,entry_kind,amount,category,description,counterparty,project_ref,voucher_ref,pair_key,source_file,source_sheet,source_row,source_key,raw_date,raw_category,review_note,status)
   VALUES(nullif(x->>'entry_date','')::date,upper(coalesce(nullif(x->>'currency',''),'CNY')),
    coalesce(x->>'account_name',''),CASE WHEN x->>'direction'='in' THEN 'in' ELSE 'out' END,
    CASE WHEN x->>'entry_kind' IN ('income','operating_expense','capital','shareholder_loan','owner_advance','owner_repayment','intercompany','transfer','fx_exchange','opening_balance') THEN x->>'entry_kind' ELSE 'unclassified' END,
-   greatest(0,coalesce(nullif(x->>'amount','')::numeric,0)),coalesce(x->>'category',''),coalesce(x->>'description',''),coalesce(x->>'counterparty',''),coalesce(x->>'project_ref',''),coalesce(x->>'voucher_ref',''),coalesce(x->>'pair_key',''),coalesce(x->>'source_file',''),coalesce(x->>'source_sheet',''),nullif(x->>'source_row','')::integer,v_key,coalesce(x->>'raw_date',''),coalesce(x->>'raw_category',''),coalesce(x->>'review_note','待财务复核'), 'review')
+   greatest(0,coalesce(nullif(x->>'amount','')::numeric,0)),coalesce(x->>'category',''),coalesce(x->>'description',''),coalesce(x->>'counterparty',''),coalesce(x->>'project_ref',''),coalesce(x->>'voucher_ref',''),coalesce(x->>'pair_key',''),coalesce(x->>'source_file',''),coalesce(x->>'source_sheet',''),nullif(x->>'source_row','')::integer,v_key,coalesce(x->>'raw_date',''),coalesce(x->>'raw_category',''),concat_ws(' · ',v_sus,coalesce(x->>'review_note','待财务复核')), 'review')
   ON CONFLICT(source_key) DO NOTHING;
   IF FOUND THEN n:=n+1; ELSE skipped:=skipped+1; END IF;
  END LOOP;
@@ -395,7 +403,7 @@ BEGIN
  RETURN jsonb_build_object('id', v_id, 'linked', v_linked, 'where', '公司总账 · 银行利息');
 END $function$;
 
--- 已付请款改记兑换人民币：银行晚几天扣款也认得出（只放宽日期）
+-- 已付请款改记兑换人民币：银行晚几天扣款的，先问是不是那一笔
 CREATE OR REPLACE FUNCTION public.expense_to_fx_exchange(p_id uuid, p_data jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -427,9 +435,10 @@ BEGIN
  SELECT id INTO v_out FROM company_ledger_entries WHERE expense_id = p_id AND status <> 'void' LIMIT 1;
  IF v_out IS NULL THEN
   SELECT id INTO v_out FROM company_ledger_entries
-   WHERE currency = 'MYR' AND direction = 'out' AND amount = e.amount AND asset_id IS NULL AND (entry_date = v_date OR (abs(entry_date - v_date) <= 5 AND account_name ~* 'uob' AND 1 = (SELECT count(*) FROM company_ledger_entries z WHERE z.currency = 'MYR' AND z.direction = 'out' AND z.account_name ~* 'uob' AND z.amount = e.amount AND abs(z.entry_date - v_date) <= 5 AND z.status <> 'void' AND z.expense_id IS NULL AND z.asset_id IS NULL AND z.pair_key = '' AND z.entry_kind IN ('unclassified', 'operating_expense')))) AND entry_date > coalesce(public._finance_locked_through(), '-infinity') AND status <> 'void'
+   WHERE currency = 'MYR' AND direction = 'out' AND amount = e.amount AND asset_id IS NULL AND entry_date = v_date AND entry_date > coalesce(public._finance_locked_through(), '-infinity') AND status <> 'void'
      AND expense_id IS NULL AND pair_key = '' AND entry_kind IN ('unclassified', 'operating_expense')
    ORDER BY abs(entry_date - v_date), created_at LIMIT 1;
+  IF v_out IS NULL THEN v_out := public._ledger_open_uob(v_myr_acct, 'MYR', 'out', e.amount, v_date, p_data->>'same'); END IF; -- 银行晚几天扣的：先问是哪一笔
  END IF;
  IF v_out IS NOT NULL THEN
   UPDATE company_ledger_entries SET entry_kind = 'fx_exchange', expense_id = NULL, expense_where = '', pair_key = v_pair, status = 'confirmed',
@@ -478,7 +487,7 @@ BEGIN
   SELECT * INTO g FROM company_ledger_entries WHERE id = (p_data->>'ledger_id')::uuid FOR UPDATE;
   IF g.id IS NULL OR g.direction <> 'out' OR g.status = 'void' THEN RAISE EXCEPTION '只有支出能记成门店资产'; END IF;
   IF g.expense_id IS NOT NULL OR g.asset_id IS NOT NULL THEN RAISE EXCEPTION '这笔已经归过了'; END IF;
-  IF coalesce(p_data->>'not_dup', '') <> 'true' AND public._ledger_twin(g.id) IS NOT NULL THEN RAISE EXCEPTION '系统里已有一笔同金额的请款：%。再归一次，成本会算两次', public._ledger_twin(g.id) USING ERRCODE = 'HZDUP'; END IF;
+  IF coalesce(p_data->>'not_dup', '') <> 'true' AND public._ledger_twin(g.id) IS NOT NULL THEN RAISE EXCEPTION '这笔钱可能已经记过：%。再归一次，成本会算两次', public._ledger_twin(g.id) USING ERRCODE = 'HZDUP'; END IF;
   IF g.currency = v_cur THEN v_amt := g.amount; v_rate := NULL;
   ELSE IF v_rate IS NULL OR v_rate <= 0 THEN RAISE EXCEPTION '请填汇率'; END IF; v_amt := round(g.amount * v_rate, 2); END IF;
   v_src := 'ledger'; v_start := date_trunc('month', coalesce(nullif(p_data->>'start_month', '')::date, g.entry_date))::date;

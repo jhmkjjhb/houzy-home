@@ -273,7 +273,7 @@ const thisMonth = () => new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 7
 const otypeFxHTML = (o, prefix) => o.otype === 'fx_cny' ? `<p class="hint" style="margin:-4px 0 8px">马币换人民币不是经营成本：这笔会从门店开销里撤掉，在公司总账记成「换汇」，马币转出和人民币转入配成一对，写上汇率。</p><div class="row"><label>收到多少人民币<input data-${prefix}ocny inputmode="decimal" value="${E(o.ocny || '')}" placeholder="例：14500"></label><label>人民币转入哪个户口<select data-${prefix}ocnyacct>${['国内银行', '支付宝', '微信'].map(a => `<option${(o.ocnyacct || '国内银行') === a ? ' selected' : ''}>${a}</option>`).join('')}</select></label></div>` : '';
 const otypeHTML = (o, prefix) => `<label>开销小类<div class="pick">${Object.entries(OTYPE).map(([k, n]) => `<button type="button" data-${prefix}otype="${k}" class="${o.otype === k ? 'on' : ''}">${n}</button>`).join('')}${isFin() ? `<button type="button" data-${prefix}otype="fx_cny" class="${o.otype === 'fx_cny' ? 'on' : ''}">兑换人民币</button>` : ''}${isFin() || isMgr() ? ExpenseTypes.addBtn() : ''}</div></label>${isFin() || isMgr() ? ExpenseTypes.delBtn(o.otype) : ''}${otypeFxHTML(o, prefix)}${o.otype === 'salary' || o.otype === 'statutory' ? `<div class="row"><label>${o.otype === 'salary' ? '哪个员工' : '哪个员工（全员一起交就写「全员」）'}<input data-${prefix}ostaff value="${E(o.ostaff || '')}" maxlength="80" placeholder="员工名字"></label><label>哪个月的${o.otype === 'salary' ? '工资' : '社保'}<input type="month" data-${prefix}omonth value="${E(o.omonth || thisMonth())}"></label></div>` : ''}`;
 const otypeMiss = o => !o.otype ? '开销小类' : (o.otype === 'fx_cny' && !(Number(String(o.ocny || '').replace(/,/g, '')) > 0)) ? '收到多少人民币' : (o.otype === 'salary' && !String(o.ostaff || '').trim()) ? '哪个员工' : '';
-const otypeSave = (id, o) => o.otype === 'fx_cny' ? rpc('expense_to_fx_exchange', { p_id: id, p_data: { cny_amount: Number(String(o.ocny).replace(/,/g, '')), cny_account: o.ocnyacct || '国内银行', myr_account: o.acct || '' } }) : o.otype ? rpc('expense_set_overhead_type', { p_id: id, p_type: o.otype, p_staff: String(o.ostaff || '').trim(), p_month: o.otype === 'salary' || o.otype === 'statutory' ? (o.omonth || thisMonth()) : '' }) : null;
+const otypeSave = (id, o) => o.otype === 'fx_cny' ? sameAsk(k => rpc('expense_to_fx_exchange', { p_id: id, p_data: { ...k, cny_amount: Number(String(o.ocny).replace(/,/g, '')), cny_account: o.ocnyacct || '国内银行', myr_account: o.acct || '' } })) : o.otype ? rpc('expense_set_overhead_type', { p_id: id, p_type: o.otype, p_staff: String(o.ostaff || '').trim(), p_month: o.otype === 'salary' || o.otype === 'statutory' ? (o.omonth || thisMonth()) : '' }) : null;
 const DOC = { invoice: '正式发票', receipt: '收据', voucher: '付款签收单', claim: '工人请款单' };
 const ST = { pending: '待店长批准', approved: '待财务付款', paid: '已付', rejected: '已退回', void: '已撤回' };
 const MANAGER = ['store_manager', 'regional_manager', 'general_manager', 'admin', 'superadmin'];
@@ -1179,9 +1179,11 @@ async function readStatement(file) {
     const h = rows[hi].map(c => String(c).trim()), col = re => h.findIndex(c => re.test(c));
     const cDate = col(/交易日期|transaction date|txn date/i) >= 0 ? col(/交易日期|transaction date|txn date/i) : col(/日期|date/i);
     const cDesc = col(/描述|说明|description|particular|details/i), cIn = col(/存入|deposit|credit/i), cOut = col(/支取|withdraw|debit/i);
+    // 整列支取都写成负数的是格式，取正数；正负混着的才是冲正
+    const neg = c => { const v = c < 0 ? [] : rows.slice(hi + 1).filter(r => dayOf(r[cDate])).map(r => numOf(r[c])).filter(Boolean); return v.length > 0 && v.every(x => x < 0) ? -1 : 1; }, sIn = neg(cIn), sOut = neg(cOut);
     for (const r of rows.slice(hi + 1)) {
       const d = dayOf(r[cDate]); if (!d) continue;
-      let inn = cIn >= 0 ? numOf(r[cIn]) : 0, out = cOut >= 0 ? numOf(r[cOut]) : 0; if (inn < 0) { out = -inn; inn = 0; } else if (out < 0) { inn = -out; out = 0; } if (!inn && !out) continue; // 冲正写成负数的，记到另一边
+      let inn = cIn >= 0 ? sIn * numOf(r[cIn]) : 0, out = cOut >= 0 ? sOut * numOf(r[cOut]) : 0; if (inn < 0) { out = -inn; inn = 0; } else if (out < 0) { inn = -out; out = 0; } if (!inn && !out) continue; // 冲正写成负数的，记到另一边
       const parts = String(r[cDesc] ?? '').split(/\n/).map(x => x.trim()).filter(Boolean), BANK = /^(GEB|PSM|HLB|PBB|TNGD|ABMB|OCBC|CIMB|UOB|SCCH|MBB|RHB|AMB|AMBB|BSN|BIMB|AFFIN|ALLIANCE)\s+/;
       const cp = (parts.find(x => BANK.test(x)) || '').replace(BANK, '').split('||')[0].trim(), purpose = parts.slice(1).filter(x => !BANK.test(x) && x !== 'DR').join(' / ');
       const desc = parts.join(' ').replace(/\s+/g, ' ').trim(), base = `bank:${d}:${out ? 'out' : 'in'}:${(out || inn).toFixed(2)}:${desc.slice(0, 60)}`;
@@ -1207,7 +1209,13 @@ function pairUp(lines, recs, side) {
   return pairs;
 }
 // 流水里可能已经有这一笔：问清楚是同一笔还是另一笔
-async function sameAsk(run) { try { return await run({}); } catch (e) { if (e.code !== 'HZSAM') throw e; return run({ same: confirm(`${e.message}。\n\n是不是就是这一笔？\n「确定」= 是同一笔，直接用那一行，不多记\n「取消」= 是另一笔钱，另外记一笔`) ? 'yes' : 'no' }); } }
+async function sameAsk(run) {
+  try { return await run({}); } catch (e) {
+    if (e.code !== 'HZSAM') throw e;
+    const hit = JSON.parse(e.details || '[]').find((c, i, a) => confirm(`总账里已经有银行流水 ${c.text}。\n\n是不是就是这一笔？${a.length > 1 ? `（第 ${i + 1} 笔，共 ${a.length} 笔）` : ''}\n「确定」= 是同一笔，直接用那一行，不多记\n「取消」= 不是${i + 1 < a.length ? '，看下一笔' : '，另外记一笔'}`));
+    return run({ same: hit ? hit.id : 'no' });
+  }
+}
 const stmtLine = (l, file, ref) => ({ key: l.key, d: l.d, side: l.out ? 'out' : 'in', amount: l.out || l.inn, desc: l.desc, cp: l.cp || l.purpose || '', file, ref });
 async function runStatement(file) {
   const lines = await readStatement(file);
@@ -1279,7 +1287,7 @@ function stmtAiLine(l) {
 }
 async function stmtAiRun() {
   const S = stmt, todo = S.bankOnly.filter(l => !l.assigned && !l.ai && (!l.hit || isInterest(l))); let engine = '';
-  const set = (l, a) => { l.ai = a; l.pick = !!stmtPlan(l)?.act && a.confidence >= 0.8; };
+  const set = (l, a) => { l.ai = a; l.pick = !!stmtPlan(l)?.act && a.confidence >= 0.8 && !l.suspect; };
   todo.filter(isInterest).forEach(l => set(l, { kind: 'income', dest: 'income_other', source_note: '银行利息', confidence: 1, reason: '描述写明是利息' }));
   const ask = todo.filter(l => !l.ai);
   stmtAiBusy = true; await VIEWS.bankout();
@@ -1340,7 +1348,7 @@ $('view').addEventListener('change', e => { if (tab === 'bankout' && e.target.ma
 $('view').addEventListener('click', e => {
   if (tab !== 'bankout') return;
   if (e.target.closest('[data-stmt-clear]')) { stmt = null; guarded(VIEWS.bankout); return; }
-  const as = e.target.closest('[data-stmt-assign]'); if (as) { bankAssignOpen(stmt.lines[Number(as.dataset.stmtAssign)]); return; }
+  const as = e.target.closest('[data-stmt-assign]'); if (as) { const l = stmt.lines[Number(as.dataset.stmtAssign)]; if (!l.suspect || confirm(`${l.suspect}。\n\n确定是另一笔钱，才点「确定」继续归；是同一笔就点「取消」，到公司总账作废其中一笔。`)) bankAssignOpen(l); return; }
   if (e.target.closest('[data-stmt-ai]')) { if (!stmtAiBusy) guarded(stmtAiRun); return; }
   const ap = e.target.closest('[data-stmt-ai-apply]'); if (ap) { if (!stmtAiBusy) guarded(() => stmtAiApply(ap)); return; }
   const it = e.target.closest('[data-stmt-interest]');
@@ -1934,10 +1942,10 @@ function storeCostHTML(ex) {
 $('view').addEventListener('change', e => { if (e.target.matches('[data-cost-month]')) { costMonth = e.target.value; guarded(VIEWS.month); } });
 $('view').addEventListener('click', e => { if (e.target.closest('[data-cost-otype]')) { tab = 'otype'; show(); } });
 VIEWS.month = async () => {
-  const [ov, ex] = await Promise.all([getOV(), rpc('finance_cost_breakdown')]); OV = ov;
+  const [ov, ex] = await Promise.all([getOV(), rpc('finance_cost_breakdown').catch(e => { if (/schema cache|could not find the function/i.test(e.message || '')) return null; throw e; })]); OV = ov;
   const store = Object.fromEntries(T.all_stores.map(s => [s.id, s.name])), ms = OV.months.filter(m => !boardStore || m.store_id === boardStore);
   if (tab !== 'month') return;
-  $('view').innerHTML = `<div class="card"><h2>门店月账</h2><label style="max-width:260px">门店<select data-month-store><option value="">全部门店</option>${liveStores().map(x => `<option value="${x.id}"${boardStore === x.id ? ' selected' : ''}>${E(x.name)}</option>`).join('')}</select></label></div>${storeCostHTML(ex || [])}<div class="card"><h2>每月收支明细</h2><p class="hint">收入 = 当月收到的整装款（扣退款）+ 普通订单收款；支出按单据日期算；门店开销是房租、水电、办公等。马币和新币分开列，不相加。这是管理账，报税还要会计按规定做。</p>
+  $('view').innerHTML = `<div class="card"><h2>门店月账</h2><label style="max-width:260px">门店<select data-month-store><option value="">全部门店</option>${liveStores().map(x => `<option value="${x.id}"${boardStore === x.id ? ' selected' : ''}>${E(x.name)}</option>`).join('')}</select></label></div>${ex ? storeCostHTML(ex) : '<div class="card"><p class="hint">工资、固定、浮动的拆分还没开通：需要先在数据库运行 SQL。</p></div>'}<div class="card"><h2>每月收支明细</h2><p class="hint">收入 = 当月收到的整装款（扣退款）+ 普通订单收款；支出按单据日期算；门店开销是房租、水电、办公等。马币和新币分开列，不相加。这是管理账，报税还要会计按规定做。</p>
    <div class="scroll"><table class="resp"><thead><tr><th>月份 · 门店</th><th>整装收款</th><th>订单收款</th><th>整装支出</th><th>订单支出</th><th>门店开销</th><th>结余</th></tr></thead><tbody>
    ${ms.map(m => { const c = m.currency, net = m.income - m.project_cost - m.order_cost - m.overhead; return `<tr><td>${E(m.month)} · ${E(store[m.store_id] || '')}${c !== 'MYR' ? ' · ' + E(c) : ''}</td><td data-l="整装收款">${money(m.reno_income, c)}</td><td data-l="订单收款">${money(m.goods_income, c)}</td><td data-l="整装支出">${money(m.project_cost, c)}</td><td data-l="订单支出">${money(m.order_cost, c)}</td><td data-l="门店开销">${money(m.overhead, c)}</td><td data-l="结余" class="${net < 0 ? 'bad' : 'good'}">${money(net, c)}</td></tr>`; }).join('') || '<tr><td colspan="7">还没有数据。</td></tr>'}
    </tbody></table></div><p class="hint">普通订单还没开始记支出时，「订单支出」会偏少、结余会偏高。门店开销里已经含门店资产的每月分摊。</p></div>

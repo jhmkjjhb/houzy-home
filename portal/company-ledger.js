@@ -128,7 +128,7 @@
   };
  }
  // 流水里可能已经有这一笔：问清楚是同一笔还是另一笔
- async function sameAsk(run){const r=await run({});if(r.error?.code!=='HZSAM')return r;return run({same:confirm(r.error.message+'。\n\n是不是就是这一笔？\n「确定」= 是同一笔，直接用那一行，不多记\n「取消」= 是另一笔钱，另外记一笔')?'yes':'no'});}
+ async function sameAsk(run){const r=await run({});if(r.error?.code!=='HZSAM')return r;const hit=JSON.parse(r.error.details||'[]').find((c,i,a)=>confirm(`总账里已经有银行流水 ${c.text}。\n\n是不是就是这一笔？${a.length>1?`（第 ${i+1} 笔，共 ${a.length} 笔）`:''}\n「确定」= 是同一笔，直接用那一行，不多记\n「取消」= 不是${i+1<a.length?'，看下一笔':'，另外记一笔'}`));return run({same:hit?hit.id:'no'});}
  // 系统里已有同金额的请款：先问清楚，确定是另一笔才再记一次
  async function dupAsk(run){let r=await run({});if(r.error?.code==='HZDUP'){if(!confirm(r.error.message+'。\n\n如果就是同一笔：点「取消」，到「银行核对 → 付款对账」导入流水，把它们配上。\n确定是两笔不同的钱，才点「确定」再记一次。'))throw new Error('没有记：'+r.error.message);r=await run({not_dup:'true'});}return r;}
  async function attachSave(x,d){if(d.asset){const {data,error}=await dupAsk(k=>sb.rpc('finance_asset_create',{p_data:{...k,ledger_id:x.id,store_id:d.store_id,name:d.name,months:d.months,fx_rate:d.fx_rate,note:d.note}}));if(error)throw error;return data;}const ot=d.otype;delete d.otype;const {data,error}=await dupAsk(k=>sb.rpc('company_ledger_to_expense',{p_entry:x.id,p_data:{...d,...k}}));if(error)throw error;if(ot&&data?.expense_id){const r=await sb.rpc('expense_set_overhead_type',{p_id:data.expense_id,p_type:ot.type,p_staff:ot.staff,p_month:ot.type==='salary'||ot.type==='statutory'?ot.month:''});if(r.error)throw r.error;}return data;}
