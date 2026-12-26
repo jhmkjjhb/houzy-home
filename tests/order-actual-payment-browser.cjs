@@ -25,7 +25,7 @@ try{
 
  // 只画付款进度；数据库和 AI 都用假的，看页面送出去什么
  await page.evaluate(()=>{window.__rpc=[];window.__fn=[];window.openDetail=()=>{};window.loadOrders=async()=>{};window._recalcPaymentStatus=async()=>{window.__recalc=(window.__recalc||0)+1;};
-  sb.rpc=async(n,a)=>{__rpc.push({n,a});return window.__reply?.shift()||{data:{ok:true},error:null};};
+  sb.rpc=async(n,a)=>{if(n==='payment_slip_check'){window.__chk=a;return {data:window.__dup||null,error:null};}__rpc.push({n,a});return window.__reply?.shift()||{data:{ok:true},error:null};};
   sb.functions.invoke=async(n,o)=>{__fn.push({n,kind:o.body.kind,img:(o.body.images?.[0]||'').slice(0,23)});return {data:window.__slip,error:null};};
   window.show=(o,pays)=>{document.body.innerHTML='<div id="t" style="padding:12px"></div>';document.getElementById('t').innerHTML=renderPaymentPanel({id:'o1',status:'paid',payment_status:'partial',currency:'MYR',amount:10000,installments:3,pay_splits:[30,40,30],pay_stages:[null,'before_ship','on_arrival'],...o},pays??[{seq:1,pct:30,amount:3000,method:'transfer',paid_at:'2026-12-01T00:00:00Z'}]);};show();});
  const txt=()=>page.locator('#t').innerText(),val=id=>page.locator('#pay-'+id).inputValue(),last=()=>page.evaluate(()=>__rpc.at(-1));
@@ -55,6 +55,9 @@ try{
  ok(await page.evaluate(()=>__rpc.length)===n,'AI 不会自己记账');await page.screenshot({path:out+'/ai.png'});ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'手机不会左右滑');
  m=await read({payer:'',amount:900,date:'2027-05-01',currency:'SGD',reference:'',method:'',bank:'',notes:'收款方不是 HOUZY'});ok(await val('actual-2')===''&&m.includes('币种')&&m.includes('日期没读清楚')&&m.includes('收款方不是 HOUZY'),m);
  m=await read({payer:'',amount:null,date:null,currency:'MYR',reference:'',method:'ewallet',bank:'',notes:''});ok(await val('actual-2')===''&&await val('method-2')==='ewallet'&&m.includes('没读出金额'),'读不出金额就留空，不留应收');
+ // 同一张截图：AI 读完就提醒；记账时把图的指纹一起送，换别的单也认得出
+ await page.evaluate(()=>{window.__dup='同一张付款截图，2026-12-20 已记在订单 J1（2500.00）';});m=await read({payer:'',amount:2500,date:'2026-12-22',currency:'MYR',reference:'',method:'transfer',bank:'',notes:''});ok(m.includes('可能重复')&&m.includes('J1')&&/^[0-9a-f]{64}$/.test((await page.evaluate(()=>__chk)).p_hash),m);
+ await page.fill('#pay-why-2','x');await page.evaluate(()=>{window.__reply=[{data:{ok:false,duplicate_reference:true,where:'同一张付款截图，已记在订单 J1'},error:null},{data:{ok:true},error:null}];window.__rc0=window.__recalc;});await page.click('#pay-action-2');await page.waitForFunction(()=>window.__recalc===window.__rc0+1);ok(dialogs.at(-1).includes('可能重复入账')&&dialogs.at(-1).includes('J1')&&/^[0-9a-f]{64}$/.test((await last()).a.p_slip),'问清楚才记，带着指纹');await page.evaluate(()=>{window.__dup=null;window.__recalc=1;show();});
  // 同一参考号先问；数据库拒绝就不更新状态
  await page.evaluate(()=>{show();window.__reply=[{data:{ok:false,duplicate_reference:true},error:null},{data:{ok:true},error:null}];});await page.selectOption('#pay-method-2','transfer');await page.click('#pay-action-2');await page.waitForFunction(()=>window.__recalc===2);ok(dialogs.at(-1).includes('已经登记过')&&(await last()).a.p_allow_dup===true,'重复参考号先问');
  await page.evaluate(()=>{show();window.__reply=[{data:null,error:{message:'请先收第 2 期'}}];});await page.selectOption('#pay-method-2','transfer');await page.click('#pay-action-2');await page.waitForTimeout(200);ok(dialogs.at(-1).includes('没有记下')&&await page.evaluate(()=>window.__recalc)===2&&await page.locator('#pay-action-2').isEnabled(),'失败会说，可以再试');

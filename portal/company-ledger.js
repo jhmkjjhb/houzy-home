@@ -127,7 +127,9 @@
    fail(msg){st.err=msg;draw();}
   };
  }
- async function attachSave(x,d){if(d.asset){const {data,error}=await sb.rpc('finance_asset_create',{p_data:{ledger_id:x.id,store_id:d.store_id,name:d.name,months:d.months,fx_rate:d.fx_rate,note:d.note}});if(error)throw error;return data;}const ot=d.otype;delete d.otype;const {data,error}=await sb.rpc('company_ledger_to_expense',{p_entry:x.id,p_data:d});if(error)throw error;if(ot&&data?.expense_id){const r=await sb.rpc('expense_set_overhead_type',{p_id:data.expense_id,p_type:ot.type,p_staff:ot.staff,p_month:ot.type==='salary'||ot.type==='statutory'?ot.month:''});if(r.error)throw r.error;}return data;}
+ // 系统里已有同金额的请款：先问清楚，确定是另一笔才再记一次
+ async function dupAsk(run){let r=await run({});if(r.error?.code==='HZDUP'){if(!confirm(r.error.message+'。\n\n如果就是同一笔：点「取消」，到「银行核对 → 付款对账」导入流水，把它们配上。\n确定是两笔不同的钱，才点「确定」再记一次。'))throw new Error('没有记：'+r.error.message);r=await run({not_dup:'true'});}return r;}
+ async function attachSave(x,d){if(d.asset){const {data,error}=await dupAsk(k=>sb.rpc('finance_asset_create',{p_data:{...k,ledger_id:x.id,store_id:d.store_id,name:d.name,months:d.months,fx_rate:d.fx_rate,note:d.note}}));if(error)throw error;return data;}const ot=d.otype;delete d.otype;const {data,error}=await dupAsk(k=>sb.rpc('company_ledger_to_expense',{p_entry:x.id,p_data:{...d,...k}}));if(error)throw error;if(ot&&data?.expense_id){const r=await sb.rpc('expense_set_overhead_type',{p_id:data.expense_id,p_type:ot.type,p_staff:ot.staff,p_month:ot.type==='salary'||ot.type==='statutory'?ot.month:''});if(r.error)throw r.error;}return data;}
  // 进账的来由：哪张整装单 / 订单，或写明
  const looksInterest=x=>x.direction==='in'&&/interest|利息/i.test(`${x.description||''} ${x.category||''}`);
  function makeSource(x,host){

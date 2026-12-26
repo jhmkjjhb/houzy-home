@@ -1172,7 +1172,9 @@ async function readStatement(file) {
     for (const r of rows.slice(0, 15)) { const m = r.join(' ').match(/(?:从|from)[:：]?\s*(.+?)\s*(?:至|to)[:：]?\s*(.+)/i); if (m && dayOf(m[1]) && dayOf(m[2])) { lines.period = [dayOf(m[1]), dayOf(m[2])]; break; } }
     const hi = rows.findIndex(r => r.some(c => /交易日期|transaction date|txn date|^date$/i.test(String(c).trim())) && r.some(c => /支取|存入|withdraw|deposit|debit|credit/i.test(String(c))));
     if (hi < 0) continue;
-    lines.accts.push(...rows.slice(0, hi).flat().flatMap(c => String(c).match(/\d[\d -]{8,}\d/g) || []).map(x => x.replace(/\D/g, '')).filter(x => x.length >= 9 && x.length <= 16)); // 表头里的户口号，核对是不是公司的 UOB
+    rows.slice(0, hi).forEach(r => r.forEach((c, k) => { if (!/account|a\/c|户口|账号|帐号|賬號/i.test(String(c))) return; // 只认写着「户口号」的那一格和它右边第一格，免得把日期、注册号当成户口
+      const no = v => String(v ?? '').replace(/\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[ \/-](?:[a-z]{3,9}|\d{1,2})[ \/-]\d{4}/gi, ' ').match(/\d(?:[ -]?\d){8,15}/g) || [];
+      const got = no(c), next = r.slice(k + 1).find(v => String(v).trim()); lines.accts.push(...(got.length ? got : no(next)).map(x => x.replace(/\D/g, ''))); }));
     const h = rows[hi].map(c => String(c).trim()), col = re => h.findIndex(c => re.test(c));
     const cDate = col(/交易日期|transaction date|txn date/i) >= 0 ? col(/交易日期|transaction date|txn date/i) : col(/日期|date/i);
     const cDesc = col(/描述|说明|description|particular|details/i), cIn = col(/存入|deposit|credit/i), cOut = col(/支取|withdraw|debit/i);
@@ -1214,8 +1216,10 @@ async function runStatement(file) {
   // 先整份记进公司总账：已有的不重复，没有的补「待确认」。数据库还没开通就照旧
   let post = null, postErr = '';
   if (lines.accts.length || confirm('这份流水里没写户口号。是公司 UOB 马币户口的吗？（是的话会记进公司总账）')) {
-    try { post = await rpc('finance_statement_post', { p_lines: lines.map(l => stmtLine(l, file.name)), p_accounts: lines.accts }); }
-    catch (e) { if (!/schema cache|could not find the function/i.test(e.message || '')) { if (/账号不是/.test(e.message || '')) throw e; postErr = errText(e); } }
+    const send = accts => rpc('finance_statement_post', { p_lines: lines.map(l => stmtLine(l, file.name)), p_accounts: accts });
+    try {
+      post = await send(lines.accts).catch(e => { if (!/账号不是/.test(e.message || '') || !confirm(`文件里的户口号是 ${lines.accts.join('、')}，和公司 UOB 马币户口不一样。确定这就是公司 UOB 马币户口的流水吗？不是就点取消。`)) throw e; return send([]); });
+    } catch (e) { if (!/schema cache|could not find the function/i.test(e.message || '')) { if (/账号不是/.test(e.message || '')) throw e; postErr = errText(e); } }
   } else throw new Error('这里只配 UOB 马币户口的流水，没有导入');
   const [exps, pays, all] = await Promise.all([rpc('renovation_expense_bank_list', { p_scope: 'todo' }), reconAll('todo').catch(() => []), rpc('renovation_expense_list', { p_scope: 'all' }).catch(() => [])]);
   // 已提交但还没点「已付」的请款（外币的不算，它们不走这个户口）
@@ -1264,7 +1268,7 @@ const stmtAiBar = () => { const left = stmt.bankOnly.filter(l => !l.assigned); i
   return `<div class="acts" style="margin:0 0 8px">${wait ? `<button type="button" class="btn${n ? ' sec' : ''}" data-stmt-ai ${stmtAiBusy ? 'disabled' : ''}>${stmtAiBusy ? 'AI 正在判断…' : `✨ AI 判定（${wait} 笔）`}</button>` : ''}${left.some(l => stmtPlan(l)?.act) ? `<button type="button" class="btn" data-stmt-ai-apply ${n && !stmtAiBusy ? '' : 'disabled'}>按建议记入勾选的（${n} 笔）</button>` : ''}</div>
    <p class="hint" style="margin:0 0 8px">AI 只给建议，你勾选确认后才记。把握 80% 以上的默认勾上，其余请人工看。点「AI 判定」会把这些流水的日期、金额和描述发给 AI 服务，整份文件不上传。</p>`; };
 function stmtAiLine(l) {
-  const hit = l.hit ? `<br><small style="color:#85682e">⚠ 公司总账里已有同一天同金额的一笔${l.hit.where ? `（${E(l.hit.where)}）` : l.hit.status === 'review' ? '（还没归，请到公司总账里归）' : ''}，不要再记一次${isInterest(l) ? '；是利息可以点「银行利息」，会对上那一笔' : ''}</small>` : '';
+  const hit = l.hit ? `<br><small style="color:#85682e">⚠ 公司总账里已有同一天同金额的一笔${l.hit.where ? `${l.hit.status === 'void' ? '（财务已作废）' : `（${E(l.hit.where)}）`}` : l.hit.status === 'review' ? '（还没归，请到公司总账里归）' : ''}，不要再记一次${isInterest(l) ? '；是利息可以点「银行利息」，会对上那一笔' : ''}</small>` : '';
   const p = stmtPlan(l); if (!p || !p.text) return hit;
   const c = Math.round((l.ai.confidence || 0) * 100), ok = p.act && c >= 80;
   return `${hit}<div style="margin-top:6px;padding:8px 10px;border-radius:8px;background:${ok ? '#eef7f0' : '#fff8e6'};color:#22362e"><label style="display:flex;gap:8px;align-items:flex-start;margin:0;color:inherit${p.act ? ';cursor:pointer' : ''}">${p.act ? `<input type="checkbox" data-stmt-ai-pick="${l.i}" ${l.pick ? 'checked' : ''} style="width:18px;height:18px;margin-top:2px;flex:0 0 auto">` : ''}<span><b>AI 建议：${E(p.text)}</b><br><small>把握 ${c}% · ${E(l.ai.reason || '')}</small></span></label></div>`;
@@ -1342,17 +1346,18 @@ $('view').addEventListener('click', e => {
   const picks = [...document.querySelectorAll('[data-stmt-pick]:checked')].map(c => stmt.pairs[Number(c.dataset.stmtPick)]);
   if (!picks.length) return say('没有勾选', true);
   guarded(async () => {
-    b.disabled = true; let n = 0;
+    b.disabled = true; let n = 0; const fail = [];
     const link = (p, kind) => stmt.post ? rpc('finance_statement_post', { p_lines: [stmtLine(p.l, stmt.name, { kind, id: p.x.id })] }) : null; // 总账那笔先归好，再标对上；没归成就不标，可以重来
     for (const p of picks) {
       const note = `银行流水 ${p.l.d} ${p.l.desc}`.slice(0, 300);
-      if (p.x.kind === 'unpaid') { await rpc('renovation_expense_act', { p_id: p.x.id, p_action: 'pay', p_data: { paid_on: p.l.d, paid_ref: ('银行 ' + p.l.desc).slice(0, 120) } }); await link(p, 'expense'); await rpc('renovation_expense_bank_mark', { p_id: p.x.id, p_status: 'ok', p_note: note }); }
-      else if (p.x.kind === 'exp') { await link(p, 'expense'); await rpc('renovation_expense_bank_mark', { p_id: p.x.id, p_status: 'ok', p_note: note }); }
-      else { await link(p, p.x.row.source === 'order' ? 'order' : 'renovation'); await reconMark(p.x.row, 'ok', note); }
-      n++; b.textContent = `正在标记… ${n}/${picks.length}`;
+      try {
+        if (p.x.kind === 'unpaid') { await rpc('renovation_expense_act', { p_id: p.x.id, p_action: 'pay', p_data: { paid_on: p.l.d, paid_ref: ('银行 ' + p.l.desc).slice(0, 120) } }); p.x.kind = 'exp'; p.x.d = p.l.d; } // 已付成功就记住，后面失败了再点不会重复付
+        if (p.x.kind === 'exp') { await link(p, 'expense'); await rpc('renovation_expense_bank_mark', { p_id: p.x.id, p_status: 'ok', p_note: note }); }
+        else { await link(p, p.x.row.source === 'order' ? 'order' : 'renovation'); await reconMark(p.x.row, 'ok', note); }
+        stmt.pairs = stmt.pairs.filter(q => q !== p); n++; b.textContent = `正在标记… ${n}/${picks.length}`;
+      } catch (e) { fail.push(`${p.l.d} ${RM(p.l.out || p.l.inn)}：${errText(e)}`); }
     }
-    const done = new Set(picks.map(p => p.x.key)); stmt.pairs = stmt.pairs.filter(p => !done.has(p.x.key));
-    say(`已标为对上了：${n} 笔。`); await refreshCounts(); tabs(); await VIEWS.bankout();
+    say(`已标为对上了：${n} 笔。${fail.length ? `${fail.length} 笔没成功：${fail.slice(0, 3).join('；')}` : ''}`, fail.length > 0); await refreshCounts(); tabs(); await VIEWS.bankout();
   });
 });
 // ---------- 垫付：公司钱不够时谁垫了多少、还了多少、还欠多少；公司各币种账上还剩多少 ----------
@@ -1884,11 +1889,47 @@ document.addEventListener('click', e => {
     OTV.err = fail.length ? `${fail.length} 笔没保存成功：${fail[0]}` : ''; say(`已保存 ${ok} 笔。`); await VIEWS.otype();
   });
 });
+// ---------- 门店开支结构：收入 → 毛利 → 人工 / 固定 / 浮动 → 门店利润、保本收入 ----------
+const COST_GROUPS = [['staff', '人工'], ['fixed', '固定开支'], ['var', '浮动开支'], ['none', '还没分类']];
+const FIXED_NAME = /租|保险|执照|牌照|秘书|会计|审计|软件|系统|订阅|物业|管理费|保安/; // 自己加的小类：名称像每月固定付的归固定，其余归浮动
+const costGroup = k => !k ? 'none' : ['salary', 'statutory'].includes(k) ? 'staff' : ['rent', 'utility', 'asset'].includes(k) || (Object.hasOwn(ExpenseTypes.BASE, k) ? false : FIXED_NAME.test(k)) ? 'fixed' : 'var';
+let costMonth = '';
+function storeCosts(ex, cur, months) {
+  const out = Object.fromEntries(months.map(m => [m, { income: 0, direct: 0, over: 0, by: {} }]));
+  OV.months.forEach(m => { const r = out[m.month]; if (!r || m.currency !== cur || (boardStore && m.store_id !== boardStore)) return; r.income += Number(m.income); r.direct += Number(m.project_cost) + Number(m.order_cost); r.over += Number(m.overhead); });
+  ex.forEach(x => { const r = out[String(x.spent_on || '').slice(0, 7)]; if (!r || x.category !== 'overhead' || !['approved', 'paid'].includes(x.status) || (x.currency || 'MYR') !== cur || (boardStore && x.store_id !== boardStore)) return; const k = x.overhead_type || ''; r.by[k] = (r.by[k] || 0) + Number(x.amount); });
+  Object.values(out).forEach(r => {
+    const rest = Math.round((r.over - Object.values(r.by).reduce((s, v) => s + v, 0)) * 100) / 100; if (rest > 0.05) r.by.asset = rest; // 月账里多出来的就是门店资产每月分摊
+    r.g = { staff: 0, fixed: 0, var: 0, none: 0 }; Object.entries(r.by).forEach(([k, v]) => { r.g[costGroup(k)] += v; });
+    r.gross = r.income - r.direct; r.net = r.gross - r.over;
+  });
+  return out;
+}
+function storeCostHTML(ex) {
+  const cur = OV.months.some(m => (!boardStore || m.store_id === boardStore) && m.currency === 'MYR') ? 'MYR' : (OV.months.find(m => !boardStore || m.store_id === boardStore)?.currency || 'MYR');
+  const months = monthsBack(7); if (!months.includes(costMonth)) costMonth = months[6];
+  const all = storeCosts(ex, cur, months), i = months.indexOf(costMonth), r = all[costMonth], p = i ? all[months[i - 1]] : null, M = v => money(v, cur), share = v => r.income > 0 ? Math.round(v / r.income * 1000) / 10 + '%' : '—';
+  const name = k => k === 'asset' ? '门店资产每月分摊' : !k ? '还没分类' : OTYPE[k] || k;
+  const line = (n, v, pv, o = {}) => `<tr${o.b ? ' style="font-weight:700"' : ''}><td${o.sub ? ' style="padding-left:22px;color:var(--muted)"' : ''}>${E(n)}</td><td data-l="${ymZh(costMonth)}"${o.sign && v < 0 ? ' class="bad"' : ''}>${M(v)}</td><td data-l="占收入">${share(v)}</td><td data-l="上个月">${pv == null ? '—' : M(pv)}</td></tr>`;
+  // 保本：用前几个完整月合计的毛利率，单月收款时间差太大
+  const full = months.slice(0, 6).map(m => all[m]), inc = full.reduce((s, x) => s + x.income, 0), rate = inc > 0 ? full.reduce((s, x) => s + x.gross - x.g.var, 0) / inc : 0, base = r.g.staff + r.g.fixed;
+  return `<div class="card"><h2>每月开支：工资、固定、浮动</h2><div class="row"><label style="max-width:220px">月份<select data-cost-month>${[...months].reverse().map(m => `<option value="${m}"${m === costMonth ? ' selected' : ''}>${ymZh(m)}</option>`).join('')}</select></label></div>
+   ${r.g.none ? `<p class="hint" style="color:var(--red)"><b>${M(r.g.none)} 还没分类</b>，下面的人工、固定、浮动会偏少。${isFin() ? '<button type="button" class="fx-act" data-cost-otype>去分类 →</button>' : '请财务到「开销分类」分好。'}</p>` : ''}
+   <div class="scroll"><table class="resp"><thead><tr><th>项目</th><th>${ymZh(costMonth)}</th><th>占收入</th><th>上个月</th></tr></thead><tbody>
+    ${line('收入（收到的款）', r.income, p?.income, { b: 1 })}${line('材料、师傅、运费、提成等直接成本', r.direct, p?.direct)}${line('毛利', r.gross, p?.gross, { b: 1, sign: 1 })}
+    ${COST_GROUPS.filter(([g]) => g !== 'none' || r.g.none || p?.g.none).map(([g, n]) => { const ks = [...new Set([...Object.keys(r.by), ...Object.keys(p?.by || {})])].filter(k => costGroup(k) === g).sort((a, b) => (r.by[b] || 0) - (r.by[a] || 0)); return line(n, r.g[g], p?.g[g], { b: 1 }) + (g === 'none' ? '' : ks.map(k => line(name(k), r.by[k] || 0, p ? p.by[k] || 0 : null, { sub: 1 })).join('')); }).join('')}
+    ${line('门店利润', r.net, p?.net, { b: 1, sign: 1 })}
+   </tbody></table></div>
+   <p class="hint">${rate > 0 && base > 0 ? `<b>保本：每月至少要收 ${M(base / rate)}</b>，才够付这个月的人工和固定开支（${M(base)}）。按前 6 个月每收 100 块、扣掉直接成本和浮动开支后剩 ${Math.round(rate * 100)} 块算。` : '前 6 个月的成本或收入还不够算保本收入。'} 工资和开支按单据日期算在哪个月。</p>
+   <h3 style="font-size:14px;margin:14px 0 6px">最近 7 个月</h3><div class="scroll"><table class="resp"><thead><tr><th>月份</th><th>收入</th><th>毛利</th><th>人工</th><th>固定</th><th>浮动</th><th>没分类</th><th>门店利润</th></tr></thead><tbody>${[...months].reverse().map(m => { const x = all[m]; return `<tr><td>${ymZh(m)}</td><td data-l="收入">${M(x.income)}</td><td data-l="毛利">${M(x.gross)}</td><td data-l="人工">${M(x.g.staff)}</td><td data-l="固定">${M(x.g.fixed)}</td><td data-l="浮动">${M(x.g.var)}</td><td data-l="没分类"${x.g.none ? ' class="bad"' : ''}>${M(x.g.none)}</td><td data-l="门店利润" class="${x.net < 0 ? 'bad' : 'good'}">${M(x.net)}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+}
+$('view').addEventListener('change', e => { if (e.target.matches('[data-cost-month]')) { costMonth = e.target.value; guarded(VIEWS.month); } });
+$('view').addEventListener('click', e => { if (e.target.closest('[data-cost-otype]')) { tab = 'otype'; show(); } });
 VIEWS.month = async () => {
-  OV = await getOV();
+  const [ov, ex] = await Promise.all([getOV(), rpc('renovation_expense_list', { p_scope: 'all' })]); OV = ov;
   const store = Object.fromEntries(T.all_stores.map(s => [s.id, s.name])), ms = OV.months.filter(m => !boardStore || m.store_id === boardStore);
   if (tab !== 'month') return;
-  $('view').innerHTML = `<div class="card"><h2>门店月账</h2><label style="max-width:260px">门店<select data-month-store><option value="">全部门店</option>${liveStores().map(x => `<option value="${x.id}"${boardStore === x.id ? ' selected' : ''}>${E(x.name)}</option>`).join('')}</select></label><p class="hint">收入 = 当月收到的整装款（扣退款）+ 普通订单收款；支出按单据日期算；门店开销是房租、水电、办公等。马币和新币分开列，不相加。这是管理账，报税还要会计按规定做。</p>
+  $('view').innerHTML = `<div class="card"><h2>门店月账</h2><label style="max-width:260px">门店<select data-month-store><option value="">全部门店</option>${liveStores().map(x => `<option value="${x.id}"${boardStore === x.id ? ' selected' : ''}>${E(x.name)}</option>`).join('')}</select></label></div>${storeCostHTML(ex || [])}<div class="card"><h2>每月收支明细</h2><p class="hint">收入 = 当月收到的整装款（扣退款）+ 普通订单收款；支出按单据日期算；门店开销是房租、水电、办公等。马币和新币分开列，不相加。这是管理账，报税还要会计按规定做。</p>
    <div class="scroll"><table class="resp"><thead><tr><th>月份 · 门店</th><th>整装收款</th><th>订单收款</th><th>整装支出</th><th>订单支出</th><th>门店开销</th><th>结余</th></tr></thead><tbody>
    ${ms.map(m => { const c = m.currency, net = m.income - m.project_cost - m.order_cost - m.overhead; return `<tr><td>${E(m.month)} · ${E(store[m.store_id] || '')}${c !== 'MYR' ? ' · ' + E(c) : ''}</td><td data-l="整装收款">${money(m.reno_income, c)}</td><td data-l="订单收款">${money(m.goods_income, c)}</td><td data-l="整装支出">${money(m.project_cost, c)}</td><td data-l="订单支出">${money(m.order_cost, c)}</td><td data-l="门店开销">${money(m.overhead, c)}</td><td data-l="结余" class="${net < 0 ? 'bad' : 'good'}">${money(net, c)}</td></tr>`; }).join('') || '<tr><td colspan="7">还没有数据。</td></tr>'}
    </tbody></table></div><p class="hint">普通订单还没开始记支出时，「订单支出」会偏少、结余会偏高。门店开销里已经含门店资产的每月分摊。</p></div>

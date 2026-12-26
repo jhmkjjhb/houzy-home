@@ -85,4 +85,20 @@ eq(p,{reference:'MBB123',d:'2026-12-01',v:true});eq((await one("SELECT status FR
 eq(await rec(id,3,3000,3000,{ref:'mbb123'}),{ok:false,duplicate_reference:true},'同一张截图先提醒');eq((await paid(id)).length,2);
 await rec(id,3,3000,2000,{ref:'mbb123',dup:true,m:'cash'});eq([(await one('SELECT verified_at v FROM order_payments WHERE order_id=$1 AND seq=3',[id])).v,(await quote(id)).reason],[null,'pending_verify'],'现金等店长核对');
 const log=(await one("SELECT notes FROM order_logs WHERE order_id=$1 AND notes LIKE '确认收款 2000%'",[id])).notes;eq(/应收 3000\.00.*少收 1000\.00 另立一期余款；原因：客户先付这些；参考号 mbb123/.test(log),true,log);
+// —— 同一张付款截图不能入账两次：同一张图、同一参考号（写法不同也认）、整装单互查；真的是另一笔要能放行
+await db.exec(`CREATE FUNCTION _is_finance() RETURNS bool LANGUAGE sql AS $$SELECT true$$;CREATE TABLE renovation_projects(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),contract_no text);CREATE TABLE renovation_payments(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),project_id uuid,kind text,amount numeric,paid_on date,reference text,voided_at timestamptz);SET check_function_bodies=off;ALTER TABLE order_payments ADD IF NOT EXISTS created_at timestamptz DEFAULT now()`);
+const slipSql=fs.readFileSync('supabase/payment_slip_duplicate_migration.sql','utf8');await db.exec(slipSql);await db.exec(slipSql);
+const H='a'.repeat(64),H2='b'.repeat(64),sr=async(id,seq,a,o={})=>(await staff('SELECT order_record_payment($1,$2,$3,$3,$4,$5,$6,NULL,$7,$8) v',[id,seq,a,o.m||'transfer',o.on||null,o.ref||null,!!o.dup,o.h||null])).rows[0].v;
+const two=()=>mk(1000,[50,50],{paid:0,ps:'pending',stages:null});let s1=await two(),s2=await two();
+eq((await sr(s1,1,500,{h:H,ref:'MBB 2612-778899'})).ok,true,'第一次照常');
+let dd=await sr(s2,1,500,{h:H});eq([dd.ok,/同一张付款截图.*订单 T（500\.00）/.test(dd.where)],[false,true],'同一张图，AI 没读到参考号也拦：'+dd.where);eq((await paid(s2)).length,0,'没有记进去');
+eq(/同一个参考号/.test((await sr(s2,1,500,{h:H2,ref:'mbb2612778899'})).where),true,'空格横线大小写不同');eq(/同一个参考号/.test((await sr(s2,1,500,{h:H2,ref:'DuitNow 2612778890 20261220'})).where),false,'不同的号不误拦');
+eq((await paid(s2)).length,1,'上一笔已经照常记了');
+let s3=await two();eq((await sr(s3,1,500,{h:H,dup:true})).ok,true,'确定是另一笔，放行');
+let s4=await two();await db.exec(`INSERT INTO renovation_projects(contract_no) VALUES('HZ-9');INSERT INTO renovation_payments(project_id,kind,amount,paid_on,reference) SELECT id,'receipt',500,'2026-12-20','FT-88776655 JALAN' FROM renovation_projects`);
+eq(/整装单 HZ-9/.test((await sr(s4,1,500,{ref:'FT88776655'})).where),true,'整装单记过的也认得');await db.exec(`UPDATE renovation_payments SET voided_at=now()`);eq((await sr(s4,1,500,{ref:'FT88776655'})).ok,true,'作废的不算');
+eq(/同一天已经记过/.test((await sr(s4,2,500,{})).where),true,'同单同天同金额、没有参考号：先问');eq((await sr(s4,2,500,{ref:'OTHER123456'})).ok,true,'参考号不同就是另一笔');
+let s5=await two();await sr(s5,1,500,{m:'cash'});eq((await sr(s5,2,500,{m:'cash'})).ok,true,'现金没有截图，照旧');
+eq(/同一张付款截图/.test((await staff('SELECT payment_slip_check($1,$2,NULL,500,NULL) v',[s5,H])).rows[0].v),true,'AI 读完马上提醒');
+await db.exec('SET ROLE authenticated');for(const q of ['SELECT * FROM payment_slips',"SELECT _payment_slip_dup(NULL,NULL,NULL,1,NULL)"]){let e=null;try{await db.query(q);}catch(x){e=x.message;}eq(/permission denied/.test(e||''),true,'内部表和函数不开放');}await db.exec('RESET ROLE');
 console.log(`PASS ${checks} actual payment checks`);

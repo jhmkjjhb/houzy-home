@@ -7552,13 +7552,17 @@ async function _paySlipImage(file) {
   return c.toDataURL('image/jpeg', 0.85);
 }
 // AI 只负责填格子，金额对不对由店长核对后点「确认收款」
+const _slipHash = {}; // 每一期最近一张截图的指纹：同一张图再传一次也认得出
+async function _fileHash(file) { try { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join(''); } catch (_) { return null; } }
 async function readPaySlip(orderId, seq, currency, input) {
   const file = input.files[0]; input.value = ''; if (!file) return;
   const el = id => document.getElementById(`pay-${id}-${seq}`), msg = el('ai-msg');
   if (msg.dataset.busy) return;
   const say = (text, color) => { msg.style.color = color; msg.textContent = text; };
   msg.dataset.busy = '1'; say('正在识别，约 10–30 秒…', '#6b7280');
+  const slipKey = orderId + ':' + seq; delete _slipHash[slipKey];
   try {
+    const hash = await _fileHash(file); _slipHash[slipKey] = hash;
     const { data: r, error } = await sb.functions.invoke('expense-receipt-ai', { body: { kind: 'payment', images: [await _paySlipImage(file)] } });
     if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
     if (r?.error) throw new Error(r.error);
@@ -7573,6 +7577,8 @@ async function readPaySlip(orderId, seq, currency, input) {
     payActualHint(seq);
     const warn = [wrongCur && r.amount != null && `截图币种和订单（${currency}）不一样，金额没有填`, r.amount == null && '没读出金额，请手工填', (!r.date || future) && '日期没读清楚，请核对', r.notes].filter(Boolean);
     say([r.payer && `付款人 ${r.payer}`, r.bank].filter(Boolean).join(' · ') + (r.payer || r.bank ? '。' : '') + (warn.length ? '⚠ ' + warn.join('；') + '。' : '') + '已填好，请核对钱已到账，再点「确认收款」。', warn.length ? '#b45309' : '#166534');
+    const { data: dup } = await sb.rpc('payment_slip_check', { p_order: orderId, p_hash: hash, p_ref: r.reference || null, p_amount: wrongCur ? null : r.amount ?? null, p_day: r.date && !future ? r.date : null });
+    if (dup && msg.isConnected) say(`⚠ 可能重复：${dup}。请先核对，不要再记一次。`, '#b91c1c');
   } catch (e) { if (msg.isConnected) say('识别失败：' + (e.message || e) + '。可以手工填写。', '#b91c1c'); }
   finally { delete msg.dataset.busy; }
 }
@@ -7849,15 +7855,16 @@ async function recordActualPayment(orderId, seq, pct, amount, currency) {
   if (!confirm(`确认收款：${el('term').textContent}\n实收 ${fmtAmt(actual, currency)}（应收 ${fmtAmt(Number(amount), currency)}）\n收款日期 ${val('date')}${d ? '\n\n' + d.text : ''}\n\n记下后不能自己改，请核对。`)) return;
   const btn = el('action'); btn.disabled = true;
   const send = dup => sb.rpc('order_record_payment', { p_order: orderId, p_seq: seq, p_due: Number(amount), p_amount: actual, p_method: method,
-    p_paid_on: val('date'), p_reference: val('ref') || null, p_reason: d ? why : null, p_allow_dup: dup });
+    p_paid_on: val('date'), p_reference: val('ref') || null, p_reason: d ? why : null, p_allow_dup: dup, ...(_slipHash[orderId + ':' + seq] && method !== 'cash' ? { p_slip: _slipHash[orderId + ':' + seq] } : {}) });
   let { data, error } = await send(false);
   if (data?.duplicate_reference) {
-    if (!confirm('这个参考号已经登记过收款，可能是同一张付款截图。确定是另一笔，还要继续记吗？')) { btn.disabled = false; return; }
+    if (!confirm(`可能重复入账：${data.where || '这个参考号已经登记过收款'}。\n\n确定银行收到了两笔不同的钱，才点「确定」继续记。`)) { btn.disabled = false; return; }
     ({ data, error } = await send(true));
   }
   if (error || !data?.ok) { btn.disabled = false; alert('没有记下：' + (error?.message || '请刷新后再试')); return; }
   await _recalcPaymentStatus(orderId);
   sb.functions.invoke('hitpay-close-links', { body: {} }).catch(() => {}); // 旧付款链接已作废，通知 HitPay 关掉
+  delete _slipHash[orderId + ':' + seq];
   if (method === 'cash') alert('已记录现金收款，需店长在「付款进度」点「核对确认」后才计入、才会推进订单状态。');
   await loadOrders();
   openDetail(orderId);

@@ -148,4 +148,11 @@ await db.exec('ALTER TABLE stores ADD COLUMN active boolean DEFAULT true');
 await db.exec(fs.readFileSync('tests/fixtures/renovation-finance-smoke.sql','utf8'));checks++;
 await db.exec(fs.readFileSync('tests/fixtures/renovation-installment-smoke.sql','utf8'));checks++;
 await db.exec(fs.readFileSync('tests/fixtures/renovation-additions-smoke.sql','utf8'));checks++;
+// 换成防重复的新版本：前面的检查用旧版跑过，这里看新加的条件
+await db.exec(`SET check_function_bodies=off;CREATE TABLE IF NOT EXISTS order_payments(order_id uuid,seq int,amount numeric,reference text,paid_at timestamptz DEFAULT now(),created_at timestamptz DEFAULT now())`);
+await db.exec(fs.readFileSync('supabase/payment_slip_duplicate_migration.sql','utf8'));
+{const [f]=(await db.query("SELECT prosrc s FROM pg_proc WHERE proname='renovation_payment_command'")).rows;const cond=f.s.match(/IF (EXISTS\(SELECT 1 FROM renovation_payments WHERE kind=[\s\S]*?) THEN/)[1];
+ const hit=async(ref,kind='receipt')=>(await db.query('SELECT '+cond.replaceAll('p_data','$1::jsonb')+' v',[JSON.stringify({kind,reference:ref})])).rows[0].v;
+ await db.exec("INSERT INTO order_payments(amount,reference) VALUES(5,'FT-8877 6655')");const [{reference:old}]=(await db.query("SELECT reference FROM renovation_payments WHERE kind='receipt' AND voided_at IS NULL AND length(reference)>8 LIMIT 1")).rows;
+ ok(await hit(' '+old.toUpperCase().replaceAll('-',' ')+' '),'same reference typed differently');ok(await hit('ft88776655'),'already recorded on a product order');ok(!await hit('ft88776655','refund'),'a refund is not that receipt');ok(!await hit(old+' HZ-2'),'one transfer for two contracts: suffix still works');}
 console.log('PASS',checks,'renovation finance checks');await db.close();
