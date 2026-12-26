@@ -5,19 +5,24 @@ CREATE TABLE IF NOT EXISTS public.payment_slips(hash text NOT NULL, order_id uui
 ALTER TABLE public.payment_slips ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.payment_slips FROM anon, authenticated;
 
-CREATE OR REPLACE FUNCTION public._ref_key(p text) RETURNS text LANGUAGE sql IMMUTABLE SET search_path TO 'public','pg_temp' AS $$ SELECT upper(regexp_replace(coalesce(p, ''), '[^A-Za-z0-9]', '', 'g')) $$;
+CREATE OR REPLACE FUNCTION public._ref_key(p text) RETURNS text LANGUAGE sql IMMUTABLE SET search_path TO 'public','pg_temp' AS $$ SELECT upper(regexp_replace(coalesce(p, ''), '[^A-Za-z0-9一-龥]', '', 'g')) $$;
+
+-- 能拿来比对的参考号：要有数字，不能只是日期、电话
+CREATE OR REPLACE FUNCTION public._ref_ok(k text, p_min int) RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path TO 'public','pg_temp' AS $$ SELECT length(k) >= p_min AND k ~ '\d' AND k !~ '^(20\d{6}|\d{4}20\d{2}|6?01\d{8,9})$' $$;
 
 -- 可能是重复的话，回一句「在哪里记过」；没有就是空
 CREATE OR REPLACE FUNCTION public._payment_slip_dup(p_hash text, p_ref text, p_order uuid, p_amount numeric, p_day date) RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public','pg_temp' AS $$
- WITH tok AS (SELECT DISTINCT public._ref_key(t) k FROM regexp_split_to_table(coalesce(p_ref, ''), '\s+') t WHERE length(public._ref_key(t)) >= 8 AND t ~ '\d' AND public._ref_key(t) !~ '^20\d{6}$'),
+ WITH tok AS (SELECT DISTINCT public._ref_key(t) k FROM regexp_split_to_table(coalesce(p_ref, ''), '\s+') t WHERE public._ref_ok(public._ref_key(t), 8)
+   -- 单号、公司自己的户口号人人都会写，不算参考号
+   AND NOT EXISTS (SELECT 1 FROM orders WHERE public._ref_key(order_no) = public._ref_key(t)) AND NOT EXISTS (SELECT 1 FROM renovation_projects WHERE public._ref_key(contract_no) = public._ref_key(t)) AND NOT EXISTS (SELECT 1 FROM company_ledger_entries WHERE account_name LIKE '%' || public._ref_key(t) || '%')),
  hit AS (
   SELECT 1 n, '同一张付款截图，' || to_char(s.created_at AT TIME ZONE 'Asia/Kuala_Lumpur', 'YYYY-MM-DD') || ' 已记在订单 ' || o.order_no || '（' || to_char(s.amount, 'FM999999990.00') || '）' w FROM payment_slips s JOIN orders o ON o.id = s.order_id WHERE s.hash = p_hash
   UNION ALL
   SELECT 2, '同一个参考号，' || to_char(x.paid_at AT TIME ZONE 'Asia/Kuala_Lumpur', 'YYYY-MM-DD') || ' 已记在订单 ' || o.order_no || '（' || to_char(x.amount, 'FM999999990.00') || '）' FROM order_payments x JOIN orders o ON o.id = x.order_id
-   WHERE (length(public._ref_key(p_ref)) >= 4 AND public._ref_key(x.reference) = public._ref_key(p_ref)) OR EXISTS (SELECT 1 FROM tok, regexp_split_to_table(coalesce(x.reference, ''), '\s+') t WHERE public._ref_key(t) = tok.k)
+   WHERE (public._ref_ok(public._ref_key(p_ref), 4) AND public._ref_key(x.reference) = public._ref_key(p_ref)) OR EXISTS (SELECT 1 FROM tok, regexp_split_to_table(coalesce(x.reference, ''), '\s+') t WHERE public._ref_key(t) = tok.k)
   UNION ALL
   SELECT 2, '同一个参考号，' || x.paid_on || ' 已记在整装单 ' || p.contract_no || '（' || to_char(x.amount, 'FM999999990.00') || '）' FROM renovation_payments x JOIN renovation_projects p ON p.id = x.project_id
-   WHERE x.voided_at IS NULL AND x.kind = 'receipt' AND ((length(public._ref_key(p_ref)) >= 4 AND public._ref_key(x.reference) = public._ref_key(p_ref)) OR EXISTS (SELECT 1 FROM tok, regexp_split_to_table(coalesce(x.reference, ''), '\s+') t WHERE public._ref_key(t) = tok.k))
+   WHERE x.voided_at IS NULL AND x.kind = 'receipt' AND ((public._ref_ok(public._ref_key(p_ref), 4) AND public._ref_key(x.reference) = public._ref_key(p_ref)) OR EXISTS (SELECT 1 FROM tok, regexp_split_to_table(coalesce(x.reference, ''), '\s+') t WHERE public._ref_key(t) = tok.k))
   UNION ALL
   SELECT 3, '这张单同一天已经记过一笔同金额 ' || to_char(p_amount, 'FM999999990.00') FROM order_payments x WHERE x.order_id = p_order AND (x.paid_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date = p_day
    AND (public._ref_key(p_ref) = '' OR public._ref_key(x.reference) = '') GROUP BY x.created_at HAVING sum(x.amount) = p_amount)
@@ -27,7 +32,7 @@ $$;
 -- AI 读完截图马上查，不用等到点确认
 CREATE OR REPLACE FUNCTION public.payment_slip_check(p_order uuid, p_hash text, p_ref text, p_amount numeric, p_day date) RETURNS text LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public','pg_temp' AS $$
 BEGIN
- IF NOT EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND active AND role NOT IN ('customer', 'supplier', 'logistics', 'warehouse')) THEN RAISE EXCEPTION '没有权限' USING ERRCODE = '42501'; END IF;
+ IF NOT EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND active AND role NOT IN ('customer', 'supplier', 'logistics', 'warehouse', 'staff')) OR NOT public._order_visible(p_order) THEN RAISE EXCEPTION '没有权限' USING ERRCODE = '42501'; END IF;
  RETURN public._payment_slip_dup(p_hash, p_ref, p_order, p_amount, coalesce(p_day, (now() AT TIME ZONE 'Asia/Kuala_Lumpur')::date));
 END $$;
 
@@ -208,8 +213,8 @@ BEGIN
   IF p_data->>'kind'='refund' AND NOT manager THEN RAISE EXCEPTION '退款须由店长或上级登记'; END IF;
   IF p_data->>'kind'='receipt' AND paid+pending+amt>total THEN RAISE EXCEPTION '收款金额超过合同剩余应收（含待核对现金）'; END IF;
   IF p_data->>'kind'='refund' AND amt>paid THEN RAISE EXCEPTION '退款金额超过已确认净收款'; END IF;
-  IF EXISTS(SELECT 1 FROM renovation_payments WHERE kind=p_data->>'kind' AND (lower(reference)=lower(trim(p_data->>'reference')) OR (length(public._ref_key(reference))>=5 AND public._ref_key(reference)=public._ref_key(p_data->>'reference'))) AND voided_at IS NULL)
-   OR (p_data->>'kind'='receipt' AND length(public._ref_key(p_data->>'reference'))>=5 AND EXISTS(SELECT 1 FROM order_payments WHERE public._ref_key(reference)=public._ref_key(p_data->>'reference'))) THEN RAISE EXCEPTION '同一参考号或收据编号已在本项目或其他项目登记，请勿重复收款；一笔转账付多个项目请在参考号后加项目编号区分'; END IF;
+  IF EXISTS(SELECT 1 FROM renovation_payments WHERE kind=p_data->>'kind' AND (lower(reference)=lower(trim(p_data->>'reference')) OR (public._ref_ok(public._ref_key(reference),5) AND public._ref_key(reference)=public._ref_key(p_data->>'reference'))) AND voided_at IS NULL)
+   OR (p_data->>'kind'='receipt' AND public._ref_ok(public._ref_key(p_data->>'reference'),5) AND EXISTS(SELECT 1 FROM order_payments WHERE public._ref_key(reference)=public._ref_key(p_data->>'reference') OR (length(public._ref_key(p_data->>'reference'))>=8 AND EXISTS(SELECT 1 FROM regexp_split_to_table(coalesce(reference,''),'\s+') q WHERE public._ref_key(q)=public._ref_key(p_data->>'reference'))))) THEN RAISE EXCEPTION '同一参考号或收据编号已在本项目或其他项目登记，请勿重复收款；一笔转账付多个项目请在参考号后加项目编号区分'; END IF;
   verified:=(p_data->>'method'<>'cash' OR manager);
   INSERT INTO renovation_payments(id,project_id,kind,amount,method,paid_on,reference,note,created_by,verified_by,verified_at,installment,allocations)
    VALUES(p_entry,p_id,p_data->>'kind',amt,p_data->>'method',(p_data->>'paid_on')::date,trim(p_data->>'reference'),coalesce(p_data->>'note',''),auth.uid(),CASE WHEN verified THEN auth.uid() END,CASE WHEN verified THEN now() END,stage,allocs) RETURNING * INTO e;
@@ -239,7 +244,7 @@ BEGIN
  INSERT INTO renovation_audit(project_id,actor,action,payload) VALUES(p_id,auth.uid(),'payment_'||p_action,to_jsonb(e)||jsonb_build_object('previous_installment',previous_stage,'assignment_reason',CASE WHEN p_action='assign' THEN p_data->>'reason' END));
  RETURN to_jsonb(e);
 END;$function$;
-REVOKE ALL ON FUNCTION public._ref_key(text), public._payment_slip_dup(text,text,uuid,numeric,date) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public._ref_key(text), public._ref_ok(text,int), public._payment_slip_dup(text,text,uuid,numeric,date) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.payment_slip_check(uuid,text,text,numeric,date) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.payment_slip_check(uuid,text,text,numeric,date) TO authenticated;
 NOTIFY pgrst, 'reload schema';

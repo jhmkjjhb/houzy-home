@@ -58,7 +58,7 @@
  async function setVoid(id){if(!confirm('确认将这条记录作废？记录会保留，且不计入余额。'))return;const {error}=await sb.rpc('company_ledger_set_status',{p_id:id,p_status:'void'});if(error)throw error;setMsg('记录已作废。');await load();}
  async function addEntry(now){const amount=Number($('f-amount').value);if(!amount||amount<0||!$('f-description').value.trim()){setMsg('请填写有效金额和摘要。',true);return;}const row={source_key:'manual:'+crypto.randomUUID(),entry_date:$('f-date').value||'',currency:$('f-currency').value,direction:$('f-direction').value,entry_kind:$('f-kind').value,amount,account_name:$('f-account').value.trim(),description:$('f-description').value.trim(),counterparty:$('f-counterparty').value.trim(),voucher_ref:$('f-voucher').value.trim(),pair_key:$('f-pair').value.trim(),review_note:$('f-note').value.trim()||'手工新增，待复核',source_file:'',source_sheet:'',source_row:''};const files=[...($('f-docs').files||[])];if(files.length>6){setMsg('凭证最多 6 张。',true);return;}
   if(now)row.review_note=$('f-note').value.trim();const docs=[];for(const f of files)docs.push(await uploadDoc(f));
-  const {error}=await sb.rpc('company_ledger_import',{p_rows:[row]});if(error)throw error;
+  const {error}=await sameAsk(k=>sb.rpc('company_ledger_import',{p_rows:[{...row,...k}]}));if(error)throw error;
   await load();const x=entries.find(e=>e.source_key===row.source_key);
   if(x&&docs.length){const {error:e2}=await sb.rpc('company_ledger_set_docs',{p_id:x.id,p_docs:docs});if(e2)throw e2;x.docs=docs;}
   $('new-entry').classList.add('hidden');['f-amount','f-description','f-counterparty','f-voucher','f-pair','f-note','f-docs'].forEach(i=>$(i).value='');
@@ -127,6 +127,8 @@
    fail(msg){st.err=msg;draw();}
   };
  }
+ // 流水里可能已经有这一笔：问清楚是同一笔还是另一笔
+ async function sameAsk(run){const r=await run({});if(r.error?.code!=='HZSAM')return r;return run({same:confirm(r.error.message+'。\n\n是不是就是这一笔？\n「确定」= 是同一笔，直接用那一行，不多记\n「取消」= 是另一笔钱，另外记一笔')?'yes':'no'});}
  // 系统里已有同金额的请款：先问清楚，确定是另一笔才再记一次
  async function dupAsk(run){let r=await run({});if(r.error?.code==='HZDUP'){if(!confirm(r.error.message+'。\n\n如果就是同一笔：点「取消」，到「银行核对 → 付款对账」导入流水，把它们配上。\n确定是两笔不同的钱，才点「确定」再记一次。'))throw new Error('没有记：'+r.error.message);r=await run({not_dup:'true'});}return r;}
  async function attachSave(x,d){if(d.asset){const {data,error}=await dupAsk(k=>sb.rpc('finance_asset_create',{p_data:{...k,ledger_id:x.id,store_id:d.store_id,name:d.name,months:d.months,fx_rate:d.fx_rate,note:d.note}}));if(error)throw error;return data;}const ot=d.otype;delete d.otype;const {data,error}=await dupAsk(k=>sb.rpc('company_ledger_to_expense',{p_entry:x.id,p_data:{...d,...k}}));if(error)throw error;if(ot&&data?.expense_id){const r=await sb.rpc('expense_set_overhead_type',{p_id:data.expense_id,p_type:ot.type,p_staff:ot.staff,p_month:ot.type==='salary'||ot.type==='statutory'?ot.month:''});if(r.error)throw r.error;}return data;}
@@ -314,7 +316,7 @@
   d.querySelector('[data-t-ok]').onclick=async e=>{const err=d.querySelector('#t-err');err.textContent='';const b=e.target;try{
    if(!g('fa').value.trim()||!g('ta').value.trim())throw new Error('请选转出和转入的户口');if(!(num('fm')>0)||!(num('tm')>0))throw new Error('请填付出和收到的金额');
    const files=[...g('docs').files];if(files.length>6)throw new Error('凭证最多 6 张');b.disabled=true;const docs=[];for(const f of files)docs.push(await uploadDoc(f));
-   const {data,error}=await sb.rpc('company_ledger_transfer',{p_data:{date:g('date').value,from_account:g('fa').value.trim(),from_currency:g('fc').value,from_amount:num('fm'),to_account:g('ta').value.trim(),to_currency:g('tc').value,to_amount:num('tm'),note:g('note').value.trim(),docs}});if(error)throw error;
+   const {data,error}=await sameAsk(k=>sb.rpc('company_ledger_transfer',{p_data:{...k,date:g('date').value,from_account:g('fa').value.trim(),from_currency:g('fc').value,from_amount:num('fm'),to_account:g('ta').value.trim(),to_currency:g('tc').value,to_amount:num('tm'),note:g('note').value.trim(),docs}}));if(error)throw error;
    d.close();await load();setMsg(`已记两边（编号 ${data?.pair_key||''}）${data?.rate?'，'+data.rate:''}。`);}catch(x){err.textContent=x?.message||String(x);b.disabled=false;}};
  }
  // 月度报表：这一边已确认的流水，按月 × 账务性质汇总，可导出 Excel 给会计
