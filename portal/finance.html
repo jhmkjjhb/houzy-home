@@ -1204,6 +1204,10 @@ function pairUp(lines, recs, side) {
 }
 async function runStatement(file) {
   const lines = await readStatement(file);
+  if (!lines.period) { // 文件没写期间：只看首末笔会漏掉月初月尾没交易的几天
+    const ds = lines.map(l => l.d).sort(), a = ds[0].slice(0, 7), z = ds[ds.length - 1].slice(0, 7), end = new Date(Date.UTC(+z.slice(0, 4), +z.slice(5, 7), 0)).toISOString().slice(0, 10);
+    if (end < new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10) && confirm(`文件里没写期间。这份流水是不是 ${ymZh(a)}${a === z ? '' : ' 到 ' + ymZh(z)}整月的？`)) lines.period = [a + '-01', end];
+  }
   const from = lines.period?.[0] || lines.reduce((a, l) => l.d < a ? l.d : a, '9999'), to = lines.period?.[1] || lines.reduce((a, l) => l.d > a ? l.d : a, '0000');
   const [exps, pays, all] = await Promise.all([rpc('renovation_expense_bank_list', { p_scope: 'todo' }), reconAll('todo').catch(() => []), rpc('renovation_expense_list', { p_scope: 'all' }).catch(() => [])]);
   // 已提交但还没点「已付」的请款（外币的不算，它们不走这个户口）
@@ -1340,10 +1344,10 @@ $('view').addEventListener('click', e => {
   });
 });
 // ---------- 垫付：公司钱不够时谁垫了多少、还了多少、还欠多少；公司各币种账上还剩多少 ----------
-let advOpen = false;
+let advOpen = false, advAccts = []; // 户口名要和公司总账一样，不然余额会分成两个户口
 VIEWS.advance = async () => {
   let d;
-  try { d = await rpc('finance_advances'); }
+  try { d = await rpc('finance_advances'); if (advOpen && !advAccts.length) advAccts = ((await closeStatus())?.accounts || []).filter(a => !a.advance); }
   catch (e) { if (/function|schema cache/i.test(e.message)) throw new Error('垫付汇总还没开通：需要先在数据库运行 expense_paid_account_migration.sql'); throw e; }
   const C = c => c === 'MYR' ? 'MYR' : c, by = {};
   (d.items || []).forEach(x => { const k = x.who + '|' + x.currency, r = by[k] = by[k] || { who: x.who, currency: x.currency, adv: 0, repay: 0, n: 0 }; if (x.kind === 'repay') r.repay += Number(x.amount); else r.adv += Number(x.amount); r.n++; });
@@ -1361,7 +1365,7 @@ VIEWS.advance = async () => {
      <label>还给谁<input data-adv-who list="adv-people" placeholder="例：谢庭"><datalist id="adv-people">${[...new Set(people.map(p => p.who))].map(w => `<option value="${E(w)}">`).join('')}</datalist></label>
      <label>币种<select data-adv-cur><option value="CNY">人民币</option><option value="MYR">马币</option></select></label>
      <label>金额<input data-adv-amt inputmode="decimal" placeholder="0.00"></label><label>日期<input type="date" data-adv-date value="${today()}"></label></div>
-     <div class="row"><label>从哪个户口还<input data-adv-acct placeholder="例：UOB 马币 / 国内银行"></label><label>备注<input data-adv-note placeholder="例：还 11 月 35 号工人工资垫付"></label></div>
+     <div class="row"><label>从哪个户口还${advAccts.length ? `<select data-adv-acct><option value="">选户口</option>${advAccts.map(a => `<option value="${E(a.account)}">${E(a.account)}（${a.currency === 'CNY' ? '¥' : 'RM'}）</option>`).join('')}</select>` : '<input data-adv-acct placeholder="照公司总账里的户口名写">'}</label><label>备注<input data-adv-note placeholder="例：还 11 月 35 号工人工资垫付"></label></div>
      <div class="acts"><button type="button" class="btn" data-adv-save>保存（记进公司总账，待核对）</button><button type="button" class="btn sec" data-adv-cancel>取消</button></div></div>` : ''}
    <section class="fx-panel" style="margin-bottom:12px"><div class="fx-ph"><b>每个人</b><span>按币种分开</span></div><div style="overflow:auto"><table class="fx-table fx-t6"><thead><tr><th>谁</th><th>币种</th><th>笔数</th><th>垫付合计</th><th>已还</th><th style="text-align:right">还欠</th></tr></thead><tbody>
     ${people.map(p => `<tr><td><b>${E(p.who)}</b></td><td>${p.currency === 'MYR' ? '马币' : p.currency === 'CNY' ? '人民币' : E(p.currency)}</td><td>${p.n} 笔</td><td>${money(p.adv, C(p.currency))}</td><td>${money(p.repay, C(p.currency))}</td><td class="amt" style="color:${p.adv - p.repay > 0 ? 'var(--red)' : 'inherit'}">${money(p.adv - p.repay, C(p.currency))}</td></tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted)">还没有垫付记录。</td></tr>'}
@@ -1377,7 +1381,8 @@ $('view').addEventListener('click', e => {
   if (e.target.closest('[data-adv-cancel]')) { advOpen = false; guarded(VIEWS.advance); return; }
   if (!e.target.closest('[data-adv-save]')) return;
   const v = s => document.querySelector(s)?.value.trim() || '', who = v('[data-adv-who]'), amt = Number(v('[data-adv-amt]').replace(/,/g, '')), cur = v('[data-adv-cur]'), date = v('[data-adv-date]');
-  if (!who || !(amt > 0) || !date) return say('请填还给谁、金额和日期', true);
+  if (!who || !(amt > 0) || !date || !v('[data-adv-acct]')) return say('请填还给谁、金额、日期和从哪个户口还', true);
+  if (advAccts.some(a => a.account === v('[data-adv-acct]')) && !advAccts.some(a => a.account === v('[data-adv-acct]') && a.currency === cur)) return say('币种和户口不一样，请重选', true);
   guarded(async () => {
     await rpc('company_ledger_import', { p_rows: [{ source_key: 'manual:' + crypto.randomUUID(), entry_date: date, currency: cur, direction: 'out', entry_kind: 'owner_repayment', amount: amt, account_name: v('[data-adv-acct]'), description: `还垫付给 ${who}${v('[data-adv-note]') ? '：' + v('[data-adv-note]') : ''}`, counterparty: who, voucher_ref: '', pair_key: '', review_note: '财务页记的垫付还款，待核对', source_file: '', source_sheet: '', source_row: '' }] });
     advOpen = false; say(`已记还款：${money(amt, cur)} 还给 ${who}（在公司总账，待核对）。`); await VIEWS.advance();
@@ -1636,7 +1641,7 @@ const fillBalances = () => { const box = document.getElementById('fx-bal'); if (
 // ---------- 月底对账：每个户口填银行实际余额，和总账比；都核对完，老板关账，旧月份就锁住 ----------
 let closeMonth = '', closeCache = null;
 const closeStatus = m => rpc('finance_close_status', { p_month: m || null }).catch(e => { if (/function|schema cache/i.test(e.message || '')) return null; throw e; }); // 数据库还没开通：当作没有
-const CLOSE_TODO = [['statement', '个月的 UOB 流水还没导', 'bankout'], ['receipts', '笔收款还没查到账', 'recon'], ['payments', '笔付款还没对银行流水', 'bankout'], ['pending', '笔请款还没批准或退回', ''], ['fx_unpaid', '笔外币请款还没付（实际汇率没定）', 'pay'], ['ledger', '笔公司总账待确认', 'company-ledger.html']];
+const CLOSE_TODO = [['statement', '个月的 UOB 流水还没导', 'bankout'], ['receipts', '笔收款还没查到账', 'recon'], ['payments', '笔付款还没对银行流水', 'bankout'], ['pending', '笔请款还没批准或退回', ''], ['uob_ledger', '个月的 UOB 流水还没整份记进公司总账', 'company-ledger.html'], ['ledger', '笔公司总账待确认', 'company-ledger.html'], ['no_account', '笔公司总账没写户口或日期', 'company-ledger.html'], ['no_dest', '笔公司总账还没归到单或门店', 'company-ledger.html']];
 // 一个人民币账包含几个户口：分开填，系统加起来比
 const closeParts = a => a.advance ? ['公司还欠'] : a.currency === 'CNY' && !/国内银行|支付宝|微信/.test(a.account) ? ['国内银行', '支付宝', '微信', '人民币现金'] : ['实际余额'];
 const closeNum = v => String(v ?? '').replace(/[,\s]/g, '');
@@ -1657,7 +1662,7 @@ VIEWS.close = async () => {
   const months = monthsBack(13).slice(0, -1).reverse(); if (!months.includes(d.month)) months.push(d.month);
   $('view').innerHTML = `<div class="card"><h2>月底对账 ${d.closed ? '<span class="tag paid">已关账</span>' : ''}</h2><p class="hint">先把该核对的清完，再对每个户口的余额，最后总经理 / 管理员关账。关账后，这个月和以前的钱都不能再改。</p>
      <label style="max-width:220px">月份<select data-close-month>${months.map(m => `<option value="${m}"${m === d.month ? ' selected' : ''}>${ymZh(m)}</option>`).join('')}</select></label></div>
-   ${d.closed ? '' : `<div class="card"><h2>1. 到${ymZh(d.month)}底为止，还没核对的</h2>${todo.length ? todo.map(([k, n, go]) => `<div class="item"><div class="item-head"><span><b>${d.todo[k]}</b> ${n}</span>${go ? (/html/.test(go) ? `<a class="link" href="${go}">去处理 →</a>` : `<button type="button" class="fx-act" data-close-go="${go}">去处理 →</button>`) : '<small>店长批准</small>'}</div></div>`).join('') : '<p class="hint" style="color:var(--ok)">✓ 都核对完了</p>'}</div>`}
+   ${d.closed ? '' : `<div class="card"><h2>1. 到${ymZh(d.month)}底为止，还没核对的</h2>${todo.length ? todo.map(([k, n, go]) => `<div class="item"><div class="item-head"><span><b>${d.todo[k]}</b> ${n}</span>${go ? (/html/.test(go) ? `<a class="link" href="${go}">去处理 →</a>` : `<button type="button" class="fx-act" data-close-go="${go}">去处理 →</button>`) : '<small>店长批准</small>'}</div></div>`).join('') : '<p class="hint" style="color:var(--ok)">✓ 都核对完了</p>'}${d.unpaid ? `<p class="hint">另有 ${d.unpaid} 笔已批准还没付，不影响关账；但关账后不能再退回，只能照付。不打算付的，先退回再关账。</p>` : ''}</div>`}
    ${!d.closed && d.advance_twice.length ? `<div class="card"><h2>个人垫的钱，公司户口也扣了（${d.advance_twice.length} 笔）</h2><p class="hint">金额一样、日期相近，很可能是同一笔。确实是个人垫的，点「公司没出这笔钱」，公司户口会补回同样金额；公司还欠垫付人的数不变。不是同一笔就不用理。</p>${d.advance_twice.map(x => `<div class="item"><div class="item-head"><b>${money(x.amount, x.currency)}</b><small>${E(x.who)}</small></div><small>公司户口：${E(x.out_date)} <ai-tr>${E(x.text)}</ai-tr></small><small>个人垫付：${E(x.adv_date)} <ai-tr>${E(x.adv_text)}</ai-tr></small><div class="acts"><button type="button" class="btn sec" data-close-adv="${x.out_id}|${x.adv_id}">公司没出这笔钱</button></div></div>`).join('')}</div>` : ''}
    <div class="card"><h2>${d.closed ? '' : '2. '}各户口余额</h2>${d.accounts.map((a, i) => closeAcctHTML(a, i, d.closed)).join('') || '<p class="hint">总账里还没有户口。</p>'}</div>
    ${d.landed.length ? `<div class="card"><h2>中国采购，还没记运费或清关（${d.landed.length} 张单）</h2><p class="hint">只是提醒，不影响关账。运费没记，这张单的成本会偏低、利润会偏高。</p>${d.landed.map(x => `<div class="item"><div class="item-head"><b>${E(x.no)} · ${E(x.name || '')}</b><span class="money">${RM(x.goods)}</span></div></div>`).join('')}</div>` : ''}
@@ -1675,7 +1680,11 @@ $('view').addEventListener('input', e => {
 $('view').addEventListener('submit', e => {
   const f = e.target.closest('[data-close-form]'); if (!f) return; e.preventDefault();
   guarded(async () => { const a = closeCache.accounts[f.dataset.closeForm], b = f.querySelector('[type=submit]'), parts = {}; f.querySelectorAll('[data-part]').forEach(i => { parts[i.dataset.part] = closeNum(i.value); }); b.disabled = true;
-    try { const r = await rpc('finance_balance_check', { p_month: closeCache.month, p_account: a.account, p_currency: a.currency, p_parts: parts, p_note: f.elements.note.value.trim() }); say(Number(r.diff) ? `已保存，差 ${money(r.diff, a.currency)}。` : '✓ 对得上，已保存。'); homeListsAt = 0; await VIEWS.close(); } finally { b.disabled = false; } });
+    try { const r = await rpc('finance_balance_check', { p_month: closeCache.month, p_account: a.account, p_currency: a.currency, p_parts: parts, p_note: f.elements.note.value.trim() }); say(Number(r.diff) ? `已保存，差 ${money(r.diff, a.currency)}。` : '✓ 对得上，已保存。'); homeListsAt = 0;
+      // 别的户口填到一半的，保留
+      const keep = [...document.querySelectorAll('[data-close-form]')].filter(o => o !== f).map(o => [closeCache.accounts[o.dataset.closeForm], [...o.querySelectorAll('input')].map(i => i.value)]);
+      await VIEWS.close();
+      document.querySelectorAll('[data-close-form]').forEach(o => { const a = closeCache.accounts[o.dataset.closeForm], k = keep.find(([x]) => x.account === a.account && x.currency === a.currency); if (k) o.querySelectorAll('input').forEach((i, n) => { i.value = k[1][n]; }); }); } finally { b.disabled = false; } });
 });
 $('view').addEventListener('click', e => {
   const b = e.target.closest('[data-close-go],[data-close-adv],[data-close-now],[data-close-reopen]'); if (!b) return; const m = closeCache.month;
@@ -1703,7 +1712,7 @@ VIEWS.overview = async () => {
     in: isFin() ? row(recon.length, `查 ${recon.length} 笔收款有没有到账`, old > 0 ? `最久一笔 ${old} 天` : '今天刚登记', amt(recon), '去查', 'recon', old > 3) + row(refunds.length, `付 ${refunds.length} 笔退款`, '店长已经批准', amt(refunds, 'approved'), '去付', 'recon') : '',
     out: isFin() ? row(pay.length, `付 ${pay.length} 笔请款`, '都已经批准', amt(pay), '去付', 'pay') : '',
     bank: isFin() ? row((stmt.missing || []).length, `导入 UOB 银行流水`, `还没导：${(stmt.missing || []).map(E).join('、')}`, '', '去导入', 'bankout', true) + row(Number(counts.bankout || 0), `核对 ${Number(counts.bankout || 0)} 笔已付的款`, '对银行流水的金额、日期和参考号', '', '去核对', 'bankout')
-      + row(Number(u.paid_no_account), `${Number(u.paid_no_account)} 笔已付款没选户口`, '在付款对账里筛「未填」补上', '', '去补', 'bankout') + row(unN, `公司总账还有 ${unN} 笔没归`, un.map(([k, n]) => u[k] + ' 笔' + n).join(' · '), '', '去处理', 'company-ledger.html') + (c && !c.closed ? row(cN, `对 ${ymZh(c.month)}底的余额`, `还有 ${cN} 个户口没对`, '', '去对', 'close') : '') : '' };
+      + row(Number(u.paid_no_account), `${Number(u.paid_no_account)} 笔已付款没选户口`, '在付款对账里补上', '', '去补', 'bankout!') + row(unN, `公司总账还有 ${unN} 笔没归`, un.map(([k, n]) => u[k] + ' 笔' + n).join(' · '), '', '去处理', 'company-ledger.html') + (c && !c.closed ? row(cN, `对 ${ymZh(c.month)}底的余额`, `还有 ${cN} 个户口没对`, '', '去对', 'close') : '') : '' };
   const sec = (h, body) => body ? `<section class="td-sec"><h3>${h}</h3><div class="td-list">${body}</div></section>` : '';
   const todo = sec('等你批准', grp.appr) + (isOwner() ? sec('财务还没做完', grp.in + grp.out + grp.bank) : sec('收钱', grp.in) + sec('付钱', grp.out) + sec('银行核对', grp.bank));
   // 需要处理的记录：待对账收款 + 待批准 + 待付款，按日期从新到旧（收起来，要找某一笔时才打开）
@@ -1780,7 +1789,7 @@ VIEWS.sum = async () => {
   fillBalances();
 };
 const HOMES = ['overview', 'sum'];
-$('view').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && HOMES.includes(tab)) { tab = b.dataset.go; if (tab === 'new' && form?.record) form = null; if (tab === 'bankout') { boardStore = ''; bankAcct = ''; bankScope = 'todo'; } say(''); show(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+$('view').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && HOMES.includes(tab)) { tab = b.dataset.go; const miss = tab === 'bankout!'; if (miss) tab = 'bankout'; if (tab === 'new' && form?.record) form = null; if (tab === 'bankout') { boardStore = ''; bankAcct = miss ? '未填' : ''; bankScope = miss ? 'done' : 'todo'; } say(''); show(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
 $('view').addEventListener('change', e => {
   if (!HOMES.includes(tab)) return;
   if (e.target.matches('[data-home-store]')) { boardStore = e.target.value; guarded(VIEWS.sum); }

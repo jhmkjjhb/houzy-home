@@ -24,10 +24,19 @@ CREATE OR REPLACE FUNCTION public._finance_locked_through() RETURNS date LANGUAG
  SELECT ((max(month) || '-01')::date + interval '1 month - 1 day')::date FROM finance_closings WHERE reopened_at IS NULL
 $$;
 
--- 某户口到某天为止的总账余额
-CREATE OR REPLACE FUNCTION public._ledger_balance(p_account text, p_currency text, p_to date) RETURNS numeric LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public','pg_temp' AS $$
- SELECT coalesce(sum(CASE direction WHEN 'in' THEN amount ELSE -amount END), 0) FROM company_ledger_entries
- WHERE status <> 'void' AND account_name = p_account AND currency = p_currency AND entry_date <= p_to
+-- 各户口到某天为止的余额。公司户口看总账；个人垫付按人算「垫的 − 还的」：总账的垫付户口、付款时选「个人垫付」的请款、从公司户口还的
+CREATE OR REPLACE FUNCTION public._finance_account_balances(p_to date) RETURNS TABLE(account text, currency text, advance boolean, system numeric) LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public','pg_temp' AS $$
+ WITH g AS (SELECT *, account_name ~ '垫付' adv, CASE direction WHEN 'in' THEN amount ELSE -amount END v FROM company_ledger_entries WHERE status <> 'void' AND entry_date <= p_to),
+ a AS (
+  SELECT regexp_replace(btrim(account_name), '\s*(个人)?垫付.*$', '') who, currency, v FROM g WHERE adv
+  UNION ALL
+  SELECT btrim(counterparty), currency, v FROM g WHERE NOT adv AND ((entry_kind = 'owner_repayment' AND direction = 'out') OR (entry_kind = 'owner_advance' AND direction = 'in'))
+    AND NOT (btrim(pair_key) <> '' AND EXISTS (SELECT 1 FROM g x WHERE x.adv AND x.pair_key = g.pair_key))
+  UNION ALL
+  SELECT btrim(coalesce(advanced_by, '')), coalesce(orig_currency, currency), coalesce(orig_amount, amount) FROM renovation_expenses WHERE status = 'paid' AND paid_account = '个人垫付' AND source <> 'ledger' AND paid_on <= p_to)
+ SELECT account_name, currency, false, sum(v) FROM g WHERE NOT adv AND btrim(account_name) <> '' GROUP BY 1, 2
+ UNION ALL
+ SELECT coalesce(nullif(who, ''), '未写是谁') || ' · 个人垫付', currency, true, sum(v) FROM a GROUP BY 1, 2
 $$;
 
 -- 关账后不能改那段时间的钱。只管会让数字变的栏位；对账标记、备注、凭证照样能补
@@ -37,6 +46,8 @@ BEGIN
  IF k IS NULL THEN RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END; END IF;
  IF TG_OP <> 'INSERT' THEN o := to_jsonb(OLD); END IF;
  IF TG_OP <> 'DELETE' THEN n := to_jsonb(NEW); END IF;
+ -- 重复导入旧总账：编号已经有的本来就会跳过，别拦下整批
+ IF TG_TABLE_NAME = 'company_ledger_entries' AND TG_OP = 'INSERT' AND EXISTS (SELECT 1 FROM company_ledger_entries WHERE source_key = n->>'source_key') THEN RETURN NEW; END IF;
  IF TG_TABLE_NAME = 'order_payments' THEN
   IF o IS NOT NULL THEN o := o || jsonb_build_object('paid_at', (OLD.paid_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date); END IF;
   IF n IS NOT NULL THEN n := n || jsonb_build_object('paid_at', (NEW.paid_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date); END IF;
@@ -56,10 +67,12 @@ BEGIN
   IF o IS NOT NULL THEN o := o || jsonb_build_object('_counts', o->>'status' IN ('approved','paid')); END IF;
   IF n IS NOT NULL THEN n := n || jsonb_build_object('_counts', n->>'status' IN ('approved','paid')); END IF;
   -- 付款日期 / 户口落在已关账的月份
-  IF n IS NOT NULL AND n->>'status' = 'paid' AND (n->>'paid_on')::date <= k AND (o IS NULL OR o->>'status' <> 'paid' OR o->>'paid_on' IS DISTINCT FROM n->>'paid_on' OR (o->>'paid_account' IS NOT NULL AND o->>'paid_account' IS DISTINCT FROM n->>'paid_account')) THEN hit := (n->>'paid_on')::date;
+  IF n IS NOT NULL AND n->>'status' = 'paid' AND (n->>'paid_on')::date <= k AND (o IS NULL OR o->>'status' <> 'paid' OR o->>'paid_on' IS DISTINCT FROM n->>'paid_on' OR (o->>'paid_account' IS DISTINCT FROM n->>'paid_account' AND (o->>'paid_account' IS NOT NULL OR n->>'paid_account' = '个人垫付')) OR (n->>'paid_account' = '个人垫付' AND o->>'advanced_by' IS DISTINCT FROM n->>'advanced_by')) THEN hit := (n->>'paid_on')::date;
   ELSIF o IS NOT NULL AND o->>'status' = 'paid' AND (o->>'paid_on')::date <= k AND (n IS NULL OR n->>'status' <> 'paid' OR o->>'paid_on' IS DISTINCT FROM n->>'paid_on') THEN hit := (o->>'paid_on')::date; END IF;
   -- 待批、已退回的不影响数字，改它们不拦；但不能新交一张已关账月份的
   IF TG_OP = 'UPDATE' AND NOT (o->>'_counts')::boolean AND NOT (n->>'_counts')::boolean THEN cols := '{}'; END IF;
+  -- 已批准的外币单，付款时按当天实际汇率改马币数，照常让付
+  IF TG_OP = 'UPDATE' AND o->>'status' = 'approved' AND n->>'status' = 'paid' AND n->>'orig_currency' IS NOT NULL AND o->>'orig_amount' IS NOT DISTINCT FROM n->>'orig_amount' THEN cols := array_remove(cols, 'amount'); END IF;
  END IF;
  IF hit IS NULL AND TG_OP = 'UPDATE' THEN
   counts := false; FOREACH f IN ARRAY cols LOOP IF o->f IS DISTINCT FROM n->f THEN counts := true; END IF; END LOOP;
@@ -89,8 +102,18 @@ CREATE OR REPLACE FUNCTION public._finance_close_todo(p_to date) RETURNS jsonb L
             + (SELECT count(*) FROM order_finance_items WHERE voided_at IS NULL AND paid_on <= p_to AND reconcile_status IS DISTINCT FROM 'ok'),
   'payments', (SELECT count(*) FROM renovation_expenses WHERE status = 'paid' AND paid_on <= p_to AND bank_status IS DISTINCT FROM 'ok'),
   'pending', (SELECT count(*) FROM renovation_expenses WHERE status = 'pending' AND spent_on <= p_to),
-  'fx_unpaid', (SELECT count(*) FROM renovation_expenses WHERE status = 'approved' AND orig_currency IS NOT NULL AND spent_on <= p_to),
+  'uob_ledger', (SELECT count(DISTINCT m) FROM finance_statement_uploads u, generate_series(date_trunc('month', u.period_from), least(u.period_to, p_to), interval '1 month') m WHERE u.account = 'UOB 马币'
+     AND NOT EXISTS (SELECT 1 FROM company_ledger_entries g WHERE g.status <> 'void' AND g.account_name ~* 'uob' AND g.direction = 'out' AND date_trunc('month', g.entry_date) = m)),
+  'no_account', (SELECT count(*) FROM company_ledger_entries WHERE status = 'confirmed' AND (entry_date IS NULL OR (entry_date <= p_to AND btrim(account_name) = ''))),
+  'no_dest', (SELECT count(*) FROM company_ledger_entries WHERE status = 'confirmed' AND entry_date <= p_to AND (entry_kind = 'unclassified'
+     OR (direction = 'out' AND entry_kind = 'operating_expense' AND expense_id IS NULL AND asset_id IS NULL)
+     OR (direction = 'in' AND entry_kind = 'income' AND income_project_id IS NULL AND income_order_id IS NULL AND btrim(income_note) = ''))),
   'ledger', (SELECT count(*) FROM company_ledger_entries WHERE status = 'review' AND (entry_date IS NULL OR entry_date <= p_to)))
+$$;
+
+-- 还没做过垫付抵回（或者补的那笔后来作废了，可以重做）
+CREATE OR REPLACE FUNCTION public._advance_open(p_key text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public','pg_temp' AS $$
+ SELECT btrim(coalesce(p_key, '')) = '' OR (p_key LIKE 'ADV-%' AND NOT EXISTS (SELECT 1 FROM company_ledger_entries WHERE pair_key = p_key AND status <> 'void' AND direction = 'in' AND account_name !~ '垫付'))
 $$;
 
 -- 月底对账页要的全部资料
@@ -102,16 +125,16 @@ BEGIN
  e := ((m || '-01')::date + interval '1 month - 1 day')::date;
  RETURN jsonb_build_object('month', m, 'ended', e < today, 'owner', public._is_owner(), 'closed', coalesce(k >= e, false), 'locked', to_char(k, 'YYYY-MM'),
   'todo', public._finance_close_todo(e),
-  'accounts', coalesce((SELECT jsonb_agg(jsonb_build_object('account', a.account_name, 'currency', a.currency, 'advance', a.account_name ~ '垫付', 'system', a.sys,
-     'actual', c.actual, 'parts', c.parts, 'note', c.note, 'by', public._push_who(c.created_by), 'at', c.created_at, 'stale', c.system IS NOT NULL AND c.system <> a.sys) ORDER BY a.account_name ~ '垫付', a.currency DESC, a.account_name)
-    FROM (SELECT account_name, currency, public._ledger_balance(account_name, currency, e) sys FROM company_ledger_entries
-          WHERE status <> 'void' AND btrim(account_name) <> '' AND entry_date <= e GROUP BY 1, 2) a
+  'unpaid', (SELECT count(*) FROM renovation_expenses WHERE status = 'approved' AND spent_on <= e),
+  'accounts', coalesce((SELECT jsonb_agg(jsonb_build_object('account', a.account_name, 'currency', a.currency, 'advance', a.advance, 'system', a.sys,
+     'actual', c.actual, 'parts', c.parts, 'note', c.note, 'by', public._push_who(c.created_by), 'at', c.created_at, 'stale', c.system IS NOT NULL AND c.system <> a.sys) ORDER BY a.advance, a.currency DESC, a.account_name)
+    FROM (SELECT account account_name, currency, advance, system sys FROM public._finance_account_balances(e)) a
     LEFT JOIN LATERAL (SELECT * FROM finance_balance_checks b WHERE b.month = m AND b.account_name = a.account_name AND b.currency = a.currency ORDER BY b.created_at DESC LIMIT 1) c ON true), '[]'),
   -- 个人垫的钱，公司户口却也记了付出去：同币种同金额、7 天内
   'advance_twice', coalesce((SELECT jsonb_agg(jsonb_build_object('out_id', o.id, 'adv_id', v.id, 'account', o.account_name, 'who', v.account_name, 'currency', o.currency, 'amount', o.amount, 'out_date', o.entry_date, 'adv_date', v.entry_date, 'text', o.description, 'adv_text', v.description) ORDER BY o.entry_date)
-    FROM company_ledger_entries v JOIN LATERAL (SELECT * FROM company_ledger_entries c WHERE c.status <> 'void' AND c.direction = 'out' AND c.currency = v.currency AND c.amount = v.amount AND c.account_name !~ '垫付'
-       AND abs(c.entry_date - v.entry_date) <= 7 AND coalesce(btrim(c.pair_key), '') = '' ORDER BY abs(c.entry_date - v.entry_date), c.id LIMIT 1) o ON true
-    WHERE v.status <> 'void' AND v.direction = 'in' AND v.account_name ~ '垫付' AND v.entry_date <= e AND coalesce(btrim(v.pair_key), '') = ''), '[]'),
+    FROM company_ledger_entries v JOIN LATERAL (SELECT * FROM company_ledger_entries c WHERE c.status <> 'void' AND c.direction = 'out' AND c.currency = v.currency AND c.amount = v.amount AND c.account_name !~ '垫付' AND c.entry_kind IN ('operating_expense', 'unclassified') AND c.entry_date <= e AND c.entry_date > coalesce(k, '-infinity')
+       AND abs(c.entry_date - v.entry_date) <= 7 AND public._advance_open(c.pair_key) ORDER BY abs(c.entry_date - v.entry_date), c.id LIMIT 1) o ON true
+    WHERE v.status <> 'void' AND v.direction = 'in' AND v.account_name ~ '垫付' AND public._advance_open(v.pair_key)), '[]'),
   -- 中国采购、还没记运费或清关的整装单（只提醒，不挡关账）
   'landed', coalesce((SELECT jsonb_agg(jsonb_build_object('no', p.contract_no, 'name', p.customer_name, 'goods', x.g) ORDER BY x.g DESC) FROM renovation_projects p
     JOIN (SELECT project_id, sum(amount) FILTER (WHERE category = 'material' AND orig_currency = 'CNY') g, count(*) FILTER (WHERE category = 'transport') t
@@ -128,13 +151,13 @@ BEGIN
  e := ((p_month || '-01')::date + interval '1 month - 1 day')::date;
  IF e >= (now() AT TIME ZONE 'Asia/Kuala_Lumpur')::date THEN RAISE EXCEPTION '这个月还没过完，月底后再对'; END IF;
  IF e <= public._finance_locked_through() THEN RAISE EXCEPTION '这个月已经关账'; END IF;
- IF NOT EXISTS (SELECT 1 FROM company_ledger_entries WHERE account_name = p_account AND currency = p_currency AND status <> 'void') THEN RAISE EXCEPTION '总账里没有这个户口'; END IF;
+ SELECT b.system INTO s FROM public._finance_account_balances(e) b WHERE b.account = p_account AND b.currency = p_currency;
+ IF s IS NULL THEN RAISE EXCEPTION '总账里没有这个户口'; END IF;
  IF jsonb_typeof(p_parts) IS DISTINCT FROM 'object' OR p_parts = '{}'::jsonb THEN RAISE EXCEPTION '请填实际余额'; END IF;
  FOR r IN SELECT key, value FROM jsonb_each_text(p_parts) LOOP
   IF r.value IS NULL OR r.value !~ '^-?\d{1,12}(\.\d{1,2})?$' THEN RAISE EXCEPTION '「%」的余额没填对', left(r.key, 20); END IF;
   a := a + r.value::numeric;
  END LOOP;
- s := public._ledger_balance(p_account, p_currency, e);
  IF a <> s AND btrim(coalesce(p_note, '')) = '' THEN RAISE EXCEPTION '和总账差 %，请写差在哪里', to_char(a - s, 'FM999,999,990.00'); END IF;
  INSERT INTO finance_balance_checks(month, account_name, currency, parts, actual, system, note, created_by) VALUES (p_month, p_account, p_currency, p_parts, a, s, left(btrim(coalesce(p_note, '')), 500), auth.uid());
  RETURN jsonb_build_object('actual', a, 'system', s, 'diff', a - s);
@@ -178,8 +201,8 @@ BEGIN
  PERFORM 1 FROM company_ledger_entries WHERE id IN (p_out, p_adv) ORDER BY id FOR UPDATE;
  SELECT * INTO o FROM company_ledger_entries WHERE id = p_out; SELECT * INTO v FROM company_ledger_entries WHERE id = p_adv;
  IF o.id IS NULL OR v.id IS NULL OR o.status = 'void' OR v.status = 'void' OR o.direction <> 'out' OR v.direction <> 'in' OR o.account_name ~ '垫付' OR v.account_name !~ '垫付'
-  OR o.currency <> v.currency OR o.amount <> v.amount OR abs(o.entry_date - v.entry_date) > 7 THEN RAISE EXCEPTION '这两笔对不上，请刷新'; END IF;
- IF btrim(coalesce(o.pair_key, '')) <> '' OR btrim(coalesce(v.pair_key, '')) <> '' THEN RAISE EXCEPTION '这笔已经处理过了'; END IF;
+  OR o.currency <> v.currency OR o.amount <> v.amount OR abs(o.entry_date - v.entry_date) > 7 OR o.entry_kind NOT IN ('operating_expense', 'unclassified') THEN RAISE EXCEPTION '这两笔对不上，请刷新'; END IF;
+ IF NOT public._advance_open(o.pair_key) OR NOT public._advance_open(v.pair_key) THEN RAISE EXCEPTION '这笔已经处理过了'; END IF;
  k := 'ADV-' || to_char(o.entry_date, 'YYYYMMDD') || '-' || left(replace(gen_random_uuid()::text, '-', ''), 6);
  INSERT INTO company_ledger_entries(entry_date, currency, account_name, direction, entry_kind, amount, description, counterparty, pair_key, source_key, review_note, status)
   VALUES (o.entry_date, o.currency, o.account_name, 'in', 'transfer', o.amount, '个人垫付代付：' || left(coalesce(o.description, ''), 200), v.account_name, k, 'manual:' || gen_random_uuid(), '这笔由个人垫付，不是从公司户口出的，补同额进账抵回', 'confirmed');
@@ -219,12 +242,95 @@ CREATE OR REPLACE FUNCTION public.finance_fx_latest(p_on date DEFAULT NULL) RETU
 DECLARE t date := coalesce(p_on, (now() AT TIME ZONE 'Asia/Kuala_Lumpur')::date);
 BEGIN
  IF NOT EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND active AND role NOT IN ('customer', 'supplier', 'logistics')) THEN RAISE EXCEPTION '没有权限' USING ERRCODE = '42501'; END IF;
- RETURN (WITH f AS (SELECT id, entry_date d, currency c, direction w, amount a, nullif(btrim(pair_key), '') p FROM company_ledger_entries WHERE status <> 'void' AND entry_kind = 'fx_exchange' AND entry_date <= t),
-  pr AS (SELECT m.id mid, n.id nid, greatest(m.d, n.d) d, n.a / m.a r, m.p IS NOT NULL paired FROM f m JOIN f n ON m.c = 'MYR' AND n.c = 'CNY' AND m.w <> n.w
+ RETURN (WITH f AS (SELECT min(id::text) id, max(entry_date) d, currency c, direction w, sum(amount) a, nullif(btrim(pair_key), '') p FROM company_ledger_entries WHERE status <> 'void' AND entry_kind = 'fx_exchange' AND entry_date <= t
+   GROUP BY currency, direction, nullif(btrim(pair_key), ''), CASE WHEN btrim(coalesce(pair_key, '')) = '' THEN id END),
+  pr AS (SELECT m.id mid, n.id nid, greatest(m.d, n.d) d, n.a / m.a r, m.p IS NOT NULL paired FROM f m JOIN f n ON m.c = 'MYR' AND n.c = 'CNY' AND m.w = 'out' AND n.w = 'in'
           AND ((m.p IS NOT NULL AND m.p = n.p) OR (m.p IS NULL AND n.p IS NULL AND abs(m.d - n.d) <= 7)) WHERE n.a / m.a BETWEEN 1.3 AND 2.2),
   ok AS (SELECT * FROM pr x WHERE paired OR NOT EXISTS (SELECT 1 FROM pr y WHERE NOT y.paired AND (y.mid, y.nid) <> (x.mid, x.nid) AND (y.mid = x.mid OR y.nid = x.nid)))
   SELECT jsonb_build_object('rate', round(r, 4), 'date', d, 'paired', paired) FROM ok ORDER BY d DESC, paired DESC LIMIT 1);
 END $$;
+
+-- 自动归类：已关账的月份跳过，不然一笔旧账会让整批都归不了（只加这个条件）
+CREATE OR REPLACE FUNCTION public.finance_ledger_auto_classify()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE g record; h record; n_interest int := 0; n_hist int := 0; n_store int := 0; done jsonb := '[]'::jsonb; v_one uuid; v_one_name text;
+BEGIN
+ IF NOT public._is_finance() THEN RAISE EXCEPTION '只有财务能操作' USING ERRCODE = '42501'; END IF;
+ -- 1. 银行利息
+ FOR g IN SELECT * FROM company_ledger_entries WHERE status <> 'void' AND (entry_date IS NULL OR entry_date > coalesce(public._finance_locked_through(), '-infinity')) AND direction = 'in' AND description ILIKE '%interest credit%'
+   AND income_project_id IS NULL AND income_order_id IS NULL AND btrim(income_note) = '' LOOP
+  UPDATE company_ledger_entries SET entry_kind = 'income', income_note = '银行利息', category = CASE WHEN category = '' THEN '利息' ELSE category END,
+   status = 'confirmed' WHERE id = g.id;
+  n_interest := n_interest + 1; done := done || jsonb_build_object('id', g.id, 'where', '银行利息');
+ END LOOP;
+ -- 2. 同一个对方以前都归到同一家门店 / 公司日常开销
+ FOR g IN SELECT * FROM company_ledger_entries WHERE status <> 'void' AND (entry_date IS NULL OR entry_date > coalesce(public._finance_locked_through(), '-infinity')) AND direction = 'out' AND expense_id IS NULL AND asset_id IS NULL
+   AND btrim(counterparty) <> '' AND entry_kind IN ('operating_expense', 'unclassified') LOOP
+  SELECT count(*) n, count(DISTINCT e.store_id) stores, min(e.store_id::text)::uuid store_id,
+   bool_and(e.project_id IS NULL AND e.order_id IS NULL) all_overhead, min(s.name) store_name, bool_and(e.currency = g.currency) same_cur
+  INTO h
+  FROM company_ledger_entries p JOIN renovation_expenses e ON e.id = p.expense_id AND e.status = 'paid' JOIN stores s ON s.id = e.store_id
+  WHERE p.id <> g.id AND p.direction = 'out' AND lower(btrim(p.counterparty)) = lower(btrim(g.counterparty));
+  IF h.n >= 2 AND h.stores = 1 AND h.all_overhead AND h.same_cur THEN
+   UPDATE company_ledger_entries SET entry_kind = 'operating_expense' WHERE id = g.id AND entry_kind = 'unclassified';
+   PERFORM public.company_ledger_to_expense(g.id, jsonb_build_object('store_id', h.store_id, 'payee', g.counterparty, 'note', '按以前的归法自动归'));
+   UPDATE company_ledger_entries SET status = 'confirmed' WHERE id = g.id AND status = 'review';
+   n_hist := n_hist + 1; done := done || jsonb_build_object('id', g.id, 'where', h.store_name || ' · 门店 / 公司日常开销');
+  END IF;
+ END LOOP;
+
+ -- 3. 目前只在用 001 Austin：马币的租金、水电、电费、银行手续费、秘书费、执照、垃圾清运、话费、维修，直接归到这家店的日常开销
+ -- 目前只有 001 Austin（新山店）在用，其他门店不用：默认归到 001 Austin
+ IF (SELECT count(*) FROM stores WHERE NOT is_entity AND name ILIKE '%austin%') = 1 THEN
+  SELECT id, name INTO v_one, v_one_name FROM stores WHERE NOT is_entity AND name ILIKE '%austin%';
+  FOR g IN SELECT * FROM company_ledger_entries WHERE status <> 'void' AND (entry_date IS NULL OR entry_date > coalesce(public._finance_locked_through(), '-infinity')) AND direction = 'out' AND currency = 'MYR' AND expense_id IS NULL AND asset_id IS NULL
+    AND entry_kind IN ('operating_expense', 'unclassified')
+    AND (category ~ '租金|水电|电费|手续费|秘书|执照|垃圾|话费|维修'
+     OR description ~* '(shop|warehouse|houseware|havona)[^a-z]*(rent|rental)|rental|water|electric|tenaga|indah|service charge|token fee|secretarial|license|waste|disposal') LOOP
+   UPDATE company_ledger_entries SET entry_kind = 'operating_expense' WHERE id = g.id AND entry_kind = 'unclassified';
+   PERFORM public.company_ledger_to_expense(g.id, jsonb_build_object('store_id', v_one, 'payee', coalesce(nullif(g.counterparty, ''), left(g.description, 120)), 'note', '只有一家门店，按类别自动归'));
+   UPDATE company_ledger_entries SET status = 'confirmed' WHERE id = g.id AND status = 'review';
+   n_store := n_store + 1; done := done || jsonb_build_object('id', g.id, 'where', v_one_name || ' · 门店 / 公司日常开销');
+  END LOOP;
+ END IF;
+ RETURN jsonb_build_object('interest', n_interest, 'history', n_hist, 'store', n_store, 'done', done);
+END $function$;
+
+-- 没选户口：从总账归过去的，户口总账里本来就有，不算漏
+CREATE OR REPLACE FUNCTION public._finance_unattributed()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+ SELECT jsonb_build_object(
+  'expense_no_dest', (SELECT count(*) FROM company_ledger_entries WHERE status <> 'void' AND direction = 'out' AND entry_kind = 'operating_expense' AND expense_id IS NULL AND asset_id IS NULL),
+  'income_no_source', (SELECT count(*) FROM company_ledger_entries WHERE status <> 'void' AND direction = 'in' AND entry_kind = 'income' AND income_project_id IS NULL AND income_order_id IS NULL AND btrim(income_note) = ''),
+  'unclassified', (SELECT count(*) FROM company_ledger_entries WHERE status <> 'void' AND entry_kind = 'unclassified'),
+  'no_person', (SELECT count(*) FROM company_ledger_entries WHERE status <> 'void' AND entry_kind IN ('capital', 'owner_advance', 'owner_repayment', 'shareholder_loan') AND btrim(counterparty) = ''),
+  'no_pair', (SELECT count(*) FROM company_ledger_entries WHERE status <> 'void' AND entry_kind IN ('fx_exchange', 'transfer', 'intercompany') AND btrim(pair_key) = '' AND btrim(counterparty) = ''),
+  'paid_no_account', (SELECT count(*) FROM renovation_expenses WHERE status = 'paid' AND paid_account IS NULL AND source <> 'ledger'),
+  'paid_not_banked', (SELECT count(*) FROM renovation_expenses WHERE status = 'paid' AND bank_status IS DISTINCT FROM 'ok' AND paid_on < (now() AT TIME ZONE 'Asia/Kuala_Lumpur')::date - 7));
+$function$;
+
+-- 流水导全了没有：分几次导的合起来算
+CREATE OR REPLACE FUNCTION public._statement_missing(p_account text DEFAULT 'UOB 马币'::text)
+ RETURNS text[]
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+ SELECT coalesce(array_agg(to_char(m, 'YYYY-MM') ORDER BY m), '{}') FROM generate_series(
+   greatest(date_trunc('month', (now() AT TIME ZONE 'Asia/Kuala_Lumpur')::date - interval '6 months'),
+            coalesce((SELECT date_trunc('month', min(period_from)) FROM finance_statement_uploads WHERE account = p_account), date_trunc('month', now()))),
+   date_trunc('month', (now() AT TIME ZONE 'Asia/Kuala_Lumpur')::date) - interval '1 month', interval '1 month') m
+ WHERE EXISTS (SELECT 1 FROM generate_series(m, m + interval '1 month - 1 day', interval '1 day') d
+   WHERE NOT EXISTS (SELECT 1 FROM finance_statement_uploads u WHERE u.account = p_account AND d::date BETWEEN u.period_from AND u.period_to));
+$function$;
 
 -- 每周一早上 9 点：没做完才提醒
 CREATE OR REPLACE FUNCTION public._push_finance_weekly() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public','pg_temp' AS $$
@@ -236,7 +342,7 @@ BEGIN
  PERFORM public._push_send(public._push_finance(), '🏦 本周银行核对', s || '。先查收款，再对付款，最后清总账和对余额', '/portal/finance.html', 'finance-weekly-' || to_char(today, 'YYYYMMDD'));
 END $$;
 
-REVOKE ALL ON FUNCTION public._finance_locked_through(), public._ledger_balance(text,text,date), public._finance_month_guard(), public._finance_close_todo(date), public._push_finance_weekly() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public._finance_locked_through(), public._finance_account_balances(date), public._advance_open(text), public._finance_month_guard(), public._finance_close_todo(date), public._push_finance_weekly() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.finance_close_status(text), public.finance_balance_check(text,text,text,jsonb,text), public.finance_month_close(text,text), public.finance_month_reopen(text,text), public.finance_advance_link(uuid,uuid), public.finance_fx_latest(date) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.finance_close_status(text), public.finance_balance_check(text,text,text,jsonb,text), public.finance_month_close(text,text), public.finance_month_reopen(text,text), public.finance_advance_link(uuid,uuid), public.finance_fx_latest(date) TO authenticated;
 SELECT cron.schedule('finance-weekly-check', '0 1 * * 1', 'SELECT public._push_finance_weekly()');
