@@ -1,0 +1,31 @@
+// 导入流水：整份先记进总账；配对确认时先把总账那笔归好、再标「对上了」（归不成就不标，可以重来）；
+// 别的户口的流水不能导；没记成功要明说，而且不能当成这个月已导。
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const rows=[['Account Number','','2263089059',''],['From 01 Dec 2026 To 31 Dec 2026','','',''],['Transaction Date','Description','Withdrawal','Deposit'],['2026-12-01','Rent Dec','5000.00',''],['2026-12-02','Tiles','2000.00',''],['2026-12-03','Customer','','800.00'],['2026-12-04','Mystery','77.00',''],['2026-12-05','Old one','60.00',''],['2026-12-06','Done one','61.00','']];
+const stub=`(()=>{const q=new URLSearchParams(location.search),calls=window.__calls=[],R=${JSON.stringify(rows)};if(q.has('noacct'))R.shift();window.XLSX={read:()=>({SheetNames:['a'],Sheets:{a:1}}),utils:{sheet_to_json:()=>R}};
+window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{user:{id:'fin'}}}}),onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}}},
+ from(){const f={select(){return f},eq(){return f},in(){return f},order(){return f},limit(){return f},then(ok){return Promise.resolve({data:[],error:null}).then(ok)}};return f},channel(){const c={on(){return c},subscribe(){return c}};return c},removeChannel(){},storage:{from:()=>({})},functions:{invoke:async()=>({data:null,error:null})},
+ rpc:async(name,args)=>{calls.push({rpc:name,args});const ok=data=>({data,error:null});
+  if(name==='finance_boot')return ok({targets:{role:'finance',finance:true,all_stores:[{id:'s1',name:'Austin'}],stores:[{id:'s1',name:'Austin'}],projects:[]},counts:{}});
+  if(name==='renovation_expense_bank_list')return ok([{id:'e1',payee:'Tile Co',amount:2000,currency:'MYR',paid_on:'2026-12-02',store_name:'Austin',where:'整装 HZ-1'}]);
+  if(name==='renovation_payment_reconcile_list')return ok([{id:'r1',kind:'receipt',amount:800,currency:'MYR',paid_on:'2026-12-03',customer_name:'魏',method:'transfer'}]);
+  if(name==='finance_statement_post'){if(q.has('other'))return {data:null,error:{message:'这份流水的账号不是公司的 UOB 户口，没有记进总账'}};if(q.has('fail')||(q.has('linkfail')&&args.p_lines[0].ref))return {data:null,error:{message:'数据库忙'}};
+   return ok({inserted:4,existed:2,locked:0,lines:args.p_lines.map(l=>({key:l.key,id:'g',mine:!/Old/.test(l.desc),done:/Old|Done/.test(l.desc),status:'review',where:/Old|Done/.test(l.desc)?'Austin · 门店开销':''}))});}
+  if(name==='finance_statement_status'||name==='finance_counts')return ok({});return ok([]);}})};})();`;
+const server=http.createServer((q,s)=>{fs.readFile(path.join(process.cwd(),decodeURIComponent(new URL(q.url,'http://x').pathname)),(e,b)=>{if(e){s.writeHead(404);s.end();return;}const p=q.url.split('?')[0];s.writeHead(200,{'content-type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.js')?'application/javascript':'text/css'});s.end(b);});});
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${server.address().port}/portal/finance.html?tab=bankout`;const browser=await chromium.launch({channel:'chrome',headless:true});let checks=0;const ok=(v,m)=>{assert(v,m);checks++;},errors=[];
+const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:1100,height:850}}),page=await ctx.newPage();page.setDefaultTimeout(8000);page.on('pageerror',e=>errors.push(e.message));let yes=true,asked=0;page.on('dialog',d=>{asked++;return yes?d.accept():d.dismiss();});
+await ctx.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname==='127.0.0.1')return r.continue();if(u.pathname.includes('supabase'))return r.fulfill({contentType:'application/javascript',body:stub});return r.abort();});
+const load=async q=>{await page.goto(base+q);await page.locator('[data-stmt-file]').waitFor({state:'attached'});await page.locator('[data-stmt-file]').setInputFiles({name:'dec.csv',mimeType:'text/csv',buffer:Buffer.from('x')});},V=()=>page.locator('#view').innerText(),calls=()=>page.evaluate(()=>__calls.map(c=>c.rpc)),posts=()=>page.evaluate(()=>__calls.filter(c=>c.rpc==='finance_statement_post').map(c=>c.args)),msg=re=>page.waitForFunction(s=>new RegExp(s).test(document.querySelector('#msg').textContent),re);
+try{
+ await load('');await page.locator('[data-stmt-apply]').waitFor();let p=await posts(),v=await V();ok(p.length===1&&p[0].p_lines.length===6&&p[0].p_accounts.join()==='2263089059'&&!asked,'whole file sent once with its account number');
+ ok(/新记 4 笔，本来就有 2 笔/.test(v)&&(await calls()).includes('finance_statement_log'),v.slice(0,300));ok(/已从流水归属（1）[\s\S]*Done one[\s\S]*公司总账 · Austin/.test(v)&&/Old one[\s\S]*不要再记一次/.test(v),'done lines are not offered again; older ledger lines are flagged');
+ ok(!/Mystery[^\n]*\n?[^\n]*不要再记一次/.test(v),'a line this import added can still be filed');if(process.env.SHOT_DIR)await page.screenshot({path:process.env.SHOT_DIR+'/stmt.png',fullPage:true});
+ await page.click('[data-stmt-apply]');await msg('已标为对上了');p=await posts();const c=await calls();ok(p[1].p_lines[0].ref.kind==='expense'&&p[1].p_lines[0].ref.id==='e1'&&c.indexOf('renovation_expense_bank_mark')>c.lastIndexOf('finance_statement_post',c.indexOf('renovation_expense_bank_mark')),'ledger first, then the mark');
+ const rc=p.find(x=>x.p_lines[0].ref?.kind==='renovation');ok(rc?.p_lines[0].ref.id==='r1','receipt linked too');
+ await load('&linkfail=1');await page.locator('[data-stmt-apply]').click();await msg('数据库忙');ok(!(await calls()).includes('renovation_expense_bank_mark'),'not marked when the ledger part failed');
+ await load('&other=1');await msg('不是公司的 UOB');ok(!(await page.locator('[data-stmt-apply]').count())&&!(await calls()).includes('finance_statement_log'),'another account is refused');
+ await load('&fail=1');await page.locator('[data-stmt-apply]').waitFor();ok(/没记进公司总账：数据库忙/.test(await V())&&!(await calls()).includes('finance_statement_log'),'failure is said out loud and the month is not counted as imported');
+ yes=false;asked=0;await load('&noacct=1');await msg('没有导入');ok(asked===1&&!(await posts()).length,'no account number in the file: ask first');yes=true;
+ ok(!errors.length,errors.join('|'));console.log('statement to ledger page: '+checks+' checks passed');
+}finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exit(1);});

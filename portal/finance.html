@@ -1165,13 +1165,14 @@ function dayOf(v) {
 }
 async function readStatement(file) {
   await loadXLSX();
-  const book = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true }), lines = []; lines.period = null;
+  const book = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true }), lines = []; lines.period = null; lines.accts = [];
   for (const name of book.SheetNames) {
     const rows = XLSX.utils.sheet_to_json(book.Sheets[name], { header: 1, defval: '', raw: false });
     // 对账单期间，例如「从： 01 May 2026 至: 31 May 2026」/「From 01 May 2026 To 31 May 2026」
     for (const r of rows.slice(0, 15)) { const m = r.join(' ').match(/(?:从|from)[:：]?\s*(.+?)\s*(?:至|to)[:：]?\s*(.+)/i); if (m && dayOf(m[1]) && dayOf(m[2])) { lines.period = [dayOf(m[1]), dayOf(m[2])]; break; } }
     const hi = rows.findIndex(r => r.some(c => /交易日期|transaction date|txn date|^date$/i.test(String(c).trim())) && r.some(c => /支取|存入|withdraw|deposit|debit|credit/i.test(String(c))));
     if (hi < 0) continue;
+    lines.accts.push(...rows.slice(0, hi).flat().flatMap(c => String(c).match(/\d[\d -]{8,}\d/g) || []).map(x => x.replace(/\D/g, '')).filter(x => x.length >= 9 && x.length <= 16)); // 表头里的户口号，核对是不是公司的 UOB
     const h = rows[hi].map(c => String(c).trim()), col = re => h.findIndex(c => re.test(c));
     const cDate = col(/交易日期|transaction date|txn date/i) >= 0 ? col(/交易日期|transaction date|txn date/i) : col(/日期|date/i);
     const cDesc = col(/描述|说明|description|particular|details/i), cIn = col(/存入|deposit|credit/i), cOut = col(/支取|withdraw|debit/i);
@@ -1202,6 +1203,7 @@ function pairUp(lines, recs, side) {
   for (const c of cands) { if (usedL.has(c.l.i) || usedX.has(c.x.key)) continue; usedL.add(c.l.i); usedX.add(c.x.key); pairs.push({ ...c, refOk: c.score > 50 }); }
   return pairs;
 }
+const stmtLine = (l, file, ref) => ({ key: l.key, d: l.d, side: l.out ? 'out' : 'in', amount: l.out || l.inn, desc: l.desc, cp: l.cp || l.purpose || '', file, ref });
 async function runStatement(file) {
   const lines = await readStatement(file);
   if (!lines.period) { // 文件没写期间：只看首末笔会漏掉月初月尾没交易的几天
@@ -1209,6 +1211,12 @@ async function runStatement(file) {
     if (end < new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10) && confirm(`文件里没写期间。这份流水是不是 ${ymZh(a)}${a === z ? '' : ' 到 ' + ymZh(z)}整月的？`)) lines.period = [a + '-01', end];
   }
   const from = lines.period?.[0] || lines.reduce((a, l) => l.d < a ? l.d : a, '9999'), to = lines.period?.[1] || lines.reduce((a, l) => l.d > a ? l.d : a, '0000');
+  // 先整份记进公司总账：已有的不重复，没有的补「待确认」。数据库还没开通就照旧
+  let post = null, postErr = '';
+  if (lines.accts.length || confirm('这份流水里没写户口号。是公司 UOB 马币户口的吗？（是的话会记进公司总账）')) {
+    try { post = await rpc('finance_statement_post', { p_lines: lines.map(l => stmtLine(l, file.name)), p_accounts: lines.accts }); }
+    catch (e) { if (!/schema cache|could not find the function/i.test(e.message || '')) { if (/账号不是/.test(e.message || '')) throw e; postErr = errText(e); } }
+  } else throw new Error('这里只配 UOB 马币户口的流水，没有导入');
   const [exps, pays, all] = await Promise.all([rpc('renovation_expense_bank_list', { p_scope: 'todo' }), reconAll('todo').catch(() => []), rpc('renovation_expense_list', { p_scope: 'all' }).catch(() => [])]);
   // 已提交但还没点「已付」的请款（外币的不算，它们不走这个户口）
   const unpaid = all.filter(x => ['approved', 'pending'].includes(x.status) && (x.currency || 'MYR') === 'MYR' && !x.orig_currency);
@@ -1221,14 +1229,16 @@ async function runStatement(file) {
   const done = await rpc('renovation_expense_bank_keys', { p_keys: lines.map(l => l.key) }).catch(() => []);
   const doneMap = Object.fromEntries((done || []).map(x => [x.key, x.where]));
   lines.forEach(l => { if (doneMap[l.key]) l.assigned = doneMap[l.key]; });
+  const postMap = Object.fromEntries((post?.lines || []).map(x => [x.key, x]));
+  lines.forEach(l => { const x = postMap[l.key]; if (!l.assigned && x?.done && x.mine) l.assigned = '公司总账 · ' + x.where; });
   const open = lines.filter(l => !l.assigned);
   // 公司总账里已经有的（之前整份导入过）：标出来，免得再记一次
-  const hits = open.length ? await rpc('finance_bank_ledger_hits', { p_lines: open.map(l => ({ key: l.key, d: l.d, side: l.out ? 'out' : 'in', amount: l.out || l.inn })) }).catch(() => []) : [];
+  const hits = post ? post.lines.filter(x => !x.mine) : open.length ? await rpc('finance_bank_ledger_hits', { p_lines: open.map(l => ({ key: l.key, d: l.d, side: l.out ? 'out' : 'in', amount: l.out || l.inn })) }).catch(() => []) : [];
   const hitMap = Object.fromEntries((hits || []).map(x => [x.key, x])); open.forEach(l => { l.hit = hitMap[l.key] || null; });
   const pairs = [...pairUp(open, recs, 'out'), ...pairUp(open, recs, 'in')];
   const usedL = new Set(pairs.map(p => p.l.i)), usedX = new Set(pairs.map(p => p.x.key));
-  rpc('finance_statement_log', { p_account: 'UOB 马币', p_from: from, p_to: to, p_file: file.name, p_lines: lines.length }).then(() => { lists.stmt = null; }).catch(() => {});
-  stmt = { name: file.name, from, to, lines, pairs, unpaid, bankOnly: open.filter(l => !usedL.has(l.i)), sysOnly: recs.filter(x => x.kind !== 'unpaid' && !usedX.has(x.key) && x.d >= from && x.d <= to) };
+  if (!postErr) rpc('finance_statement_log', { p_account: 'UOB 马币', p_from: from, p_to: to, p_file: file.name, p_lines: lines.length }).then(() => { lists.stmt = null; }).catch(() => {});
+  stmt = { post, postErr, name: file.name, from, to, lines, pairs, unpaid, bankOnly: open.filter(l => !usedL.has(l.i)), sysOnly: recs.filter(x => x.kind !== 'unpaid' && !usedX.has(x.key) && x.d >= from && x.d <= to) };
 }
 // ---------- 流水 AI 判定：利息按描述直接认；其余交给 AI 出建议，财务勾选后才记 ----------
 let stmtAiBusy = false;
@@ -1246,7 +1256,7 @@ function stmtPlan(l) {
     const where = a.dest === 'project' ? `整装 ${a.contract_no} · ${a.work_order || '整单公共'} · ${CAT[a.category] || '材料'}` : a.dest === 'store' ? `${a.store} · 门店 / 公司日常开销` : a.dest === 'asset' ? `${a.store} · 门店资产（分摊 36 个月）` : '';
     if (a.kind === 'operating_expense' && where) return stmtDups(l).length ? { text: `${where}。但有金额差不多、还没付的请款，请点「归到…」核对，别重复记` } : { act: a.dest, text: where };
   }
-  return { text: KINDN[a.kind] ? `${KINDN[a.kind]}${a.person ? ' · ' + a.person : ''}：请到公司总账里记` : a.source_note ? `来由：${a.source_note}：请到公司总账里记` : '判断不了，请人工看' };
+  return { text: KINDN[a.kind] ? `${KINDN[a.kind]}${a.person ? ' · ' + a.person : ''}：请到公司总账里归` : a.source_note ? `来由：${a.source_note}：请到公司总账里归` : '判断不了，请人工看' };
 }
 const stmtPicks = () => stmt.bankOnly.filter(l => !l.assigned && l.pick && stmtPlan(l)?.act);
 const stmtAiBar = () => { const left = stmt.bankOnly.filter(l => !l.assigned); if (!left.length) return '';
@@ -1300,10 +1310,11 @@ async function stmtAiApply(btn) {
 }
 function stmtHTML() {
   const ss = lists.stmt || {}, sLine = ss.missing?.length ? `<p class="hint" style="color:var(--red);margin:0 0 8px"><b>还没导：${E(ss.missing.join('、'))}</b>。每个月导一次。</p>` : ss.last ? `<p class="hint" style="color:var(--ok);margin:0 0 8px">✓ 已导到 ${E(String(ss.last.to || ''))}。每个月导一次。</p>` : '';
-  if (!stmt) return `<div class="card"><h2>上传银行流水，自动配对</h2>${sLine}<p class="hint">从网银导出对账单（Excel 或 CSV，大华 UOB 的 .xls 直接能读），选文件后系统按「金额相同 + 日期相差 5 天内（参考号对上的优先）」配对：支取对已付款的请款，存入对客户收款。只拿「UOB 马币」和还没填户口的已付款来配，从国内银行、支付宝、微信、个人垫付付的不会混进来。文件只在这台电脑上读，不会上传。</p>
+  if (!stmt) return `<div class="card"><h2>上传银行流水，自动配对</h2>${sLine}<p class="hint">从网银导出对账单（Excel 或 CSV，大华 UOB 的 .xls 直接能读），选文件后系统按「金额相同 + 日期相差 5 天内（参考号对上的优先）」配对：支取对已付款的请款，存入对客户收款。每一笔会自动记进公司总账，已有的不重复。只拿「UOB 马币」和还没填户口的已付款来配，从国内银行、支付宝、微信、个人垫付付的不会混进来。原文件只在这台电脑上读，不会上传。</p>
    <label class="btn sec" style="display:inline-flex;align-items:center;cursor:pointer">选银行流水文件<input type="file" data-stmt-file accept=".xls,.xlsx,.csv" hidden></label></div>`;
   const L = l => `${E(l.d)} · ${E(l.desc || '（没有描述）')}`, amt = l => l.out ? `− ${RM(l.out)}` : `+ ${RM(l.inn)}`;
   return `<div class="card"><h2>银行流水配对 · ${E(stmt.name)}</h2><p class="hint">${E(stmt.from)} 至 ${E(stmt.to)} · 流水 ${stmt.lines.length} 笔：配上 ${stmt.pairs.length} 笔，银行有系统没有 ${stmt.bankOnly.filter(l => !l.assigned).length} 笔，系统有银行没有 ${stmt.sysOnly.length} 笔。</p>
+   ${stmt.postErr ? `<p class="hint" style="color:var(--red)"><b>没记进公司总账：${E(stmt.postErr)}</b>。请重新导入这份流水。</p>` : stmt.post ? `<p class="hint" style="color:var(--ok)">✓ 已记进公司总账：新记 ${stmt.post.inserted} 笔，本来就有 ${stmt.post.existed} 笔${stmt.post.locked ? `；${stmt.post.locked} 笔在已关账的月份，没有记` : ''}。在这页归好的，总账会一起归好。</p>` : ''}
    <h3 style="font-size:14px;margin:12px 0 6px">✓ 配上了（${stmt.pairs.length}）<small style="color:var(--muted);font-weight:400">　看一眼没问题，点下面按钮一次标为「对上了」；不对的取消勾选</small></h3>
    ${stmt.pairs.map((p, k) => `<label class="item" style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;color:inherit"><input type="checkbox" data-stmt-pick="${k}" ${p.x.kind === 'unpaid' && p.x.status === 'pending' ? 'disabled' : 'checked'} style="margin-top:4px;width:18px;height:18px">
      <span style="flex:1"><b>${amt(p.l)}</b> · 银行：${L(p.l)}<br><small>系统：${E(p.x.title)} · ${E(p.x.d)} · 参考号 ${E(p.x.ref || '（没填）')} · ${E(p.x.sub)}</small>${p.refOk ? ' <span class="fx-pill p-ok">参考号对上</span>' : ' <span class="fx-pill p-wait">只按金额和日期</span>'}${p.x.kind === 'unpaid' ? (p.x.status === 'approved' ? '<br><small style="color:#85682e">⚠ 系统里这笔请款还没点「已付」：勾选后会按银行日期标为已付，并对上银行（不会重复记）</small>' : '<br><small style="color:var(--red)">⚠ 系统里这笔请款还在等店长批准：先让店长批准，再回来标已付。不要用「归到…」重复记</small>') : ''}</span></label>`).join('') || '<p class="hint">没有配上的。</p>'}
@@ -1332,11 +1343,12 @@ $('view').addEventListener('click', e => {
   if (!picks.length) return say('没有勾选', true);
   guarded(async () => {
     b.disabled = true; let n = 0;
+    const link = (p, kind) => stmt.post ? rpc('finance_statement_post', { p_lines: [stmtLine(p.l, stmt.name, { kind, id: p.x.id })] }) : null; // 总账那笔先归好，再标对上；没归成就不标，可以重来
     for (const p of picks) {
       const note = `银行流水 ${p.l.d} ${p.l.desc}`.slice(0, 300);
-      if (p.x.kind === 'unpaid') { await rpc('renovation_expense_act', { p_id: p.x.id, p_action: 'pay', p_data: { paid_on: p.l.d, paid_ref: ('银行 ' + p.l.desc).slice(0, 120) } }); await rpc('renovation_expense_bank_mark', { p_id: p.x.id, p_status: 'ok', p_note: note }); }
-      else if (p.x.kind === 'exp') await rpc('renovation_expense_bank_mark', { p_id: p.x.id, p_status: 'ok', p_note: note });
-      else await reconMark(p.x.row, 'ok', note);
+      if (p.x.kind === 'unpaid') { await rpc('renovation_expense_act', { p_id: p.x.id, p_action: 'pay', p_data: { paid_on: p.l.d, paid_ref: ('银行 ' + p.l.desc).slice(0, 120) } }); await link(p, 'expense'); await rpc('renovation_expense_bank_mark', { p_id: p.x.id, p_status: 'ok', p_note: note }); }
+      else if (p.x.kind === 'exp') { await link(p, 'expense'); await rpc('renovation_expense_bank_mark', { p_id: p.x.id, p_status: 'ok', p_note: note }); }
+      else { await link(p, p.x.row.source === 'order' ? 'order' : 'renovation'); await reconMark(p.x.row, 'ok', note); }
       n++; b.textContent = `正在标记… ${n}/${picks.length}`;
     }
     const done = new Set(picks.map(p => p.x.key)); stmt.pairs = stmt.pairs.filter(p => !done.has(p.x.key));
@@ -1641,7 +1653,7 @@ const fillBalances = () => { const box = document.getElementById('fx-bal'); if (
 // ---------- 月底对账：每个户口填银行实际余额，和总账比；都核对完，老板关账，旧月份就锁住 ----------
 let closeMonth = '', closeCache = null;
 const closeStatus = m => rpc('finance_close_status', { p_month: m || null }).catch(e => { if (/function|schema cache/i.test(e.message || '')) return null; throw e; }); // 数据库还没开通：当作没有
-const CLOSE_TODO = [['statement', '个月的 UOB 流水还没导', 'bankout'], ['receipts', '笔收款还没查到账', 'recon'], ['payments', '笔付款还没对银行流水', 'bankout'], ['pending', '笔请款还没批准或退回', ''], ['uob_ledger', '个月的 UOB 流水还没整份记进公司总账', 'company-ledger.html'], ['ledger', '笔公司总账待确认', 'company-ledger.html'], ['no_account', '笔公司总账没写户口或日期', 'company-ledger.html'], ['no_dest', '笔公司总账还没归到单或门店', 'company-ledger.html']];
+const CLOSE_TODO = [['statement', '个月的 UOB 流水还没导', 'bankout'], ['receipts', '笔收款还没查到账', 'recon'], ['payments', '笔付款还没对银行流水', 'bankout'], ['pending', '笔请款还没批准或退回', ''], ['uob_ledger', '个月的 UOB 流水还没记进公司总账，请重新导入', 'bankout'], ['ledger', '笔公司总账待确认', 'company-ledger.html'], ['no_account', '笔公司总账没写户口或日期', 'company-ledger.html'], ['no_dest', '笔公司总账还没归到单或门店', 'company-ledger.html']];
 // 一个人民币账包含几个户口：分开填，系统加起来比
 const closeParts = a => a.advance ? ['公司还欠'] : a.currency === 'CNY' && !/国内银行|支付宝|微信/.test(a.account) ? ['国内银行', '支付宝', '微信', '人民币现金'] : ['实际余额'];
 const closeNum = v => String(v ?? '').replace(/[,\s]/g, '');

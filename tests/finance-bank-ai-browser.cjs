@@ -12,6 +12,7 @@ window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{u
   if(name==='finance_boot')return {data:{targets:{role:'finance',finance:true,all_stores:[{id:'s1',name:'Austin'}],stores:[{id:'s1',name:'Austin'}],projects:[]},counts:{}},error:null};
   if(name==='finance_counts')return {data:{},error:null};
   if(name==='renovation_expense_list')return {data:[{id:'u1',payee:'Glass',amount:905,currency:'MYR',status:'approved',spent_on:'2026-12-01'}],error:null};
+  if(name==='finance_statement_post')return {data:null,error:{message:'Could not find the function in the schema cache'}};
   if(name==='finance_bank_ledger_hits')return {data:args.p_lines.filter(l=>l.key.includes('Rent')).map(l=>({key:l.key,id:'g',status:'confirmed',where:'Austin · 房租'})),error:null};
   if(name==='finance_bank_interest')return window.__noSql?{data:null,error:{message:'Could not find the function public.finance_bank_interest in the schema cache'}}:{data:{id:'i',linked:false,where:'公司总账 · 银行利息'},error:null};
   if(name==='renovation_expense_from_bank')return args.p_data.store_id?{data:null,error:{message:'请选马来西亚门店'}}:{data:{amount:args.p_data.amount},error:null};
