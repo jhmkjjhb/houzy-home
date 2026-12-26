@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="theme-color" content="#153927">
+<title>HOUZY HOME · 套餐规格</title><link rel="icon" href="/favicon.svg">
+<style>
+:root{--green:#153927;--gold:#c8a96e;--ink:#1f2d26;--muted:#56645c;--line:#e3ddd0;--bg:#f4f1ea;--red:#a02a1c}
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif}
+header{background:var(--green);color:#fff;padding:16px}header a{color:var(--gold);font-size:14px;text-decoration:none}header h1{margin:4px 0 0;font-size:22px}
+main{max-width:1080px;margin:0 auto;padding:14px 14px 60px}
+.tabs{display:flex;gap:6px;margin-bottom:8px}.tabs button{flex:1 1 0;min-width:0;min-height:46px;padding:4px 6px;border:1px solid #cfc7b6;background:#fff;color:var(--ink);font:inherit;line-height:1.3;cursor:pointer;border-radius:10px}.tabs button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.hint{color:var(--muted);font-size:14px;margin:10px 0}
+#msg:not(:empty){padding:12px 14px;border-radius:10px;background:#fbe9e5;color:var(--red)}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line)}th,td{padding:10px 12px;text-align:left;vertical-align:top;border-top:1px solid var(--line)}thead th{color:var(--muted);font-size:14px;font-weight:500}
+tr.g th{background:#faf7f0;color:var(--green);font-size:17px}td:first-child{width:44px;color:var(--muted)}.sz,.qt{font-weight:600}
+@media(max-width:719px){table,tbody{display:block}thead{display:none}tr{display:block;position:relative;border-top:1px solid var(--line);padding:10px 12px 10px 42px}tr.g{padding:8px 12px;background:#faf7f0}tr.g th{display:block;padding:0;border:0;background:none}td{display:block;padding:0;border:0}td:first-child{position:absolute;left:12px;width:auto}td:nth-child(2){font-weight:600}td:empty{display:none}td[data-l]::before{content:attr(data-l) "：";color:var(--muted);font-weight:400}}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
+</head><body>
+<header><a href="staff.html">← 员工后台</a><h1>套餐规格</h1></header>
+<main>
+<div id="msg" role="status"></div>
+<section id="box" hidden>
+ <div class="tabs" id="homes" role="group" aria-label="房型"></div><div class="tabs" id="packs" role="group" aria-label="套餐"></div>
+ <p class="hint">尺寸和数量只给员工看，官网不写。空白的是还没有写。</p>
+ <table><thead><tr><th></th><th>项目</th><th>用料</th><th>尺寸</th><th>数量</th><th>品牌</th></tr></thead><tbody id="rows"></tbody></table>
+</section>
+</main>
+<script>
+(() => {
+'use strict';
+const $ = i => document.getElementById(i), HM = { condo: '公寓', terrace: '排屋', villa: '半独立 / 洋房' }, PK = { s: 'Ready Home 简装', h: 'Comfort Home 半装', f: 'Dream Home 全装' };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+let all = [], home = 'terrace', pack = 's';
+function draw() {
+  const tabs = (o, on) => Object.keys(o).map(k => `<button type="button" data-k="${k}" aria-pressed="${k === on}">${o[k]}</button>`).join('');
+  $('homes').innerHTML = tabs(HM, home); $('packs').innerHTML = tabs(PK, pack);
+  let g = '';
+  $('rows').innerHTML = all.filter(r => r.home === home && r.package === pack).map(r => (r.grp === g ? '' : `<tr class="g"><th colspan="6">${esc(g = r.grp)}</th></tr>`) + `<tr><td>${r.sort}</td><td>${esc(r.item)}</td><td data-l="用料">${esc(r.material)}</td><td class="sz" data-l="尺寸">${esc(r.size)}</td><td class="qt" data-l="数量">${esc(r.qty)}</td><td data-l="品牌">${esc(r.brand)}</td></tr>`).join('') || '<tr><td></td><td>这个套餐还没有资料。</td></tr>';
+}
+const on = (id, f) => { $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; f(b.dataset.k); draw(); $(id).querySelector('[aria-pressed=true]').focus(); }; };
+on('homes', k => { home = k; }); on('packs', k => { pack = k; });
+/*API*/
+async function load() {
+  if (!window.supabase) throw new Error('登录组件加载失败，请刷新或检查网络');
+  const sb = supabase.createClient('https://csabbxiijzghooppayae.supabase.co', 'sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH');
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { location.replace('login.html?next=package-specs.html'); return null; }
+  const r = await sb.rpc('package_spec_list');
+  if (r.error) throw new Error(/PGRST202|Could not find the function/.test(r.error.code + r.error.message) ? '规格资料还没放进数据库。请负责人先跑一次套餐规格的脚本，再刷新这一页。' : r.error.message);
+  if (r.data.error) throw new Error('这一页只给门店员工看，你的账号没有权限。');
+  return r.data.rows;
+}
+/*END*/
+load().then(r => { if (!r) return; all = r; $('box').hidden = false; draw(); }).catch(x => { $('msg').textContent = x.message || '网络不通，请再试一次。'; });
+})();
+</script>
+<script src="ui-lang.js?v=20261224e"></script><script src="assistant.js?v=20261225c"></script></body></html>

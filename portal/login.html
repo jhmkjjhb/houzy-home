@@ -914,6 +914,10 @@ async function redirect(data) {
     window.location.href = 'coupon.html';
     return;
   }
+  if (staffRoles.includes(role) && nextPage === 'package-specs.html') {
+    window.location.href = 'package-specs.html';
+    return;
+  }
   if (staffRoles.includes(role) && nextPage === 'renovation.html') {
     window.location.href = 'renovation.html';
     return;
