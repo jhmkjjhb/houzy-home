@@ -35,7 +35,7 @@ try{
  ok(/等你批准[\s\S]*批 1 笔退款[\s\S]*8,000[\s\S]*2026-12 工资[\s\S]*31,000[\s\S]*财务还没做完[\s\S]*付 2 笔请款[\s\S]*1,240\.50/.test(v),'owner: own approvals first');
  ok(await page.locator('#tabs [data-area="home"] b').innerText()==='3','owner badge counts only what the owner must do');
  let m=await map();ok(m.home.length===0&&m.in.length===0,'single page needs no sub menu');
- ok(m.out.join()==='approve,pay,new,mine,advance,payroll.html,record'&&m.bank.join()==='bankout,close,company-ledger.html'&&m.rep.join()==='sum,board,profit,month,people,otype,budget.html,staff.html?view=reports','every old page is still reachable: '+JSON.stringify(m));
+ ok(m.out.join()==='approve,pay,payable,new,mine,advance,payroll.html,record'&&m.bank.join()==='bankout,close,company-ledger.html'&&m.rep.join()==='sum,board,profit,month,people,otype,budget.html,staff.html?view=reports','every old page is still reachable: '+JSON.stringify(m));
  // 快速切页：慢的旧页不能盖掉新页；首页「新请款」不能打开「记支付」
  await page.evaluate(()=>{window.__slow='approval_list'});await page.click('#tabs [data-area="out"]');await page.click('#subnav [data-tab="new"]');await page.waitForTimeout(650);v=await view();ok(/新的请款/.test(v)&&!/退款待批准/.test(v),'slow page does not replace the form: '+v.slice(0,80));
  await page.evaluate(()=>{window.__slow='finance_receipt_check'});await page.click('#tabs [data-area="in"]');await page.click('#tabs [data-area="rep"]');await page.waitForTimeout(650);ok(/支出构成/.test(await view()),'slow receipts do not replace the report');await page.evaluate(()=>{window.__slow=''});

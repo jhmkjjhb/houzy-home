@@ -197,7 +197,7 @@ header{position:relative}
 .pc-over{background:#fdeaea;border:1px solid #efc2bd;border-radius:10px;padding:10px 12px;margin:0 0 10px}.pc-over>b{color:var(--red)}.pc-line{margin:6px 0 2px;padding:8px 10px;border-radius:8px;background:#f7f9f6;font-size:13px;font-variant-numeric:tabular-nums}.pc-line summary{cursor:pointer;color:var(--muted)}
 .fx-inst{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:11px 15px;border-top:1px solid var(--line)}.fx-inst small{color:var(--muted);font-size:11px}.fx-inst .fx-bar{grid-column:1/-1}
 #subnav{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 14px}#subnav:empty{display:none}#subnav button,#subnav a{display:inline-flex;align-items:center;gap:4px;min-height:40px;border:1px solid var(--line);background:var(--surface,#fff);border-radius:9px;padding:6px 13px;font:inherit;font-size:14px;color:var(--ink);text-decoration:none;cursor:pointer}#subnav button.on{background:var(--green);border-color:var(--green);color:#fff}#subnav b{background:#b42318;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;line-height:17px}
-.td-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 16px;align-items:center;padding:12px 15px;border-top:1px solid var(--line)}.td-row:first-of-type{border-top:0}.td-row b{display:block;font-size:15px}.td-row small{font-size:12px;color:var(--muted)}.td-row small.late{color:var(--red);font-weight:600}.td-amt{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}.td-row .btn{min-width:100px;text-align:center;text-decoration:none}.td-sec{margin:0 0 14px}.td-sec>h3{font-size:14px;margin:0 0 7px}.td-list{background:var(--surface,#fff);border:1px solid var(--line);border-radius:12px;overflow:hidden}.td-more{margin:0 0 12px}.td-more>summary{padding:10px 0;color:var(--muted);font-size:14px}
+[data-ap] input{border:1px solid var(--line);border-radius:10px;padding:4px 10px;font:inherit;font-size:14px;background:#fff;color:inherit}.td-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 16px;align-items:center;padding:12px 15px;border-top:1px solid var(--line)}.td-row:first-of-type{border-top:0}.td-row b{display:block;font-size:15px}.td-row small{font-size:12px;color:var(--muted)}.td-row small.late{color:var(--red);font-weight:600}.td-amt{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}.td-row .btn{min-width:100px;text-align:center;text-decoration:none}.td-sec{margin:0 0 14px}.td-sec>h3{font-size:14px;margin:0 0 7px}.td-list{background:var(--surface,#fff);border:1px solid var(--line);border-radius:12px;overflow:hidden}.td-more{margin:0 0 12px}.td-more>summary{padding:10px 0;color:var(--muted);font-size:14px}
 @media(min-width:641px){.fx-stats.three{grid-template-columns:repeat(3,1fr)}}
 #own-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--surface,#fff);border:1px solid var(--line);border-radius:12px;margin:0 0 16px}#own-sum div{padding:12px 15px;border-left:1px solid var(--line)}#own-sum div:first-child{border-left:0}#own-sum small{display:block;font-size:12px;color:var(--muted)}#own-sum b{display:block;font-size:20px;font-variant-numeric:tabular-nums}#own-sum .hint{margin:0}
 @media(max-width:640px){#own-sum{grid-template-columns:1fr 1fr}#own-sum div:first-child{grid-column:1/-1;border-bottom:1px solid var(--line)}#own-sum div:nth-child(2){border-left:0}#own-sum b{font-size:18px}.td-row{grid-template-columns:minmax(0,1fr) auto}.td-row .btn{grid-column:1/-1}}
@@ -317,14 +317,14 @@ const AREAS = () => {
   const m = isMgr(), f = isFin();
   if (!m && !f) return [{ k: 'new', n: '新请款', subs: [['new']] }, { k: 'mine', n: '我的请款', subs: [['mine']] }];
   return [{ k: 'home', n: '今天要做', subs: [['overview', '今天要做']] }, { k: 'in', n: '收钱', subs: f ? [['recon', '收款对账']] : [] },
-    { k: 'out', n: '付钱', subs: [m && ['approve', '待批准'], f && ['pay', '待付款'], ['new', '新请款'], ['mine', '我的请款'], f && ['advance', '垫付'], f && ['payroll', '工资', 'payroll.html'], isOwner() && ['record', '记支付']].filter(Boolean) },
+    { k: 'out', n: '付钱', subs: [m && ['approve', '待批准'], f && ['pay', '待付款'], ['payable', '应付'], ['new', '新请款'], ['mine', '我的请款'], f && ['advance', '垫付'], f && ['payroll', '工资', 'payroll.html'], isOwner() && ['record', '记支付']].filter(Boolean) },
     { k: 'bank', n: '银行核对', subs: f ? [['bankout', '导入流水 · 付款对账'], ['close', '月底对账'], ['ledger', '公司总账', 'company-ledger.html']] : [] },
     { k: 'rep', n: '报表', subs: [['sum', '总览'], ['board', '每月收支 · 欠款'], ['profit', '每单利润'], ['month', '门店月账'], f && ['people', '人员'], f && ['otype', '开销分类'], f && ['budget', '预算', 'budget.html'], m && ['perf', '业绩', 'staff.html?view=reports']].filter(Boolean) }].filter(a => a.subs.length);
 };
 // 「记支付」和「新请款」同一张表单；整装单看板算在「每单利润」里
 const curTab = () => tab === 'new' && form?.record ? 'record' : tab === 'project' ? 'profit' : tab;
 function tabs() {
-  const LI = { otype: 'swatch', advance: 'advance', bankout: 'bankout', overview: 'overview', recon: 'recon', pay: 'pay', record: 'create', approve: 'approve', new: 'create', mine: 'mine', board: 'board', profit: 'profit', month: 'month', people: 'people', ledger: 'ledger', home: 'overview', in: 'recon', out: 'pay', bank: 'bankout', rep: 'board' };
+  const LI = { otype: 'swatch', advance: 'advance', bankout: 'bankout', overview: 'overview', recon: 'recon', pay: 'pay', payable: 'swatch', record: 'create', approve: 'approve', new: 'create', mine: 'mine', board: 'board', profit: 'profit', month: 'month', people: 'people', ledger: 'ledger', home: 'overview', in: 'recon', out: 'pay', bank: 'bankout', rep: 'board' };
   const ICO = new Proxy({}, { get: (_, k) => (window.HZLI && HZLI(LI[k])) || '·' });
   const as = AREAS(), on = as.find(a => a.subs.some(([k]) => k === curTab()));
   // 每一栏的数字：自己要做的才算。老板的「今天要做」只算等老板批的
@@ -366,6 +366,7 @@ async function loadHomeLists() {
   if (isFin()) jobs.push(reconAll('todo').then(r => { lists.recon = r; lists.reconRefunds = r.refunds; }));
   if (isFin()) jobs.push(closeStatus().then(r => { lists.close = r; }));
   if (isMgr()) jobs.push(jcLoad());
+  jobs.push(apLoad());
   lists.homeErr = false; await Promise.all(jobs.map(j => j.catch(() => { lists.homeErr = true; }))); homeListsAt = lists.homeErr ? 0 : Date.now();
 }
 async function refreshCountsOld() {
@@ -1550,7 +1551,7 @@ VIEWS.profit = async () => {
    </tbody></table></div></div>`;
 };
 $('view').addEventListener('change', e => { if (tab === 'month' && e.target.matches('[data-month-store]')) { boardStore = e.target.value; show(); } });
-$('view').addEventListener('click', e => { const r = e.target.closest('[data-open-p]'); if (r && (tab === 'profit' || tab === 'sum')) { projId = r.dataset.openP; tab = 'project'; show(); window.scrollTo({ top: 0 }); } });
+$('view').addEventListener('click', e => { const r = e.target.closest('[data-open-p]'); if (r && ['profit', 'sum', 'payable'].includes(tab)) { projId = r.dataset.openP; tab = 'project'; show(); window.scrollTo({ top: 0 }); } });
 
 // ---------- 每张单的预计成本 = 合同价 × 门店成本比例，和实际支出比 ----------
 let JC = null; // 单号 → 预计成本；null = 没权限或数据库还没开通
@@ -1643,6 +1644,48 @@ $('view').addEventListener('click', async e => {
   else if (b.hasAttribute('data-pce-save')) run(async () => { await rpc('pay_contract_save', { p_data: { id: PCE.edit, ...PCE.form } }); PCE.edit = null; });
   else if (b.dataset.pcAct) run(() => rpc('pay_contract_act', { p_id: b.dataset.id, p_act: b.dataset.pcAct }));
   else if (b.dataset.pcLink) { const id = b.dataset.pcLink, sel = document.querySelector(`[data-pcu="${id}"]`), why = document.querySelector(`[data-pcr="${id}"]`); run(() => rpc('pay_contract_link', { p_expense: id, p_contract: sel.value, p_reason: why.value.trim() || null })); }
+});
+
+// ---------- 付钱 › 应付：欠哪家、还没付多少、下次哪天付（付款合同 + 没挂合同的请款） ----------
+let AP = null; // null = 没权限或数据库还没开通
+const apLoad = () => !(isMgr() || isFin()) ? Promise.resolve(null) : rpc('payables_list').then(r => AP = r).catch(e => { AP = null; if (/function|schema cache/i.test(e.message || '')) return null; throw e; });
+const apNext = x => Math.max(0, (x.due_amount == null ? Number(x.owed) : Number(x.due_amount)) - Number(x.asked)); // 这次要付、还没请款的
+const apIn = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+const apNear = d => (d?.rows || []).filter(x => x.kind === 'contract' && x.due_on && x.due_on <= apIn(d.today, 7) && apNext(x) > 0.004);
+const apKey = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') || String(s || '');
+let apMsg = null;
+VIEWS.payable = async () => {
+  await apLoad(); if (tab !== 'payable') return;
+  if (!AP) { $('view').innerHTML = '<div class="card"><h2>应付</h2><p class="hint">应付的数据库脚本还没运行。</p></div>'; return; }
+  const rows = AP.rows, by = {}, tot = (a, k = 'owed') => byCurrency(a, x => Number(x[k] || 0)), cs = rows.filter(x => x.kind === 'contract');
+  rows.forEach(x => (by[apKey(x.payee)] ||= []).push(x));
+  // 最早要付的排前面，没写日期的按金额
+  const first = a => a.map(x => x.due_on).filter(Boolean).sort()[0] || '9999', sum = a => a.reduce((s, x) => s + Number(x.owed), 0);
+  const gs = Object.values(by).sort((a, b) => first(a).localeCompare(first(b)) || sum(b) - sum(a));
+  const late = apNear(AP).filter(x => x.due_on < AP.today), soon = apNear(AP).filter(x => x.due_on >= AP.today), nx = a => RM(a.reduce((s, x) => s + apNext(x), 0)), none = cs.filter(x => !x.due_on);
+  const line = x => {
+    const job = x.no ? `${x.project_id ? `<button type="button" class="link" data-open-p="${E(x.project_id)}" style="border:0;background:none;padding:0;font:inherit;text-align:left;cursor:pointer">${E(x.no)}</button>` : E(x.no)}${x.customer ? ' · ' + E(x.customer) : ''}` : '门店开销';
+    if (x.kind === 'request') return `<div class="fx-inst"><span><b>${E(x.item) || '请款'}</b></span><span style="text-align:right"><b>${money(x.owed, x.currency)}</b></span><small>${job} · ${E(x.store)}</small><small style="text-align:right">${x.status === 'approved' ? '已批准，等财务付' : '等店长批准'}</small></div>`;
+    const isLate = x.due_on && x.due_on < AP.today && apNext(x) > 0.004;
+    return `<div class="fx-inst"><span><b>${E(x.item)}</b> ${pcTag(x)}</span><span style="text-align:right"><b>${RM(x.owed)}</b></span>
+     <small>${job} · ${E(x.store)}</small><small style="text-align:right">总价 ${RM(x.total)} · 已付 ${RM(x.paid)}${Number(x.asked) ? ` · 已请款等付 ${RM(x.asked)}` : ''}</small>
+     <div style="grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center" data-ap="${E(x.id)}"><small${isLate ? ' style="color:var(--red);font-weight:600"' : ''}>${isLate ? '过了付款日' : '下次付款'}</small>
+      <input type="date" data-ap-due value="${E(x.due_on || '')}" aria-label="下次付款日" style="flex:0 1 160px;min-height:36px"><input data-ap-amt inputmode="decimal" value="${x.due_amount == null ? '' : E(String(x.due_amount))}" placeholder="付多少（空 = 全部）" aria-label="下次付多少" style="flex:0 1 180px;min-height:36px">
+      <button type="button" class="btn sec" data-ap-save style="min-height:36px;padding:4px 12px;font-size:13px">记下</button>${apMsg?.id === x.id ? `<small role="status" style="color:var(--${apMsg.bad ? 'red' : 'green'})">${E(apMsg.t)}</small>` : ''}</div></div>`;
+  };
+  $('view').innerHTML = `<div class="card"><h2>应付 · ${gs.length} 家</h2><p class="hint">谈好的总价减掉已经付的，加上已请款还没付的。有些活还没做完，不等于今天就要付。</p>
+    <div class="tot"><div><small>一共还没付</small><b>${rows.length ? tot(rows) : RM(0)}</b></div><div><small>过了付款日</small><b class="${late.length ? 'bad' : ''}">${nx(late)}</b></div><div><small>7 天内要付</small><b>${nx(soon)}</b></div><div><small>没写付款日</small><b>${none.length} 条</b></div></div>
+    <p class="hint">「过了付款日」和「7 天内要付」只算还没请款的；已请款的在「待批准」「待付款」。这里只有录了付款合同或请了款的，没录的看不到。要加合同：「每单利润」点开整装单 →「付款合同」。</p></div>
+   ${gs.map(a => `<section class="fx-panel" style="margin-bottom:12px"><div class="fx-ph"><b>${E(a[0].payee)}</b><span>还没付 ${tot(a)}</span></div>${a.map(line).join('')}</section>`).join('') || '<div class="card"><p class="hint">现在没有应付的款。</p></div>'}`;
+};
+$('view').addEventListener('click', async e => {
+  const b = e.target.closest('[data-ap-save]'); if (!b || tab !== 'payable') return;
+  const box = b.closest('[data-ap]'), id = box.dataset.ap, due = box.querySelector('[data-ap-due]').value || null, raw = box.querySelector('[data-ap-amt]').value.replace(/[,\s]|RM/gi, '');
+  if (raw && !(Number(raw) > 0)) return say('金额要填大于 0 的数字', true);
+  b.disabled = true;
+  try { await rpc('pay_contract_due', { p_id: id, p_due: due, p_amount: raw ? Number(raw) : null }); apMsg = { id, t: due ? '已记下' : '已清掉' }; await show(); }
+  catch (err) { say(err.message || String(err), true); b.disabled = false; }
+  finally { apMsg = null; }
 });
 
 // ---------- 首页「今天要做」+ 报表 › 总览（收支、趋势、支出构成） ----------
@@ -1757,6 +1800,8 @@ VIEWS.overview = async () => {
   const sec = (h, body) => body ? `<section class="td-sec"><h3>${h}</h3><div class="td-list">${body}</div></section>` : '';
   const jcOver = isMgr() ? Object.values(JC || {}).filter(x => x.open && x.est != null && Number(x.spent) > Number(x.est) + 0.004) : [];
   const cost = row(jcOver.length, `${jcOver.length} 张单超出预计成本`, jcOver.slice(0, 3).map(x => E(x.no)).join('、') + (jcOver.length > 3 ? ' 等' : ''), '', '去看', 'profit', true);
+  const apDue = apNear(AP), apAmt = apDue.reduce((s, x) => s + apNext(x), 0), apLate = apDue.some(x => x.due_on < AP.today);
+  grp.out += row(apDue.length, `${apDue.length} 笔供应商款要请款`, apLate ? '有些已经过了付款日' : '7 天内要付，还没请款', RM(apAmt), '去看', 'payable', apLate);
   const todo = sec('等你批准', grp.appr) + sec('单子成本', cost) + (isOwner() ? sec('财务还没做完', grp.in + grp.out + grp.bank) : sec('收钱', grp.in) + sec('付钱', grp.out) + sec('银行核对', grp.bank));
   // 需要处理的记录：待对账收款 + 待批准 + 待付款，按日期从新到旧（收起来，要找某一笔时才打开）
   const rows = [
@@ -2064,7 +2109,7 @@ $('view').addEventListener('change', e => { if (tab === 'people' && e.target.mat
     $('who').textContent = { finance: '公司财务：所有门店的付款和利润', supervisor: '监理：给自己的工地请款' }[T.role] || (isMgr() ? '店长 / 管理：批准请款、看利润' : '请款，并查看自己提交的记录');
     const want = new URLSearchParams(location.search).get('tab');
     const deep = new URLSearchParams(location.search).has('project') || new URLSearchParams(location.search).has('order');
-    tab = deep ? 'new' : want && (want !== 'overview' || isMgr() || isFin()) && (want !== 'pay' || isFin()) && (want !== 'approve' || isMgr()) && (want !== 'people' || isFin()) && (want !== 'recon' || isFin()) && (want !== 'bankout' || isFin()) && (want !== 'close' || isFin()) && (want !== 'advance' || isFin()) && (!['board', 'sum'].includes(want) || isMgr() || isFin()) ? want : isMgr() || isFin() ? 'overview' : 'new';
+    tab = deep ? 'new' : want && (want !== 'overview' || isMgr() || isFin()) && (want !== 'pay' || isFin()) && (want !== 'approve' || isMgr()) && (want !== 'people' || isFin()) && (want !== 'recon' || isFin()) && (want !== 'bankout' || isFin()) && (want !== 'close' || isFin()) && (want !== 'advance' || isFin()) && (want !== 'payable' || isMgr() || isFin()) && (!['board', 'sum'].includes(want) || isMgr() || isFin()) ? want : isMgr() || isFin() ? 'overview' : 'new';
     if (isMgr() || isFin()) getOV().catch(() => {});
     await own;
     if (boot?.counts) applyCounts(boot.counts); else await refreshCounts();

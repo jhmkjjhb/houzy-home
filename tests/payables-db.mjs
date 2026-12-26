@@ -1,0 +1,37 @@
+// 应付：谈好的总价减已付；挂了合同的请款不能再算一次；付了一期付款日要清掉（不然一直喊过期）；补挂旧账不清；店员看不到，店长只看自己店。
+import fs from 'node:fs';import assert from 'node:assert/strict';
+const {PGlite}=await import(process.env.RENO_PGLITE_MODULE||'@electric-sql/pglite');const db=new PGlite();let n=0;const ok=(v,m)=>{assert(v,m);n++;};
+const id=i=>`00000000-0000-4000-8000-0000000000${String(i).padStart(2,'0')}`,F=id(1),M=id(2),M2=id(3),W=id(4),S1=id(5),S2=id(6),P=id(7),P2=id(8),O=id(9),C1=id(11),C2=id(12),C3=id(13),C4=id(14),C5=id(15);
+await db.exec(`SET check_function_bodies=off;SET timezone='UTC';CREATE ROLE anon;CREATE ROLE authenticated;CREATE SCHEMA auth;GRANT USAGE ON SCHEMA auth TO authenticated;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$SELECT nullif(current_setting('t.uid',true),'')::uuid$$;
+CREATE FUNCTION _is_finance() RETURNS bool LANGUAGE sql AS $$SELECT auth.uid()='${F}'$$;
+CREATE FUNCTION _expense_manager(s uuid) RETURNS bool LANGUAGE sql AS $$SELECT (auth.uid()='${M}' AND s='${S1}') OR (auth.uid()='${M2}' AND s='${S2}')$$;
+CREATE TABLE stores(id uuid,name text);INSERT INTO stores VALUES('${S1}','A'),('${S2}','B');
+CREATE TABLE renovation_projects(id uuid,contract_no text,customer_name text);INSERT INTO renovation_projects VALUES('${P}','HZ-1','魏'),('${P2}','HZ-2','林');
+CREATE TABLE orders(id uuid,order_no text);INSERT INTO orders VALUES('${O}','J1');
+CREATE TABLE renovation_audit(project_id uuid,actor uuid,action text,payload jsonb);
+CREATE TABLE renovation_pay_contracts(id uuid PRIMARY KEY,project_id uuid,store_id uuid,item text,payee text,category text,total numeric(14,2),note text,status text,updated_at timestamptz);
+INSERT INTO renovation_pay_contracts VALUES('${C1}','${P}','${S1}','油漆','阿明','labour',10000,'','confirmed'),('${C2}','${P2}','${S2}','电工','Seng','labour',5000,'','draft'),('${C3}','${P}','${S1}','作废','x','labour',900,'','void'),('${C4}','${P}','${S1}','付完','y','labour',900,'','confirmed'),('${C5}','${P}','${S1}','超出','z','labour',1000,'','confirmed');
+CREATE TABLE renovation_expenses(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),store_id uuid DEFAULT '${S1}',project_id uuid,order_id uuid,contract_id uuid,payee text DEFAULT 'q',note text DEFAULT '',amount numeric,currency text DEFAULT 'MYR',status text,paid_on date);
+INSERT INTO renovation_expenses(project_id,contract_id,amount,status) VALUES('${P}','${C1}',3000,'paid'),('${P}','${C1}',2000,'approved'),('${P}','${C1}',500,'pending'),('${P}','${C1}',7777,'rejected'),('${P}','${C4}',900,'paid'),('${P}','${C5}',900,'paid'),('${P}','${C5}',300,'pending');
+INSERT INTO renovation_expenses(project_id,order_id,payee,note,amount,status,currency) VALUES('${P}',NULL,'GCT','运费',800,'approved','MYR'),(NULL,'${O}','厂','',60,'pending','CNY'),(NULL,NULL,'房东','租',1,'paid','MYR');`);
+const sql=fs.readFileSync('supabase/payables_migration.sql','utf8');await db.exec(sql);await db.exec(sql);
+const as=async(u,q,p=[])=>{await db.exec(`SET t.uid='${u}';SET ROLE authenticated`);try{return (await db.query(q,p)).rows[0]?.r;}finally{await db.exec('RESET ROLE');}};
+const list=u=>as(u,'SELECT payables_list() r'),due=(u,c,d,a=null)=>as(u,'SELECT pay_contract_due($1,$2,$3) r',[c,d,a]),bad=async(f,re)=>{await assert.rejects(f,re);n++;};
+const row=async c=>(await db.query('SELECT due_on::text d,due_amount::float8 a FROM renovation_pay_contracts WHERE id=$1',[c])).rows[0];
+let l=await list(F),g=c=>l.rows.find(x=>x.id===c),today=l.today;
+ok(l.rows.length===5&&g(C1).owed===7000&&g(C1).paid===3000&&g(C1).asked===2500,'total minus paid, linked requests not added again: '+JSON.stringify(l.rows));
+ok(g(C5).owed===300,'over the agreed total: what was asked is still owed');ok(!g(C3)&&!g(C4),'void and fully paid are gone');
+ok(l.rows.filter(x=>x.kind==='request').map(x=>[x.payee,x.no,x.owed,x.currency].join()).sort().join('|')==='GCT,HZ-1,800,MYR|厂,J1,60,CNY','requests without a contract, paid ones out');
+ok((await list(M2)).rows.map(x=>x.id).join()===C2,'manager sees own store only');await bad(()=>list(W),/只有店长以上/);await bad(()=>due(W,C1,today),/只有店长以上/);await bad(()=>due(M2,C1,today),/只有店长以上/);
+await db.exec('SET ROLE anon');await bad(()=>db.query('SELECT payables_list()'),/permission denied/);await db.exec('RESET ROLE');
+await due(M,C1,today,2500);l=await list(F);ok(g(C1).due_on===today&&g(C1).due_amount===2500&&l.rows[0].id===C1,'dated ones first');ok((await db.query("SELECT count(*)::int c FROM renovation_audit WHERE action='pay_contract_due'")).rows[0].c===1,'audited');
+await bad(()=>due(M,C1,today,7001),/比还没付的 RM 7,000\.00 多/);await bad(()=>due(M,C1,today,0),/大于 0/);await bad(()=>due(M,C1,today,'NaN'),/请再看一次/);await bad(()=>due(M,C1,null,5),/哪天付/);await bad(()=>due(M,C1,'2099-01-01'),/付款日不对/);await bad(()=>due(M,C3,today),/作废/);
+// 付款：日子清掉；补挂更早付的旧账不清
+const old=(await db.query("INSERT INTO renovation_expenses(project_id,amount,status,paid_on) VALUES($1,10,'paid','2026-01-01') RETURNING id",[P])).rows[0].id;
+await db.query('UPDATE renovation_expenses SET contract_id=$1 WHERE id=$2',[C1,old]);ok((await row(C1)).d===today,'linking an old payment keeps the date');
+await db.exec(`UPDATE renovation_expenses SET status='approved' WHERE status='pending' AND contract_id='${C1}'`);ok((await row(C1)).d===today,'approving is not paying');
+await db.query("UPDATE renovation_expenses SET status='paid',paid_on=$2 WHERE amount=2000 AND contract_id=$1",[C1,today]);ok((await row(C1)).d===null&&(await row(C1)).a===null,'paid: waiting for the next date');
+await due(F,C1,today);await db.query('UPDATE renovation_expenses SET note=$1 WHERE contract_id=$2',['x',C1]);ok((await row(C1)).d===today,'other edits do not clear');await due(F,C1,null);ok((await row(C1)).d===null,'can be cleared');
+await due(F,C1,today,100);await db.exec(sql);ok((await row(C1)).a===100,'running the file again keeps dates');
+console.log('payables db: '+n+' checks passed');
