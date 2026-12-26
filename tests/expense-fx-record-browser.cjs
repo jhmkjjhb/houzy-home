@@ -20,7 +20,7 @@ const open=async(role,tab)=>{const page=await browser.newPage({viewport:{width:1
  await page.goto(base+'/portal/finance.html?tab='+tab);await page.waitForFunction(()=>window.__calls?.some(c=>c.rpc==='finance_boot'));await page.waitForTimeout(500);return {page,errors};};
 try{
  {const {page,errors}=await open('finance','overview');
-  await page.locator('#tabs [data-tab="record"]').click();await page.locator('#paid-recent [data-otype-edit="o1"]').click();
+  await page.locator('#tabs [data-area="out"]').click();await page.locator('#subnav [data-tab="record"]').click();await page.locator('#paid-recent [data-otype-edit="o1"]').click();
   const fxBtn=page.locator('[data-dotype="fx_cny"]');ok(await fxBtn.isVisible(),'finance sees 兑换人民币 in the sub-type dialog');
   await fxBtn.click();ok(/不是经营成本/.test(await page.locator('#otype-dlg').innerText()),'explains it is not an operating cost');
   await page.locator('[data-otype-ok]').click();ok(/收到多少人民币/.test(await page.locator('#otype-err').textContent()),'asks for the CNY amount before saving');
@@ -33,12 +33,12 @@ try{
   await page.waitForTimeout(300);ok(/兑换人民币.*1 MYR = 1.55 CNY/.test(await page.locator('#msg').textContent()),'confirms with the rate');
   ok(!errors.length,'no page errors: '+errors.join(' | '));await page.close();}
  {const {page,errors}=await open('finance','overview');
-  await page.locator('#tabs [data-tab="record"]').click();await page.waitForTimeout(400);
+  await page.locator('#tabs [data-area="out"]').click();await page.locator('#subnav [data-tab="record"]').click();await page.waitForTimeout(400);
   ok(/记支付（已经付了的款）/.test(await page.locator('#view').innerText()),'记支付 opens the paid-record form');
-  ok(await page.locator('#tabs [data-tab="record"]').evaluate(b=>b.classList.contains('on'))&&!(await page.locator('#tabs [data-tab="new"]').evaluate(b=>b.classList.contains('on'))),'记支付 is highlighted, not 请款');
+  ok(await page.locator('#subnav [data-tab="record"]').evaluate(b=>b.classList.contains('on'))&&!(await page.locator('#subnav [data-tab="new"]').evaluate(b=>b.classList.contains('on'))),'记支付 is highlighted, not 请款');
   await page.waitForFunction(()=>/最近 60 天已付记录 · 1 笔/.test(document.getElementById('paid-recent')?.innerText||''));ok(true,'recent paid list shows paid items');
-  await page.locator('#tabs [data-tab="new"]').click();await page.waitForTimeout(300);ok(/新的请款/.test(await page.locator('#view').innerText()),'switching to 请款 gives a normal request form');
+  await page.locator('#subnav [data-tab="new"]').click();await page.waitForTimeout(300);ok(/新的请款/.test(await page.locator('#view').innerText()),'switching to 请款 gives a normal request form');
   ok(!errors.length,'no page errors: '+errors.join(' | '));await page.close();}
- {const {page}=await open('store_manager','overview');ok(!(await page.locator('#tabs [data-tab="record"]').count()),'non-finance has no 记支付');await page.close();}
+ {const {page}=await open('store_manager','overview');ok(!(await page.locator('#subnav [data-tab="record"]').count()),'non-finance has no 记支付');await page.close();}
  console.log('fx + record: '+checks+' checks passed');
 }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exit(1);});

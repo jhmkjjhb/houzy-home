@@ -50,7 +50,7 @@ try{
  await page.click('[data-changes-seen]');await page.waitForFunction(()=>__calls.some(c=>c.rpc==='order_finance_changes_seen'));ok(JSON.stringify((await last('order_finance_changes_seen')).p_ids)==='["c1"]','only unseen');
  await page.waitForTimeout(200);await page.setViewportSize({width:390,height:844});await shot('changes-m');await page.click('[data-recon-scope="todo"]');await page.waitForSelector('[data-id="i1"]');await page.click('.btn[data-refund-open="r1"]');await shot('recon-m');
  ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll on phone');await page.setViewportSize({width:1100,height:900});
- await page.goto(base+'/portal/finance.html?tab=overview');await page.waitForSelector('text=笔退款待付款');ok(/3 笔收款待对账/.test(await txt()),'home queue');await shot('home');
+ await page.goto(base+'/portal/finance.html?tab=overview');await page.waitForSelector('text=付 1 笔退款');ok(/查 3 笔收款/.test(await txt()),'home queue');await shot('home');
  // 数据库还没跑：整装照旧
  await page.goto(base+'/portal/finance.html?tab=recon&off=1');await page.waitForSelector('[data-id="p1"]');ok(/还没开通/.test(await txt()),'renovation still works before the SQL is run');
  ok(!errors.length,'no page errors: '+errors.join(' | '));console.log('order finance recon page: '+checks+' checks passed');

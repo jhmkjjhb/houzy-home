@@ -3156,7 +3156,7 @@ async function loadSalesSummary() {
   const num = (lbl, a, b, note, color) => `<div class="card p-4"><div class="text-sm text-gray-500">${lbl}</div>
     <div class="font-bold my-1" style="font-size:24px;line-height:1.25;color:${color};font-variant-numeric:tabular-nums">${fmtAmt(Number(a) + Number(b))}</div>
     <div class="text-xs text-gray-500">商品 ${fmtAmt(a)}<br>整装 ${fmtAmt(b)}</div><div class="text-xs text-gray-400 mt-2">${note}</div></div>`;
-  box.innerHTML = `<h2 class="font-semibold text-gray-800 mb-2">业绩 · ${when}</h2>
+  box.innerHTML = `<h2 class="font-semibold text-gray-800 mb-2">业绩 · ${when}（按成交算）</h2>
     <div class="flex items-center gap-2 flex-wrap mb-3">${btn('month', '本月')}${btn('year', '今年')}${btn('all', '全部')}
       <input type="month" class="input" style="width:auto;min-height:36px;padding:0 12px;border:1px solid #e5e7eb;border-radius:999px;background:#fff;font-size:16px" aria-label="选月份" value="${ym}" max="${today.slice(0, 7)}" onchange="setSalesPick('pick',this.value)"></div>` +
     (error || !d ? `<div class="card p-4 text-sm text-red-600">业绩读取失败，请刷新再试。${escHtml(error?.message || '')}</div>` : `

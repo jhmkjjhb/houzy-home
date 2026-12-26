@@ -7,7 +7,7 @@ window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{u
  channel(){const c={on(){return c},subscribe(){return c}};return c},removeChannel(){},functions:{invoke:async()=>({data:null,error:null})},
  storage:{from:()=>({upload:async()=>({error:null}),createSignedUrl:async()=>({data:{signedUrl:''},error:null})})},
  rpc:async(name,args)=>{calls.push({rpc:name,args});
-  if(name==='finance_boot')return {data:{targets:{role:'${role}',finance:${role==='finance'},all_stores:[{id:'s1',name:'Austin'}],stores:[{id:'s1',name:'Austin'}],projects:[]},counts:{}},error:null};
+  if(name==='finance_boot')return {data:{targets:{role:'${role==='finance'?'superadmin':role}',finance:${role==='finance'},all_stores:[{id:'s1',name:'Austin'}],stores:[{id:'s1',name:'Austin'}],projects:[]},counts:{}},error:null};
   if(name==='renovation_expense_list')return {data:args.p_scope==='all'?[oh,{...oh,id:'o2',payee:'XPACE',overhead_type:'维修保养'}]:[],error:null};
   if(name==='expense_to_fx_exchange')return {data:{rate:'1 MYR = 1.55 CNY'},error:null};
   if(name==='expense_custom_type_list')return window.__noSql||location.search.includes('nosql')?{data:null,error:{message:'Could not find the function'}}:{data:[...own],error:null};
@@ -27,7 +27,7 @@ const call=(p,n)=>p.evaluate(n=>__calls.filter(c=>c.rpc===n).map(c=>c.args),n),S
 const addOwn=async(root,name,enter)=>{await root.locator('[data-et-add]').click();await root.locator('[data-et-box] input').fill(name);if(enter)await root.locator('[data-et-box] input').press('Enter');else await root.locator('[data-et-ok]').click();};
 try{await Promise.all([
  (async()=>{const {page,errors}=await open('finance','overview');
-  await page.locator('#tabs [data-tab="record"]').click();await page.locator('#paid-recent [data-otype-edit="o1"]').click();const dlg=page.locator('#otype-dlg');
+  await page.locator('#tabs [data-area="out"]').click();await page.locator('#subnav [data-tab="record"]').click();await page.locator('#paid-recent [data-otype-edit="o1"]').click();const dlg=page.locator('#otype-dlg');
   ok(await dlg.locator('[data-dotype="维修保养"]').isVisible()&&await dlg.locator('[data-dotype="ads"]').isVisible(),'dialog lists fixed and added types');
   await addOwn(dlg,'房租');await page.waitForFunction(()=>/已经有了/.test(document.querySelector('#otype-dlg [data-et-err]')?.textContent));checks++;
   await dlg.locator('[data-et-box] input').fill('活动布置');await dlg.locator('[data-et-ok]').click();await dlg.locator('[data-dotype="活动布置"].on').waitFor();checks++;

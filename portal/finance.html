@@ -138,7 +138,7 @@ header{position:relative}
 }
 </style>
 <style>
-/* 财务工作台（按《HOUZY 财务端 UI 设计案例》）：电脑左侧分组菜单 + 白色顶栏；「财务总览」首页；手机沿用底部导航 */
+/* 财务工作台（按《HOUZY 财务端 UI 设计案例》）：电脑左侧分组菜单 + 白色顶栏；「今天要做」首页；手机沿用底部导航 */
 #tabs .fx-brand,#tabs .fx-group,#tabs .fx-foot,#tabs .ico{display:none}
 .fx-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin:6px 0 14px;flex-wrap:wrap}
 .fx-eyebrow{font-size:10px;letter-spacing:.17em;color:var(--gold);font-weight:700}
@@ -153,10 +153,6 @@ header{position:relative}
 .fx-glyph.w{background:#f7f0df;color:#946c28}.fx-glyph.r{background:#f8eae8;color:#a65047}
 .fx-val{font-size:21px;font-weight:720;letter-spacing:-.03em;margin:9px 0 2px;font-variant-numeric:tabular-nums}.fx-val small{font-size:11px;color:var(--muted);font-weight:500;letter-spacing:0}
 .fx-foot2{font-size:10px;color:#87928a}
-.fx-queues{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
-.fx-queue{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface,#fff);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;gap:9px;align-items:center;min-height:56px}
-.fx-queue:hover{border-color:var(--gold)}.fx-queue b{display:block;font-size:12px}.fx-queue small{font-size:10px;color:var(--muted)}.fx-queue .go{margin-left:auto;color:#8e9990}
-.fx-qi{height:30px;width:30px;border-radius:7px;display:grid;place-items:center;background:#f7f0df;color:#946c28;flex:0 0 30px}.fx-qi.r{background:#f8eae8;color:#a65047}.fx-qi.g{background:var(--soft,#eaf1eb);color:var(--green)}
 .fx-row{display:grid;grid-template-columns:1.4fr .85fr;gap:11px;margin-bottom:12px}
 .fx-ph{padding:13px 15px 9px;display:flex;justify-content:space-between;align-items:center}.fx-ph b{font-size:12px}.fx-ph span{font-size:10px;color:var(--muted)}
 .fx-chart{padding:0 12px 10px}
@@ -200,17 +196,19 @@ header{position:relative}
 .pc-sum{background:#f7f9f6;border-color:#d8e5dc;margin:0 0 10px;padding:10px 12px}.pc-sum .g{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-variant-numeric:tabular-nums;font-size:14px}.pc-sum .left{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-weight:650}.pc-sum .left b{font-size:18px}
 .pc-over{background:#fdeaea;border:1px solid #efc2bd;border-radius:10px;padding:10px 12px;margin:0 0 10px}.pc-over>b{color:var(--red)}.pc-line{margin:6px 0 2px;padding:8px 10px;border-radius:8px;background:#f7f9f6;font-size:13px;font-variant-numeric:tabular-nums}.pc-line summary{cursor:pointer;color:var(--muted)}
 .fx-inst{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:11px 15px;border-top:1px solid var(--line)}.fx-inst small{color:var(--muted);font-size:11px}.fx-inst .fx-bar{grid-column:1/-1}
-.fx-rsw{display:none;gap:6px;overflow-x:auto;margin:2px 0 10px}.fx-rsw button{flex:0 0 auto;border:1px solid var(--line);background:var(--surface,#fff);border-radius:999px;padding:6px 12px;font:inherit;font-size:12px;color:var(--muted)}.fx-rsw button.on{background:var(--green);border-color:var(--green);color:#fff}
+#subnav{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 14px}#subnav:empty{display:none}#subnav button,#subnav a{display:inline-flex;align-items:center;gap:4px;min-height:40px;border:1px solid var(--line);background:var(--surface,#fff);border-radius:9px;padding:6px 13px;font:inherit;font-size:14px;color:var(--ink);text-decoration:none;cursor:pointer}#subnav button.on{background:var(--green);border-color:var(--green);color:#fff}#subnav b{background:#b42318;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;line-height:17px}
+.td-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 16px;align-items:center;padding:12px 15px;border-top:1px solid var(--line)}.td-row:first-of-type{border-top:0}.td-row b{display:block;font-size:15px}.td-row small{font-size:12px;color:var(--muted)}.td-row small.late{color:var(--red);font-weight:600}.td-amt{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}.td-row .btn{min-width:100px;text-align:center;text-decoration:none}.td-sec{margin:0 0 14px}.td-sec>h3{font-size:14px;margin:0 0 7px}.td-list{background:var(--surface,#fff);border:1px solid var(--line);border-radius:12px;overflow:hidden}.td-more{margin:0 0 12px}.td-more>summary{padding:10px 0;color:var(--muted);font-size:14px}
+@media(min-width:641px){.fx-stats.three{grid-template-columns:repeat(3,1fr)}}
+#own-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--surface,#fff);border:1px solid var(--line);border-radius:12px;margin:0 0 16px}#own-sum div{padding:12px 15px;border-left:1px solid var(--line)}#own-sum div:first-child{border-left:0}#own-sum small{display:block;font-size:12px;color:var(--muted)}#own-sum b{display:block;font-size:20px;font-variant-numeric:tabular-nums}#own-sum .hint{margin:0}
+@media(max-width:640px){#own-sum{grid-template-columns:1fr 1fr}#own-sum div:first-child{grid-column:1/-1;border-bottom:1px solid var(--line)}#own-sum div:nth-child(2){border-left:0}#own-sum b{font-size:18px}.td-row{grid-template-columns:minmax(0,1fr) auto}.td-row .btn{grid-column:1/-1}}
 .fx-back{all:unset;cursor:pointer;color:var(--green);font-weight:650;font-size:13px;margin:4px 0 6px;display:inline-block}
 @media(max-width:640px){
  .fx-inst{padding:10px 12px}
- .fx-rsw{display:flex}
  .fx-head{flex-direction:column;align-items:flex-start}.fx-head h2{font-size:23px}.fx-tools{width:100%}
  .fx-stats{gap:8px}.fx-stat{border-radius:11px;padding:11px;min-height:96px;box-shadow:0 2px 8px #23382a08}.fx-val{font-size:18px}
  .fx-stats .fx-stat:first-child{grid-column:1/-1;min-height:116px;background:var(--green);border-color:var(--green);color:#fff}
  .fx-stats .fx-stat:first-child:after{content:"";position:absolute;width:120px;height:120px;border:1px solid #ffffff20;border-radius:50%;right:-24px;top:28px;box-shadow:0 0 0 13px #ffffff08,0 0 0 27px #ffffff05}
  .fx-stats .fx-stat:first-child .lab,.fx-stats .fx-stat:first-child .fx-foot2{color:#dce7df}.fx-stats .fx-stat:first-child .fx-glyph{background:#ffffff1c;color:#e8d8ae}.fx-stats .fx-stat:first-child .fx-val{font-size:28px;position:relative;z-index:1}
- .fx-queues{grid-template-columns:1fr;gap:7px}.fx-queue{border-radius:11px;min-height:58px}
  .fx-row{gap:9px}.fx-panel{border-radius:11px}
  .fx-th{flex-direction:column;align-items:flex-start}.fx-filter{width:100%}.fx-filter input{flex:1}
  .fx-table thead{display:none}.fx-table,.fx-table tbody{display:block}.fx-table tbody{padding:0 10px 8px}
@@ -228,6 +226,7 @@ header{position:relative}
 <div id="push-box" style="max-width:960px;margin:8px auto 0;padding:0 2px"></div>
 <main>
 <nav id="tabs"></nav>
+<div id="subnav" role="group" aria-label="这一栏里的页面"></div>
 <p class="msg" id="msg"></p>
 <section id="view"></section>
 <nav class="mobile-dock" id="mobile-tabs" aria-label="财务快捷导航"></nav>
@@ -313,39 +312,42 @@ const isMgr = () => MANAGER.includes(T.role), isFin = () => !!T.finance, isSup =
 const isOwner = () => ['general_manager', 'admin', 'superadmin'].includes(T.role);
 // 自己提交的请款不能自己批（管理员除外），也不算进「待批准」
 const mineToApprove = x => x.created_by === me?.id && !['admin', 'superadmin'].includes(T.role);
+// 菜单五大块：今天要做 / 收钱 / 付钱 / 银行核对 / 报表。每块第一个是点进去默认看到的
+const AREAS = () => {
+  const m = isMgr(), f = isFin();
+  if (!m && !f) return [{ k: 'new', n: '新请款', subs: [['new']] }, { k: 'mine', n: '我的请款', subs: [['mine']] }];
+  return [{ k: 'home', n: '今天要做', subs: [['overview', '今天要做']] }, { k: 'in', n: '收钱', subs: f ? [['recon', '收款对账']] : [] },
+    { k: 'out', n: '付钱', subs: [m && ['approve', '待批准'], f && ['pay', '待付款'], ['new', '新请款'], ['mine', '我的请款'], f && ['advance', '垫付'], f && ['payroll', '工资', 'payroll.html'], isOwner() && ['record', '记支付']].filter(Boolean) },
+    { k: 'bank', n: '银行核对', subs: f ? [['bankout', '导入流水 · 付款对账'], ['ledger', '公司总账', 'company-ledger.html']] : [] },
+    { k: 'rep', n: '报表', subs: [['sum', '总览'], ['board', '每月收支 · 欠款'], ['profit', '每单利润'], ['month', '门店月账'], f && ['people', '人员'], f && ['otype', '开销分类'], f && ['budget', '预算', 'budget.html'], m && ['perf', '业绩', 'staff.html?view=reports']].filter(Boolean) }].filter(a => a.subs.length);
+};
+// 「记支付」和「新请款」同一张表单；整装单看板算在「每单利润」里
+const curTab = () => tab === 'new' && form?.record ? 'record' : tab === 'project' ? 'profit' : tab;
 function tabs() {
-  const LI = { otype: 'swatch', advance: 'advance', bankout: 'bankout', overview: 'overview', recon: 'recon', pay: 'pay', record: 'create', approve: 'approve', new: 'create', mine: 'mine', board: 'board', profit: 'profit', month: 'month', people: 'people', ledger: 'ledger', home: 'overview' };
+  const LI = { otype: 'swatch', advance: 'advance', bankout: 'bankout', overview: 'overview', recon: 'recon', pay: 'pay', record: 'create', approve: 'approve', new: 'create', mine: 'mine', board: 'board', profit: 'profit', month: 'month', people: 'people', ledger: 'ledger', home: 'overview', in: 'recon', out: 'pay', bank: 'bankout', rep: 'board' };
   const ICO = new Proxy({}, { get: (_, k) => (window.HZLI && HZLI(LI[k])) || '·' });
-  const daily = [...(isMgr() || isFin() ? [['overview', '财务总览']] : []), ...(isFin() ? [['recon', '收款对账'], ['pay', '待付款'], ...(isOwner() ? [['record', '记支付']] : []), ['bankout', '付款对账']] : []), ...(isMgr() ? [['approve', '待批准']] : []), ['new', '请款'], ['mine', '我的请款']];
-  const ana = isMgr() || isFin() ? [['board', '看板'], ['profit', '每单利润'], ['month', '门店月账'], ...(isFin() ? [['otype', '门店开销分类'], ['advance', '垫付'], ['people', '人员看板']] : [])] : [];
-  const btn = ([k, n]) => `<button type="button" data-tab="${k}" class="${(tab === k && !(k === 'new' && form?.record)) || (tab === 'project' && k === 'profit') || (k === 'record' && tab === 'new' && form?.record) ? 'on' : ''}"><span class="ico">${ICO[k] || '·'}</span><span>${n}</span>${counts[k] ? `<b>${counts[k]}</b>` : ''}</button>`;
-  $('tabs').innerHTML = '<div class="fx-brand">HOUZY HOME<small>FINANCE WORKSPACE</small></div><div class="fx-group">日常处理</div>' + daily.map(btn).join('') + (ana.length ? '<div class="fx-group">经营分析</div>' + ana.map(btn).join('') : '') + (isFin() ? `<a href="company-ledger.html" style="display:inline-flex;align-items:center;flex:0 0 auto;border:1px solid var(--green);background:var(--green);color:#fff;border-radius:999px;padding:7px 14px;text-decoration:none;font-size:14px;font-weight:600">公司总账 ↗</a><a href="payroll.html" style="display:inline-flex;align-items:center;flex:0 0 auto;border:1px solid var(--green);background:#fff;color:var(--green);border-radius:999px;padding:7px 14px;text-decoration:none;font-size:14px;font-weight:600">工资 ↗</a><a href="budget.html" style="display:inline-flex;align-items:center;flex:0 0 auto;border:1px solid var(--green);background:#fff;color:var(--green);border-radius:999px;padding:7px 14px;text-decoration:none;font-size:14px;font-weight:600">预算预测 ↗</a>` : '');
+  const as = AREAS(), on = as.find(a => a.subs.some(([k]) => k === curTab()));
+  // 每一栏的数字：自己要做的才算。老板的「今天要做」只算等老板批的
+  const n = { in: counts.recon, out: (isMgr() ? counts.approve || 0 : 0) + (isFin() ? counts.pay || 0 : 0), bank: counts.bankout };
+  n.home = isOwner() ? counts.approve : as.reduce((s, a) => s + Number(n[a.k] || 0), 0);
+  $('tabs').innerHTML = '<div class="fx-brand">HOUZY HOME<small>FINANCE WORKSPACE</small></div>' + as.map(a => `<button type="button" data-tab="${a.subs[0][0]}" data-area="${a.k}" class="${a === on ? 'on' : ''}"><span class="ico">${ICO[a.k]}</span><span>${a.n}</span>${n[a.k] ? `<b>${n[a.k]}</b>` : ''}</button>`).join('');
+  $('subnav').innerHTML = on && on.subs.length > 1 ? on.subs.map(([k, name, href]) => href ? `<a href="${href}">${name} ↗</a>` : `<button type="button" data-tab="${k}" class="${k === curTab() ? 'on' : ''}">${name}${counts[k] ? ` <b>${counts[k]}</b>` : ''}</button>`).join('') : '';
   const mobile = $('mobile-tabs');
   if (mobile) {
-    const quick = isFin() ? [['overview', '总览', '▦'], ['recon', '收款对账', '↙'], ['pay', '待付款', '↗'], ['board', '报表', '◴'], ['ledger', '总账', '¤']]
-      : isMgr() ? [['overview', '总览', '▦'], ['new', '请款', '＋'], ['approve', '待批准', '✓'], ['mine', '我的请款', '▤']]
-      : [['new', '发起请款', '＋'], ['mine', '我的请款', '▤'], ['home', T.role === 'supervisor' ? 'renovation-site.html' : 'staff.html', '员工后台', '⌂']];
+    const quick = isMgr() || isFin() ? as.map(a => [a.subs[0][0], a.n, a.k, n[a.k], a === on])
+      : [['new', '发起请款', 'new', 0, tab === 'new'], ['mine', '我的请款', 'mine', 0, tab === 'mine'], ['home']];
     mobile.style.setProperty('--dock-count', quick.length);
-    mobile.innerHTML = quick.map(item => {
-      const [k, a, b, c] = item, href = k === 'home' ? a : '', label = k === 'home' ? b : a, icon = ICO[k] !== '·' ? ICO[k] : (k === 'home' ? c : b);
-      return k === 'home' ? `<a href="${href}"><span class="dock-icon">${icon}</span><span>${label}</span></a>`
-        : k === 'ledger' ? `<a class="${location.pathname.endsWith('company-ledger.html') ? 'active' : ''}" href="company-ledger.html"><span class="dock-icon">${icon}</span><span>${label}</span></a>`
-        : `<button type="button" data-mobile-tab="${k}" class="${tab === k || (tab === 'bankout' && k === 'pay') ? 'active' : ''}"><span class="dock-icon">${icon}</span><span>${label}</span>${counts[k] ? `<span class="dock-count">${counts[k]}</span>` : ''}</button>`;
-    }).join('');
+    mobile.innerHTML = quick.map(([k, label, ico, cnt, act]) => k === 'home' ? `<a href="${isSup() ? 'renovation-site.html' : 'staff.html'}"><span class="dock-icon">${ICO.home}</span><span>员工后台</span></a>`
+      : `<button type="button" data-mobile-tab="${k}" class="${act ? 'active' : ''}"><span class="dock-icon">${ICO[ico]}</span><span>${label}</span>${cnt ? `<span class="dock-count">${cnt}</span>` : ''}</button>`).join('');
   }
 }
-$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab;
+const pickTab = e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab;
   // 「记支付」= 请款表单直接设成「公司已经付了」，下面列最近已付记录
   if (tab === 'record') { tab = 'new'; form = blankForm(); form.paid = true; form.record = true; recentPaid = null; } else if (tab === 'new' && form?.record) form = null;
-  say(''); show(); });
-$('mobile-tabs').addEventListener('click', e => { const b = e.target.closest('[data-mobile-tab]'); if (b) { tab = b.dataset.mobileTab; say(''); show(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
-async function show() { tabs(); $('view').innerHTML = '<p class="msg">正在读取…</p>'; await guarded(VIEWS[tab]); reportSwitch(); }
-// 手机上没有左侧菜单：报表类页面顶部加一排切换（看板 / 每单利润 / 门店月账 / 人员看板）
-function reportSwitch() {
-  const ana = isMgr() || isFin() ? [['board', '看板'], ['profit', '每单利润'], ['month', '门店月账'], ...(isFin() ? [['otype', '门店开销分类'], ['advance', '垫付'], ['people', '人员看板']] : [])] : [];
-  if (!ana.some(([k]) => k === tab)) return;
-  $('view').insertAdjacentHTML('afterbegin', `<div class="fx-rsw">${ana.map(([k, n]) => `<button type="button" data-rsw="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`);
-}
+  say(''); show(); };
+$('tabs').addEventListener('click', pickTab); $('subnav').addEventListener('click', pickTab);
+$('mobile-tabs').addEventListener('click', e => { const b = e.target.closest('[data-mobile-tab]'); if (b) { tab = b.dataset.mobileTab; if (tab === 'new' && form?.record) form = null; say(''); show(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+async function show() { tabs(); $('view').innerHTML = '<p class="msg">正在读取…</p>'; await guarded(VIEWS[tab]); }
 // 待办数量：一次问数据库、只拿数字（finance_counts）；数据库还没开通时退回原来的拿法
 function applyCounts(c) { counts.approve = Number(c.approve || 0); counts.pay = Number(c.pay || 0); counts.bankout = Number(c.bankout || 0); counts.recon = Number(c.recon || 0); lists.stmt = c.stmt || {}; lists.unattr = c.unattr || {}; homeListsAt = 0; }
 async function refreshCounts() {
@@ -360,8 +362,8 @@ async function loadHomeLists() {
   if (isMgr()) jobs.push(rpc('renovation_expense_list', { p_scope: 'approve' }).then(r => { lists.approve = r.filter(x => !mineToApprove(x)); }));
   jobs.push(approvals().then(a => { lists.appr2 = a; }));
   if (isFin()) jobs.push(rpc('renovation_expense_list', { p_scope: 'pay' }).then(r => { lists.pay = r; }));
-  if (isFin()) jobs.push(reconAll('todo').then(r => { lists.recon = r; lists.reconRefunds = r.refunds; }).catch(() => {}));
-  await Promise.all(jobs).catch(() => {}); homeListsAt = Date.now();
+  if (isFin()) jobs.push(reconAll('todo').then(r => { lists.recon = r; lists.reconRefunds = r.refunds; }));
+  lists.homeErr = false; await Promise.all(jobs.map(j => j.catch(() => { lists.homeErr = true; }))); homeListsAt = lists.homeErr ? 0 : Date.now();
 }
 async function refreshCountsOld() {
   const jobs = [];
@@ -1093,7 +1095,7 @@ async function moveClick(e) {
   } catch (err) { mv.err = errText(err); moveDraw(); }
 }
 $('view').addEventListener('click', e => { const b = e.target.closest('[data-move]'); if (b) { e.preventDefault(); e.stopPropagation(); moveOpen(b.dataset.move); } }, true);
-const paySwitch = () => `<div class="fx-rsw" style="display:flex">${[['pay', '待付款'], ['bankout', '付款对账']].map(([k, n]) => `<button type="button" data-rsw="${k}" class="${tab === k ? 'on' : ''}">${n}${counts[k] ? ' · ' + counts[k] : ''}</button>`).join('')}</div>`;
+
 // ---------- 付款对账：公司付出去的每一笔（已付款的请款），对照银行流水打勾 ----------
 let bankScope = 'todo', bankAcct = '';
 VIEWS.bankout = async () => {
@@ -1102,7 +1104,7 @@ VIEWS.bankout = async () => {
   catch (e) { if (/function|schema cache/i.test(e.message)) throw new Error('付款对账还没开通：需要先在数据库运行 expense_bank_reconcile_migration.sql'); throw e; }
   const byCur = {}; r.forEach(x => byCur[x.currency] = (byCur[x.currency] || 0) + Number(x.amount));
   const sum = Object.entries(byCur).map(([c, n]) => money(n, c)).join(' + ') || money(0), bad = r.filter(x => x.bank_status === 'problem').length;
-  $('view').innerHTML = paySwitch() + (bankScope === 'todo' ? stmtHTML() : '') + `<div class="card"><h2>${bankScope === 'todo' ? '已付款待对银行流水' : '近 90 天已对上'} · ${r.length} 笔 · ${sum}</h2>
+  $('view').innerHTML = (bankScope === 'todo' ? stmtHTML() : '') + `<div class="card"><h2>${bankScope === 'todo' ? '已付款待对银行流水' : '近 90 天已对上'} · ${r.length} 笔 · ${sum}</h2>
    <p class="hint">公司付出去的每一笔都在这里（店长批的请款、财务直接登记的已付款）。对照银行流水：金额、日期、参考号都对上，点「对上了」；对不上点「有问题」写原因。${bad ? `<b style="color:var(--red)">其中 ${bad} 笔标了有问题。</b>` : ''}</p>
    <div class="row" style="align-items:flex-end"><label style="max-width:260px">门店<select data-bank-store><option value="">全部门店</option>${liveStores().map(x => `<option value="${x.id}"${boardStore === x.id ? ' selected' : ''}>${E(x.name)}</option>`).join('')}</select></label><label style="max-width:200px">付款户口<select data-bank-acct-filter><option value="">全部户口</option>${ACCTS.map(a => `<option${bankAcct === a ? ' selected' : ''}>${a}</option>`).join('')}<option${bankAcct === '未填' ? ' selected' : ''}>未填</option></select></label>
     <div class="acts" style="flex:0 0 auto;margin-bottom:10px"><button type="button" class="btn sec" data-bank-scope="${bankScope === 'todo' ? 'done' : 'todo'}">${bankScope === 'todo' ? '看已对上的' : '回到待对账'}</button></div></div>
@@ -1371,7 +1373,7 @@ $('view').addEventListener('click', e => {
 });
 VIEWS.pay = async () => {
   const r = await rpc('renovation_expense_list', { p_scope: 'pay' }), byCur = {}; r.forEach(x => byCur[x.currency] = (byCur[x.currency] || 0) + Number(x.amount)); const sum = Object.entries(byCur).map(([c, n]) => money(n, c)).join(' + ') || money(0);
-  $('view').innerHTML = paySwitch() + `<div class="card"><h2>待付款 · ${r.length} 笔 · ${sum}</h2><p class="hint">照着收款人和账号转账，转完上传付款回单（银行转账截图或 PDF，必传），点「已付」。请款人会收到回单，转给收款方。</p>${r.length ? r.map(x => itemHTML(x, `<div class="acts" data-payrow="${x.id}">${x.orig_currency ? `<input data-paid-fx data-cur="${E(x.orig_currency)}" data-orig="${x.orig_amount}" inputmode="decimal" value="${fxFromRate(x.orig_currency, x.fx_rate)}" title="付款当天实际汇率：${fxAsk(x.orig_currency)}" placeholder="实际汇率：${fxAsk(x.orig_currency)}" style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px;width:170px">` : ''}<select data-paid-acct title="从哪个户口付" style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px">${acctOpts(x.paid_account || (x.orig_currency ? '国内银行' : x.currency === 'MYR' ? 'UOB 马币' : ''), '付款户口')}</select><input data-paid-who placeholder="谁垫的" value="${E(x.advanced_by || '')}" ${x.paid_account === '个人垫付' ? '' : 'hidden'} style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px;width:90px"><input type="date" value="${today()}" data-paid-on style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px"><input placeholder="转账参考号" data-paid-ref style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px;width:150px"><label class="btn sec" style="margin:0;min-height:36px;padding:6px 12px;font-size:14px;color:var(--green)">回单（必传）<input type="file" accept="image/*,application/pdf" data-paid-proof hidden></label><button type="button" class="btn" data-act="pay" data-id="${x.id}">已付</button><button type="button" class="btn red" data-act="reject" data-id="${x.id}">退回</button></div>`)).join('') : '<p class="hint">没有待付款。</p>'}</div>`;
+  $('view').innerHTML = `<div class="card"><h2>待付款 · ${r.length} 笔 · ${sum}</h2><p class="hint">照着收款人和账号转账，转完上传付款回单（银行转账截图或 PDF，必传），点「已付」。请款人会收到回单，转给收款方。</p>${r.length ? r.map(x => itemHTML(x, `<div class="acts" data-payrow="${x.id}">${x.orig_currency ? `<input data-paid-fx data-cur="${E(x.orig_currency)}" data-orig="${x.orig_amount}" inputmode="decimal" value="${fxFromRate(x.orig_currency, x.fx_rate)}" title="付款当天实际汇率：${fxAsk(x.orig_currency)}" placeholder="实际汇率：${fxAsk(x.orig_currency)}" style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px;width:170px">` : ''}<select data-paid-acct title="从哪个户口付" style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px">${acctOpts(x.paid_account || (x.orig_currency ? '国内银行' : x.currency === 'MYR' ? 'UOB 马币' : ''), '付款户口')}</select><input data-paid-who placeholder="谁垫的" value="${E(x.advanced_by || '')}" ${x.paid_account === '个人垫付' ? '' : 'hidden'} style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px;width:90px"><input type="date" value="${today()}" data-paid-on style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px"><input placeholder="转账参考号" data-paid-ref style="font:inherit;padding:6px;border:1px solid #d0c8b8;border-radius:8px;width:150px"><label class="btn sec" style="margin:0;min-height:36px;padding:6px 12px;font-size:14px;color:var(--green)">回单（必传）<input type="file" accept="image/*,application/pdf" data-paid-proof hidden></label><button type="button" class="btn" data-act="pay" data-id="${x.id}">已付</button><button type="button" class="btn red" data-act="reject" data-id="${x.id}">退回</button></div>`)).join('') : '<p class="hint">没有待付款。</p>'}</div>`;
   // 最近 60 天已付款：方便发现挂错单的，点「改归属」改过去
   const since = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
   const done = (await rpc('renovation_expense_list', { p_scope: 'all' })).filter(x => x.status === 'paid' && String(x.paid_on || '') >= since).slice(0, 40);
@@ -1497,8 +1499,7 @@ VIEWS.profit = async () => {
    </tbody></table></div></div>`;
 };
 $('view').addEventListener('change', e => { if (tab === 'month' && e.target.matches('[data-month-store]')) { boardStore = e.target.value; show(); } });
-$('view').addEventListener('click', e => { const q = e.target.closest('[data-rsw]'); if (q) { tab = q.dataset.rsw; show(); } });
-$('view').addEventListener('click', e => { const r = e.target.closest('[data-open-p]'); if (r && (tab === 'profit' || tab === 'overview')) { projId = r.dataset.openP; tab = 'project'; show(); window.scrollTo({ top: 0 }); } });
+$('view').addEventListener('click', e => { const r = e.target.closest('[data-open-p]'); if (r && (tab === 'profit' || tab === 'sum')) { projId = r.dataset.openP; tab = 'project'; show(); window.scrollTo({ top: 0 }); } });
 
 // ---------- 整装单看板：一张单的收款进度（按期）、总支出、子订单、收款和支出记录 ----------
 let projId = null;
@@ -1582,7 +1583,7 @@ $('view').addEventListener('click', async e => {
   else if (b.dataset.pcLink) { const id = b.dataset.pcLink, sel = document.querySelector(`[data-pcu="${id}"]`), why = document.querySelector(`[data-pcr="${id}"]`); run(() => rpc('pay_contract_link', { p_expense: id, p_contract: sel.value, p_reason: why.value.trim() || null })); }
 });
 
-// ---------- 财务总览（首页）：先处理要你确认的款项，再看本月收支、趋势和支出构成 ----------
+// ---------- 首页「今天要做」+ 报表 › 总览（收支、趋势、支出构成） ----------
 // 数字全部来自现有数据：renovation_finance_overview（和看板同一份）+ 待对账 / 待批准 / 待付款列表。马币以外的币种不相加。
 let homePeriod = 'month', homeQ = '', homeKind = 'all', homeFrom = '', homeTo = '';
 // 期间：本月 / 上月 / 近 3、6、12 个月 / 今年 / 单独某一个月 / 自选起止月份；对比「紧挨着前面同样长的一段」
@@ -1616,13 +1617,58 @@ function balanceHtml(list, full) {
    <p class="bal-note">余额 = 总账里这个账户所有收入 − 支出（作废的不算）。按导入的流水算，最新到「截至」那天；之后的进出要等下次导流水${full ? '' : ' · <a href="company-ledger.html">去公司总账</a>'}。</p>`;
 }
 const fillBalances = () => { const box = document.getElementById('fx-bal'); if (!box) return; loadBalances(true).then(list => { if (list && box.isConnected) box.innerHTML = balanceHtml(list); }).catch(e => { box.innerHTML = `<p class="bal-note">公司余额读不到：${/function|schema cache/i.test(e.message) ? '需要先在数据库运行 finance_balances_migration.sql' : E(e.message)}</p>`; }); };
+// 今天要做：只列要处理的，做完就少一项
 VIEWS.overview = async () => {
-  [OV] = await Promise.all([getOV(), loadHomeLists()]);
+  await loadHomeLists();
+  const recon = lists.recon || [], refunds = lists.reconRefunds || [], appr = lists.approve || [], pay = lists.pay || [], ap = lists.appr2 || {}, u = lists.unattr || {}, stmt = lists.stmt || {};
+  const age = (a, k) => { const d = a.map(x => String(x[k] || '').slice(0, 10)).filter(Boolean).sort()[0]; return d ? Math.max(0, Math.round((Date.parse(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' })) - Date.parse(d)) / 864e5)) : 0; };
+  const row = (n, title, sub, amt, act, go, late) => n ? `<div class="td-row"><div><b>${title}</b>${sub ? `<small${late ? ' class="late"' : ''}>${sub}</small>` : ''}</div><div class="td-amt">${amt || ''}</div>${/\.html/.test(go) ? `<a class="btn" href="${go}">${act}</a>` : `<button type="button" class="btn" data-go="${go}">${act}</button>`}</div>` : '';
+  const amt = (a, k = 'amount') => byCurrency(a, x => (x.kind === 'refund' ? -1 : 1) * Number(x[k] || 0));
+  const old = age(recon, 'paid_on'), un = [['expense_no_dest', '支出没归处'], ['income_no_source', '进账没来由'], ['unclassified', '没分类'], ['no_person', '没写是谁'], ['no_pair', '换汇 / 转账没配对']].filter(([k]) => Number(u[k])), unN = un.reduce((s, [k]) => s + Number(u[k]), 0);
+  const R = ap.refunds || [], L = ap.late || [], W = ap.payroll || [];
+  const grp = {
+    appr: row(R.length, `批 ${R.length} 笔退款`, '批准后财务才能付款', amt(R, 'due'), '去批', 'approve') + row(W.length, `批 ${W.map(p => E(p.month)).join('、')} 工资`, W.map(p => p.people + ' 个人').join('、'), amt(W.map(p => ({ ...p, currency: 'MYR' })), 'net'), '去批', 'approve')
+      + (isMgr() ? row(appr.length, `批 ${appr.length} 笔请款`, '批准后财务才能付款', amt(appr), '去批', 'approve') : '') + row(L.length, `补批 ${L.length} 笔已经付掉的支出`, '看看认不认可', amt(L), '去看', 'approve'),
+    in: isFin() ? row(recon.length, `查 ${recon.length} 笔收款有没有到账`, old > 0 ? `最久一笔 ${old} 天` : '今天刚登记', amt(recon), '去查', 'recon', old > 3) + row(refunds.length, `付 ${refunds.length} 笔退款`, '店长已经批准', amt(refunds, 'approved'), '去付', 'recon') : '',
+    out: isFin() ? row(pay.length, `付 ${pay.length} 笔请款`, '都已经批准', amt(pay), '去付', 'pay') : '',
+    bank: isFin() ? row((stmt.missing || []).length, `导入 UOB 银行流水`, `还没导：${(stmt.missing || []).map(E).join('、')}`, '', '去导入', 'bankout', true) + row(Number(counts.bankout || 0), `核对 ${Number(counts.bankout || 0)} 笔已付的款`, '对银行流水的金额、日期和参考号', '', '去核对', 'bankout')
+      + row(Number(u.paid_no_account), `${Number(u.paid_no_account)} 笔已付款没选户口`, '在付款对账里筛「未填」补上', '', '去补', 'bankout') + row(unN, `公司总账还有 ${unN} 笔没归`, un.map(([k, n]) => u[k] + ' 笔' + n).join(' · '), '', '去处理', 'company-ledger.html') : '' };
+  const sec = (h, body) => body ? `<section class="td-sec"><h3>${h}</h3><div class="td-list">${body}</div></section>` : '';
+  const todo = sec('等你批准', grp.appr) + (isOwner() ? sec('财务还没做完', grp.in + grp.out + grp.bank) : sec('收钱', grp.in) + sec('付钱', grp.out) + sec('银行核对', grp.bank));
+  // 需要处理的记录：待对账收款 + 待批准 + 待付款，按日期从新到旧（收起来，要找某一笔时才打开）
+  const rows = [
+    ...recon.map(x => ({ d: x.paid_on, kind: (x.source === 'order' ? '商品' : '整装') + (x.kind === 'refund' ? '退款' : '收款'), pill: x.kind === 'refund' ? 'p-refund' : 'p-ok', ord: x.contract_no, sub: `${x.customer_name || ''}`, store: x.store || '', how: PMETHOD[x.method] || x.method, howSub: '参考号 ' + (x.reference || ''), st: '待财务对账', stp: 'p-wait', amt: (x.kind === 'refund' ? '− ' : '+ ') + money(x.amount, x.currency), go: 'recon', act: '对账', type: 'in' })),
+    ...appr.map(x => ({ d: x.spent_on, kind: '请款', pill: 'p-review', ord: x.contract_no || x.order_no || (x.store_name || '') + ' · 门店开销', sub: `${x.payee} · ${CAT[x.category] || ''}`, store: x.store_name || '', how: DOC[x.doc_type] || '', howSub: `${(x.docs || []).length} 份单据 · ${x.creator || ''}`, st: '待店长批准', stp: 'p-wait', amt: '− ' + money(x.amount, x.currency), go: 'approve', act: '审批', type: 'out' })),
+    ...pay.map(x => ({ d: x.spent_on, kind: '请款', pill: 'p-review', ord: x.contract_no || x.order_no || (x.store_name || '') + ' · 门店开销', sub: `${x.payee} · ${CAT[x.category] || ''}`, store: x.store_name || '', how: x.payee_bank || DOC[x.doc_type] || '', howSub: '已批准，待登记付款', st: '待付款', stp: 'p-review', amt: '− ' + money(x.amount, x.currency), go: 'pay', act: '处理', type: 'out' })),
+  ].filter(r => (homeKind === 'all' || r.type === homeKind) && (!homeQ || `${r.ord} ${r.sub} ${r.how} ${r.howSub}`.toLowerCase().includes(homeQ.toLowerCase())))
+   .sort((a, b) => String(b.d || '').localeCompare(String(a.d || '')));
+  if (tab !== 'overview') return;   // 读的时候已经点去别页
+  $('view').innerHTML = `<div class="fx-head"><div><h2>今天要做</h2><p>从上往下做，做完一项少一项。</p></div>
+    <div class="fx-tools"><button type="button" class="cta" data-go="new">＋ 新请款</button></div></div>
+   ${isOwner() ? `<section id="own-sum" aria-label="公司的钱"></section>` : ''}
+   ${lists.homeErr ? '<p class="msg err">有些资料没读到，下面可能不齐，请刷新再看。</p>' : ''}
+   ${todo || (lists.homeErr ? '' : '<div class="card"><h2>✓ 都做完了</h2><p class="hint">现在没有要你处理的款项。</p></div>')}
+   ${rows.length || homeQ || homeKind !== 'all' ? `<details class="td-more" ${homeOpen ? 'open' : ''}><summary>找某一笔（按日期列出全部）</summary><section class="fx-panel"><div class="fx-th"><div><b>需要处理的财务记录</b><small>整装收款待对账、请款待批准、请款待付款，一起看</small></div>
+    <div class="fx-filter"><input data-home-q placeholder="搜合同号 / 客户 / 参考号 / 收款人" value="${E(homeQ)}"><select data-home-kind><option value="all">全部</option><option value="in"${homeKind === 'in' ? ' selected' : ''}>收款</option><option value="out"${homeKind === 'out' ? ' selected' : ''}>请款支出</option></select></div></div>
+    <div style="overflow:auto"><table class="fx-table"><thead><tr><th>日期</th><th>类型</th><th>订单 / 项目</th><th>门店</th><th>付款方式 / 单据</th><th>状态</th><th style="text-align:right">金额</th><th></th></tr></thead><tbody>
+     ${rows.slice(0, 30).map(r => `<tr><td>${E(String(r.d || '').slice(5).replace('-', '月'))}${r.d ? '日' : ''}</td><td><span class="fx-pill ${r.pill}">${r.kind}</span></td><td><span class="ord">${E(r.ord)}</span><span class="sub">${E(r.sub)}</span></td><td>${E(r.store)}</td><td>${E(r.how)}<span class="sub">${E(r.howSub)}</span></td><td><span class="fx-pill ${r.stp}">${r.st}</span></td><td class="amt">${r.amt}</td><td><button type="button" class="fx-act" data-go="${r.go}">${r.act}</button></td></tr>`).join('') || '<tr><td colspan="8" style="color:var(--muted)">没有需要处理的记录。</td></tr>'}
+    </tbody></table></div>
+    <div class="fx-tfoot"><span>共 ${rows.length} 条${rows.length > 30 ? '，显示最新 30 条' : ''}</span></div></section></details>` : ''}`;
+  if (isOwner()) fillOwnSum();
+};
+// 老板第一眼：公司余额（按币种分开，不相加）、本月马币收款和支出
+const fillOwnSum = () => { const box = $('own-sum'); if (!box) return; const cell = (n, v, h) => `<div><small>${n}</small><b>${v}</b><span class="hint">${h}</span></div>`; box.innerHTML = cell('公司余额', '…', '') + cell('本月收款', '…', '') + cell('本月支出', '…', '');
+  Promise.all([loadBalances(true).catch(() => null), getOV().catch(() => null)]).then(([bal, ov]) => { if (!box.isConnected) return;
+    const own = (bal || []).filter(a => a.kind !== 'advance'), last = own.map(a => a.last_date).filter(Boolean).sort()[0], m = ov && boardSums(ov.months, 'MYR', monthsBack(1)[0]);
+    box.innerHTML = cell('公司余额', bal ? byCurrency(own, x => Number(x.balance)) || RM(0) : '读不到', last ? '按已导入的流水，最旧截至 ' + E(String(last).slice(5)) : '导入流水后才有') + cell('本月收款', m ? RM(m.income) : '读不到', '门店登记的，含还没查到账的') + cell('本月支出', m ? RM(m.cost) : '读不到', '含已批准还没付的'); }); };
+let homeOpen = false;
+$('view').addEventListener('toggle', e => { if (e.target.matches?.('.td-more')) homeOpen = e.target.open; }, true);
+// 报表 › 总览：收支、趋势、支出构成、收款进度
+VIEWS.sum = async () => {
+  OV = await getOV();
   const inStore = x => !boardStore || x.store_id === boardStore, ms = OV.months.filter(inStore), months = monthsBack(12);
   const P = periodSel(), now = sumRange(ms, 'MYR', P.sel), before = sumRange(ms, 'MYR', P.prev);
   const pct = before.income ? (now.income - before.income) / Math.abs(before.income) * 100 : null;
-  const sum = (a, sign) => (a || []).reduce((t, x) => t + (sign && x.kind === 'refund' ? -1 : 1) * Number(x.amount || 0), 0);
-  const sName = (T.all_stores.find(x => x.id === boardStore) || {}).name, recon = (lists.recon || []).filter(x => !boardStore || x.store_id === boardStore || (!x.store_id && x.store === sName)), refunds = (lists.reconRefunds || []).filter(inStore), appr = (lists.approve || []).filter(inStore), pay = (lists.pay || []).filter(inStore);
   const stores = liveStores().filter(x => !x.is_entity && !/国内|合屋整装/.test(x.name || ''));
   // 整装单收款进度：还没收齐的排前面，最多 6 张
   const projRows = (OV.projects || []).filter(p => inStore(p) && Number(p.contract) > 0).sort((a, b) => (b.contract - b.received) - (a.contract - a.received)).slice(0, 6);
@@ -1635,16 +1681,7 @@ VIEWS.overview = async () => {
   const tot = part.p + part.o + part.h + part.w, pc = v => tot ? Math.round(v / tot * 100) : 0, a1 = pc(part.p), a2 = a1 + pc(part.o), a3 = a2 + pc(part.w);
   const short = v => v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'k' : Math.round(v);
   const trendRows = months.map(m => { const r = boardSums(ms, 'MYR', m); return { month: m, income: r.income, cost: r.cost }; });
-  // 需要处理的记录：待对账收款 + 待批准 + 待付款，按日期从新到旧
-  const rows = [
-    ...recon.map(x => ({ d: x.paid_on, kind: (x.source === 'order' ? '商品' : '整装') + (x.kind === 'refund' ? '退款' : '收款'), pill: x.kind === 'refund' ? 'p-refund' : 'p-ok', ord: x.contract_no, sub: `${x.customer_name || ''}`, store: x.store || '', how: PMETHOD[x.method] || x.method, howSub: '参考号 ' + (x.reference || ''), st: '待财务对账', stp: 'p-wait', amt: (x.kind === 'refund' ? '− ' : '+ ') + money(x.amount, x.currency), go: 'recon', act: '对账', type: 'in' })),
-    ...appr.map(x => ({ d: x.spent_on, kind: '请款', pill: 'p-review', ord: x.contract_no || x.order_no || (x.store_name || '') + ' · 门店开销', sub: `${x.payee} · ${CAT[x.category] || ''}`, store: x.store_name || '', how: DOC[x.doc_type] || '', howSub: `${(x.docs || []).length} 份单据 · ${x.creator || ''}`, st: '待店长批准', stp: 'p-wait', amt: '− ' + money(x.amount, x.currency), go: 'approve', act: '审批', type: 'out' })),
-    ...pay.map(x => ({ d: x.spent_on, kind: '请款', pill: 'p-review', ord: x.contract_no || x.order_no || (x.store_name || '') + ' · 门店开销', sub: `${x.payee} · ${CAT[x.category] || ''}`, store: x.store_name || '', how: x.payee_bank || DOC[x.doc_type] || '', howSub: '已批准，待登记付款', st: '待付款', stp: 'p-review', amt: '− ' + money(x.amount, x.currency), go: 'pay', act: '处理', type: 'out' })),
-  ].filter(r => (homeKind === 'all' || r.type === homeKind) && (!homeQ || `${r.ord} ${r.sub} ${r.how} ${r.howSub}`.toLowerCase().includes(homeQ.toLowerCase())))
-   .sort((a, b) => String(b.d || '').localeCompare(String(a.d || '')));
-  const q = (icon, cls, n, title, sub, go) => n ? `<button type="button" class="fx-queue" data-go="${go}"><span class="fx-qi ${cls}">${icon}</span><span><b>${title}</b><small>${sub}</small></span><span class="go">→</span></button>` : '';
-  const queues = [isFin() ? q('↙', '', recon.length, `${recon.length} 笔收款待对账`, '整装和商品单，查银行是不是真的收到', 'recon') : '', isFin() ? q('↩', 'r', refunds.length, `${refunds.length} 笔退款待付款`, '店长已经批准，照批准的金额付', 'recon') : '', q('↩', 'r', (lists.appr2?.refunds || []).length, `${(lists.appr2?.refunds || []).length} 笔退款待批准`, '批准后财务才能付款', 'approve'), q('👥', 'r', (lists.appr2?.payroll || []).length, '工资表待批准', '批准后财务才能发工资', 'approve'), q('✓', '', (lists.appr2?.late || []).length, `${(lists.appr2?.late || []).length} 笔支出待补批`, '钱已经付了，看看认不认可', 'approve'), isMgr() ? q('✓', 'r', appr.length, `${appr.length} 笔请款待批准`, '超过 RM 500，店长审批', 'approve') : '', isFin() ? q('↗', 'g', pay.length, `${pay.length} 笔请款待付款`, '登记日期、参考号和转账凭证', 'pay') : '', isFin() ? (() => { const u = lists.unattr || {}, n = ['expense_no_dest', 'income_no_source', 'unclassified', 'no_person', 'no_pair'].reduce((t, k) => t + Number(u[k] || 0), 0); return n ? `<a class="fx-queue" href="company-ledger.html" style="text-decoration:none;color:inherit"><span class="fx-qi r">📒</span><span><b>公司总账还有 ${n} 笔没归</b><small>${[['expense_no_dest', '支出没归处'], ['income_no_source', '进账没来由'], ['unclassified', '没分类'], ['no_person', '没写是谁'], ['no_pair', '换汇 / 转账没配对']].filter(([k]) => Number(u[k])).map(([k, t]) => u[k] + ' 笔' + t).join(' · ')}</small></span><span class="go">→</span></a>` : ''; })() : '', isFin() && ((lists.stmt || {}).missing || []).length ? q('🏦', 'r', lists.stmt.missing.length, `UOB 银行流水还没导：${lists.stmt.missing.join('、')}`, '每个月导一次：网银导出对账单 → 付款对账上传', 'bankout') : '', isFin() && Number((lists.unattr || {}).paid_no_account) ? q('💳', 'r', Number(lists.unattr.paid_no_account), `${lists.unattr.paid_no_account} 笔已付款没选户口`, '在付款对账里筛「未填」补上', 'bankout') : '', isFin() ? q('⇄', '', Number(counts.bankout || 0), `${Number(counts.bankout || 0)} 笔已付款待对银行流水`, '核对付款金额、日期和参考号', 'bankout') : ''].join('');
-  $('view').innerHTML = `<div class="fx-head"><div><div class="fx-eyebrow">HOUZY FINANCE</div><h2>财务总览</h2><p>先处理需要你确认的款项，再查看门店收支与订单利润。</p></div>
+  $('view').innerHTML = `<div class="fx-head"><div><div class="fx-eyebrow">HOUZY FINANCE</div><h2>总览</h2><p>收入按<b>实际收到的钱</b>算，支出按已批准和已付的算。「业绩」是按成交算（整张单的金额），所以两边数字不一样。</p></div>
    <div class="fx-tools"><select data-home-store aria-label="门店"><option value="">全部门店</option>${stores.map(x => `<option value="${x.id}"${boardStore === x.id ? ' selected' : ''}>${E(x.name)}</option>`).join('')}</select>
     <select data-home-period aria-label="期间">${[['month', '本月'], ['last', '上月'], ['r3', '近 3 个月'], ['r6', '近 6 个月'], ['r12', '近 12 个月'], ['ytd', '今年']].map(([v, n]) => `<option value="${v}"${homePeriod === v ? ' selected' : ''}>${n}</option>`).join('')}
      <optgroup label="单独某一个月">${monthsBack(18).reverse().map(m => `<option value="m:${m}"${homePeriod === 'm:' + m ? ' selected' : ''}>${ymZh(m)}</option>`).join('')}</optgroup>
@@ -1652,13 +1689,12 @@ VIEWS.overview = async () => {
     ${homePeriod === 'custom' ? `<input type="month" data-home-from value="${E(homeFrom || monthsBack(1)[0])}" aria-label="从" style="height:36px;border:1px solid #dce2dc;border-radius:7px;padding:0 6px;font:inherit;font-size:12px"><span style="color:var(--muted)">到</span><input type="month" data-home-to value="${E(homeTo || monthsBack(1)[0])}" aria-label="到" style="height:36px;border:1px solid #dce2dc;border-radius:7px;padding:0 6px;font:inherit;font-size:12px">` : ''}
     <button type="button" class="cta" data-go="new">＋ 新建请款</button></div></div>
    ${isFin() ? '<section class="fx-bal" id="fx-bal" aria-label="公司余额"></section>' : ''}
-   <section class="fx-stats">
+   <section class="fx-stats three">
     <article class="fx-stat"><div class="lab">${E(P.label)}已收款 <span class="fx-glyph">↙</span></div><div class="fx-val">${RM(now.income)}</div><div class="fx-foot2">${pct === null ? '前一段没有数据' : `<b style="color:${pct >= 0 ? 'var(--ok)' : 'var(--red)'}">${pct >= 0 ? '↑' : '↓'} ${Math.abs(pct).toFixed(1)}%</b>　${P.cmp}`} · 商品 + 整装</div></article>
     <article class="fx-stat"><div class="lab">${E(P.label)}支出 <span class="fx-glyph">↗</span></div><div class="fx-val">${RM(now.cost)}</div><div class="fx-foot2">项目成本 + 订单成本 + 门店开销</div></article>
-    <article class="fx-stat"><div class="lab">待对账收款 <span class="fx-glyph w">!</span></div><div class="fx-val">${isFin() ? recon.length : '—'} <small>笔${isFin() ? ' · ' + byCurrency(recon, x => (x.kind === 'refund' ? -1 : 1) * Number(x.amount)) : ''}</small></div><div class="fx-foot2">${isFin() ? '整装 + 商品单，等财务核对银行流水' : '财务负责对账'}</div></article>
-    <article class="fx-stat"><div class="lab">待批准 / 待付款 <span class="fx-glyph r">⌛</span></div><div class="fx-val">${appr.length + pay.length} <small>笔 · ${RM(sum(appr) + sum(pay))}</small></div><div class="fx-foot2">请款审批后，由财务登记实际付款</div></article>
+    <article class="fx-stat"><div class="lab">${E(P.label)}结余 <span class="fx-glyph w">＝</span></div><div class="fx-val">${RM(now.income - now.cost)}</div><div class="fx-foot2">收款 − 支出，里面含客户订金，不等于赚到的钱</div></article>
    </section>
-   ${queues ? `<section class="fx-queues">${queues}</section>` : '<p class="hint" style="margin:0 0 12px">✓ 现在没有要你处理的款项。</p>'}
+
    <section class="fx-row">
     <article class="fx-panel"><div class="fx-ph"><b>收支趋势</b><span>RM · 近 12 个月</span></div><div class="fx-chart">${trendSVG(trendRows, 'MYR')}</div></article>
     <article class="fx-panel"><div class="fx-ph"><b>支出构成</b><span>${E(P.label)} · MYR</span></div>
@@ -1667,22 +1703,17 @@ VIEWS.overview = async () => {
    </section>
    ${projRows.length ? `<section class="fx-panel" style="margin-bottom:12px"><div class="fx-ph"><b>整装单收款进度</b><button type="button" class="fx-act" data-go="profit">全部整装单 →</button></div>
     ${projRows.map(p => `<div class="fx-inst" data-open-p="${p.id}" style="cursor:pointer"><span><b>${E(p.contract_no)}</b> · ${E(p.customer_name || '')}</span><span style="text-align:right;font-size:12px">已收 ${RM(p.received)} / ${RM(p.contract)}</span><small>支出 ${RM(p.committed)} · 毛利率 ${share(p.contract - p.committed, p.contract)}</small><small style="text-align:right">${p.contract - p.received > 0.005 ? '还差 ' + RM(p.contract - p.received) : '已收齐'}</small><div style="grid-column:1/-1">${bar(p.received, p.contract)}</div></div>`).join('')}</section>` : ''}
-   <section class="fx-panel"><div class="fx-th"><div><b>需要处理的财务记录</b><small>整装收款待对账、请款待批准、请款待付款，一起看</small></div>
-    <div class="fx-filter"><input data-home-q placeholder="搜合同号 / 客户 / 参考号 / 收款人" value="${E(homeQ)}"><select data-home-kind><option value="all">全部</option><option value="in"${homeKind === 'in' ? ' selected' : ''}>收款</option><option value="out"${homeKind === 'out' ? ' selected' : ''}>请款支出</option></select></div></div>
-    <div style="overflow:auto"><table class="fx-table"><thead><tr><th>日期</th><th>类型</th><th>订单 / 项目</th><th>门店</th><th>付款方式 / 单据</th><th>状态</th><th style="text-align:right">金额</th><th></th></tr></thead><tbody>
-     ${rows.slice(0, 30).map(r => `<tr><td>${E(String(r.d || '').slice(5).replace('-', '月'))}${r.d ? '日' : ''}</td><td><span class="fx-pill ${r.pill}">${r.kind}</span></td><td><span class="ord">${E(r.ord)}</span><span class="sub">${E(r.sub)}</span></td><td>${E(r.store)}</td><td>${E(r.how)}<span class="sub">${E(r.howSub)}</span></td><td><span class="fx-pill ${r.stp}">${r.st}</span></td><td class="amt">${r.amt}</td><td><button type="button" class="fx-act" data-go="${r.go}">${r.act}</button></td></tr>`).join('') || '<tr><td colspan="8" style="color:var(--muted)">没有需要处理的记录。</td></tr>'}
-    </tbody></table></div>
-    <div class="fx-tfoot"><span>共 ${rows.length} 条${rows.length > 30 ? '，显示最新 30 条' : ''}</span><button type="button" class="fx-act" data-go="${isFin() ? 'recon' : 'approve'}">进入${isFin() ? '收款对账' : '审批'}队列 →</button></div></section>
-   <p class="hint" style="margin:10px 1px 0">多币种金额分币种统计，不跨币种相加；收支数字和「看板」同一份数据。公司总账（工厂货款等）单独记账，不算在这里${isFin() ? '，<a href="company-ledger.html">去看公司总账 →</a>' : ''}。</p>`;
+   <p class="hint" style="margin:10px 1px 0">多币种金额分币种统计，不跨币种相加；收支数字和「每月收支」同一份数据。公司总账（工厂货款等）单独记账，不算在这里${isFin() ? '，<a href="company-ledger.html">去看公司总账 →</a>' : ''}。</p>`;
   fillBalances();
 };
-$('view').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && tab === 'overview') { tab = b.dataset.go; say(''); show(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+const HOMES = ['overview', 'sum'];
+$('view').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && HOMES.includes(tab)) { tab = b.dataset.go; say(''); show(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
 $('view').addEventListener('change', e => {
-  if (tab !== 'overview') return;
-  if (e.target.matches('[data-home-store]')) { boardStore = e.target.value; guarded(VIEWS.overview); }
-  if (e.target.matches('[data-home-period]')) { homePeriod = e.target.value; if (homePeriod === 'custom' && !homeFrom) { homeTo = monthsBack(1)[0]; homeFrom = ymAdd(homeTo, -2); } guarded(VIEWS.overview); }
-  if (e.target.matches('[data-home-from]')) { homeFrom = e.target.value; guarded(VIEWS.overview); }
-  if (e.target.matches('[data-home-to]')) { homeTo = e.target.value; guarded(VIEWS.overview); }
+  if (!HOMES.includes(tab)) return;
+  if (e.target.matches('[data-home-store]')) { boardStore = e.target.value; guarded(VIEWS.sum); }
+  if (e.target.matches('[data-home-period]')) { homePeriod = e.target.value; if (homePeriod === 'custom' && !homeFrom) { homeTo = monthsBack(1)[0]; homeFrom = ymAdd(homeTo, -2); } guarded(VIEWS.sum); }
+  if (e.target.matches('[data-home-from]')) { homeFrom = e.target.value; guarded(VIEWS.sum); }
+  if (e.target.matches('[data-home-to]')) { homeTo = e.target.value; guarded(VIEWS.sum); }
   if (e.target.matches('[data-home-kind]')) { homeKind = e.target.value; guarded(VIEWS.overview); }
 });
 $('view').addEventListener('input', e => { if (tab === 'overview' && e.target.matches('[data-home-q]')) { homeQ = e.target.value; clearTimeout(VIEWS._hq); VIEWS._hq = setTimeout(async () => { await VIEWS.overview(); const i = document.querySelector('[data-home-q]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 300); } });
@@ -1839,7 +1870,7 @@ $('view').addEventListener('change', e => { if (tab === 'people' && e.target.mat
     $('who').textContent = { finance: '公司财务：所有门店的付款和利润', supervisor: '监理：给自己的工地请款' }[T.role] || (isMgr() ? '店长 / 管理：批准请款、看利润' : '请款，并查看自己提交的记录');
     const want = new URLSearchParams(location.search).get('tab');
     const deep = new URLSearchParams(location.search).has('project') || new URLSearchParams(location.search).has('order');
-    tab = deep ? 'new' : want && (want !== 'overview' || isMgr() || isFin()) && (want !== 'pay' || isFin()) && (want !== 'approve' || isMgr()) && (want !== 'people' || isFin()) && (want !== 'recon' || isFin()) && (want !== 'bankout' || isFin()) && (want !== 'advance' || isFin()) && (want !== 'board' || isMgr() || isFin()) ? want : isMgr() || isFin() ? 'overview' : 'new';
+    tab = deep ? 'new' : want && (want !== 'overview' || isMgr() || isFin()) && (want !== 'pay' || isFin()) && (want !== 'approve' || isMgr()) && (want !== 'people' || isFin()) && (want !== 'recon' || isFin()) && (want !== 'bankout' || isFin()) && (want !== 'advance' || isFin()) && (!['board', 'sum'].includes(want) || isMgr() || isFin()) ? want : isMgr() || isFin() ? 'overview' : 'new';
     if (isMgr() || isFin()) getOV().catch(() => {});
     await own;
     if (boot?.counts) applyCounts(boot.counts); else await refreshCounts();
