@@ -13,14 +13,15 @@ CREATE OR REPLACE FUNCTION public._payee_key(p text) RETURNS text LANGUAGE sql I
  SELECT lower(regexp_replace(coalesce(p, ''), '[[:space:][:punct:]]', '', 'g'))
 $$;
 
--- 一条合同现在的数：已付、已请款等付、这次还没请款的（next）、这一期付够了没有（done）、同一单付给同一家却没挂合同的（loose）
-CREATE OR REPLACE FUNCTION public._pay_contract_now(p_id uuid) RETURNS TABLE(paid numeric, asked numeric, next numeric, done boolean, loose numeric) LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+-- 一条合同现在的数：已付、已请款等付、这次还没请款的（next）、这一期付够了没有（done）、同一单付给同一家却没挂合同的（loose）、这一期已请的（used）、填日子以前请了还没付的（prior）
+CREATE OR REPLACE FUNCTION public._pay_contract_now(p_id uuid) RETURNS TABLE(paid numeric, asked numeric, next numeric, done boolean, loose numeric, used numeric, prior numeric) LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
  WITH c AS (SELECT * FROM renovation_pay_contracts WHERE id = p_id),
  s AS (SELECT coalesce(sum(e.amount) FILTER (WHERE e.status = 'paid'), 0) paid, coalesce(sum(e.amount) FILTER (WHERE e.status <> 'paid'), 0) asked,
-   coalesce(sum(e.amount) FILTER (WHERE e.created_at > c.due_set_at), 0) new_all, coalesce(sum(e.amount) FILTER (WHERE e.created_at > c.due_set_at AND e.status = 'paid'), 0) new_paid
+   coalesce(sum(e.amount) FILTER (WHERE e.created_at > c.due_set_at), 0) new_all, coalesce(sum(e.amount) FILTER (WHERE e.created_at > c.due_set_at AND e.status = 'paid'), 0) new_paid,
+   coalesce(sum(e.amount) FILTER (WHERE e.created_at <= c.due_set_at AND e.status <> 'paid'), 0) prior
   FROM c LEFT JOIN renovation_expenses e ON e.contract_id = c.id AND e.status IN ('pending', 'approved', 'paid'))
  SELECT s.paid, s.asked, CASE WHEN c.due_on IS NULL THEN 0 ELSE greatest(least(c.due_amount - s.new_all, c.total - s.paid - s.asked), 0) END, coalesce(s.new_paid >= c.due_amount - 0.004, false),
-  coalesce((SELECT sum(e.amount) FROM renovation_expenses e WHERE e.project_id = c.project_id AND e.contract_id IS NULL AND e.status IN ('pending', 'approved', 'paid') AND public._payee_key(e.payee) = public._payee_key(c.payee)), 0)
+  coalesce((SELECT sum(e.amount) FROM renovation_expenses e WHERE e.project_id = c.project_id AND e.contract_id IS NULL AND e.status IN ('pending', 'approved', 'paid') AND public._payee_key(e.payee) = public._payee_key(c.payee)), 0), s.new_all, s.prior
  FROM c, s
 $$;
 
@@ -30,12 +31,12 @@ BEGIN
  RETURN jsonb_build_object('today', (now() AT TIME ZONE 'Asia/Kuala_Lumpur')::date, 'rows', coalesce((
   WITH vis AS (SELECT id, name FROM stores s WHERE public._is_finance() OR public._expense_manager(s.id)),
   c AS (
-   SELECT c.*, v.name store, p.contract_no, p.customer_name, n.paid, n.asked, n.next, n.done, n.loose
+   SELECT c.*, v.name store, p.contract_no, p.customer_name, n.paid, n.asked, n.next, n.done, n.loose, CASE WHEN c.due_on IS NOT NULL AND NOT n.done THEN n.prior ELSE 0 END prior
    FROM renovation_pay_contracts c JOIN vis v ON v.id = c.store_id JOIN renovation_projects p ON p.id = c.project_id, public._pay_contract_now(c.id) n WHERE c.status <> 'void'),
   r AS (
-   SELECT 'contract' kind, id, payee, item, store, project_id, contract_no no, customer_name customer, 'MYR' currency, total, paid, asked, greatest(total - paid, asked) owed, status, CASE WHEN NOT done THEN due_on END due_on, CASE WHEN NOT done THEN due_amount END due_amount, next, loose FROM c WHERE greatest(total - paid, asked) > 0.004
+   SELECT 'contract' kind, id, payee, item, store, project_id, contract_no no, customer_name customer, 'MYR' currency, total, paid, asked, greatest(total - paid, asked) owed, status, CASE WHEN NOT done THEN due_on END due_on, CASE WHEN NOT done THEN due_amount END due_amount, next, loose, prior FROM c WHERE greatest(total - paid, asked) > 0.004
    UNION ALL
-   SELECT 'request', e.id, e.payee, coalesce(nullif(e.note, ''), ''), v.name, e.project_id, coalesce(p.contract_no, o.order_no), p.customer_name, coalesce(e.currency, 'MYR'), e.amount, 0, e.amount, e.amount, e.status, NULL, NULL, 0, 0
+   SELECT 'request', e.id, e.payee, coalesce(nullif(e.note, ''), ''), v.name, e.project_id, coalesce(p.contract_no, o.order_no), p.customer_name, coalesce(e.currency, 'MYR'), e.amount, 0, e.amount, e.amount, e.status, NULL, NULL, 0, 0, 0
    FROM renovation_expenses e JOIN vis v ON v.id = e.store_id LEFT JOIN renovation_projects p ON p.id = e.project_id LEFT JOIN orders o ON o.id = e.order_id
    WHERE e.contract_id IS NULL AND e.status IN ('pending', 'approved'))
   SELECT jsonb_agg(to_jsonb(r) ORDER BY due_on NULLS LAST, owed DESC, id) FROM r), '[]'));
@@ -51,11 +52,12 @@ BEGIN
  IF p_due IS NULL AND p_amount IS NOT NULL THEN RAISE EXCEPTION '请选哪天付'; END IF;
  IF p_due IS NOT NULL AND NOT (p_due BETWEEN '2020-01-01' AND current_date + 1100) THEN RAISE EXCEPTION '付款日不对，请再看一次'; END IF;
  SELECT * INTO n FROM public._pay_contract_now(c.id);
- -- 只是改日子、金额没变：还是同一期，已经请的款照样算进去
- v_keep := c.due_on IS NOT NULL AND NOT n.done AND v IS NOT DISTINCT FROM c.due_amount;
- IF v IS NOT NULL AND NOT v_keep THEN
+ -- 这一期还没请满就改：还是同一期，已经请的照样算进去；请满了（或原来写的是「全部」）再填金额，就是新一期
+ v_keep := c.due_on IS NOT NULL AND n.next > 0.004 AND (c.due_amount IS NOT NULL OR v IS NULL);
+ IF v IS NOT NULL AND NOT (v_keep AND v = c.due_amount) THEN
   IF v <= 0 THEN RAISE EXCEPTION '金额要大于 0'; END IF;
-  IF v > c.total - n.paid - n.asked + 0.004 THEN RAISE EXCEPTION '比还没请款的 RM % 多，请再看一次', to_char(greatest(c.total - n.paid - n.asked, 0), 'FM999,999,990.00'); END IF;
+  IF v_keep AND v < n.used - 0.004 THEN RAISE EXCEPTION '这一期已经请了 RM %，请填这一期总共付多少；要记新一期，先把日子清掉再填', to_char(n.used, 'FM999,999,990.00'); END IF;
+  IF v > (c.total - n.paid - n.asked + CASE WHEN v_keep THEN n.used ELSE 0 END) + 0.004 THEN RAISE EXCEPTION '最多只能填 RM %，请再看一次', to_char(greatest(c.total - n.paid - n.asked + CASE WHEN v_keep THEN n.used ELSE 0 END, 0), 'FM999,999,990.00'); END IF;
  END IF;
  UPDATE renovation_pay_contracts SET due_on = p_due, due_amount = v, due_set_at = CASE WHEN p_due IS NULL THEN NULL WHEN v_keep THEN c.due_set_at ELSE clock_timestamp() END, updated_at = now() WHERE id = c.id;
  INSERT INTO renovation_audit(project_id, actor, action, payload) VALUES (c.project_id, auth.uid(), 'pay_contract_due', jsonb_build_object('id', c.id, 'item', c.item, 'old', c.due_on, 'due', p_due, 'amount', p_amount));

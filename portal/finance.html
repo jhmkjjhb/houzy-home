@@ -1669,9 +1669,10 @@ VIEWS.payable = async () => {
     const isLate = x.due_on && x.due_on < AP.today && apNext(x) > 0.004;
     return `<div class="fx-inst"><span><b>${E(x.item)}</b> ${pcTag(x)}</span><span style="text-align:right"><b>${RM(x.owed)}</b></span>
      <small>${job} · ${E(x.store)}</small><small style="text-align:right">总价 ${RM(x.total)} · 已付 ${RM(x.paid)}${Number(x.asked) ? ` · 已请款等付 ${RM(x.asked)}` : ''}</small>
+     ${Number(x.prior) ? `<small style="grid-column:1/-1">先前已请款、还没付的 ${RM(x.prior)} 不算在这一期。</small>` : ''}
      ${Number(x.loose) ? `<small style="grid-column:1/-1;color:var(--red)">这张单另外有 ${RM(x.loose)} 付给同一家，没挂到付款合同，可能算了两次。点单号，在「还没挂合同的请款」挂上。</small>` : ''}
      <div style="grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center" data-ap="${E(x.id)}"><small${isLate ? ' style="color:var(--red);font-weight:600"' : ''}>${isLate ? '过了付款日' : '下次付款'}${x.due_on && x.due_amount != null && Math.abs(apNext(x) - Number(x.due_amount)) > 0.004 ? `（还要请款 ${RM(apNext(x))}）` : ''}</small>
-      <input type="date" data-ap-due value="${E(apKeep[x.id]?.d ?? x.due_on ?? '')}" aria-label="下次付款日" style="flex:0 1 160px;min-height:36px"><input data-ap-amt inputmode="decimal" value="${E(apKeep[x.id]?.a ?? x.due_amount ?? '')}" placeholder="付多少（空 = 全部）" aria-label="下次付多少" style="flex:0 1 180px;min-height:36px">
+      <input type="date" data-ap-due value="${E(apKeep[x.id]?.d ?? x.due_on ?? '')}" aria-label="下次付款日" style="flex:0 1 160px;min-height:36px"><input data-ap-amt inputmode="decimal" value="${E(apKeep[x.id]?.a ?? x.due_amount ?? '')}" placeholder="这期共付（空 = 全部）" aria-label="这一期总共付多少" style="flex:0 1 180px;min-height:36px">
       <button type="button" class="btn sec" data-ap-save style="min-height:36px;padding:4px 12px;font-size:13px">记下</button>${apMsg?.id === x.id ? `<small role="status" style="color:var(--${apMsg.bad ? 'red' : 'green'})">${E(apMsg.t)}</small>` : ''}</div></div>`;
   };
   $('view').innerHTML = `<div class="card"><h2>应付 · ${gs.length} 家</h2><p class="hint">谈好的总价减掉已经付的，加上已请款还没付的。有些活还没做完，不等于今天就要付。</p>
