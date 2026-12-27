@@ -147,15 +147,20 @@ function build(o){
 // ---------- 报价器里的套餐方案 ----------
 // k = { home, pack, price, area, adjust, items（清单，和整装订单同一个格式）, pays:[{name,en,pct}], not, not_en }：员工改的都存在这里；
 // 报价单、客户链接和转整装订单都从 k 算，所以三边的项目、总价和付款一定一样。金额都取整到 RM 1，和报价器其他方案一样。
+// 「价值」只给客户比较看，不算进总价、付款和订单。默认数字由用户定，没有定就留空，不要自己编；单价明细不要写在这个公开文件里
+const VALUES={};
+const valueOf=k=>k.value===undefined?VALUES[k.home+'-'+k.pack]||0:Math.max(0,whole(k.value));
 function pick(home,pack,book){
  const list=items(home,pack,book?.rows),pays=payments(1000,list.some(r=>/铺地砖|加建/.test(r.item))).map(p=>{const m=/^(.*)（(\d+)%）$/.exec(p.name);return {name:m[1],en:PAY_EN[m[1]]||'',pct:Number(m[2])};});
- return {home,pack,price:priceOf(home,pack,book?.prices)||'',area:'',adjust:'',items:list.map(toLine),pays,...notIn(home,pack)};
+ return {home,pack,price:priceOf(home,pack,book?.prices)||'',value:VALUES[home+'-'+pack]||'',area:'',adjust:'',items:list.map(toLine),pays,...notIn(home,pack)};
 }
 const whole=v=>Math.round(Number(String(v??'').replace(/[^\d.-]/g,''))||0);
 const qtyOf=l=>Math.max(0,Math.round((Number(l.qty)||0)*100)/100),lineRM=l=>Math.floor(cents(qtyOf(l)*Math.max(0,whole(l.rate)))/100+1e-9);
 function figures(k){
  const price=Math.max(0,whole(k.price)),adj=whole(k.adjust),off=adj<0?-adj:0,extra=k.items.reduce((t,l)=>t+lineRM(l),0),total=price+adj+extra;let left=total;
- return {price,add:adj>0?adj:0,off,extra,total,pay:k.pays.map((p,i)=>{const amt=i===k.pays.length-1?left:Math.round(total*(Number(p.pct)||0)/100);left-=amt;return {...p,pct:Number(p.pct)||0,amt};})};
+ // 省多少 = 价值 −（套餐价加减这间屋的调整），也就是同样内容实际付的钱；另外加的项目不是套餐内容，不算进去。没有省就不显示价值
+ const v=valueOf(k),save=v-(price+adj),show=v>price&&save>0;
+ return {price,add:adj>0?adj:0,off,extra,total,value:show?v:0,save:show?save:0,pay:k.pays.map((p,i)=>{const amt=i===k.pays.length-1?left:Math.round(total*(Number(p.pct)||0)/100);left-=amt;return {...p,pct:Number(p.pct)||0,amt};})};
 }
 function problems(k){
  const red=[],yellow=[],H=HOMES[k.home],area=whole(k.area),F=figures(k);
@@ -187,7 +192,7 @@ function share(k){
  const F=figures(k),H=HOMES[k.home],P=PACKS[k.pack],area=whole(k.area);
  const it=l=>({name:l.name,en:l.en||'',spec:l.spec||'',spec_en:l.spec?l.spec_en||'':'',group:l.group||'',group_en:l.group_en||GROUP_EN[l.group]||'',qty:qtyOf(l),unit:l.unit||'项',unit_en:UNITS[l.unit]||''});
  return {total:F.total,...(F.off?{orig:F.total+F.off,offs:[{name:'优惠',amount:F.off}]}:{}),
-  package:{name:planName(k.home,k.pack),en:`${H.en} ${P[0]} package`,home:H.n,home_en:H.en,area,base:`起价按约 ${num(H.area)} 平方尺、${H.ex}计算`,base_en:`Starting price is based on about ${num(H.area)} sq ft, ${H.exEn}`,price:F.price,add:F.add,
+  package:{name:planName(k.home,k.pack),en:`${H.en} ${P[0]} package`,home:H.n,home_en:H.en,area,base:`起价按约 ${num(H.area)} 平方尺、${H.ex}计算`,base_en:`Starting price is based on about ${num(H.area)} sq ft, ${H.exEn}`,price:F.price,add:F.add,...(F.value?{value:F.value,save:F.save}:{}),
    items:k.items.filter(l=>!lineRM(l)).map(it),extra:k.items.filter(l=>lineRM(l)).map(l=>({...it(l),price:whole(l.rate),amount:lineRM(l)})),not:k.not||'',not_en:k.not?k.not_en||'':''},
   pay:F.pay.filter(p=>p.amt>0).map(p=>({name:p.name,en:p.en||'',pct:p.pct,amt:p.amt}))};
 }
@@ -239,5 +244,5 @@ function bind(el){
   else if('use' in d){let s;try{s=build(form());}catch(x){el.querySelector('[data-err]').textContent=x.message;return;}st.open=false;if(ctx.onPick(s)===false)st.open=true;} // 先收起再带入，页面才会停在客户资料
  });
 }
-return {HOMES,PACKS,ORDER,ROWS,REPEAT,UPGRADE,pick,figures,problems,snapshot,share,lineRM,whole,items,toLine,priceOf,payments,build,sizeEn,specEn,render,bind,preset,clear};
+return {HOMES,PACKS,ORDER,ROWS,REPEAT,UPGRADE,pick,figures,problems,snapshot,share,lineRM,whole,valueOf,items,toLine,priceOf,payments,build,sizeEn,specEn,render,bind,preset,clear};
 });
