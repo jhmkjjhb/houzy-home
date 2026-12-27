@@ -110,7 +110,7 @@ window.RenoPlan=(()=>{
   const groups=new Map();
   for(const w of wos||[]){
    if(w.cancelled_at)continue;
-   for(const id of w.line_ids||[]){const l=byId.get(String(id));if(!l||l.kind==='gift')continue;
+   for(const id of w.line_ids||[]){const l=byId.get(String(id));if(!l||l.kind==='gift'||l.package_price)continue; // 套餐价只是金额，不是一道工序
     let key=PHASES[phaseOfLine(l,w.group_name)].key;if(mepCombined)key={plumb:'mep',elec:'mep',tile:'masonry',window:'fit',fix_plumb:'fixture',fix_elec:'fixture',hardware:'fixture'}[key]||key;
     const man=assign[`${w.id}:${id}`],manual=!!(man&&IX[man]!==undefined);if(manual)key=man;const k=IX[key];const g=groups.get(k)||groups.set(k,{lines:[],items:[],wos:new Set()}).get(k);
     g.lines.push({...l,group:short(w.group_name),work_order_id:w.id,manual});g.wos.add(w.id);

@@ -58,7 +58,7 @@ const noteBox=l=>project?`<div class="line-note" style="margin:10px 0;padding:10
 async function loadNotes(id){notesFor=id;notes={};const {data,error}=await sb.from('renovation_line_notes').select('line_id,note').eq('project_id',id);if(error||project?.id!==id)return;notes=Object.fromEntries((data||[]).map(r=>[r.line_id,r.note]));if(data?.length)renderLines();}
 function renderLines(){
  const locked=project&&project.state!=='draft';
- $('lines').innerHTML=snapshot.lines.map((l,i)=>`<details class="line" data-line="${i}"><summary><b>#${esc(l.id)} · <ai-tr>${esc(l.name)}</ai-tr>${(d=>d?d.partial?' · 已签部分减项':' · 已签减项，不再执行':'')(deductionData?.entries?.find(d=>d.status==='signed'&&d.line_id===String(l.id)))}</b><span class="muted"> · RM ${fmt(l.qty*l.rate)}</span>${notes[l.id]?`<span data-note-preview style="display:block;color:#8a5a00;font-size:.9em;white-space:pre-wrap">📝 <ai-tr>${esc(notes[l.id])}</ai-tr></span>`:''}</summary>${locked?'<div data-lazy></div>':noteBox(l)+lineBody(l,i,locked)}</details>`).join('')+'<datalist id="groups">'+C.GROUPS.map(g=>`<option value="${g}">`).join('')+'</datalist>';
+ $('lines').innerHTML=snapshot.lines.map((l,i)=>`<details class="line" data-line="${i}"><summary><b>#${esc(l.id)} · <ai-tr>${esc(l.name)}</ai-tr>${(d=>d?d.partial?' · 已签部分减项':' · 已签减项，不再执行':'')(deductionData?.entries?.find(d=>d.status==='signed'&&d.line_id===String(l.id)))}</b><span class="muted"> · ${l.included&&!Number(l.rate)?'已含在套餐价':'RM '+fmt(l.qty*l.rate)}</span>${notes[l.id]?`<span data-note-preview style="display:block;color:#8a5a00;font-size:.9em;white-space:pre-wrap">📝 <ai-tr>${esc(notes[l.id])}</ai-tr></span>`:''}</summary>${locked?'<div data-lazy></div>':noteBox(l)+lineBody(l,i,locked)}</details>`).join('')+'<datalist id="groups">'+C.GROUPS.map(g=>`<option value="${g}">`).join('')+'</datalist>';
  if(locked)$('lines').querySelectorAll('input,select').forEach(e=>e.disabled=true);
 }
 $('lines').addEventListener('toggle',e=>{const d=e.target;if(!d.open||!d.matches?.('details.line'))return;const lz=d.querySelector(':scope > [data-lazy]');if(!lz)return;const i=+d.dataset.line,l=snapshot.lines[i];if(!l)return;lz.outerHTML=lineBody(l,i,true);d.querySelectorAll('input,select,button').forEach(x=>x.disabled=true);d.querySelector('summary').insertAdjacentHTML('afterend',noteBox(l));},true);
@@ -71,7 +71,7 @@ function renderWarranty(){
 }
 function render(){
  window.RenoWorkspace?.setEditor(true);
- $('editor').hidden=false;$('list').hidden=true;$('back-list').hidden=false;$('new-project').hidden=true;const locked=project&&project.state!=='draft';
+ $('editor').hidden=false;$('list').hidden=true;$('back-list').hidden=false;$('new-project').hidden=$('new-package').hidden=true;const locked=project&&project.state!=='draft';
  if(project){$('contract-no').value=project.contract_no;$('customer-name').value=project.customer_name;$('customer-phone').value=project.customer_phone;$('address').value=project.address;$('store').value=project.store_id;}
  for(const id of ['store','contract-no','customer-name','customer-phone','address'])$(id).disabled=!!project;
  $('create').hidden=!!project;$('delete-draft').hidden=!project||project.state!=='draft';$('state').textContent=project?states[project.state]:'未保存';{const x=$('expense-link');if(x){x.hidden=!project||project.state==='draft';if(project)x.href='finance.html?project='+encodeURIComponent(project.id);}}$('revision').textContent=project?'云端版本 '+project.revision:'';
@@ -94,7 +94,7 @@ function render(){
  RenoAdditions.render({data:additionData,deductionsTotal:deductionData?.deductions_total,contractDiscount:{discount:Number(snapshot.discount)||0,net:Number(snapshot.net)||0},project,actor,sb,onChange:async()=>{await openProject(project.id);loadList().catch(()=>{});},canSave:()=>!dirty&&!busy&&!RenoDeductions.isDirty()});
  RenoDeductions.render({data:deductionData,project,sb,onChange:async()=>{await openProject(project.id);loadList().catch(()=>{});},canSave:()=>!dirty&&!busy&&!RenoAdditions.isDirty()});
  RenoContractEsign.render({project,sb,isDirty:()=>dirty||!!upload,onChange:async()=>{await openProject(project.id);loadList().catch(()=>{});}}).catch(e=>message(e.message,true));
- renderLines();renderPayments();updateTotals();renderWarranty();
+ renderLines();renderPayments();updateTotals();renderWarranty();renderPackages();
 }
 // 「确认合同」提交审批（2026-12-23）：店员提交，店长或上级批准（=确认合同）或退回。confirmReq：undefined 还没读到 / false 功能未开通 / null 没提交过
 let confirmReq;
@@ -208,12 +208,24 @@ function fromQuote(){
  try{localStorage.removeItem('houzy-quote-to-reno');}catch(e){}
  message((x.contract?'【生成电子合同】':'')+`已从报价「${x.snapshot.from_quote?.plan||''}」带入 ${snapshot.lines.length} 项，合同价 RM ${fmt(snapshot.net)}。请选门店、填合同编号，点「保存项目草稿」；再点「按清单生成电子合同」，发给业主在线签名（纸质已签的合同也可以直接上传）。`);
 }
-function reset(){confirmReq=undefined;RenoAdditions.clear();RenoDeductions.clear();additionData=null;deductionData=null;draftPaymentWeights=[];project=null;snapshot=blank();dirty=false;upload=null;work=[];for(const id of ['contract-no','customer-name','customer-phone','address','signed-on','contract-file'])$(id).value='';$('signed').checked=$('reviewed').checked=false;$('work-orders').innerHTML='';$('audit').innerHTML='';history.replaceState(null,'',location.pathname);render();}
+// 按套餐开单：选公寓或排屋的套餐，清单、价钱、付款计划一次带入；之后和报价器转来的一样，存草稿就自动出电子合同
+RenoPackages.bind($('package-order'));
+const renderPackages=()=>RenoPackages.render({el:$('package-order'),sb,visible:!project&&(!snapshot.lines.length||!!snapshot.from_quote?.package),picked:snapshot.from_quote?.package?snapshot.from_quote:null,net:snapshot.net,onPick:s=>{
+ if(snapshot.lines.length&&!confirm('会换掉现在带入的清单和付款计划，继续？'))return false;
+ snapshot=Object.assign(blank(),s);draftPaymentWeights=snapshot.payments.map(p=>Number(p.amount)||0);dirty=true;autoContract=true;
+ render();autoNo();
+ message(`已带入「${s.from_quote.plan}」${s.lines.length} 项，合同价 RM ${fmt(s.net)}。填好客户资料，点「保存项目草稿」，电子合同会自动出来。`);$('project-information').scrollIntoView({behavior:'smooth',block:'start'});
+}});
+// 套餐开单时合同编号照报价器的写法自动填；自己改过就不动
+function autoNo(){const x=$('contract-no');if(project||!snapshot.from_quote?.package||(x.value.trim()&&x.value!==x.dataset.auto))return;const n=$('customer-phone').value.replace(/\D/g,'').slice(-4);if(n.length<4)return;const d=new Date(),p2=v=>String(v).padStart(2,'0');x.value=x.dataset.auto=`HZ-RC-${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}-${n}`;}
+$('customer-phone').addEventListener('change',autoNo);
+$('new-package').onclick=()=>{$('new-project').click();if(!$('editor').hidden)$('package-order').scrollIntoView({behavior:'smooth',block:'start'});};
+function reset(){RenoPackages.clear();confirmReq=undefined;RenoAdditions.clear();RenoDeductions.clear();additionData=null;deductionData=null;draftPaymentWeights=[];project=null;snapshot=blank();dirty=false;upload=null;work=[];for(const id of ['contract-no','customer-name','customer-phone','address','signed-on','contract-file'])$(id).value='';$('signed').checked=$('reviewed').checked=false;$('work-orders').innerHTML='';$('audit').innerHTML='';history.replaceState(null,'',location.pathname);render();}
 window.addEventListener('beforeunload',e=>{if(dirty||RenoAdditions.isDirty()||RenoDeductions.isDirty()){e.preventDefault();e.returnValue='';}});
 $('back-list').onclick=()=>guarded(async()=>{
  if((dirty||RenoAdditions.isDirty()||RenoDeductions.isDirty())&&!confirm('当前核对内容尚未保存，确定返回主订单列表？'))return;
  await loadList();dirty=false;$('editor').hidden=true;$('list').hidden=false;
- $('back-list').hidden=true;$('new-project').hidden=false;$('title').textContent='整装主订单';window.RenoWorkspace?.setEditor(false);
+ $('back-list').hidden=true;$('new-project').hidden=$('new-package').hidden=false;$('title').textContent='整装主订单';window.RenoWorkspace?.setEditor(false);
  history.replaceState(null,'',location.pathname);message('每个项目只显示一张整装主单；点开后查看合同、清单与履约子单。');window.scrollTo(0,0);
 });
 $('list').onclick=e=>{const b=e.target.closest('[data-open]');if(b)guarded(()=>openProject(b.dataset.open));};
@@ -225,20 +237,20 @@ $('delete-draft').onclick=()=>guarded(async()=>{
  const {error}=await sb.rpc('renovation_delete_draft',{p_id:project.id});
  if(error)throw new Error(/renovation_delete_draft|function/i.test(error.message)&&!/[\u3400-\u9fff]/.test(error.message)?'删除功能还没开通：需要先在数据库运行 renovation_delete_draft_migration.sql':error.message);
  dirty=false;RenoAdditions.clear?.();RenoDeductions.clear?.();
- await loadList();reset();$('editor').hidden=true;$('list').hidden=false;$('back-list').hidden=true;$('new-project').hidden=false;$('title').textContent='整装主订单';window.RenoWorkspace?.setEditor(false);
+ await loadList();reset();$('editor').hidden=true;$('list').hidden=false;$('back-list').hidden=true;$('new-project').hidden=$('new-package').hidden=false;$('title').textContent='整装主订单';window.RenoWorkspace?.setEditor(false);
  message('草稿已删除。');window.scrollTo(0,0);
 });
 $('create').onclick=()=>guarded(async()=>{
  if(project)return;const p={store_id:$('store').value,contract_no:$('contract-no').value.trim(),customer_name:$('customer-name').value.trim(),customer_phone:$('customer-phone').value.trim(),address:$('address').value.trim()};
  if(Object.values(p).some(x=>!x))throw new Error('请补齐门店、合同编号、姓名、电话和施工地址');
- const phone=C.normalizePhone(p.customer_phone);if(!phone)throw new Error('请填写含国家区号的完整客户手机号，例如+60101234567');p.customer_phone=phone;
+ const phone=C.normalizePhone(p.customer_phone)||(/^\s*0/.test(p.customer_phone)?C.normalizePhone(p.customer_phone,'60'):null);if(!phone)throw new Error('请填写含国家区号的完整客户手机号，例如+60101234567');p.customer_phone=phone;
  // Retain UUID for safe retry if the response is lost.
  const key=JSON.stringify(p);let id=sessionStorage.getItem('reno-create-'+key);if(!id){id=crypto.randomUUID();sessionStorage.setItem('reno-create-'+key,id);}
  const {data,error}=await sb.rpc('renovation_command',{p_id:id,p_revision:0,p_action:'create',p_data:p});if(error)throw error;
  project=data;render();history.replaceState(null,'','#'+project.id);await loadList();
  if(autoContract&&snapshot.from_quote){autoContract=false;setTimeout(()=>$('gen-contract').click(),0);return;}
  message(upload?'项目草稿已保存，已选择的合同与清单已保留；请核对后点击“保存核对版本”归档。':'项目草稿已保存，可以选择合同PDF。');
-});
+},'create-message');
 $('contract-file').onchange=()=>guarded(async()=>{
  const file=$('contract-file').files[0];if(!file)return;
  if(file.size>20*1024*1024||!(/\.pdf$/i.test(file.name)))throw new Error('请选择20MB以内的PDF合同');
@@ -275,7 +287,7 @@ $('gen-contract').onclick=()=>{const b=$('gen-contract'),label=b.textContent;b.d
  message('电子合同已生成并保存。可点「查看归档合同」核对，再点下方「发起业主电子签署」，把链接发给业主签名。');
  document.getElementById('contract-esign')?.scrollIntoView({behavior:'smooth',block:'center'});
 },'gen-status').finally(()=>{b.textContent=label;b.disabled=!!project&&project.state!=='draft';});};
-$('lines').oninput=e=>{if(e.target.matches?.('[data-note]'))return;const a=e.target.closest('[data-line]');if(!a||project?.state!=='draft')return;const l=snapshot.lines[+a.dataset.line],w=e.target.closest('[data-warranty]');if(w&&e.target.dataset.wkey){const k=e.target.dataset.wkey;l.warranties[+w.dataset.warranty][k]=k==='years'?(e.target.value===''?null:Number(e.target.value)):e.target.value;}else if(e.target.dataset.key){const k=e.target.dataset.key;l[k]=['qty','rate','page'].includes(k)?Number(e.target.value):e.target.value;a.querySelector('[data-amount]').textContent=fmt(l.qty*l.rate);}dirty=true;updateTotals(true);};
+$('lines').oninput=e=>{if(e.target.matches?.('[data-note]'))return;const a=e.target.closest('[data-line]');if(!a||project?.state!=='draft')return;const l=snapshot.lines[+a.dataset.line],w=e.target.closest('[data-warranty]');if(w&&e.target.dataset.wkey){const k=e.target.dataset.wkey;l.warranties[+w.dataset.warranty][k]=k==='years'?(e.target.value===''?null:Number(e.target.value)):e.target.value;}else if(e.target.dataset.key){const k=e.target.dataset.key;l[k]=['qty','rate','page'].includes(k)?Number(e.target.value):e.target.value;if(k==='name')delete l.en;if(k==='spec')delete l.spec_en;if(k==='group')delete l.group_en;a.querySelector('[data-amount]').textContent=fmt(l.qty*l.rate);}dirty=true;updateTotals(true);};
 $('lines').addEventListener('click',async e=>{const b=e.target.closest('[data-note-save]');if(!b||!project)return;e.preventDefault();
  const box=b.closest('.line-note'),ta=box.querySelector('[data-note]'),msg=box.querySelector('[data-note-msg]'),id=b.dataset.noteSave,v=ta.value.trim();
  b.disabled=true;msg.textContent='正在保存…';
@@ -288,7 +300,7 @@ $('lines').onclick=e=>{if(project?.state!=='draft')return;const b=e.target.close
 function addDraftLine(kind='work'){snapshot.lines.push({id:'M-'+crypto.randomUUID().slice(0,8),name:'',spec:'',qty:1,unit:'lot',rate:0,kind,group:kind==='stock'?'新增材料':'新增工项',warranties:[{component:'质保待核对',years:null,source:'待补充合同条款'}]});dirty=true;renderLines();updateTotals(true);}
 $('add-line').onclick=()=>addDraftLine('work');$('add-material').onclick=()=>addDraftLine('stock');
 for(const [id,key] of [['discount','discount'],['net','net'],['signed-on','signed_on']])$(id).oninput=()=>{snapshot[key]=id==='signed-on'?$(id).value:Number($(id).value);dirty=true;updateTotals(id==='discount');};
-$('payments').oninput=e=>{const r=e.target.closest('[data-payment]');if(!r)return;const k=e.target.dataset.pkey;if(k){snapshot.payments[+r.dataset.payment][k]=k==='amount'?Number(e.target.value):e.target.value;dirty=true;draftPaymentWeights=snapshot.payments.map(p=>Number(p.amount)||0);}};
+$('payments').oninput=e=>{const r=e.target.closest('[data-payment]');if(!r)return;const k=e.target.dataset.pkey;if(k){const p=snapshot.payments[+r.dataset.payment];p[k]=k==='amount'?Number(e.target.value):e.target.value;if(k==='name')delete p.en;dirty=true;draftPaymentWeights=snapshot.payments.map(p=>Number(p.amount)||0);}};
 $('payments').onclick=e=>{const i=e.target.dataset.deletePayment;if(i!==undefined){snapshot.payments.splice(+i,1);dirty=true;draftPaymentWeights=snapshot.payments.map(p=>Number(p.amount)||0);renderPayments();}};
 $('add-payment').onclick=()=>{snapshot.payments.push({name:'',amount:0});dirty=true;draftPaymentWeights=snapshot.payments.map(p=>Number(p.amount)||0);renderPayments();};
 $('save').onclick=()=>guarded(async()=>{
@@ -359,14 +371,14 @@ $('print-checklist').onclick=()=>guarded(async()=>{if(!snapshot.lines.length)thr
  RenoFulfillment.bind($('work-orders'),{sb,project:()=>project,onChange:async()=>{await refreshWork(project.id);setTimeout(()=>loadList().catch(()=>{}),1500);},message});
  const refreshHome=async()=>{await RenoFulfillmentHome.load({sb,openProject,refresh:async()=>{await loadList();await refreshHome();}});};
  // 有项目编号时先开项目，列表和待办在后台同时读，不用等
- const id=location.hash.slice(1),isNew=new URLSearchParams(location.search).get('new')==='1';
+ const id=location.hash.slice(1),qs=new URLSearchParams(location.search),pkg=qs.get('package'),isNew=qs.get('new')==='1'||pkg!==null;
  const listJob=Promise.all([loadList(),refreshHome().catch(e=>message(e.message,true))]);
  // 报价器转过来的清单还没取（例如中途跳过登录页，网址参数丢了）：也自动带入
  const pendingQuote=(()=>{try{const x=JSON.parse(localStorage.getItem('houzy-quote-to-reno')||'null');return !!x?.snapshot?.lines?.length&&Date.now()-x.at<864e5;}catch(e){return false;}})();
- if(isNew||(pendingQuote&&!/^[0-9a-f-]{36}$/i.test(id))){await listJob;reset();if(pendingQuote||new URLSearchParams(location.search).get('from')==='quote')fromQuote();return;}
+ if(isNew||(pendingQuote&&!/^[0-9a-f-]{36}$/i.test(id))){await listJob;reset();if(pkg&&!pendingQuote){RenoPackages.preset(...pkg.split('-'));renderPackages();}if(pendingQuote||new URLSearchParams(location.search).get('from')==='quote')fromQuote();return;}
  if(/^[0-9a-f-]{36}$/i.test(id)){await openProject(id);listJob.catch(e=>message(e.message,true));}
  else{await listJob;message('每个项目只显示一张整装主单；点开后查看合同、清单与履约子单。');}
- }catch(e){message(e.message,true);$('new-project').disabled=true;}
+ }catch(e){message(e.message,true);$('new-project').disabled=$('new-package').disabled=true;}
 })();
 // 客户在自己手机上签了新增单：切回这个页面时自动重新读项目（待签合计、应收总额跟着更新）。
 // 有没保存的改动、正在保存或 1 分钟内刚刷新过就不动，免得打断正在填的内容。

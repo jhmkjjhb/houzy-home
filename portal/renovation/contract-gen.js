@@ -60,7 +60,7 @@ window.RenoContractGen=(()=>{
  // 纯英文合同里翻译不全的项目名：返回 [{zh, guess}]，guess 是建议英文
  async function missing(snapshot){
   const dict=await loadI18n(),tr=dict?.translate,m=memo(),out=[],seen=new Set();
-  for(const v of (snapshot?.lines||[]).map(l=>l.name).concat((snapshot?.payments||[]).map(p=>p.name))){
+  for(const v of (snapshot?.lines||[]).concat(snapshot?.payments||[]).filter(x=>!x.en).map(x=>x.name)){
    if(!hasCJK(v)||m[v]||seen.has(v))continue;seen.add(v);
    const x=tr?tr(String(v)):String(v);if(!hasCJK(x))continue;const y=dict?.translateLoose?.(String(v));if(y&&!hasCJK(y))continue;
    const paren=String(v).match(/[（(]([^（）()]*[A-Za-z][^（）()]*)[）)]/);
@@ -74,11 +74,13 @@ window.RenoContractGen=(()=>{
   const fix=v=>{let t=String(v??'');for(const [c,e] of EXTRA)if(t.includes(c))t=t.split(c).join(e);return t;};
   const names=memo(),en=lang==='en',T=v=>{if(!hasCJK(v))return String(v??'');if(names[v])return names[v];const y=window.HOUZY_QUOTE_I18N?.translateLoose?.(String(v));if(y&&!hasCJK(y))return y;const x=tr?tr(String(v)):String(v);return hasCJK(x)?fix(x):x;};
   const L=(cn,e)=>en?e:`${cn} ${e}`;
-  const item=v=>{const t=T(v);return en?E(t):E(v)+(t&&t!==v&&!hasCJK(t)?`<div class="sm">${E(t)}</div>`:'');};
+  // 套餐带来的项目自带英文（en / spec_en）；标明 included 的项目已含在套餐价里，不写 0.00
+  const inc=l=>l.included&&!Number(l.rate);
+  const item=(v,own)=>{const t=own||T(v);return en?E(t):E(v)+(t&&t!==v&&!hasCJK(t)?`<div class="sm">${E(t)}</div>`:'');};
   const lines=s.lines||[],gross=lines.reduce((t,l)=>t+cents(l.qty*l.rate),0)/100,discount=Number(s.discount)||0,net=Number(s.net)||0;
   const groups=[];for(const l of lines){let g=groups.find(x=>x.name===(l.group||'其他'));if(!g)groups.push(g={name:l.group||'其他',rows:[]});g.rows.push(l);}
-  let n=0;const annex=groups.map(g=>`<tr class="grp"><td colspan="6">${en?E(T(g.name)):E(g.name)+(hasCJK(g.name)&&tr?' · '+E(T(g.name)):'')}</td></tr>`+g.rows.map(l=>`<tr><td>${++n}</td><td>${item(l.name)}${l.spec?`<div class="sm">${E(en?T(l.spec):l.spec)}</div>`:''}</td><td class="r">${E(+Number(l.qty).toFixed(3))}</td><td>${E(en?T(l.unit):l.unit)}</td><td class="r">${money(l.rate)}</td><td class="r">${money(Math.round(l.qty*l.rate*100)/100)}</td></tr>`).join('')).join('');
-  const pays=(s.payments||[]).map((p,i)=>`<tr><td>${en?'':`第 ${i+1} 期 `}Stage ${i+1}</td><td>${item(p.name)}</td><td class="r">${net?Math.round(p.amount/net*1000)/10:0}%</td><td class="r">${money(p.amount)}</td></tr>`).join('');
+  let n=0;const annex=groups.map(g=>`<tr class="grp"><td colspan="6">${(t=>en?E(t):E(g.name)+(hasCJK(g.name)&&tr?' · '+E(t):''))(g.rows[0].group_en||T(g.name))}</td></tr>`+g.rows.map(l=>`<tr><td>${++n}</td><td>${item(l.name,l.en)}${l.spec?`<div class="sm">${E(en?l.spec_en||T(l.spec):l.spec)}</div>`:''}</td><td class="r">${E(+Number(l.qty).toFixed(3))}</td><td>${E(en?T(l.unit):l.unit)}</td>${inc(l)?`<td class="r" colspan="2">${L('已含','Included')}</td>`:`<td class="r">${money(l.rate)}</td><td class="r">${money(Math.round(l.qty*l.rate*100)/100)}</td>`}</tr>`).join('')).join('');
+  const pays=(s.payments||[]).map((p,i)=>`<tr><td>${en?'':`第 ${i+1} 期 `}Stage ${i+1}</td><td>${item(p.name,p.en)}</td><td class="r">${net?Math.round(p.amount/net*1000)/10:0}%</td><td class="r">${money(p.amount)}</td></tr>`).join('');
   const para=(c,e)=>en?`<p>${E(e)}</p>`:`<p>${E(c)}</p><p class="en">${E(e)}</p>`;
   const head=(cn,e)=>en?`<h3>${e}</h3>`:`<h3>${cn}<span>${e}</span></h3>`;
   const clause=([cn,e,items])=>`<div class="clause">${head(cn,e)}${items.map(([c,x])=>para(c,x)).join('')}</div>`;
@@ -101,7 +103,7 @@ window.RenoContractGen=(()=>{
 .hz-contract tr,.hz-contract .party,.hz-contract h3{break-inside:avoid;page-break-inside:avoid}.hz-contract .annex{page-break-before:always}
 .hz-contract .foot{margin-top:14px;padding-top:8px;border-top:1px solid #dcd7ce;font-size:9px;color:#65716a}
 </style>
-<div class="mast"><div class="brand">HOUZY HOME<small>${en?'INTEGRATED HOME SOLUTIONS':'合屋整装 · INTEGRATED HOME SOLUTIONS'}</small></div><div class="no">${L('合同编号','Contract No.')}: ${E(contract_no)}<br>${s.from_quote?.plan?`${L('依据报价','Ref. Quotation')}: ${E(en?T(s.from_quote.plan):s.from_quote.plan)}`:''}</div></div>
+<div class="mast"><div class="brand">HOUZY HOME<small>${en?'INTEGRATED HOME SOLUTIONS':'合屋整装 · INTEGRATED HOME SOLUTIONS'}</small></div><div class="no">${L('合同编号','Contract No.')}: ${E(contract_no)}<br>${s.from_quote?.plan?`${L('依据报价','Ref. Quotation')}: ${E(en?s.from_quote.plan_en||T(s.from_quote.plan):s.from_quote.plan)}`:''}</div></div>
 ${en?'<h1>RENOVATION &amp; FIT-OUT WORKS AGREEMENT</h1><div></div>':'<h1>整装工程合同</h1><div>RENOVATION &amp; FIT-OUT WORKS AGREEMENT</div>'}
 <p>${L('项目','Project')}: ${E(address)}</p>
 <div class="party"><b>${en?'Party A (the “Owner”)':'甲方（业主 / 发包方） Party A (the “Owner”)'}</b><br>${L('姓名','Name')}: ${E(customer_name)}　${L('电话','Tel')}: ${E(customer_phone)}<br>${L('地址','Address')}: ${E(address)}</div>

@@ -22,6 +22,7 @@ tr.g th{background:#faf7f0;color:var(--green);font-size:17px}td:first-child{widt
 <div id="msg" role="status"></div>
 <section id="box" hidden>
  <div class="tabs" id="homes" role="group" aria-label="房型"></div><div class="tabs" id="packs" role="group" aria-label="套餐"></div>
+ <p id="use" hidden><a style="display:inline-block;padding:12px 18px;border-radius:10px;background:var(--green);color:#fff;text-decoration:none">用这个套餐开单 →</a></p>
  <p class="hint">尺寸和数量只给员工看，官网不写。空白的是还没有写。</p>
  <table><thead><tr><th></th><th>项目</th><th>用料</th><th>尺寸</th><th>数量</th><th>品牌</th></tr></thead><tbody id="rows"></tbody></table>
 </section>
@@ -35,6 +36,7 @@ let all = [], home = 'terrace', pack = 's';
 function draw() {
   const tabs = (o, on) => Object.keys(o).map(k => `<button type="button" data-k="${k}" aria-pressed="${k === on}">${o[k]}</button>`).join('');
   $('homes').innerHTML = tabs(HM, home); $('packs').innerHTML = tabs(PK, pack);
+  $('use').hidden = home === 'villa'; $('use').firstChild.href = `renovation.html?new=1&package=${home}-${pack}`;
   let g = '';
   $('rows').innerHTML = all.filter(r => r.home === home && r.package === pack).map(r => (r.grp === g ? '' : `<tr class="g"><th colspan="6">${esc(g = r.grp)}</th></tr>`) + `<tr><td>${r.sort}</td><td>${esc(r.item)}</td><td data-l="用料">${esc(r.material)}</td><td class="sz" data-l="尺寸">${esc(r.size)}</td><td class="qt" data-l="数量">${esc(r.qty)}</td><td data-l="品牌">${esc(r.brand)}</td></tr>`).join('') || '<tr><td></td><td>这个套餐还没有资料。</td></tr>';
 }
