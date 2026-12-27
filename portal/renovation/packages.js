@@ -90,13 +90,42 @@ const UNITS={间:'room',个:'pc',套:'set',件:'pc',扇:'pc',盏:'pc'};
 // 员工改过的「用料 · 尺寸 · 品牌」：每一段都换得成英文才给，换不全就留空，之后再翻译或请员工填
 const MAT_EN=Object.fromEntries(ROWS.filter(r=>r.material_en).map(r=>[r.material,r.material_en]));
 const specEn=t=>{const p=String(t||'').split(/\s*·\s*/).filter(Boolean).map(x=>MAT_EN[x]||sizeEn(x));return p.length&&p.every(Boolean)?p.join(' · '):'';};
+// 每个部件的质保年限（用户 2026-12-27：报价要带出哪些模块有质保）。改年限只改这里；没有依据的项目不要写年限。
+// 依据：橱柜、台面、浴室、瓷砖 = 「产品说明与质保」和系统质保卡；订制柜 = 已签整装合同第 7 条；施工 = 合同第 7.2 条（12 个月，防水 5 年）
+const BOOK='产品说明与质保；本合同附件「部件质保年限」',PACT='本合同附件「部件质保年限」',WORK='合同第 7.2 条',PARTS={
+ kBody:['全铝橱柜柜体','All-aluminium kitchen cabinet body',11,BOOK],kDoor:['橱柜门板','Kitchen cabinet doors',4,BOOK],kHard:['橱柜五金','Kitchen cabinet hardware',6,BOOK],top:['厨房台面','Kitchen countertop',6,BOOK],
+ wood:['衣橱和订制柜（柜体、板材、门板）','Wardrobes and custom cabinets (body, boards, doors)',5,PACT],wHard:['衣橱和订制柜五金','Wardrobe and custom cabinet hardware',5,PACT],tv:['电视柜（柜体、板材、门板）','TV console (body, boards, doors)',5,PACT],
+ van:['浴室柜','Bathroom vanity',4,BOOK],sg:['淋浴房框架和玻璃','Shower frame and glass',6,BOOK],sh:['淋浴房五金','Shower fittings',3,BOOK],
+ tile:['瓷砖本体','Tile body',11,BOOK],glaze:['瓷砖釉面和防滑','Tile glaze and slip resistance',6,BOOK],
+ light:['灯具布线和安装','Lighting wiring and installation',1,WORK],paint:['油漆施工','Painting workmanship',1,WORK],tiling:['瓷砖铺贴施工','Tiling workmanship',1,WORK],ceil:['天花施工','Ceiling workmanship',1,WORK],elec:['电气施工','Electrical workmanship',1,WORK],mason:['泥水施工','Masonry workmanship',1,WORK],wp:['防水施工','Waterproofing',5,WORK]
+};
+const BATH='mason wp tiling tile glaze',COVER={
+ 'condo-s-01':'wood','condo-s-02':'wood','condo-s-03':'wHard','condo-s-05':'paint','condo-h-02':'tv','condo-h-03':'wood','condo-h-04':'wood','condo-h-05':'van sg sh','condo-h-08':'light',
+ 'condo-f-02':'tile glaze tiling','condo-f-03':'ceil','condo-f-04':'elec','condo-f-05':'kBody kDoor kHard top','condo-f-07':'wood','condo-f-09':BATH,
+ 'terrace-s-01':'kBody kDoor','terrace-s-02':'kBody kDoor','terrace-s-03':'top','terrace-s-04':'kBody kDoor','terrace-s-05':'top','terrace-s-06':'wood','terrace-s-07':'wood','terrace-s-08':'kHard wHard','terrace-s-09':'light','terrace-s-10':'paint',
+ 'terrace-h-02':'mason','terrace-h-04':'mason','terrace-h-09':'tv','terrace-h-10':'wood','terrace-h-11':'wood','terrace-h-12':'van sg sh',
+ 'terrace-f-02':'tile glaze tiling','terrace-f-04':'ceil','terrace-f-05':'elec','terrace-f-09':'wood','terrace-f-11':BATH
+};
+// 不需要质保的：服务、申请、赠送的设计费
+const NO_COVER=new Set(['condo-s-06','condo-s-07','condo-h-10','terrace-s-11','terrace-s-12','terrace-s-13','terrace-h-03']);
+// 员工把项目改成别的东西就不套用：名称要还是原来那一项，橱柜的用料要还是铝
+function cover(l){
+ const id=String(l.id||'').toLowerCase(),k=KNOWN[id];if(!k||!COVER[id]||!plain(l.name).includes(plain(k.item)))return [];
+ const list=COVER[id].split(' ');return /^k(Body|Door)/.test(list[0])&&!/铝/.test(l.spec||'')&&!/铝/.test(l.name)?list.filter(p=>!/^k(Body|Door)$/.test(p)):list;
+}
+const warrantiesOf=l=>{const c=cover(l);return c.length?c.map(p=>({component:PARTS[p][0],en:PARTS[p][1],years:PARTS[p][2],source:PARTS[p][3]})):[{component:'质保待核对',years:null,source:'由套餐转入，按签署合同核对'}];};
+// 整张清单的质保表：同一个部件只列一次，照 PARTS 的次序
+const warrantyTable=ls=>{const on=new Set(ls.flatMap(cover));return Object.entries(PARTS).filter(([p])=>on.has(p)).map(([,[name,en,years]])=>({name,en,years}));};
+// 清单里还没有质保年限的部分，提醒员工；一项里只有一部分有年限的，写明缺哪部分
+const GAP={'terrace-s-09':'筒灯本身','condo-h-08':'灯具本身','condo-h-02':'电视背景墙','terrace-h-09':'电视背景墙','condo-h-03':'全身镜','terrace-h-10':'全身镜','condo-h-05':'灯镜','terrace-h-12':'灯镜和热水器','terrace-h-11':'厨房高柜','condo-f-04':'新房门和冷气管线','terrace-f-05':'新房门和冷气管线'};
+const noWarranty=ls=>[...new Set(ls.filter(l=>String(l.name||'').trim()).map(l=>{const id=String(l.id||'').toLowerCase();return cover(l).length?GAP[id]:NO_COVER.has(id)?'':l.name;}).filter(Boolean))];
 function toLine(r){
  const k=KNOWN[r.id]||{},same=(a,b)=>String(a||'')===String(b||'');
  const m=/^(\d+)\s*([间个套件扇盏])/.exec(String(r.qty||'').trim()),brand=r.brand&&!String(r.brand).split('、').every(b=>(r.item+r.material).includes(b))?r.brand:'';
  const extra=m?'':r.qty||'',spec=[r.material,r.size,extra,brand].filter(Boolean).join(' · ');
  const matEn=r.material?(same(r.material,k.material)?k.material_en:''):'',parts=[[r.material,matEn],[r.size,sizeEn(r.size)],[extra,sizeEn(extra)],[brand,/[㐀-鿿]/.test(brand)?'':brand]].filter(p=>p[0]);
- const l={id:r.id.toUpperCase(),name:r.item,spec,qty:m?Number(m[1]):1,unit:m?m[2]:'项',rate:0,kind:k.kind||'work',group:k.group||r.grp||'其他工程',included:true,
-  warranties:[{component:'质保待核对',years:null,source:'由套餐转入，按签署合同核对'}]};
+ const l={id:r.id.toUpperCase(),name:r.item,spec,qty:m?Number(m[1]):1,unit:m?m[2]:'项',rate:0,kind:k.kind||'work',group:k.group||r.grp||'其他工程',included:true};
+ l.warranties=warrantiesOf(l);
  if(k.kind==='gift'){delete l.included;l.free=true;if(GIFTS[r.id])l.worth=GIFTS[r.id];} // 赠送：不写「已含」
  if(k.en&&plain(r.item)===plain(k.item))l.en=k.en;
  if(GROUP_EN[l.group])l.group_en=GROUP_EN[l.group];
@@ -198,7 +227,7 @@ function problems(k){
 // 报价器 → 整装订单
 function snapshot(k){
  const F=figures(k),area=whole(k.area),plan=planName(k.home,k.pack);
- const lines=[...heads({home:k.home,pack:k.pack,price:F.price,area,adj:F.add,not:k.not,not_en:k.not_en}),...k.items.map((l,i)=>{const rate=Math.max(0,whole(l.rate)),x={...l,id:l.id||'X'+(i+1),qty:qtyOf(l),unit:l.unit||'项',rate,warranties:(l.warranties||[{component:'质保待核对',years:null,source:'由套餐转入，按签署合同核对'}]).map(w=>({...w}))};delete x.worth;if(rate>0){delete x.included;if(x.free){delete x.free;x.kind='work';}}else if(!x.free)x.included=true;return x;})];
+ const lines=[...heads({home:k.home,pack:k.pack,price:F.price,area,adj:F.add,not:k.not,not_en:k.not_en}),...k.items.map((l,i)=>{const rate=Math.max(0,whole(l.rate)),x={...l,id:l.id||'X'+(i+1),qty:qtyOf(l),unit:l.unit||'项',rate,warranties:warrantiesOf(l)};delete x.worth;if(rate>0){delete x.included;if(x.free){delete x.free;x.kind='work';}}else if(!x.free)x.included=true;return x;})];
  const gross=lines.reduce((t,l)=>t+cents(l.qty*l.rate),0),p=problems(k);
  return {lines,discount:(gross-cents(F.total))/100,net:F.total,signed_on:'',source_text:'',contract_path:'',
   payments:F.pay.filter(p=>p.amt>0).map(p=>({name:`${p.name}（${p.pct}%）`,amount:p.amt,...(p.en?{en:`${p.en} (${p.pct}%)`}:{})})),
@@ -211,7 +240,7 @@ function share(k){
  const it=l=>({name:l.name,en:l.en||'',spec:l.spec||'',spec_en:l.spec?l.spec_en||'':'',group:l.group||'',group_en:l.group_en||GROUP_EN[l.group]||'',qty:qtyOf(l),unit:l.unit||'项',unit_en:UNITS[l.unit]||'',...(l.free&&!lineRM(l)?{gift:true,worth:whole(l.worth)}:{})});
  return {total:F.total,...(F.off?{orig:F.total+F.off,offs:[{name:'优惠',amount:F.off}]}:{}),
   package:{name:planName(k.home,k.pack),en:`${H.en} ${P[0]} package`,home:H.n,home_en:H.en,area,base:`起价按约 ${num(H.area)} 平方尺、${H.ex}计算`,base_en:`Starting price is based on about ${num(H.area)} sq ft, ${H.exEn}`,price:F.price,add:F.add,...(F.value?{value:F.value,save:F.save}:{}),
-   items:k.items.filter(l=>!lineRM(l)).map(it),extra:k.items.filter(l=>lineRM(l)).map(l=>({...it(l),price:whole(l.rate),amount:lineRM(l)})),not:k.not||'',not_en:k.not?k.not_en||'':''},
+   items:k.items.filter(l=>!lineRM(l)).map(it),extra:k.items.filter(l=>lineRM(l)).map(l=>({...it(l),price:whole(l.rate),amount:lineRM(l)})),not:k.not||'',not_en:k.not?k.not_en||'':'',cover:warrantyTable(k.items)},
   pay:F.pay.filter(p=>p.amt>0).map(p=>({name:p.name,en:p.en||'',pct:p.pct,amt:p.amt}))};
 }
 // ---------- 开单页上的「按套餐开单」 ----------
@@ -264,5 +293,5 @@ function bind(el){
 }
 // 赠送项目给客户看的写法
 const giftText=(worth,en)=>(en?'Free':'赠送')+(worth>0?en?` (worth RM ${num(worth)})`:`（价值 RM ${num(worth)}）`:'');
-return {HOMES,PACKS,ORDER,ROWS,REPEAT,UPGRADE,giftText,pick,figures,problems,snapshot,share,lineRM,whole,valueOf,refresh,items,toLine,priceOf,payments,build,sizeEn,specEn,render,bind,preset,clear};
+return {HOMES,PACKS,ORDER,ROWS,REPEAT,UPGRADE,giftText,warrantyTable,noWarranty,pick,figures,problems,snapshot,share,lineRM,whole,valueOf,refresh,items,toLine,priceOf,payments,build,sizeEn,specEn,render,bind,preset,clear};
 });

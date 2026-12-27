@@ -15,7 +15,7 @@ for (const home of ['condo', 'terrace']) for (const pack of ['s', 'h', 'f']) for
   assert.deepEqual(v.pay.map(p => p.amt), s.payments.map(p => p.amount)); assert.deepEqual(T.pay.map(p => p.amt), v.pay.map(p => p.amt)); assert.equal(v.pay.reduce((t, p) => t + p.amt, 0), want);
   assert.deepEqual([...v.package.items, ...v.package.extra].map(x => [x.name, x.spec, x.qty, x.unit]), s.lines.filter(l => !l.package_price).map(l => [l.name, l.spec, l.qty, l.unit]), at + '：项目一样');
   assert.equal(v.package.extra.length, 1); assert.deepEqual(Q.checks(P, L, 'estimate').red, []);
-  assert.ok(!/warrant|质保|cost|edited|"kind"|"id"/.test(JSON.stringify(v)), '客户资料里没有内部字段');
+  assert.ok(!/warrant|质保|cost|edited|source|附件|"kind"|"id"/.test(JSON.stringify(v)), '客户资料里没有内部字段');
 }
 const k = K.pick('condo', 's', null), red = o => K.problems({ ...k, ...o }).red.join();
 assert.match(red({}), /平方尺/); assert.match(red({ area: 5000 }), /比较大/); assert.equal(red({ area: 5000, adjust: '0' }), ''); assert.match(red({ area: 900, price: '' }), /套餐价/);
@@ -47,6 +47,18 @@ assert.match(red({ area: 900, pays: [{ name: '定金', pct: 30 }] }), /100%/); a
   const was = o => { const k = Object.assign(K.pick('terrace', 's', null), { value: 76400 }, o); delete k.rev; k.items = k.items.filter(x => x.id !== G); return Q.migrate(project(k)); }, see = P => { const k = P.plans[1].pkg; return [k.value, k.items.filter(x => x.id === G).length]; };
   const P = was({}); assert.deepEqual(see(P), [79400, 1]); assert.deepEqual(see(Q.migrate(P)), [79400, 1]); P.plans[1].pkg.items.pop(); P.plans[1].pkg.value = 76400; assert.deepEqual(see(Q.migrate(P)), [76400, 0], '员工之后删掉就不再补');
   assert.deepEqual(see(was({ edited: true })), [76400, 0]); assert.deepEqual(see(was({ value: 70000 })), [70000, 0]); }
+// 质保（用户 2026-12-27：报价要带出哪些模块有质保）：客户链接、整装订单同一套年限；没有依据的不写；员工改成别的东西就不套用
+{ const p = Object.assign(K.pick('terrace', 's', null), { area: 1800 }), v = K.share(p).package.cover, s = K.snapshot(p), years = n => v.find(x => x.name.startsWith(n))?.years;
+  assert.deepEqual(['全铝橱柜柜体', '橱柜门板', '橱柜五金', '厨房台面', '衣橱和订制柜（', '衣橱和订制柜五金', '灯具布线', '油漆施工'].map(years), [11, 4, 6, 6, 5, 5, 1, 1]); assert.equal(v.length, 8);
+  const inOrder = new Set(s.lines.flatMap(l => l.warranties.filter(w => w.years).map(w => w.component + w.years))); assert.deepEqual([...inOrder].sort(), v.map(x => x.name + x.years).sort(), '客户看到的和订单里的一样');
+  assert.ok(s.lines.every(l => l.warranties.length && l.warranties.every(w => w.source && (w.years === null || w.en)))); assert.deepEqual(K.noWarranty(p.items), ['筒灯本身']);
+  const at = id => p.items.find(x => x.id === id); at('TERRACE-S-06').name = '开放层架'; at('TERRACE-S-07').name = '开放层架'; p.items = p.items.filter(x => x.id !== 'TERRACE-S-08'); const v2 = K.share(p).package.cover; assert.ok(!v2.some(x => /衣橱|五金/.test(x.name)) && v2.length === 5); assert.ok(K.noWarranty(p.items).includes('开放层架'));
+  for (const i of ['01', '02', '04']) at('TERRACE-S-' + i).spec = '多层板'; assert.ok(!K.share(p).package.cover.some(x => /全铝|门板/.test(x.name)), '不是铝柜就不写铝柜的年限');
+  for (const h of ['condo', 'terrace']) for (const c of ['s', 'h', 'f']) { const b = K.build({ home: h, pack: c, price: 40000, area: 900, adjust: '' }); assert.deepEqual(C.validate(b).errors, []); assert.ok(K.share(K.pick(h, c, null)).package.cover.length); }
+  // 部件年限不能和系统质保卡、合同第 7.2 条不一样
+  const card = Object.fromEntries([...fs.readFileSync('portal/staff.html', 'utf8').matchAll(/name:'([^']+)',\s*years:(\d+)/g)].map(m => [m[1], +m[2]])), all = Object.fromEntries(['condo', 'terrace'].flatMap(h => K.share(K.pick(h, 'f', null)).package.cover).map(x => [x.name, x.years]));
+  assert.deepEqual([all['全铝橱柜柜体'], all['橱柜门板'], all['橱柜五金'], all['厨房台面'], all['浴室柜'], all['淋浴房框架和玻璃'], all['淋浴房五金'], all['瓷砖本体'], all['瓷砖釉面和防滑']], ['全铝合金橱柜柜体', '橱柜门板', '橱柜五金', '台面', '浴室柜', '淋浴房框架', '淋浴房五金', '瓷砖本体', '釉面层'].map(n => card[n]));
+  assert.match(fs.readFileSync('portal/renovation/contract-gen.js', 'utf8'), /防水工程质保五（5）年.*十二（12）个月/); assert.equal(all['防水施工'], 5); assert.equal(all['油漆施工'], 1); }
 // 没有套餐的方案照旧按房间算
 assert.equal(Q.buildLines(project(k), 'A').length, 0); assert.equal(K.specEn('ENF 级多层板 · 1 × 2 呎'), 'ENF-grade plywood · 1 × 2 ft'); assert.equal(K.specEn('别的'), '');
 // 手机开深色模式：以前报价器只换掉一半颜色，字看不见（用户 2026-12-27）。三个页面都固定浅色，按钮的字色要写明
