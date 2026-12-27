@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-pg="bathroom-raze">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,14 +12,14 @@
   <link rel="stylesheet" href="/site.css?v=menu-20261220g">
   <style>
     *{box-sizing:border-box} html{scroll-behavior:smooth;scroll-padding-top:90px} body{margin:0;font:300 16px/1.8 var(--sans)} a{color:inherit} img{display:block;width:100%} figure{margin:0}
-    .bar{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:20px clamp(18px,4vw,56px);background:var(--bg);border-bottom:1px solid var(--rule)} .bar-r{display:flex;align-items:center;gap:16px}
-    .wrap{max-width:1240px;margin:0 auto;padding-inline:clamp(18px,4vw,56px)} .sec{padding-block:clamp(56px,7vw,96px)} .sec+.sec{padding-top:0}
+    .bar{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:20px clamp(16px,4vw,56px);background:var(--bg);border-bottom:1px solid var(--rule)} .bar-r{display:flex;align-items:center;gap:16px}
+    .wrap{max-width:1240px;margin:0 auto;padding-inline:clamp(16px,4vw,56px)} .sec{padding-block:clamp(56px,7vw,96px)} .sec+.sec{padding-top:0}
     h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:.04em;margin:0;text-wrap:balance} h2{font-size:clamp(28px,3.2vw,42px);line-height:1.35}
     .k{font-size:13px;letter-spacing:.14em;color:#9a7a48;margin:0 0 10px} [data-time="night"] .k{color:#c8a96e} .sub{color:var(--soft);max-width:36em;margin:8px 0 30px}
     .tabs{display:flex;gap:28px;margin:0 0 22px;border-bottom:1px solid var(--rule)} .tabs a{padding:14px 0 12px;text-decoration:none;color:var(--soft);border-bottom:2px solid transparent;margin-bottom:-1px} .tabs a[aria-current]{color:var(--ink);border-color:#b08d57}
     .top{padding-top:10px;padding-bottom:26px} .tabs{margin-bottom:26px} .top .hh{display:grid;grid-template-columns:auto minmax(0,24em);justify-content:space-between;align-items:end;gap:14px 40px} .top h1{font-size:clamp(32px,3.6vw,52px);line-height:1.3} .top .hh p:last-child{color:var(--soft);margin:0 0 8px}
 
-    .room{position:relative;max-width:1128px;margin:0 auto;background:#1b1916;overflow:hidden;aspect-ratio:16/9;max-height:max(420px,calc(100vh - 330px));width:calc(100% - 2*clamp(18px,4vw,56px))} .room img{position:absolute;inset:0;height:100%;object-fit:cover;object-position:50% 55%;opacity:0;transition:opacity .9s} .room img.on{opacity:1}
+    .room{position:relative;max-width:1128px;margin:0 auto;background:#1b1916;overflow:hidden;aspect-ratio:16/9;max-height:max(420px,calc(100vh - 330px));width:calc(100% - 2*clamp(16px,4vw,56px))} .room img{position:absolute;inset:0;height:100%;object-fit:cover;object-position:50% 55%;opacity:0;transition:opacity .9s} .room img.on{opacity:1}
     .room button{position:absolute;top:50%;width:52px;height:52px;margin-top:-26px;border:0;background:rgba(20,18,14,.45);color:#fff;cursor:pointer} .room button:hover{background:rgba(20,18,14,.75)} .room svg{display:block;width:22px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.6} #prev{left:0} #next{right:0}
     .plate{display:grid;grid-template-columns:auto 1fr auto;gap:10px clamp(24px,4vw,60px);align-items:center;padding-block:22px 20px;min-height:112px} .plate h2{font-size:clamp(28px,3vw,40px);line-height:1.25} .plate h2 small{display:block;font:300 14px/1.5 "Outfit",sans-serif;letter-spacing:.08em;color:var(--soft)} .plate dl{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:0 clamp(20px,3vw,44px);margin:0} .plate dt{font-size:14px;color:var(--soft)} .plate dd{margin:0;line-height:1.5}
     .go{display:inline-block;background:#008069;color:#fff;text-decoration:none;border-radius:8px;padding:11px 20px;white-space:nowrap}
@@ -32,7 +32,7 @@
     .own{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px} .own img{aspect-ratio:4/3;object-fit:cover} .own+ol{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:0 24px;counter-reset:s} .own+ol li{border-top:1px solid var(--rule);padding:12px 0;color:var(--soft);counter-increment:s} .own+ol b{display:block;font:400 18px/1.6 var(--serif);color:var(--ink)} .own+ol b::before{content:counter(s) "  ";color:#b08d57;font-family:"Outfit",sans-serif;font-size:15px}
     .more{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 18px} .more img{aspect-ratio:4/3;object-fit:cover}
     .end{padding:0 0 clamp(56px,7vw,100px);text-align:center} .end h2{margin-bottom:24px}
-    @media(max-width:899px){.room{aspect-ratio:4/3;width:100%;max-height:none} .plate{grid-template-columns:1fr auto;min-height:0} .plate dl{grid-column:1/-1;grid-row:2;gap:4px 22px;font-size:15px} .rail{display:flex;overflow-x:auto;margin:0 calc(-1*clamp(18px,4vw,56px));padding:4px clamp(18px,4vw,56px) 12px;scroll-padding:18px} .rail button{flex:0 0 112px} .near{grid-template-columns:1fr 1fr;gap:26px 14px} .near figure:first-child{grid-column:1/-1;grid-row:auto} .near figure:first-child img{flex:none;height:auto;aspect-ratio:4/3} .mr{grid-template-columns:1fr;gap:12px} .sw{display:flex;overflow-x:auto;margin-right:calc(-1*clamp(18px,4vw,56px));padding-bottom:6px} .sw span{flex:0 0 84px} .taps{grid-template-columns:repeat(3,1fr)} .own+ol{grid-template-columns:1fr 1fr} .more{grid-template-columns:1fr 1fr;gap:24px 14px}}
+    @media(max-width:899px){.room{aspect-ratio:4/3;width:100%;max-height:none} .plate{grid-template-columns:1fr auto;min-height:0} .plate dl{grid-column:1/-1;grid-row:2;gap:4px 22px;font-size:15px} .rail{display:flex;overflow-x:auto;margin:0 calc(-1*clamp(16px,4vw,56px));padding:4px clamp(16px,4vw,56px) 12px;scroll-padding:18px} .rail button{flex:0 0 112px} .near{grid-template-columns:1fr 1fr;gap:26px 14px} .near figure:first-child{grid-column:1/-1;grid-row:auto} .near figure:first-child img{flex:none;height:auto;aspect-ratio:4/3} .mr{grid-template-columns:1fr;gap:12px} .sw{display:flex;overflow-x:auto;margin-right:calc(-1*clamp(16px,4vw,56px));padding-bottom:6px} .sw span{flex:0 0 84px} .taps{grid-template-columns:repeat(3,1fr)} .own+ol{grid-template-columns:1fr 1fr} .more{grid-template-columns:1fr 1fr;gap:24px 14px}}
     @media(max-width:560px){.own{grid-template-columns:1fr 1fr} .own img:first-child{grid-column:1/-1} .room button{width:44px;height:44px;margin-top:-22px} .plate dl{grid-template-columns:auto auto} .tabs{gap:22px;font-size:15px} .tabs a{white-space:nowrap}}
     @media(prefers-reduced-motion:reduce){.room img{transition:none}}
     .ti{margin:8px 0 22px;color:var(--soft);font-size:17px} .mat .ti{color:#d5d3c5} .tip{margin:34px 0 0;padding-top:14px;border-top:1px solid var(--rule);color:var(--soft);font-size:15px} .tip b{display:inline;font:400 15px var(--sans);color:#9a7a48;margin-right:12px} [data-time="night"] .tip b{color:#c8a96e} .hb{font-size:24px;margin:52px 0 18px}
@@ -75,12 +75,13 @@
         }, true);
       })();
     </script>
+  <link rel="stylesheet" href="/look.css?v=20261227n">
 </head>
 <body>
   <div class="bar"><a class="brand" href="/" aria-label="HOUZY HOME"><span class="lockup"></span></a><span class="bar-r"><a class="back" href="/">返回首页</a><span class="lang"></span></span></div>
   <main>
     <div class="wrap top"><nav class="tabs" aria-label="浴室柜系列"><a href="/bathroom.html">不锈钢系列</a><a href="/bathroom-raze.html" aria-current="page">RAZE 系列</a><a href="/bathroom-tenne.html">TENNE 系列</a></nav>
-      <div class="hh"><div><p class="k">RAZE 高端系列</p><h1>一款柜子，一间浴室</h1></div><p>点下面的名字，换一间浴室看。台面、柜身和尺寸都写在图下面。</p></div></div>
+      <div class="hh"><div><p class="k">RAZE 高端浴室柜</p><h1>一款柜子，一间浴室</h1></div><p>点下面的名字，换一间浴室看。台面、柜身和尺寸都写在图下面。</p></div></div>
     <div class="room" id="room" role="group" aria-label="浴室场景"><button id="prev" aria-label="上一款"><svg viewBox="0 0 24 24"><path d="M15 4L7 12l8 8"/></svg></button><button id="next" aria-label="下一款"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button></div>
     <div class="wrap"><div class="plate"><h2 id="nm" aria-live="polite"></h2><dl id="sp"></dl><a class="go" id="ask" target="_blank" rel="noopener">问这一款</a></div>
       <div class="width" id="width"><span>台面放得下多宽？</span></div><div class="rail" id="rail"></div></div>
@@ -108,7 +109,7 @@
   <script src="/bathroom-i18n.js?v=2"></script>
   <script>
     // id, name, model, counter width mm, countertop, cabinet finish, double basin
-    const R=[['lute','鹿特','RY18018',1800,'雪山兰大理石','胡桃木树瘤、普那卡棕',1],['prolo','普罗','RY17818',1800,'中花白大理石','玫瑰金',1],['jinse','锦瑟','RY15320',2000,'宝格丽黑大理石','摩卡棕蜡木、榆木',1],['moonrise','月升','RY13520',2000,'普拉达绿大理石','神秘灰'],['romanesque','罗马印象','RY16020',2000,'奥利奥灰大理石','亮光巴西棕',1],['versailles','凡尔赛宫','RY16218B',1800,'卡里冰玉大理石','丝绸白',1],
+    const R=[['versailles','凡尔赛宫','RY16218B',1800,'卡里冰玉大理石','丝绸白',1],['lute','鹿特','RY18018',1800,'雪山兰大理石','胡桃木树瘤、普那卡棕',1],['prolo','普罗','RY17818',1800,'中花白大理石','玫瑰金',1],['jinse','锦瑟','RY15320',2000,'宝格丽黑大理石','摩卡棕蜡木、榆木',1],['moonrise','月升','RY13520',2000,'普拉达绿大理石','神秘灰'],['romanesque','罗马印象','RY16020',2000,'奥利奥灰大理石','亮光巴西棕',1],
       ['bertha','柏莎','RY13016',1600,'雪山兰大理石','奶棕色、玻璃'],['panna','潘纳','RY13116',1600,'柏林灰大理石','幻影梨花木'],['pleasant','悦颜','RY15915',1500,'雅兰灰大理石','摩卡棕蜡木、胡桃木'],['langxu','琅轩','RY17715',1500,'希腊黑大理石','卡里尼胡桃木'],['gregory','格雷戈','RY13215',1500,'范思哲大理石','神秘灰'],['jinglan','璟澜','RY17915',1500,'闪银金岩石一体盆','日落金'],['tanxi','檀曦','RY18115',1500,'都市灰岩石一体盆','黑檀木皮、黑橡'],['tenney','坦尼','RY13815',1500,'阿提卡斯岩板','直纹浅橡、奶棕色'],['oman','亚曼','RY11016',1600,'哑光白一体盆','哑光白'],['lucerne','卢塞恩','RY15616',1600,'雪山白一体盆','亮光亚麻灰'],
       ['muni','慕尼','RY17013',1300,'白金艺石岩板','玫瑰金'],['yunduola','云多拉','RY16913',1300,'珀斯岩板','奶棕色'],['petra','佩特拉','RY16613',1300,'雪山石岩板','深棕色胡桃木'],['greenland','格陵兰','RY17112',1200,'帕斯米黄岩板','瓷土黄'],['rattan','编织藤纹','RY18812',1200,'哑白岩石一体盆','胡桃木、编织藤纹'],['seria','素丽亚','RY14112',1200,'钻石灰岩板','比利沙灰'],['zhimu','知木','RY12612',1200,'半亮光白一体盆','深棕色胡桃木']];
     const W=[['全部',0,9999],['1.2 至 1.3 米',1,1300],['1.5 至 1.6 米',1301,1600],['1.8 至 2 米',1601,2000]];
@@ -136,7 +137,8 @@
   <script src="/site-chrome.js?v=20261226e-20261221a" defer></script>
   <script src="/photo-guard.js" defer></script>
 <script src="/wa-float.js?v=20261224" defer></script>
-<script src="/hooks.js?v=20261227k" defer></script>
+<script src="/hooks.js?v=20261227n" defer></script>
+<script src="/hook-tools.js?v=20261227n" defer></script>
 <script src="/coupon.js?v=20261226j" defer></script>
 <script src="/ad-ref.js?v=ads-20261224" defer></script>
 </body>
