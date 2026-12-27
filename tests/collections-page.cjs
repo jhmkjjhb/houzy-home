@@ -1,5 +1,5 @@
 // Style collections page: every style must lead to a real enquiry, use only HOUZY's own files,
-// open in the site's colours and switch to a style's own readable colours once picked, and work on a phone. Needs PLAYWRIGHT_MODULE.
+// keep the site's one palette whichever style is picked, and work on a phone. Needs PLAYWRIGHT_MODULE.
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE);
 const http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
@@ -40,7 +40,7 @@ const contrast = (a,b) => { const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p); return
   for (const [p,w,h] of sizes) if (!p.startsWith('/images/styles/hanlu/')) ok(w > h && w >= 800, 'landscape photo: ' + p + ' ' + w + 'x' + h);
   // Order follows Malaysian demand, with the most asked-for style first.
   ok(styles.map(s=>s.id).join() === 'hening,kayu,krim,senja,serambi,batu', 'styles in Malaysian demand order');
-  // The page opens on a random style in the site's time-of-day colours; a style's own colours only come after a click.
+  // The page opens on a random style; the whole site keeps one palette, so picking a style must not recolour the page.
   ok(await page.locator('.c-name[aria-selected=true]').count() === 1, 'page opens with one style selected');
   const bodyBg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const rgb = h => 'rgb(' + [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(', ') + ')';
@@ -61,7 +61,7 @@ const contrast = (a,b) => { const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p); return
     ok(new Set(photos).size === photos.length, s.id + ' shows each photo once');
     photos.forEach(x => { ok(!seen.has(x), 'photo used by one style only: ' + x); seen.add(x); });
     await page.waitForTimeout(1500);
-    ok(await bodyBg() === rgb(s.theme.bg), s.id + ' click switches the page to the style colours');
+    ok(await bodyBg() === siteBg, s.id + ' click keeps the site colours');
     ok(contrast(s.theme.bg,s.theme.ink) >= 7, s.id + ' body text readable');
     ok(contrast(s.theme.bg,s.theme.soft) >= 4.5, s.id + ' secondary text readable');
     ok(contrast(s.theme.bg,s.theme.accent) >= 4.5, s.id + ' labels readable');
