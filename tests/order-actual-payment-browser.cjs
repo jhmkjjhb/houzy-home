@@ -1,4 +1,4 @@
-// 线下收款填实收金额 + AI 读付款截图：少付多付要先说清楚钱去哪、要写原因；AI 只填格子，不会自己记账。
+// 线下收款填实收金额 + AI 读付款截图：少付多付要先说清楚钱去哪，期数不变、按顺序补满（和整装一样）；AI 只填格子，不会自己记账。
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const out='output/playwright/order-actual-payment';fs.mkdirSync(out,{recursive:true});
 const stub=`(()=>{const calls=window.__calls=[];
@@ -30,22 +30,32 @@ try{
   window.show=(o,pays)=>{document.body.innerHTML='<div id="t" style="padding:12px"></div>';document.getElementById('t').innerHTML=renderPaymentPanel({id:'o1',status:'paid',payment_status:'partial',currency:'MYR',amount:10000,installments:3,pay_splits:[30,40,30],pay_stages:[null,'before_ship','on_arrival'],...o},pays??[{seq:1,pct:30,amount:3000,method:'transfer',paid_at:'2026-12-01T00:00:00Z'}]);};show();});
  const txt=()=>page.locator('#t').innerText(),val=id=>page.locator('#pay-'+id).inputValue(),last=()=>page.evaluate(()=>__rpc.at(-1));
  ok(await page.locator('#pay-offline-2').isHidden(),'选 HitPay 时没有实收格子');ok(await page.locator('#pay-actual-3').count()===0,'只有轮到的那一期可以填实收');
- await page.selectOption('#pay-method-2','transfer');ok(await page.locator('#pay-actual-2').isVisible()&&await val('actual-2')==='4000.00','银行转账：实收先填好应收 4000');ok(await page.locator('#pay-diff-2').isHidden(),'一样就不用写原因');
+ await page.selectOption('#pay-method-2','transfer');ok(await page.locator('#pay-actual-2').isVisible()&&await val('actual-2')==='4000.00','银行转账：实收先填好应收 4000');ok(await page.locator('#pay-diff-2').isHidden(),'一样就没有提示');
  // 少付
- await page.fill('#pay-actual-2','2500');let d=await page.locator('#pay-diff-text-2').innerText();ok(/少 RM 1,500\.00，会加到第 3 期。.*照常往下走/.test(d),d);
- let n=await page.evaluate(()=>__rpc.length);await page.click('#pay-action-2');ok(dialogs.at(-1).includes('写原因')&&await page.evaluate(()=>__rpc.length)===n,'没写原因不送出');
+ await page.fill('#pay-actual-2','2500');let d=await page.locator('#pay-diff-text-2').innerText();ok(/少 RM 1,500\.00：先记在第 2 期，.*自动补齐，期数不变。.*还没付清/.test(d)&&!d.includes('余款'),d);
+ let n;
  await page.fill('#pay-why-2','客户下周补');await page.fill('#pay-date-2','2026-12-20');await page.fill('#pay-ref-2','MBB1');await page.screenshot({path:out+'/short.png'});await page.click('#pay-action-2');await page.waitForFunction(()=>window.__recalc===1);
  let c=await last();ok(c.n==='order_record_payment'&&JSON.stringify(c.a)===JSON.stringify({p_order:'o1',p_seq:2,p_due:4000,p_amount:2500,p_method:'transfer',p_paid_on:'2026-12-20',p_reference:'MBB1',p_reason:'客户下周补',p_allow_dup:false}),JSON.stringify(c));
  ok(dialogs.at(-1).includes('实收 RM 2,500.00（应收 RM 4,000.00）'),'确认框写明实收和应收');ok(await page.evaluate(()=>__fn.at(-1).n)==='hitpay-close-links','旧付款链接一起关');
  // 多付、超额、最后一期
  const hint=async v=>{await page.fill('#pay-actual-2',v);return page.locator('#pay-diff-text-2').innerText();};await page.evaluate(()=>show());await page.selectOption('#pay-method-2','cash');
- ok((await hint('4500')).includes('多 RM 500.00，会抵第 3 期 RM 500.00。'),'多付抵下一期');ok((await hint('7000')).includes('第 2 期、第 3 期一起记已收。'),'刚好两期');ok((await hint('7000.01')).includes('超过整张单还欠的 RM 7,000.00'),'超额');
+ ok((await hint('4500')).includes('多 RM 500.00：第 2 期收齐，剩下 RM 500.00 自动补到第 3 期，期数不变。'),'多付抵下一期');ok((await hint('7000')).includes('第 2 期、第 3 期收齐，期数不变。'),'刚好两期');ok((await hint('7000.01')).includes('超过整张单还欠的 RM 7,000.00'),'超额');
  n=await page.evaluate(()=>__rpc.length);await page.click('#pay-action-2');ok(await page.evaluate(()=>__rpc.length)===n,'超额不送出');
- await page.evaluate(()=>show({installments:4,pay_splits:[20,30,30,20],pay_stages:null}));await page.selectOption('#pay-method-2','cash');const four=await page.evaluate(()=>[payDiffText(2,1000).text,payDiffText(2,4000).text]);ok(four[0].includes('平均加到第 3 期、第 4 期'),four[0]);ok(four[1].includes('抵第 3 期 RM 1,000.00'),four[1]);
- await page.evaluate(()=>show({installments:2,pay_splits:[30,70],pay_stages:[null,'before_ship']}));await page.selectOption('#pay-method-2','cash');ok((await hint('6000')).includes('会多出一期「余款」'),'最后一期少付');
+ await page.evaluate(()=>show({installments:4,pay_splits:[20,30,30,20],pay_stages:null}));await page.selectOption('#pay-method-2','cash');const four=await page.evaluate(()=>[payDiffText(2,1000).text,payDiffText(2,4000).text]);ok(four[0].includes('先记在第 2 期'),four[0]);ok(four[1].includes('RM 1,000.00 自动补到第 3 期'),four[1]);
+ await page.evaluate(()=>show({installments:2,pay_splits:[30,70],pay_stages:[null,'before_ship']}));await page.selectOption('#pay-method-2','cash');d=await hint('6000');ok(d.includes('先记在第 2 期')&&!d.includes('余款'),'最后一期少付也不多一期');
  // 记完以后：余款、少收的标注；补录款照旧叫补录款
  await page.evaluate(()=>show({pay_adjust:[0,-1500,1500]},[{seq:1,pct:30,amount:3000,method:'transfer',paid_at:'2026-12-01T00:00:00Z'},{seq:2,pct:40,amount:2500,method:'transfer',paid_at:'2026-12-20T00:00:00Z'}]));let s=await txt();ok(s.includes('RM 2,500.00')&&s.includes('应收 RM 4,500.00')&&s.includes('含前面少收的 RM 1,500.00'),s);
  await page.evaluate(()=>show({installments:3,pay_splits:[50,50,0],pay_stages:[null,'before_ship','before_ship'],pay_adjust:[0,-800,800]},[{seq:1,pct:50,amount:5000,method:'transfer',paid_at:'2026-12-01T00:00:00Z'},{seq:2,pct:50,amount:4200,method:'transfer',paid_at:'2026-12-20T00:00:00Z'}]));s=await txt();ok(s.includes('发货前要先收余款')&&s.includes('应收 RM 800.00')&&!s.includes('补录'),s);
+ // 一期分几次收：已收多少、还差多少、下次默认收还差的；期数不变；收齐后列出每一笔
+ const P=(seq,pct,amount,partial,o={})=>({id:'y'+seq+amount,seq,pct,amount,partial,method:'transfer',paid_at:'2026-12-2'+seq+'T00:00:00Z',...o});
+ const show4=ps=>page.evaluate(ps=>show({amount:45000.30,installments:4,pay_splits:[20,30,30,20],pay_stages:[null,'before_ship','on_arrival','on_completion'],pay_adjust:[0,2000,2000,2000]},ps),ps);
+ const base4=[P(1,20,7800.06,false),P(2,0,10000,true),P(2,30,3700.09,false),P(3,0,6299.91,true)];
+ await show4(base4);s=await txt();ok(s.includes('2/4 期已收')&&s.includes('共 RM 13,700.09，分 2 次收齐')&&/第3期 · 30%\s+应收 RM 13,700\.09\s+RM 6,299\.91[\s\S]*已收 RM 6,299\.91，还差 RM 7,400\.18[\s\S]*未收齐/.test(s)&&s.includes('应收 RM 9,800.06'),s);
+ await page.selectOption('#pay-method-3','transfer');ok(await val('actual-3')==='7400.18','默认收还差的');await page.fill('#pay-actual-3','2500');ok((await page.locator('#pay-diff-text-3').innerText()).includes('先记在第 3 期'));
+ await page.evaluate(()=>{window.__rc0=window.__recalc;});await page.click('#pay-action-3');await page.waitForFunction(()=>window.__recalc===window.__rc0+1);c=await last();ok(c.a.p_seq===3&&c.a.p_due===7400.18&&c.a.p_amount===2500&&c.a.p_reason===null,'不用写原因也能记');
+ ok(await page.evaluate(()=>{const a=document.getElementById('pay-date-3').getBoundingClientRect(),b=document.getElementById('pay-offline-3').getBoundingClientRect();return a.right<=b.right+1;}),'日期格子不超出');await page.screenshot({path:out+'/topup.png',fullPage:true});
+ await show4([...base4,P(3,0,500,true,{method:'cash'})]);s=await txt();ok(s.includes('待店长核对')&&s.includes('还差 RM 6,900.18')&&await page.locator('#pay-actual-3').count()===0,'先收的现金没核对前，这一期先不能再收');
+ await page.evaluate(()=>show({amount:1000,installments:1,pay_splits:null,pay_stages:null},[{id:'z',seq:1,pct:0,partial:true,amount:900,method:'transfer',paid_at:'2026-12-01T00:00:00Z'}]));s=await txt();ok(s.includes('还差 RM 100.00')&&!s.includes('分期没有存进去')&&!s.includes('第2期')&&s.includes('0/1 期已收'),s);
  // AI 填：填好但不会自己记账
  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64');
  const read=async slip=>{await page.evaluate(x=>{show();window.__slip=x;},slip);await page.setInputFiles('#pay-slip-2',{name:'a.png',mimeType:'image/png',buffer:png});await page.waitForFunction(()=>!document.getElementById('pay-ai-msg-2').dataset.busy&&document.getElementById('pay-ai-msg-2').textContent);return page.locator('#pay-ai-msg-2').innerText();};

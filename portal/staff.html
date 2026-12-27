@@ -7317,7 +7317,8 @@ function payStagesInOrder(stages) {
   return stages.every((k, i) => i < 2 || PAY_STAGE_ORDER[k] >= PAY_STAGE_ORDER[stages[i - 1]]);
 }
 
-// 比例 0 = 后面多出来的一期：收齐后补录加的钱（_spread_order_addon），或最后一期少付剩下的余款（order_record_payment）
+// 比例 0 = 后面多出来的一期：收齐后补录加的钱（_spread_order_addon），或旧规则留下的余款
+// 和整装一样，一期可以分几次收：partial=true 是先收的一部分，收满那一笔才算这一期收齐（order_record_payment）
 const payTermName = (seq, pct, extra = '补录款') => Number(pct) === 0 ? extra : `第${seq}期 · ${pct}%`;
 
 // 财务处理结果：门店只看，不能改
@@ -7340,7 +7341,8 @@ function renderPaymentPanel(o, payments, fin) {
   const payStatus = (o.payment_status === 'paid' || (o.payment_status !== 'partial' && (hitpayPaid || o.status === 'paid'))) ? 'paid' : (o.payment_status || 'unpaid');
   const currency  = String(o.currency || 'MYR').toUpperCase();
   const pmLabel   = { cash:'💵 现金', transfer:'🏦 银行转账', ewallet:'📱 电子钱包', card:'💳 刷卡' };
-  const paidCnt   = payments?.length || 0;
+  const fullPays  = (payments || []).filter(p => !p.partial);
+  const paidCnt   = fullPays.length;
   const canRec    = canDo(FIELD_MIN_LEVEL.edit_payment);
 
   // Derive installment count robustly.
@@ -7348,7 +7350,7 @@ function renderPaymentPanel(o, payments, fin) {
   // When partial, at minimum there's paidCnt paid + 1 more due.
   // When all pct from payment records don't add to 100, there must be more periods.
   let n = o.installments || 1;
-  const totalPaidPct = payments?.reduce((s, p) => s + (p.pct || 0), 0) || 0;
+  const totalPaidPct = fullPays.reduce((s, p) => s + (p.pct || 0), 0);
   if (n === 1 && (payStatus === 'partial' || totalPaidPct < 100)) {
     n = paidCnt + 1;
   }
@@ -7361,7 +7363,7 @@ function renderPaymentPanel(o, payments, fin) {
     const unpaid = n - paidCnt;
     const each   = unpaid > 0 ? Math.floor(remPct / unpaid) : 0;
     splits = Array.from({ length: n }, (_, i) => {
-      const rec = payments?.find(p => p.seq === i + 1);
+      const rec = fullPays.find(p => p.seq === i + 1);
       return rec ? (rec.pct || each) : each;
     });
     const tot = splits.reduce((a, b) => a + b, 0);
@@ -7392,36 +7394,42 @@ function renderPaymentPanel(o, payments, fin) {
   const baseAmt  = Number(o.amount) - adjust.reduce((a, b) => a + b, 0);
   // 少收转到后面的钱，各期调整加起来是 0；补录加的钱大于 0
   const extraName = adjust.reduce((a, b) => a + b, 0) > 0.004 ? '补录款' : '余款';
-  const firstDue  = Array.from({ length: n }, (_, i) => i + 1).find(q => !payments?.some(p => p.seq === q));
+  const firstDue  = Array.from({ length: n }, (_, i) => i + 1).find(q => !fullPays.some(p => p.seq === q));
   let recordedSoFar = 0;
   const rows = Array.from({ length: n }, (_, i) => {
     const seq     = i + 1;
     const pct     = splits[i] ?? Math.floor(100 / n);
-    const rec     = payments?.find(p => p.seq === seq);
-    const instAmt = rec?.amount != null ? Number(rec.amount) : i === n - 1 ? cents(o.amount - recordedSoFar) : cents(cents(baseAmt * pct / 100) + adjust[i]);
-    recordedSoFar += instAmt;
-    if (!rec) unpaid.push({ seq, amt: instAmt, stage: stages[i], extra: pct === 0 ? extraName : '' });
-    const paid    = payments?.find(p => p.seq === seq);
+    const paid    = fullPays.find(p => p.seq === seq);
+    const recs    = (payments || []).filter(p => p.seq === seq).sort((a, b) => String(a.paid_at).localeCompare(String(b.paid_at)));
+    const got     = cents(recs.reduce((s, p) => s + Number(p.amount || 0), 0));
+    // 这一期应收；没收齐时，还差 = 应收 - 已经先收的
+    const planAmt = paid && paid.amount != null ? got : i === n - 1 ? cents(o.amount - recordedSoFar) : cents(cents(baseAmt * pct / 100) + adjust[i]);
+    recordedSoFar += planAmt;
+    const instAmt = paid ? planAmt : cents(planAmt - got);
+    if (!paid) unpaid.push({ seq, amt: instAmt, stage: stages[i], extra: pct === 0 ? extraName : '' });
     const divider = i < n - 1 ? 'border-b border-gray-100' : '';
-
-    if (paid) {
-      const pendingVerify = paid.method === 'cash' && !paid.verified_at;
-      const rightSide = pendingVerify
-        ? `<div class="flex flex-col items-end gap-1 flex-shrink-0">
+    const waiting = recs.filter(p => p.method === 'cash' && !p.verified_at);
+    const verifyBox = w => `<div class="flex flex-col items-end gap-1 flex-shrink-0">
              <span class="text-xs font-medium text-amber-600">待店长核对</span>
              ${canDo(2)
-               ? `<button onclick="verifyCashPayment('${paid.id}','${o.id}')"
+               ? `<button onclick="verifyCashPayment('${w.id}','${o.id}')"
                           class="text-xs px-2.5 py-1 bg-hg text-white font-semibold rounded-lg hover:bg-green-900 transition">核对确认</button>`
                : `<span class="text-[11px] text-gray-400">需店长核对</span>`}
-           </div>`
+           </div>`;
+    const recLines = recs.map(p => `<div class="text-xs text-gray-400">${fmtAmt(p.amount != null ? Number(p.amount) : planAmt, currency)} · ${pmLabel[p.method]||p.method||'—'} · ${fmtDate(p.paid_at)}</div>
+            ${finPayNote(fin, p.id)}`).join('');
+
+    if (paid) {
+      const pendingVerify = waiting.length > 0;
+      const rightSide = pendingVerify ? verifyBox(waiting[0])
         : `<span class="text-xs font-medium text-green-600">已收款${paid.method==='cash'?' ✓已核对':''}</span>`;
       return `<div class="flex items-center justify-between py-3 ${divider}">
         <div class="flex items-center gap-3">
           <span class="${pendingVerify?'text-amber-500':'text-green-500'} text-base">${pendingVerify?'⏳':'✅'}</span>
           <div>
             <div class="text-sm font-medium text-gray-800">${n > 1 ? payTermName(seq, pct, extraName) : '全款'}</div>
-            <div class="text-xs text-gray-400">${fmtAmt(instAmt, currency)} · ${pmLabel[paid.method]||paid.method||'—'} · ${fmtDate(paid.paid_at)}</div>
-            ${finPayNote(fin, paid.id)}
+            ${recs.length > 1 ? `<div class="text-xs text-gray-400">共 ${fmtAmt(planAmt, currency)}，分 ${recs.length} 次收齐</div>` : ''}
+            ${recLines}
           </div>
         </div>
         ${rightSide}
@@ -7433,7 +7441,8 @@ function renderPaymentPanel(o, payments, fin) {
           <span class="text-gray-300 text-base">◯</span>
           <div>
             <div id="pay-term-${seq}" class="text-sm font-medium text-gray-800">${n > 1 ? payTermName(seq, pct, extraName) : '全款'}</div>
-            <div class="text-xs text-gray-400">应收 ${fmtAmt(instAmt, currency)}</div>
+            <div class="text-xs text-gray-400">应收 ${fmtAmt(planAmt, currency)}</div>
+            ${recs.length ? `${recLines}<div class="text-xs font-medium" style="color:#b45309">已收 ${fmtAmt(got, currency)}，还差 ${fmtAmt(instAmt, currency)}</div>` : ''}
             ${adjust[i] > 0 && pct > 0 ? `<div class="text-xs" style="color:#b45309">${extraName === '补录款' ? '含补录加的' : '含前面少收的'} ${fmtAmt(adjust[i], currency)}</div>` : ''}
             ${seq > 1 && stages[i] ? (canStage && pct > 0
               ? `<label class="text-xs text-gray-500 flex items-center gap-1 mt-1 whitespace-nowrap">什么时候收
@@ -7441,9 +7450,9 @@ function renderPaymentPanel(o, payments, fin) {
               : `<div class="text-xs text-gray-500 mt-0.5">${payStageLabel(stages[i])}</div>`) : ''}
           </div>
         </div>
-        <span class="text-xs font-medium" style="color:#dc2626">待收款</span>
+        ${waiting.length ? verifyBox(waiting[0]) : `<span class="text-xs font-medium whitespace-nowrap" style="color:#dc2626">${recs.length ? '未收齐' : '待收款'}</span>`}
       </div>
-      ${canRec ? `<div class="flex gap-2 ml-7">
+      ${canRec && !waiting.length ? `<div class="flex gap-2 ml-7">
         <select id="pay-method-${seq}" onchange="updatePaymentAction(${seq})" class="input text-sm py-1.5 flex-1">
           <option value="hitpay">💳 HitPay（线上付款）</option>
           <optgroup label="线下支付 / Offline payment">
@@ -7463,12 +7472,12 @@ function renderPaymentPanel(o, payments, fin) {
           <input id="pay-slip-${seq}" type="file" accept="image/*,application/pdf" class="hidden" onchange="readPaySlip('${o.id}',${seq},'${currency}',this)"></label>
         <div id="pay-ai-msg-${seq}" class="text-xs" aria-live="polite"></div>
         <div id="pay-offline-${seq}" class="hidden grid grid-cols-2 gap-2 mt-1">
-          <label class="text-xs text-gray-500">实收金额（${currency}）<input id="pay-actual-${seq}" type="number" inputmode="decimal" min="0.01" step="0.01" value="${instAmt.toFixed(2)}" oninput="payActualHint(${seq})" class="input text-sm py-1.5 w-full"></label>
-          <label class="text-xs text-gray-500">收款日期<input id="pay-date-${seq}" type="date" value="${payToday()}" max="${payToday()}" class="input text-sm py-1.5 w-full"></label>
+          <label class="text-xs text-gray-500 min-w-0">实收金额（${currency}）<input id="pay-actual-${seq}" type="number" inputmode="decimal" min="0.01" step="0.01" value="${instAmt.toFixed(2)}" oninput="payActualHint(${seq})" class="input text-sm py-1.5 w-full"></label>
+          <label class="text-xs text-gray-500 min-w-0">收款日期<input id="pay-date-${seq}" type="date" style="min-width:0;-webkit-appearance:none" value="${payToday()}" max="${payToday()}" class="input text-sm py-1.5 w-full"></label>
           <label class="text-xs text-gray-500 col-span-2">参考号（可不填）<input id="pay-ref-${seq}" maxlength="200" class="input text-sm py-1.5 w-full"></label>
           <div id="pay-diff-${seq}" class="hidden col-span-2">
             <div id="pay-diff-text-${seq}" class="text-xs rounded-lg px-3 py-2" style="background:#fef3c7;color:#92400e"></div>
-            <label class="text-xs text-gray-500 block mt-2">为什么和应收不一样（必填）<input id="pay-why-${seq}" maxlength="200" class="input text-sm py-1.5 w-full"></label>
+            <label class="text-xs text-gray-500 block mt-2">备注（可不填）<input id="pay-why-${seq}" maxlength="200" class="input text-sm py-1.5 w-full"></label>
           </div>
         </div>
       </div>` : ''}
@@ -7481,7 +7490,7 @@ function renderPaymentPanel(o, payments, fin) {
 
   _payDue = { orderId: o.id, currency, list: unpaid };
 
-  const badge = paidCnt === 0
+  const badge = paidCnt === 0 && !payments?.length
     ? `<span class="text-xs px-2.5 py-1 rounded-full font-medium bg-red-50 text-red-500">未收款</span>`
     : paidCnt < n
     ? `<span class="text-xs px-2.5 py-1 rounded-full font-medium bg-amber-50 text-amber-600">${paidCnt}/${n} 期已收</span>`
@@ -7519,7 +7528,7 @@ function renderPaymentPanel(o, payments, fin) {
   </div>`;
 }
 
-// 线下收款：实收可以和应收不同；差额怎么分由数据库 order_record_payment 决定，这里只是先说给店长听
+// 线下收款：实收可以和应收不同；钱按顺序补满各期，由数据库 order_record_payment 决定，这里只是先说给店长听
 let _payDue = null;
 const payToday = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); // 马来西亚日期
 function payDiffText(seq, actual) {
@@ -7529,13 +7538,11 @@ function payDiffText(seq, actual) {
   if (!(c(actual) > 0)) return { bad: true, text: '请填实际收到的金额。' };
   if (c(actual) > total) return { bad: true, text: `超过整张单还欠的 ${fmtAmt(total / 100, cur)}，请核对。` };
   if (!diff) return null;
-  if (diff < 0) return { text: `比应收少 ${fmtAmt(-diff / 100, cur)}，` + (rest.length
-    ? (rest.length > 1 ? `会平均加到${rest.map(name).join('、')}。` : `会加到${name(rest[0])}。`) : '会多出一期「余款」，收齐才算付清。') + '这一期算已收，订单会照常往下走。' };
+  if (diff < 0) return { text: `比应收少 ${fmtAmt(-diff / 100, cur)}：先记在${name(due)}，还差的下次收到自动补齐，期数不变。没收齐前，这一期算还没付清。` };
   let left = c(actual); const full = [];
   for (const u of list) { if (left < c(u.amt)) break; left -= c(u.amt); full.push(u); }
   const next = list[full.length];
-  return { text: `比应收多 ${fmtAmt(diff / 100, cur)}，` + (full.length > 1 ? `${full.map(name).join('、')}一起记已收` : '') +
-    (left ? `${full.length > 1 ? '，再' : '会'}抵${name(next)} ${fmtAmt(left / 100, cur)}` : '') + '。' };
+  return { text: `比应收多 ${fmtAmt(diff / 100, cur)}：${full.map(name).join('、')}收齐` + (left ? `，剩下 ${fmtAmt(left / 100, cur)} 自动补到${name(next)}` : '') + '，期数不变。' };
 }
 function payActualHint(seq) {
   const el = id => document.getElementById(`pay-${id}-${seq}`);
@@ -7853,11 +7860,10 @@ async function recordActualPayment(orderId, seq, pct, amount, currency) {
   const method = val('method'), actual = Number(val('actual')), why = val('why'), d = payDiffText(seq, actual);
   if (d?.bad) { alert(d.text); return; }
   if (!val('date')) { alert('请选收款日期。'); return; }
-  if (d && !why) { alert('实收和应收不一样，请写原因。'); el('why').focus(); return; }
   if (!confirm(`确认收款：${el('term').textContent}\n实收 ${fmtAmt(actual, currency)}（应收 ${fmtAmt(Number(amount), currency)}）\n收款日期 ${val('date')}${d ? '\n\n' + d.text : ''}\n\n记下后不能自己改，请核对。`)) return;
   const btn = el('action'); btn.disabled = true;
   const send = dup => sb.rpc('order_record_payment', { p_order: orderId, p_seq: seq, p_due: Number(amount), p_amount: actual, p_method: method,
-    p_paid_on: val('date'), p_reference: val('ref') || null, p_reason: d ? why : null, p_allow_dup: dup, ...(_slipHash[orderId + ':' + seq] && method !== 'cash' ? { p_slip: _slipHash[orderId + ':' + seq] } : {}) });
+    p_paid_on: val('date'), p_reference: val('ref') || null, p_reason: d && why ? why : null, p_allow_dup: dup, ...(_slipHash[orderId + ':' + seq] && method !== 'cash' ? { p_slip: _slipHash[orderId + ':' + seq] } : {}) });
   let { data, error } = await send(false);
   if (data?.duplicate_reference) {
     if (!confirm(`可能重复入账：${data.where || '这个参考号已经登记过收款'}。\n\n确定银行收到了两笔不同的钱，才点「确定」继续记。`)) { btn.disabled = false; return; }
@@ -7909,7 +7915,7 @@ async function recordPayment(orderId, seq, pct, amount, currency) {
 // 两处(付款状态推进、进安装里程碑)共用，保证口径一致(Step B/C)
 async function _paymentSnapshot(orderId) {
   const [{ data: pays }, { data: ord }] = await Promise.all([
-    sb.from('order_payments').select('seq,pct,method,verified_at').eq('order_id', orderId),
+    sb.from('order_payments').select('seq,pct,method,verified_at,partial').eq('order_id', orderId),
     sb.from('orders').select('status,installments,pay_splits,pay_stages').eq('id', orderId).single(),
   ]);
   const counted    = (pays || []).filter(p => p.method !== 'cash' || p.verified_at);
@@ -7919,7 +7925,7 @@ async function _paymentSnapshot(orderId) {
   let splits = Array.isArray(ord?.pay_splits) && ord.pay_splits.length ? ord.pay_splits.slice() : null;
   if (!splits || !splits.length) { n = n || 1; splits = Array.from({ length: n }, () => Math.floor(100 / n)); splits[n-1] += 100 - splits.reduce((a,b)=>a+b,0); }
   n = splits.length;
-  const extraDue = splits.some((v, i) => Number(v) === 0 && !counted.some(p => p.seq === i + 1)); // 还有没收的补录款
+  const extraDue = splits.some((v, i) => Number(v) === 0 && !counted.some(p => p.seq === i + 1 && !p.partial)); // 还有没收的补录款
   const firstPct = splits[0] || 100;                       // 订金(首期)
   const beforeInstallPct = n >= 3 ? (splits[0] + splits[1]) : 100; // 进安装前需收齐(2期=全款,3期=前两期)
   return { ord, countedPct, extraDue, anyRec, n, splits, firstPct, beforeInstallPct };
@@ -7948,14 +7954,14 @@ async function verifyCashPayment(paymentId, orderId) {
   if (!confirm('确认你已核对此笔现金收款无误？核对后该笔现金才计入收款、才会推进订单。')) return;
   const { data: upd, error } = await sb.from('order_payments')
     .update({ verified_by: profile.id, verified_at: new Date().toISOString() })
-    .eq('id', paymentId).is('verified_at', null).select('id,seq,pct');
+    .eq('id', paymentId).is('verified_at', null).select('id,seq,pct,partial');
   if (error) { alert('核对失败: ' + error.message); return; }
   if (!upd || !upd.length) { alert('该笔已被核对或不存在，无需重复操作'); await openDetail(orderId); return; }
   await _recalcPaymentStatus(orderId);
   await sb.from('order_logs').insert({
     order_id: orderId, status: '',
     operator_id: profile.id, operator_role: profile.role, operator_name: profile.name,
-    notes: `店长核对现金收款 ${Number(upd[0].pct) === 0 ? '余款 / 补录款' : `第${upd[0].seq}期 ${upd[0].pct}%`}（核对人：${profile.name}）`,
+    notes: `店长核对现金收款 ${upd[0].partial ? `第${upd[0].seq}期先收的一部分` : Number(upd[0].pct) === 0 ? '余款 / 补录款' : `第${upd[0].seq}期 ${upd[0].pct}%`}（核对人：${profile.name}）`,
   });
   alert('✅ 已核对，该笔现金已计入收款');
   await loadOrders();
