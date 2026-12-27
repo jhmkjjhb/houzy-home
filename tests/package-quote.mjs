@@ -1,0 +1,24 @@
+// 报价器里的套餐方案：客户链接上的项目、总价、付款，必须和转过去的整装订单一样；客户看不到成本、备注这些内部资料。
+// 为什么要测：客户是看着链接答应的，转单以后数字不一样就会有争议。
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+const require = createRequire(import.meta.url), K = require('../portal/renovation/packages.js'), Q = require('../portal/quote-v2-rules.js'), C = require('../portal/renovation/core.js');
+const project = pkg => ({ houseType: '', info: {}, rooms: [], house: {}, extras: [], plans: [{ id: 'A', name: '方案 A', specs: {}, roomSpecs: {} }, { id: 'B', name: '套餐', specs: {}, roomSpecs: {}, pkg }], planId: 'B', prices: {} });
+for (const home of ['condo', 'terrace']) for (const pack of ['s', 'h', 'f']) for (const adjust of ['0', '1,500', '-800']) {
+  const pkg = K.pick(home, pack, { prices: { [`${home}-${pack}`]: 40001 } }); Object.assign(pkg, { area: K.HOMES[home].area + 1, adjust });
+  pkg.items.push({ id: 'X1', name: '加的柜子', spec: '', qty: 2.5, unit: '个', rate: '333', kind: 'work', group: '另加项目' });
+  const P = project(pkg), L = Q.buildLines(P, 'B'), T = Q.totals(P, L, 'B'), s = Q.toReno(P, 'B'), v = K.share(pkg), at = `${home}-${pack} ${adjust}`;
+  const want = 40001 + Number(adjust.replace(',', '')) + 832;
+  assert.deepEqual(C.validate(s).errors, [], at + '：整装订单核对通过');
+  assert.deepEqual([T.total, v.total, s.net], [want, want, want], at + '：报价、客户链接、整装订单总价一样');
+  assert.deepEqual(v.pay.map(p => p.amt), s.payments.map(p => p.amount)); assert.deepEqual(T.pay.map(p => p.amt), v.pay.map(p => p.amt)); assert.equal(v.pay.reduce((t, p) => t + p.amt, 0), want);
+  assert.deepEqual([...v.package.items, ...v.package.extra].map(x => [x.name, x.spec, x.qty, x.unit]), s.lines.filter(l => !l.package_price).map(l => [l.name, l.spec, l.qty, l.unit]), at + '：项目一样');
+  assert.equal(v.package.extra.length, 1); assert.deepEqual(Q.checks(P, L, 'estimate').red, []);
+  assert.ok(!/warrant|质保|cost|edited|"kind"|"id"/.test(JSON.stringify(v)), '客户资料里没有内部字段');
+}
+const k = K.pick('condo', 's', null), red = o => K.problems({ ...k, ...o }).red.join();
+assert.match(red({}), /平方尺/); assert.match(red({ area: 5000 }), /比较大/); assert.equal(red({ area: 5000, adjust: '0' }), ''); assert.match(red({ area: 900, price: '' }), /套餐价/);
+assert.match(red({ area: 900, pays: [{ name: '定金', pct: 30 }] }), /100%/); assert.match(red({ area: 900, adjust: '-99999' }), /大过 0/); assert.equal(K.pick('condo', 'h', null).price, '', '没登录就读不到另外两个套餐的价钱');
+// 没有套餐的方案照旧按房间算
+assert.equal(Q.buildLines(project(k), 'A').length, 0); assert.equal(K.specEn('ENF 级多层板 · 1 × 2 呎'), 'ENF-grade plywood · 1 × 2 ft'); assert.equal(K.specEn('别的'), '');
+console.log('package quote: customer link, quotation and renovation order agree passed');

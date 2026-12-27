@@ -1,4 +1,4 @@
-/* 按套餐开单：员工选公寓或排屋、选套餐，清单、价钱和付款计划一次带进整装订单，不用一项一项打。
+/* 按套餐开单、按套餐报价：员工选公寓或排屋、选套餐，清单、价钱和付款计划一次带进整装订单或报价器，不用一项一项打。
  * 这个仓库是公开的：这里只写官网已经公开的名称、用料和 Ready Home 起价。
  * 尺寸、数量和另外两个套餐的价钱放在数据库，员工登录后用 package_spec_list() 读；还没放进去也能开单，只是那几格要自己填。
  * 每一项的编号和数据库 package_specs 的 id 一样，数据库有的以数据库为准。 */
@@ -84,6 +84,9 @@ function sizeEn(t){
  s=s.replace(/ {2,}/g,' ').trim();return /[㐀-鿿]/.test(s)?'':s;
 }
 const UNITS={间:'room',个:'pc',套:'set',件:'pc',扇:'pc',盏:'pc'};
+// 员工改过的「用料 · 尺寸 · 品牌」：每一段都换得成英文才给，换不全就留空，之后再翻译或请员工填
+const MAT_EN=Object.fromEntries(ROWS.filter(r=>r.material_en).map(r=>[r.material,r.material_en]));
+const specEn=t=>{const p=String(t||'').split(/\s*·\s*/).filter(Boolean).map(x=>MAT_EN[x]||sizeEn(x));return p.length&&p.every(Boolean)?p.join(' · '):'';};
 function toLine(r){
  const k=KNOWN[r.id]||{},same=(a,b)=>String(a||'')===String(b||'');
  const m=/^(\d+)\s*([间个套件扇盏])/.exec(String(r.qty||'').trim()),brand=r.brand&&!String(r.brand).split('、').every(b=>(r.item+r.material).includes(b))?r.brand:'';
@@ -110,6 +113,19 @@ function payments(net,hasTile){
  return plan.map(([name,pct],i)=>{const a=i===plan.length-1?left:Math.round(cents(net)*pct/100);left-=a;return {name:`${name}（${pct}%）`,amount:a/100};});
 }
 const PAY_EN={签约定金:'Deposit on signing',水电隐蔽验收通过:'Concealed plumbing and electrical inspection passed',泥水瓷砖验收通过:'Masonry and tiling inspection passed','定制柜复尺确认，下单前':'Custom cabinets re-measured and confirmed, before ordering',定制柜安装完成:'Custom cabinets installed',竣工验收交付:'Completion and handover'};
+const planName=(home,pack)=>`${HOMES[home].n} ${PACKS[pack][0]} 整装套餐`;
+const notIn=(home,pack)=>{const no=[NOT[home+'-'+pack],NOT.all].filter(Boolean);return {not:no.map(x=>x[0]).join('；'),not_en:no.map(x=>x[1]).join('; ')};};
+// 清单最前面的「套餐价」和「加价」两行；不含的项目写在套餐价那一行里
+function heads({home,pack,price,area,adj,not,not_en}){
+ const H=HOMES[home],P=PACKS[pack];
+ const head={id:'PKG',name:planName(home,pack),en:`${H.en} ${P[0]} package`,qty:1,unit:'套',rate:price,kind:'work',group:'设计及管理',group_en:GROUP_EN.设计及管理,package_price:true,
+  spec:`起价按约 ${num(H.area)} 平方尺、${H.ex}计算，本项目约 ${num(area)} 平方尺。标明「已含」的项目都在套餐价内。${not?`不含：${not}。`:''}`,
+  warranties:[{component:'按下列各项核对',years:null,source:'由套餐转入，按签署合同核对'}]};
+ if(!not||not_en)head.spec_en=`Starting price is based on about ${num(H.area)} sq ft, ${H.exEn}; this home is about ${num(area)} sq ft. Items marked “Included” are covered by the package price.${not?` Not included: ${not_en}.`:''}`;
+ const out=[head];
+ if(adj>0)out.push({id:'PKG-ADJ',name:'按现场面积和情况加价',en:'Adjustment for home size and site conditions',spec:`本项目约 ${num(area)} 平方尺`,spec_en:`This home is about ${num(area)} sq ft`,qty:1,unit:'项',rate:cents(adj)/100,kind:'work',group:'设计及管理',package_price:true,warranties:[{component:'不适用',years:null,source:'由套餐转入，按签署合同核对'}]});
+ return out;
+}
 // o：home, pack, price（套餐价）, area（这间屋约几平方尺）, adjust（加价为正、减价为负）, rows（数据库的规格）
 function build(o){
  const H=HOMES[o.home],P=PACKS[o.pack];if(!H||!P)throw new Error('请选房型和套餐');
@@ -119,13 +135,7 @@ function build(o){
  if(!Number.isFinite(adj))throw new Error('加减价请填数字');
  if(area>H.area&&blank)throw new Error(`${H.n}起价按约 ${num(H.area)} 平方尺算，这间屋比较大，请填要加多少；不加就填 0`);
  if(cents(price)+cents(adj)<=0)throw new Error('减价后合同价要大过 0');
- const list=items(o.home,o.pack,o.rows),lines=list.map(toLine),no=[NOT[o.home+'-'+o.pack],NOT.all].filter(Boolean),plan=`${H.n} ${P[0]} 整装套餐`;
- const head={id:'PKG',name:plan,en:`${H.en} ${P[0]} package`,qty:1,unit:'套',rate:price,kind:'work',group:'设计及管理',group_en:GROUP_EN.设计及管理,package_price:true,
-  spec:`起价按约 ${num(H.area)} 平方尺、${H.ex}计算，本项目约 ${num(area)} 平方尺。标明「已含」的项目都在套餐价内。不含：${no.map(x=>x[0]).join('；')}。`,
-  spec_en:`Starting price is based on about ${num(H.area)} sq ft, ${H.exEn}; this home is about ${num(area)} sq ft. Items marked “Included” are covered by the package price. Not included: ${no.map(x=>x[1]).join('; ')}.`,
-  warranties:[{component:'按下列各项核对',years:null,source:'由套餐转入，按签署合同核对'}]};
- const out=[head];
- if(adj>0)out.push({id:'PKG-ADJ',name:'按现场面积和情况加价',en:'Adjustment for home size and site conditions',spec:`本项目约 ${num(area)} 平方尺`,spec_en:`This home is about ${num(area)} sq ft`,qty:1,unit:'项',rate:cents(adj)/100,kind:'work',group:'设计及管理',package_price:true,warranties:[{component:'不适用',years:null,source:'由套餐转入，按签署合同核对'}]});
+ const list=items(o.home,o.pack,o.rows),lines=list.map(toLine),plan=planName(o.home,o.pack),out=heads({home:o.home,pack:o.pack,price,area,adj,...notIn(o.home,o.pack)}),head=out[0];
  const net=(cents(price)+cents(adj))/100,noSize=o.rows?.length?list.filter((r,i)=>lines[i].kind==='custom'&&!r.size).map(r=>r.item):[],warnings=[`由套餐「${plan}」带入，共 ${lines.length} 项；请核对清单、尺寸和付款计划`];
  if(!o.rows?.length)warnings.push('套餐的尺寸和数量还没放进数据库，这张清单没有尺寸，请量尺后补上');
  else if(noSize.length)warnings.push(`还没写尺寸，请量尺后补上：${noSize.join('；')}`);
@@ -133,6 +143,53 @@ function build(o){
  return {lines:[...out,...lines],discount:adj<0?-cents(adj)/100:0,net,signed_on:'',source_text:'',contract_path:'',
   payments:payments(net,list.some(r=>/铺地砖|加建/.test(r.item))).map(p=>({...p,en:(PAY_EN[p.name.replace(/（\d+%）$/,'')]||'')+` (${/（(\d+)%）$/.exec(p.name)[1]}%)`})),warnings,
   from_quote:{plan,plan_en:head.en,at:new Date().toISOString(),package:{home:o.home,pack:o.pack,price,area,adjust:adj}}};
+}
+// ---------- 报价器里的套餐方案 ----------
+// k = { home, pack, price, area, adjust, items（清单，和整装订单同一个格式）, pays:[{name,en,pct}], not, not_en }：员工改的都存在这里；
+// 报价单、客户链接和转整装订单都从 k 算，所以三边的项目、总价和付款一定一样。金额都取整到 RM 1，和报价器其他方案一样。
+function pick(home,pack,book){
+ const list=items(home,pack,book?.rows),pays=payments(1000,list.some(r=>/铺地砖|加建/.test(r.item))).map(p=>{const m=/^(.*)（(\d+)%）$/.exec(p.name);return {name:m[1],en:PAY_EN[m[1]]||'',pct:Number(m[2])};});
+ return {home,pack,price:priceOf(home,pack,book?.prices)||'',area:'',adjust:'',items:list.map(toLine),pays,...notIn(home,pack)};
+}
+const whole=v=>Math.round(Number(String(v??'').replace(/[^\d.-]/g,''))||0);
+const qtyOf=l=>Math.max(0,Math.round((Number(l.qty)||0)*100)/100),lineRM=l=>Math.floor(cents(qtyOf(l)*Math.max(0,whole(l.rate)))/100+1e-9);
+function figures(k){
+ const price=Math.max(0,whole(k.price)),adj=whole(k.adjust),off=adj<0?-adj:0,extra=k.items.reduce((t,l)=>t+lineRM(l),0),total=price+adj+extra;let left=total;
+ return {price,add:adj>0?adj:0,off,extra,total,pay:k.pays.map((p,i)=>{const amt=i===k.pays.length-1?left:Math.round(total*(Number(p.pct)||0)/100);left-=amt;return {...p,pct:Number(p.pct)||0,amt};})};
+}
+function problems(k){
+ const red=[],yellow=[],H=HOMES[k.home],area=whole(k.area),F=figures(k);
+ if(!(F.price>0))red.push('请填套餐价');
+ if(!(area>0))red.push('请填这间屋约几平方尺');
+ else if(area>H.area&&String(k.adjust??'').trim()==='')red.push(`${H.n}起价按约 ${num(H.area)} 平方尺算，这间屋比较大，请填要加多少；不加就填 0`);
+ if(F.price>0&&!(F.total>0))red.push('减价后总价要大过 0');
+ if(!k.items.length)red.push('清单里还没有项目');
+ k.items.forEach((l,i)=>{if(!String(l.name||'').trim())red.push(`第 ${i+1} 项还没写名称`);else if(!(qtyOf(l)>0))red.push(`「${l.name}」的数量要大过 0`);});
+ const pct=F.pay.reduce((t,p)=>t+p.pct,0);if(Math.abs(pct-100)>.001)red.push(`付款比例加起来是 ${num(pct)}%，要刚好 100%`);
+ if(k.pays.some(p=>!String(p.name||'').trim()))red.push('付款计划有一期还没写名称');
+ const noSize=k.items.filter(l=>l.kind==='custom'&&!/\d\s*(呎|尺|平方尺|ft)/.test(l.spec||'')).map(l=>l.name);
+ if(noSize.length)yellow.push(`还没写尺寸：${noSize.join('；')}`);
+ if(k.home==='terrace'&&k.pack!=='s')yellow.push('湿厨房写的是没加建时的尺寸，加建后请按量尺改');
+ return {red,yellow};
+}
+// 报价器 → 整装订单
+function snapshot(k){
+ const F=figures(k),area=whole(k.area),plan=planName(k.home,k.pack);
+ const lines=[...heads({home:k.home,pack:k.pack,price:F.price,area,adj:F.add,not:k.not,not_en:k.not_en}),...k.items.map((l,i)=>{const rate=Math.max(0,whole(l.rate)),x={...l,id:l.id||'X'+(i+1),qty:qtyOf(l),unit:l.unit||'项',rate,warranties:(l.warranties||[{component:'质保待核对',years:null,source:'由套餐转入，按签署合同核对'}]).map(w=>({...w}))};if(rate>0)delete x.included;else x.included=true;return x;})];
+ const gross=lines.reduce((t,l)=>t+cents(l.qty*l.rate),0),p=problems(k);
+ return {lines,discount:(gross-cents(F.total))/100,net:F.total,signed_on:'',source_text:'',contract_path:'',
+  payments:F.pay.filter(p=>p.amt>0).map(p=>({name:`${p.name}（${p.pct}%）`,amount:p.amt,...(p.en?{en:`${p.en} (${p.pct}%)`}:{})})),
+  warnings:[`由报价器的「${plan}」转入，共 ${k.items.length} 项；请核对清单、尺寸和付款计划`,...p.yellow],
+  from_quote:{quoter:true,plan,plan_en:lines[0].en,at:new Date().toISOString(),package:{home:k.home,pack:k.pack,price:F.price,area,adjust:F.add-F.off}}};
+}
+// 给客户看的内容：只有项目、用料、尺寸、数量、总价、不含什么和付款；中英文都带，客户自己可以切换
+function share(k){
+ const F=figures(k),H=HOMES[k.home],P=PACKS[k.pack],area=whole(k.area);
+ const it=l=>({name:l.name,en:l.en||'',spec:l.spec||'',spec_en:l.spec?l.spec_en||'':'',group:l.group||'',group_en:l.group_en||GROUP_EN[l.group]||'',qty:qtyOf(l),unit:l.unit||'项',unit_en:UNITS[l.unit]||''});
+ return {total:F.total,...(F.off?{orig:F.total+F.off,offs:[{name:'优惠',amount:F.off}]}:{}),
+  package:{name:planName(k.home,k.pack),en:`${H.en} ${P[0]} package`,home:H.n,home_en:H.en,area,base:`起价按约 ${num(H.area)} 平方尺、${H.ex}计算`,base_en:`Starting price is based on about ${num(H.area)} sq ft, ${H.exEn}`,price:F.price,add:F.add,
+   items:k.items.filter(l=>!lineRM(l)).map(it),extra:k.items.filter(l=>lineRM(l)).map(l=>({...it(l),price:whole(l.rate),amount:lineRM(l)})),not:k.not||'',not_en:k.not?k.not_en||'':''},
+  pay:F.pay.filter(p=>p.amt>0).map(p=>({name:p.name,en:p.en||'',pct:p.pct,amt:p.amt}))};
 }
 // ---------- 开单页上的「按套餐开单」 ----------
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -182,5 +239,5 @@ function bind(el){
   else if('use' in d){let s;try{s=build(form());}catch(x){el.querySelector('[data-err]').textContent=x.message;return;}st.open=false;if(ctx.onPick(s)===false)st.open=true;} // 先收起再带入，页面才会停在客户资料
  });
 }
-return {HOMES,PACKS,ROWS,REPEAT,UPGRADE,items,toLine,priceOf,payments,build,sizeEn,render,bind,preset,clear};
+return {HOMES,PACKS,ORDER,ROWS,REPEAT,UPGRADE,pick,figures,problems,snapshot,share,lineRM,whole,items,toLine,priceOf,payments,build,sizeEn,specEn,render,bind,preset,clear};
 });

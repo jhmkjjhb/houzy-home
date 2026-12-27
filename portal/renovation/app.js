@@ -210,7 +210,7 @@ function fromQuote(){
 }
 // 按套餐开单：选公寓或排屋的套餐，清单、价钱、付款计划一次带入；之后和报价器转来的一样，存草稿就自动出电子合同
 RenoPackages.bind($('package-order'));
-const renderPackages=()=>RenoPackages.render({el:$('package-order'),sb,visible:!project&&(!snapshot.lines.length||!!snapshot.from_quote?.package),picked:snapshot.from_quote?.package?snapshot.from_quote:null,net:snapshot.net,onPick:s=>{
+const renderPackages=()=>RenoPackages.render({el:$('package-order'),sb,visible:!project&&(!snapshot.lines.length||!!snapshot.from_quote?.package&&!snapshot.from_quote.quoter),picked:snapshot.from_quote?.package?snapshot.from_quote:null,net:snapshot.net,onPick:s=>{
  if(snapshot.lines.length&&!confirm('会换掉现在带入的清单和付款计划，继续？'))return false;
  snapshot=Object.assign(blank(),s);draftPaymentWeights=snapshot.payments.map(p=>Number(p.amount)||0);dirty=true;autoContract=true;
  render();autoNo();

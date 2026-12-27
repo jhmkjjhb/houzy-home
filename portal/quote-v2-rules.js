@@ -689,7 +689,7 @@
     const srcHouse = active ? houseSnapshot(sourceProject) : (srcPlan.houseState || houseSnapshot(sourceProject));
     const houseState = { house: clone(srcHouse.house || {}), extras: clone(srcHouse.extras || []).filter(x => !x.roomId || ids[x.roomId]).map(x => ({ ...x, roomId: x.roomId ? ids[x.roomId] : x.roomId })) };
     // prices 为空：导入的方案和 A 用同一份价目表算价，来源报价里的旧单价不带过来
-    const imported = { id, name: '方案 ' + id, roomState, houseState, specs: clone(srcPlan.specs || {}), roomSpecs: remap(srcPlan.roomSpecs), prices: {}, qtyFix: remapKeys(srcPlan.qtyFix), drop: remapKeys(srcPlan.drop), groupFix: Object.fromEntries(Object.entries(srcPlan.groupFix || {}).filter(([k]) => !k.startsWith('room:') || k === 'room:' || ids[k.slice(5)]).map(([k, v]) => [k.startsWith('room:') && k !== 'room:' ? 'room:' + ids[k.slice(5)] : k, v])), dups: clone(srcPlan.dups || []).filter(d => !d.roomId || ids[d.roomId]).map(d => ({ ...d, roomId: d.roomId ? ids[d.roomId] : d.roomId })) };
+    const imported = { id, name: srcPlan.pkg ? srcPlan.name || '方案 ' + id : '方案 ' + id, ...(srcPlan.pkg ? { pkg: clone(srcPlan.pkg) } : {}), roomState, houseState, specs: clone(srcPlan.specs || {}), roomSpecs: remap(srcPlan.roomSpecs), prices: {}, qtyFix: remapKeys(srcPlan.qtyFix), drop: remapKeys(srcPlan.drop), groupFix: Object.fromEntries(Object.entries(srcPlan.groupFix || {}).filter(([k]) => !k.startsWith('room:') || k === 'room:' || ids[k.slice(5)]).map(([k, v]) => [k.startsWith('room:') && k !== 'room:' ? 'room:' + ids[k.slice(5)] : k, v])), dups: clone(srcPlan.dups || []).filter(d => !d.roomId || ids[d.roomId]).map(d => ({ ...d, roomId: d.roomId ? ids[d.roomId] : d.roomId })) };
     for (const key of ['waive', 'feeQty', 'settings', 'design', 'designGift', 'discount', 'discountNote', 'discounts', 'totalFix', 'groupSkip', 'clsOff', 'clsOffName']) if (srcPlan[key] !== undefined || sourceProject[key] !== undefined) imported[key] = clone(srcPlan[key] !== undefined ? srcPlan[key] : sourceProject[key]);
     if (srcPlan.lineFix) imported.lineFix = Object.fromEntries(Object.entries(srcPlan.lineFix).filter(([k]) => k.startsWith('dup:') || !k.split('|')[0] || ids[k.split('|')[0]]).map(([k, v]) => { if (k.startsWith('dup:')) return [k, v]; const parts = k.split('|'); if (parts[0]) parts[0] = ids[parts[0]]; return [parts.join('|'), v]; }));
     project.plans.push(imported);
@@ -827,7 +827,20 @@
   const levelsOf = project => Math.max(1, ...project.rooms.map(r => r.level || 1));
 
   const lineKey = l => l.dupId ? 'dup:' + l.dupId : [l.roomId || '', l.code, l.pack || '', l.tilePart || ''].join('|');
+  // 整装套餐方案（plan.pkg）：不按房间算，清单、总价、付款都从套餐来（renovation/packages.js），不加设计费和管理费
+  const PKG = () => root.RenoPackages || require('./renovation/packages.js');
+  const pkgOf = (project, planId) => activePlan(project, planId)?.pkg || null;
+  function pkgLines(k) {
+    const stage = { custom: 'custom', stock: 'equip', gift: 'soft' };
+    return PKG().snapshot(k).lines.map(l => ({ roomId: '', room: l.group || '整装套餐', code: 'custom_item', custom: true, pkg: true, included: !!l.included, pack: 'package', from: '整装套餐', name: l.name, en: l.en || '', spec: l.spec || '', spec_en: l.spec_en || '', stage: stage[l.kind] || 'prep', qty: l.qty, unitName: l.unit, unit: l.rate, total: PKG().lineRM(l), formula: '', tbd: [], priceTbd: [], ref: [], nameKey: 'pkg:' + l.id }));
+  }
+  function pkgTotals(k, lines, s) {
+    const F = PKG().figures(k), direct = lines.reduce((t, l) => t + l.total, 0);
+    const byStage = STAGES.map(st => ({ ...st, total: lines.filter(l => l.stage === st.id).reduce((t, l) => t + l.total, 0) })).filter(x => x.total > 0);
+    return { direct, hard: direct, soft: 0, design: 0, designGift: 0, mgmt: 0, cont: 0, discount: F.off, groupOff: 0, manualOff: F.off, manualOffs: F.off ? [{ name: '优惠', off: F.off }] : [], clsOffs: [], clsOff: 0, itemOffs: [], itemOff: 0, gift: 0, sst: 0, total: F.total, floorSum: PKG().whole(k.area), byStage, pay: F.pay.map(p => ({ name: p.name, pct: p.pct, amt: p.amt })), settings: { ...s, designRate: 0, mgmtRate: 0 } };
+  }
   function buildLines(project, planId) {
+    if (pkgOf(project, planId)) return pkgLines(pkgOf(project, planId));
     project = viewFor(project, planId);
     const lines = [];
     // 报价单上的调整（去掉 / 改数量 / 复制一组）按方案分开记，A、B 方案互不影响
@@ -1017,6 +1030,7 @@
     return { cls, items, itemOff: items.reduce((t, x) => t + x.off, 0), clsOff: cls.reduce((t, x) => t + x.off, 0) };
   }
   function totals(project, lines, planId) {
+    if (pkgOf(project, planId)) return pkgTotals(pkgOf(project, planId), lines, SETTINGS);
     project = viewFor(project, planId);
     const direct = lines.reduce((t, l) => t + l.total, 0);
     const s = { ...SETTINGS, ...(project.settings || {}), ...(activePlan(project, planId)?.settings || {}) };
@@ -1068,6 +1082,7 @@
   // 阳台各家开口不同（栏杆、推拉门、实墙几面），按墙面面积算的项目要员工现场量好填实际面积，不能用默认四面墙
   const wallUnconfirmed = room => (ROOMS[room.type].confirmWall ? (room.packs || []).filter(c => PACKS[c] && (PACKS[c].area || []).includes('wall') && !(room.vals && room.vals[c] && room.vals[c].wall !== undefined && room.vals[c].wall !== '')) : []);
   function checks(project, lines, mode) {
+    if (pkgOf(project)) { const p = PKG().problems(pkgOf(project)), row = m => ({ m, go: 'pkg' }); return { red: p.red.map(row), yellow: p.yellow.map(row) }; }
     const red = [], yellow = [];
     if (!project.houseType) red.push({ m: '还没选房屋类型', go: 'house' });
     if (!project.rooms.length) red.push({ m: '还没有房间', go: 'house' });
@@ -1253,6 +1268,7 @@
   // 每项按报价的数量、单价列；单价取整造成的几分钱差，放进「优惠」或补一行「金额取整差额」，保证合同价 = 报价合计。
   // 设计费、管理费、不可预见费、SST 各成一行；设计费赠送和所有优惠合成一个优惠金额；付款各期照报价。
   function toReno(project, planId) {
+    if (pkgOf(project, planId)) return PKG().snapshot(pkgOf(project, planId));
     const lines = buildLines(project, planId), T = totals(project, lines, planId), pl = activePlan(project, planId) || {};
     const cents = n => Math.round(n * 100), out = [];
     const warranty = [{ component: '质保待核对', years: null, source: '由报价转入，按签署合同核对' }];
