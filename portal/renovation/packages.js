@@ -179,7 +179,7 @@ function bind(el){
   if(d.home){st.home=d.home;st.keep={};draw();el.querySelector(`[data-home="${d.home}"]`).focus();}
   else if(d.pack){st.pack=d.pack;st.keep={...st.keep,price:''};draw();el.querySelector(`[data-pack="${d.pack}"]`).focus();}
   else if('again' in d){const k=ctx.picked?.package;if(k){st.home=k.home;st.pack=k.pack;st.keep={price:k.price,area:k.area,adjust:String(k.adjust)};}st.open=true;draw();}
-  else if('use' in d){let s;try{s=build(form());}catch(x){el.querySelector('[data-err]').textContent=x.message;return;}if(ctx.onPick(s)!==false){st.open=false;draw();}}
+  else if('use' in d){let s;try{s=build(form());}catch(x){el.querySelector('[data-err]').textContent=x.message;return;}st.open=false;if(ctx.onPick(s)===false)st.open=true;} // 先收起再带入，页面才会停在客户资料
  });
 }
 return {HOMES,PACKS,ROWS,REPEAT,UPGRADE,items,toLine,priceOf,payments,build,sizeEn,render,bind,preset,clear};

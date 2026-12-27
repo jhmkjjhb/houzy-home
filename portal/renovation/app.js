@@ -375,7 +375,7 @@ $('print-checklist').onclick=()=>guarded(async()=>{if(!snapshot.lines.length)thr
  const listJob=Promise.all([loadList(),refreshHome().catch(e=>message(e.message,true))]);
  // 报价器转过来的清单还没取（例如中途跳过登录页，网址参数丢了）：也自动带入
  const pendingQuote=(()=>{try{const x=JSON.parse(localStorage.getItem('houzy-quote-to-reno')||'null');return !!x?.snapshot?.lines?.length&&Date.now()-x.at<864e5;}catch(e){return false;}})();
- if(isNew||(pendingQuote&&!/^[0-9a-f-]{36}$/i.test(id))){await listJob;reset();if(pkg&&!pendingQuote){RenoPackages.preset(...pkg.split('-'));renderPackages();}if(pendingQuote||new URLSearchParams(location.search).get('from')==='quote')fromQuote();return;}
+ if(isNew||(pendingQuote&&!/^[0-9a-f-]{36}$/i.test(id))){await listJob;reset();message('公寓和排屋可以直接选套餐；其他的请先填客户资料，或选合同PDF。');if(pkg&&!pendingQuote){RenoPackages.preset(...pkg.split('-'));renderPackages();}if(pendingQuote||new URLSearchParams(location.search).get('from')==='quote')fromQuote();return;}
  if(/^[0-9a-f-]{36}$/i.test(id)){await openProject(id);listJob.catch(e=>message(e.message,true));}
  else{await listJob;message('每个项目只显示一张整装主单；点开后查看合同、清单与履约子单。');}
  }catch(e){message(e.message,true);$('new-project').disabled=$('new-package').disabled=true;}
