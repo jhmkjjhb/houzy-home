@@ -6692,6 +6692,9 @@ async function recalculateOrderItemsAmount(orderId, order) {
   const next = Math.round((items*(1-Number(order.designer_discount_pct||0)/100)+Number(order.install_fee||0)-Number(order.order_discount_amount||0))*100)/100;
   const { error: updateError } = await sb.from('orders').update({amount:Math.max(0,next)}).eq('id',orderId);
   if (updateError) throw new Error('商品已修改，但订单金额更新失败：'+updateError.message);
+  // 首期先收了一部分、金额调低后已经够了：订单要跟着往下走，不然会停在待付款
+  const { data: rec } = await sb.from('order_payments').select('id').eq('order_id', orderId).limit(1);
+  if (rec?.length) await _recalcPaymentStatus(orderId);
 }
 
 document.addEventListener('input', ev => { const el=ev.target.closest?.('.item-calc-input'); if(el) updateOrderItemPreview(el.dataset.itemId); });
@@ -7396,6 +7399,7 @@ function renderPaymentPanel(o, payments, fin) {
   const extraName = adjust.reduce((a, b) => a + b, 0) > 0.004 ? '补录款' : '余款';
   const firstDue  = Array.from({ length: n }, (_, i) => i + 1).find(q => !fullPays.some(p => p.seq === q));
   let recordedSoFar = 0;
+  let left = cents(Number(o.amount) - (payments || []).reduce((s, p) => s + Number(p.amount || 0), 0)); // 整张单还欠的
   const rows = Array.from({ length: n }, (_, i) => {
     const seq     = i + 1;
     const pct     = splits[i] ?? Math.floor(100 / n);
@@ -7405,7 +7409,8 @@ function renderPaymentPanel(o, payments, fin) {
     // 这一期应收；没收齐时，还差 = 应收 - 已经先收的
     const planAmt = paid && paid.amount != null ? got : i === n - 1 ? cents(o.amount - recordedSoFar) : cents(cents(baseAmt * pct / 100) + adjust[i]);
     recordedSoFar += planAmt;
-    const instAmt = paid ? planAmt : cents(planAmt - got);
+    const instAmt = paid ? planAmt : Math.max(0, Math.min(cents(planAmt - got), left));
+    if (!paid) left = cents(left - instAmt);
     if (!paid) unpaid.push({ seq, amt: instAmt, stage: stages[i], extra: pct === 0 ? extraName : '' });
     const divider = i < n - 1 ? 'border-b border-gray-100' : '';
     const waiting = recs.filter(p => p.method === 'cash' && !p.verified_at);
@@ -7914,10 +7919,11 @@ async function recordPayment(orderId, seq, pct, amount, currency) {
 // 统一收款快照：只计入"电子方式 或 已核对现金"；返回期数/各期占比/已计入%
 // 两处(付款状态推进、进安装里程碑)共用，保证口径一致(Step B/C)
 async function _paymentSnapshot(orderId) {
-  const [{ data: pays }, { data: ord }] = await Promise.all([
+  const [{ data: pays, error: payErr }, { data: ord, error: ordErr }] = await Promise.all([
     sb.from('order_payments').select('seq,pct,method,verified_at,partial').eq('order_id', orderId),
     sb.from('orders').select('status,installments,pay_splits,pay_stages').eq('id', orderId).single(),
   ]);
+  if (payErr || ordErr) return { error: payErr || ordErr }; // 读不到就不能当成没收过款
   const counted    = (pays || []).filter(p => p.method !== 'cash' || p.verified_at);
   const countedPct = counted.reduce((s, p) => s + (p.pct || 0), 0);
   const anyRec     = (pays || []).length > 0;
@@ -7934,6 +7940,7 @@ async function _paymentSnapshot(orderId) {
 // 据已计入收款判断付款状态/推进（Step B Option A + Step C 分期里程碑）
 async function _recalcPaymentStatus(orderId) {
   const s = await _paymentSnapshot(orderId);
+  if (s.error) { alert('收款已经记下，但订单状态没有更新：' + s.error.message + '\n请截图给管理员，不要重复收款。'); return; }
   const newPayStatus = s.countedPct >= 100 && !s.extraDue ? 'paid' : (s.anyRec ? 'partial' : 'unpaid');
   const statusUpd = { payment_status: newPayStatus };
   // 订金(首期)收齐 → 待付款→已付款(=可进生产)；不允许手动空点(Option A)
@@ -8145,6 +8152,7 @@ async function updateOrder(id) {
   // （3 期尾款"完工时收"，由客户签收前的服务端关卡兜底，不卡安装）
   if (status === 'installing' && origOrder && origOrder.status !== 'installing') {
     const ps = await _paymentSnapshot(id);
+    if (ps.error) { alert('读取收款记录失败，请刷新后再试：' + ps.error.message); return; }
     if (Array.isArray(ps.ord?.pay_stages)) {
       // 选过收款阶段的单由数据库检查（含店长放行），没付清时保存会被挡下并说明原因
     } else if (ps.countedPct < ps.beforeInstallPct) {

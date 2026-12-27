@@ -104,7 +104,8 @@ BEGIN
  IF s IS NULL THEN RETURN jsonb_build_object('payable',false,'reason','paid'); END IF;
  SELECT coalesce(sum(p.amount),0) INTO recorded FROM order_payments p WHERE p.order_id=p_order;
  due:=CASE WHEN s=n THEN total-recorded ELSE round((total-(SELECT sum(v) FROM unnest(adj) v))*splits[s]/100,2)+adj[s]
-  -(SELECT coalesce(sum(p.amount),0) FROM order_payments p WHERE p.order_id=p_order AND p.seq=s) END; -- 这一期已经先收了一部分的，只收还差的
+  -(SELECT coalesce(sum(p.amount),0) FROM order_payments p WHERE p.order_id=p_order AND p.seq=s) END;
+ due:=least(due,total-recorded); -- 不能超过整张单还欠的；这一期已经先收了一部分的，只收还差的
  IF due<=0 THEN RETURN jsonb_build_object('payable',false,'reason','paid'); END IF;
  RETURN jsonb_build_object('payable',true,'seq',s,'installments',n,'pct',splits[s],'amount',due,'currency',currency,'order_no',o.order_no);
 END $function$;
@@ -295,7 +296,7 @@ CREATE OR REPLACE FUNCTION public._spread_order_addon()
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$
-DECLARE s numeric[]; n integer; due integer[]; k integer; delta numeric; each numeric; got numeric; adj numeric[]; i integer; me profiles%ROWTYPE; note text; stage text; stages jsonb;
+DECLARE s numeric[]; n integer; due integer[]; k integer; delta numeric; each numeric; got numeric; total numeric; base numeric; adj numeric[]; i integer; me profiles%ROWTYPE; note text; stage text; stages jsonb;
 BEGIN
  IF TG_OP='INSERT' THEN NEW.pay_adjust:=NULL; RETURN NEW; END IF;
  IF current_setting('houzy.pay_adjust_rpc',true) IS NOT DISTINCT FROM 'on' THEN RETURN NEW; END IF;
@@ -314,23 +315,27 @@ BEGIN
  delta:=NEW.amount-OLD.amount;
 
  IF delta<0 THEN
-  -- 这一期先收了一部分，金额调低后已经够了：算这一期收齐（例：零头不收了）
-  IF k>0 THEN
-   SELECT sum(amount) INTO got FROM order_payments WHERE order_id=NEW.id AND seq=due[1];
-   IF got>0 AND (CASE WHEN due[1]=n THEN (SELECT sum(amount) FROM order_payments WHERE order_id=NEW.id)>=NEW.amount
-     ELSE got>=round((NEW.amount-(SELECT sum(v) FROM unnest(adj) v))*s[due[1]]/100,2)+adj[due[1]] END) THEN
-    UPDATE order_payments SET partial=false,pct=s[due[1]] WHERE id=(SELECT id FROM order_payments WHERE order_id=NEW.id AND seq=due[1]
+  IF k=0 THEN RETURN NEW; END IF;
+  SELECT coalesce(sum(amount),0),coalesce(sum(amount) FILTER(WHERE seq=due[1]),0) INTO total,got FROM order_payments WHERE order_id=NEW.id;
+  i:=CASE WHEN got>0 THEN due[1] ELSE due[1]-1 END; -- 最后一个收过钱的期
+  IF total>=NEW.amount THEN
+   -- 调低后已收的够整张单（零头不收了、补录删掉）：后面没钱要收的期拿掉，这一期就是最后一期
+   UPDATE order_payments SET partial=false,pct=(SELECT sum(v) FROM unnest(s[i:n]) v) WHERE id=(SELECT id FROM order_payments WHERE order_id=NEW.id AND seq=i
+    ORDER BY (NOT partial) DESC,(method='cash' AND verified_at IS NULL) DESC NULLS LAST,paid_at DESC,id LIMIT 1);
+   NEW:=jsonb_populate_record(NEW,jsonb_build_object('pay_splits',to_jsonb(s[1:i-1]||(SELECT sum(v) FROM unnest(s[i:n]) v)),'installments',i,'pay_adjust',to_jsonb(adj[1:i]),
+    'pay_stages',CASE WHEN jsonb_typeof(NEW.pay_stages)='array' AND jsonb_array_length(NEW.pay_stages)=n THEN (SELECT jsonb_agg(v ORDER BY x) FROM jsonb_array_elements(NEW.pay_stages) WITH ORDINALITY z(v,x) WHERE x<=i) ELSE NEW.pay_stages END,
+    'payment_status',CASE WHEN EXISTS(SELECT 1 FROM order_payments WHERE order_id=NEW.id AND method='cash' AND verified_at IS NULL) THEN NEW.payment_status ELSE 'paid' END));
+   INSERT INTO order_logs(order_id,status,operator_id,operator_role,operator_name,notes) VALUES(NEW.id,'',me.id,coalesce(me.role,'system'),me.name,'订单金额调低，已收的够整张单，后面没有款要收了');
+  ELSIF got>0 AND i<n THEN
+   -- 这一期先收了一部分，调低后够了：算收齐，多出来的补到下一期
+   base:=NEW.amount-(SELECT sum(v) FROM unnest(adj) v);
+   delta:=got-round(base*s[i]/100,2)-adj[i];
+   IF delta>=0 THEN
+    UPDATE order_payments SET partial=false,pct=s[i] WHERE id=(SELECT id FROM order_payments WHERE order_id=NEW.id AND seq=i
      ORDER BY (method='cash' AND verified_at IS NULL) DESC NULLS LAST,paid_at DESC,id LIMIT 1);
-    IF due[1]=n AND NOT EXISTS(SELECT 1 FROM order_payments WHERE order_id=NEW.id AND method='cash' AND verified_at IS NULL) THEN NEW.payment_status:='paid'; END IF;
-    INSERT INTO order_logs(order_id,status,operator_id,operator_role,operator_name,notes) VALUES(NEW.id,'',me.id,coalesce(me.role,'system'),me.name,'订单金额调低，第 '||due[1]||' 期已收的够了，算收齐');
-    RETURN NEW;
+    IF delta>0 AND delta<round(base*s[i+1]/100,2)+adj[i+1] THEN adj[i]:=adj[i]+delta; adj[i+1]:=adj[i+1]-delta; NEW.pay_adjust:=to_jsonb(adj); END IF;
+    INSERT INTO order_logs(order_id,status,operator_id,operator_role,operator_name,notes) VALUES(NEW.id,'',me.id,coalesce(me.role,'system'),me.name,'订单金额调低，第 '||i||' 期已收的够了，算收齐');
    END IF;
-  END IF;
-  -- 补录错了又删掉：还没收的补录款不用收了，把那一期拿掉，恢复结清
-  IF s[n]=0 AND due=ARRAY[n] AND (SELECT sum(amount) FROM order_payments WHERE order_id=NEW.id AND (method IS DISTINCT FROM 'cash' OR verified_at IS NOT NULL))>=NEW.amount THEN
-   NEW:=jsonb_populate_record(NEW,jsonb_build_object('pay_splits',to_jsonb(s[1:n-1]),'installments',n-1,'pay_adjust',to_jsonb(adj[1:n-1]),
-    'pay_stages',CASE WHEN jsonb_typeof(NEW.pay_stages)='array' THEN NEW.pay_stages-(n-1) END,'payment_status','paid'));
-   INSERT INTO order_logs(order_id,status,operator_id,operator_role,operator_name,notes) VALUES(NEW.id,'',me.id,coalesce(me.role,'system'),me.name,'订单金额调低，还没收的补录款取消');
   END IF;
   RETURN NEW;
  END IF;
@@ -400,6 +405,7 @@ BEGIN
  SELECT o.amount-coalesce(sum(amount),0) INTO total_due FROM order_payments WHERE order_id=p_order;
  want:=CASE WHEN p_seq=n THEN total_due ELSE round(base*s[p_seq]/100,2)+adj[p_seq]
   -(SELECT coalesce(sum(amount),0) FROM order_payments WHERE order_id=p_order AND seq=p_seq) END;
+ want:=least(want,total_due);
  IF p_due IS DISTINCT FROM want THEN RAISE EXCEPTION '这一期的应收金额已经变成 %，请刷新页面再收',to_char(want,'FM999999990.00'); END IF;
  IF p_amount>total_due THEN RAISE EXCEPTION '实收 % 超过整张单还欠的 %，请核对',to_char(p_amount,'FM999999990.00'),to_char(total_due,'FM999999990.00'); END IF;
 
@@ -408,7 +414,7 @@ BEGIN
  rest:=p_amount;
  FOREACH t IN ARRAY due LOOP
   EXIT WHEN rest<=0;
-  IF t<>p_seq THEN want:=CASE WHEN t=n THEN total_due-(p_amount-rest) ELSE round(base*s[t]/100,2)+adj[t] END; END IF;
+  IF t<>p_seq THEN want:=CASE WHEN t=n THEN total_due-(p_amount-rest) ELSE least(round(base*s[t]/100,2)+adj[t],total_due-(p_amount-rest)) END; END IF;
   part:=least(rest,want);
   INSERT INTO order_payments(order_id,seq,pct,amount,method,paid_at,recorded_by,verified_by,verified_at,reference,partial)
   VALUES(p_order,t,CASE WHEN part=want THEN s[t] ELSE 0 END,part,p_method,at_time,me.id,CASE WHEN p_method<>'cash' THEN me.id END,CASE WHEN p_method<>'cash' THEN now() END,ref,part<want);

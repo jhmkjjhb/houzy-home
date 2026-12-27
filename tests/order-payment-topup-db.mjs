@@ -99,6 +99,14 @@ id=await mks(10000,[50,30,20]);await rec(id,1,5000,5000);await rec(id,2,3000,100
 // 零头不收了：金额调低，已收的够了就结清
 id=await mks(10000,[50,50],[null,'before_ship']);await rec(id,1,5000,5000);await rec(id,2,5000,4990);await set(id,'amount=9990');eq([(await ord(id)).ps,await sum(id),await gate(id,1),(await of(id)).refunds.length],['paid',{v:9990,p:100},null,0],'调低后付清');
 id=await mks(10000,[50,30,20]);await rec(id,1,5000,5000);await rec(id,2,3000,2900);await set(id,'amount=9500');eq([await due(id),(await sum(id)).p],[[3,1600],80],'第 2 期已够，算收齐，剩下的在最后一期');
+const low=async(a,s,cash,to,m)=>{const id=await mks(a,s,s.length>1?S4.slice(0,s.length):null,'pending_payment');await rec(id,1,a*s[0]/100,cash,m);await set(id,'amount='+to);return id;};
+id=await low(1000,[100],900,900);eq([(await ord(id)).ps,await sum(id),await due(id)],['paid',{v:900,p:100},'paid'],'全款单零头不收');
+id=await low(1000,[50,50],400,800);eq([await due(id),(await sum(id)).p],[[2,400],50],'首期够了');
+id=await low(10000,[50,50],4000,4000);let z=await ord(id);eq([z.ps,z.n,z.s,await sum(id),await gate(id,3),await due(id)],['paid',1,[100],{v:4000,p:100},null,'paid'],'后面没钱要收的期拿掉，不会卡住');
+await set(id,'amount=5000');z=await ord(id);eq([z.n,z.ps,await due(id)],[2,'partial',[2,1000]],'再加钱照旧另立补录款');await rec(id,2,1000,400);await rec(id,2,600,600);eq((await sum(id)).v,5000);
+id=await low(10000,[30,40,30],2900,6000);eq([await due(id),await plan(id)],[[2,1300],[2900,1300,1800]],'多出来的补到下一期');
+id=await low(10000,[50,30,20],6000,6000,'cash');eq((await quote(id)).reason,'pending_verify');eq((await ord(id)).ps==='paid',false,'现金没核对不算付清');await as(U,`UPDATE order_payments SET verified_at=now() WHERE order_id=$1`,[id]);eq([await due(id),(await sum(id)).p],['paid',100],'核对后没有款要再收');
+id=await mks(1000,[50,50]);await rec(id,1,500,500);await set(id,'amount=500');eq([await due(id),(await ord(id)).ps,(await sum(id)).p],['paid','paid',100]);
 // 旧规则留下的余款期也能分次收
 id=await mks(1000,[50,50,0]);await db.query(`UPDATE orders SET installments=3 WHERE id=$1`,[id]);await rec(id,1,500,500);await rec(id,2,500,400);eq(await due(id),[2,100]);
 // 改收款阶段：先收了一部分的那一期还能改，收齐的不能
