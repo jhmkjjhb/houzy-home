@@ -20,6 +20,7 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.01em}
 @media(min-width:900px){.hero h1 br{display:none}}
 .hero .pr{font:400 clamp(18px,1.5vw,23px)/1.3 var(--sans);letter-spacing:.02em;color:#F6DFAF;margin-top:8px}
 .hero .pr b{font-size:clamp(28px,2.7vw,42px);font-weight:500;font-variant-numeric:lining-nums tabular-nums;letter-spacing:0;white-space:nowrap}
+.hero .pr span{display:inline-block;white-space:pre-wrap}
 .hero .bs{font-size:15px;line-height:1.6;letter-spacing:.02em;color:#fff;opacity:.92;margin-top:2px;text-wrap:pretty}
 .hero .go{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:18px}
 .hero .v8-wa{min-width:320px}
@@ -216,7 +217,8 @@ html.near .hz-waf{opacity:0;visibility:hidden;pointer-events:none}
   .hero::after{background:linear-gradient(0deg,rgba(24,19,12,.84),rgba(24,19,12,.62) 34%,rgba(24,19,12,.42) 52%,transparent 78%)}
   .hero h1{font-size:30px;line-height:1.25}
   html:not([lang^="zh"]) .hero h1{font-size:clamp(24px,6.8vw,28px)}
-  .hero .pr{font-size:17px;margin-top:4px}.hero .pr b{font-size:28px}
+  html:lang(ms) .hero h1{font-size:clamp(20px,5.8vw,27px)}
+  .hero .pr{font-size:16px;margin-top:6px}.hero .pr b{font-size:28px}
   .hero .bs{display:none}.hb .bs{display:block}
   .hero .go{display:block;margin-top:12px}
   .hero .v8-wa{width:100%;min-width:0;min-height:52px;font-size:18px;padding:8px 12px}
