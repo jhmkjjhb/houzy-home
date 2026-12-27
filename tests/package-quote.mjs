@@ -2,6 +2,7 @@
 // 为什么要测：客户是看着链接答应的，转单以后数字不一样就会有争议。
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 const require = createRequire(import.meta.url), K = require('../portal/renovation/packages.js'), Q = require('../portal/quote-v2-rules.js'), C = require('../portal/renovation/core.js');
 const project = pkg => ({ houseType: '', info: {}, rooms: [], house: {}, extras: [], plans: [{ id: 'A', name: '方案 A', specs: {}, roomSpecs: {} }, { id: 'B', name: '套餐', specs: {}, roomSpecs: {}, pkg }], planId: 'B', prices: {} });
 for (const home of ['condo', 'terrace']) for (const pack of ['s', 'h', 'f']) for (const adjust of ['0', '1,500', '-800']) {
@@ -21,4 +22,7 @@ assert.match(red({}), /平方尺/); assert.match(red({ area: 5000 }), /比较大
 assert.match(red({ area: 900, pays: [{ name: '定金', pct: 30 }] }), /100%/); assert.match(red({ area: 900, adjust: '-99999' }), /大过 0/); assert.equal(K.pick('condo', 'h', null).price, '', '没登录就读不到另外两个套餐的价钱');
 // 没有套餐的方案照旧按房间算
 assert.equal(Q.buildLines(project(k), 'A').length, 0); assert.equal(K.specEn('ENF 级多层板 · 1 × 2 呎'), 'ENF-grade plywood · 1 × 2 ft'); assert.equal(K.specEn('别的'), '');
+// 手机开深色模式：以前报价器只换掉一半颜色，字看不见（用户 2026-12-27）。三个页面都固定浅色，按钮的字色要写明
+for (const f of ['quote-v2.html', 'quote-share.html', 'renovation.html']) { const h = fs.readFileSync('portal/' + f, 'utf8'); assert.ok(!/prefers-color-scheme:\s*dark/.test(h) && /name="color-scheme" content="light only"/.test(h), f + ' 固定浅色'); }
+assert.match(fs.readFileSync('portal/quote-v2.html', 'utf8'), /\n  button \{[^}]*color: var\(--ink\)/);
 console.log('package quote: customer link, quotation and renovation order agree passed');

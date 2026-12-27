@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="light only">
 <title>HOUZY HOME · 报价器 / Quote Studio</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,18 +19,11 @@
     --red: #B42318; --red-soft: #FDECEA; --yellow: #8A5A00; --yellow-soft: #FFF4D6;
     color-scheme: light;
   }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #16151A; --surface: #1E1D23; --line: #34333A; --ink: #EDEBE6; --ink-dim: #9A968D;
-      --navy: #9FC0E0; --navy-soft: #202B36; --on-navy: #16151A; --accent: #E37A46; --ok: #5FA382; --ok-soft: #1D2E25; --off: #4A4840;
-      --ok-line: #355A45; --accent-soft: #3A2419;
-      --red: #F08A80; --red-soft: #3A1F1E; --yellow: #E8C06A; --yellow-soft: #33291A; color-scheme: dark;
-    }
-  }
+  /* 这一页只有浅色：以前手机开深色模式时只换掉一半颜色，字会看不见（用户 2026-12-27） */
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font-family: "IBM Plex Sans", -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 14px; -webkit-font-smoothing: antialiased; }
   .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
-  button { font: inherit; cursor: pointer; }
+  button { font: inherit; cursor: pointer; color: var(--ink); } /* 不写颜色的话，iPhone 会把按钮的字变蓝 */
   input { font: inherit; color: var(--ink); }
   .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px 120px; }
 
@@ -497,6 +490,9 @@
     html body .top .tab .hz-li { display:block; margin:0 auto 3px; }
     html[lang="en"] body .top .tab { font-size:10px; letter-spacing:-.1px; }
     .totals .mono, table.q td.mono, .top .sum b { white-space:nowrap; }
+    html body .top .tab[data-tab="book"] { font-size:11.5px !important; padding:7px 1px; }
+    /* 小猫在手机上靠右边收一半，不挡住要填的格子；上下位置照旧可以拖 */
+    body .hzc-cat { left:auto !important; right:-20px !important; width:44px; height:44px; }
     html body .top .tab .dot { position:absolute; margin:-10px 0 0 -6px; }
     body { padding-bottom:calc(70px + env(safe-area-inset-bottom)); }
     [data-cloud-status]:not(:empty) { bottom:calc(76px + env(safe-area-inset-bottom)); }
@@ -527,7 +523,7 @@
     body { background: #fff; color: #000; }
     .card { border: none; padding: 0; }
   }
-/* 整装套餐方案 */#pkg-quote{scroll-margin-top:190px}.pkgt{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-top:8px}.pkgt .house span{display:block}.pkgt .house .mono{display:block;margin-top:4px;color:var(--ink);font-size:14px}.pkgf{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.pkgf label,.pkgrow label{display:block;font-size:12px;color:var(--ink-dim)}.pkgf input,.pkgrow input,.pkgrow textarea,.pkgnot{width:100%;box-sizing:border-box;font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 9px;margin-top:3px}.pkgrow textarea,.pkgnot{resize:vertical;line-height:1.5;field-sizing:content;min-height:38px}.pkgrow{display:grid;grid-template-columns:minmax(150px,1.2fr) minmax(200px,2fr) 72px 64px 104px 44px;gap:8px;align-items:start;border-top:1px dashed var(--line);padding:9px 0}.pkgrow .qdrop{margin:21px 0 0;min-height:38px;min-width:38px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink-dim);font-size:16px}.pkgpay{display:grid;grid-template-columns:1fr 76px 96px;gap:8px;align-items:center;margin-top:6px}.pkgpay .mono{text-align:right}.pkgpay input{box-sizing:border-box;font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 9px;min-width:0}.pkgsum{display:flex;justify-content:space-between;gap:12px;align-items:baseline;border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.pkgsum b.mono{font-size:22px}.pkgact{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}@media (max-width:700px){#pkg-quote{scroll-margin-top:12px}.pkgpay{grid-template-columns:1fr 82px 84px}.pkgpay input{font-size:16px}.pkgrow{grid-template-columns:1fr 1fr 1fr}.pkgrow .pn{grid-column:1/3}.pkgrow .ps{grid-column:1/-1;grid-row:2}.pkgrow .qdrop{justify-self:end}.pkgf input,.pkgrow input,.pkgrow textarea,.pkgnot{font-size:16px}.pkgact .btn{flex:1 1 45%}}@media print{.pkgact{display:none}}
+/* 整装套餐方案 */#pkg-quote{scroll-margin-top:190px}.pkgt{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-top:8px}.pkgt .house span{display:block}.pkgt .house .mono{display:block;margin-top:4px;color:var(--ink);font-size:14px}.pkgf{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.pkgf label,.pkgrow label{display:block;font-size:12px;color:var(--ink-dim)}.pkgf input,.pkgrow input,.pkgrow textarea,.pkgnot{width:100%;box-sizing:border-box;font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 9px;margin-top:3px}.pkgrow textarea,.pkgnot{resize:vertical;line-height:1.5;field-sizing:content;min-height:38px}.pkgrow{display:grid;grid-template-columns:minmax(150px,1.2fr) minmax(200px,2fr) 72px 64px 104px 44px;gap:8px;align-items:start;border-top:1px dashed var(--line);padding:9px 0}.pkgrow .qdrop{margin:21px 0 0;min-height:38px;min-width:38px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink-dim);font-size:16px}.pkgf input[aria-invalid="true"]{border-color:var(--red);box-shadow:0 0 0 2px var(--red-soft);background:var(--red-soft)}.pkgpay{display:grid;grid-template-columns:1fr 76px 96px;gap:8px;align-items:center;margin-top:6px}.pkgpay .mono{text-align:right}.pkgpay input{box-sizing:border-box;font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 9px;min-width:0}.pkgsum{display:flex;justify-content:space-between;gap:12px;align-items:baseline;border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.pkgsum b.mono{font-size:22px}.pkgact{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}@media (max-width:700px){#pkg-quote{scroll-margin-top:12px}.pkgpay{grid-template-columns:1fr 82px 84px}.pkgpay input{font-size:16px}.pkgrow{grid-template-columns:1fr 1fr 1fr}.pkgrow .pn{grid-column:1/3}.pkgrow .ps{grid-column:1/-1;grid-row:2}.pkgrow .qdrop{justify-self:end}.pkgf input,.pkgrow input,.pkgrow textarea,.pkgnot{font-size:16px}.pkgact .btn{flex:1 1 45%}}@media print{.pkgact{display:none}}
 /* HOUZY 线条图标 */.tab .hz-li{width:17px;height:17px;vertical-align:-3.5px;margin-right:5px;flex:0 0 auto}.tab{--li-acc:#c8a96e}.tab.on{--li-acc:#153927}.house .hico{display:block;margin-bottom:6px;--li-acc:#b8935a}.house .hico svg{width:30px;height:30px}
 </style>
 </head>
@@ -1900,9 +1896,12 @@
     const id = nextPlanId(); Q.plans(P).push({ id, name: '方案 ' + id, specs: {}, roomSpecs: {} }); Q.switchPlan(P, id);
   }
   // 发客户、转订单、出 PDF 前先查：缺什么一次说完
+  const pkgBad = k => { const n = PK.whole; return [!(n(k.price) > 0) && 'price', !(n(k.area) > 0) && 'area', n(k.area) > PK.HOMES[k.home].area && String(k.adjust ?? '').trim() === '' && 'adjust'].filter(Boolean); };
+  const pkgFocus = f => { const el = document.querySelector(`[data-pkgf="${f}"]`); if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); } };
   function pkgStop(id) {
     const pl = Q.plans(P).find(p => p.id === id), red = pl?.pkg ? PK.problems(pl.pkg).red : [];
     if (red.length) alert(`「${pl.name}」还不能用：\n${red.map(x => '· ' + x).join('\n')}`);
+    if (red.length && pl === plan() && pkgBad(pl.pkg)[0]) pkgFocus(pkgBad(pl.pkg)[0]);
     return red.length > 0;
   }
   function editPackage(t) {
@@ -1913,6 +1912,7 @@
     save(); const F = PK.figures(k), set = (s, v) => document.querySelectorAll(s).forEach(x => { x.textContent = v; });
     set('#grand', rm(F.total)); set('[data-pkg-total]', rm(F.total)); F.pay.forEach((p, i) => set(`[data-pkg-pay="${i}"]`, rm(p.amt)));
     const box = document.getElementById('pkg-issues'); if (box) box.innerHTML = pkgIssues(k);
+    const bad = pkgBad(k); document.querySelectorAll('.pkgf [data-pkgf]').forEach(x => x.setAttribute('aria-invalid', String(bad.includes(x.dataset.pkgf))));
   }
   const pkgIssues = k => { const p = PK.problems(k); return p.red.map(m => `<div class="issue r"><b>还缺</b><span>${esc(m)}</span></div>`).join('') + p.yellow.map(m => `<div class="issue y"><b>请确认</b><span>${esc(m)}</span></div>`).join(''); };
   function viewPkgAway() {
@@ -1921,7 +1921,7 @@
   function viewPackage() {
     const k = plan().pkg, F = PK.figures(k), v = x => esc(x ?? '');
     if (!pkgBook) loadPkgBook();
-    const fld = (f, label, ph, mode) => `<label>${label}<input data-pkgf="${f}" inputmode="${mode}" autocomplete="off" value="${v(k[f])}" placeholder="${ph}"></label>`;
+    const fld = (f, label, ph, mode) => `<label>${label}<input data-pkgf="${f}" aria-invalid="${pkgBad(k).includes(f)}" inputmode="${mode}" autocomplete="off" value="${v(k[f])}" placeholder="${ph}"></label>`;
     return `<div class="card" id="pkg-quote"><h2 style="margin:0 0 4px">${esc(plan().name)}</h2>
       <div class="pkgt noprint" style="margin:8px 0 12px">${PK.ORDER.map(p => pkgTile(k.home, p, `data-pkg-swap="${p}"`, p === k.pack)).join('')}</div>${pkgNote()}
       <div class="pkgf">${fld('price', '套餐价 RM', '例如 30000', 'numeric')}${fld('area', '这间屋约几平方尺', '必填', 'numeric')}${fld('adjust', '加价或减价 RM（减价前面写 -）', '没有就填 0', 'text')}</div>
@@ -2558,9 +2558,9 @@
     const C = compute(); if (persist) save();
     document.getElementById('grand').textContent = rm(C.T.total);
     { const hi = document.getElementById('headInfo'); if (hi) hi.textContent = headInfoText(); }
-    const tabs = PHONE ? (uiLang === 'en' ? [['house', 'Home'], ['room', 'Rooms'], ['all', 'Overall'], ['spec', 'Materials'], ['quote', 'Quote'], ['supplier', 'Enquiry']].concat([['book', window.HZLI ? HZLI('pricing') : ic('gear')]]) : [['house', '户型'], ['room', '房间'], ['all', '全屋'], ['spec', '选材'], ['quote', '报价单'], ['supplier', '询价'], ['book', window.HZLI ? HZLI('pricing') : ic('gear')]])
+    const tabs = PHONE ? (uiLang === 'en' ? [['house', 'Home'], ['room', 'Rooms'], ['all', 'Overall'], ['spec', 'Materials'], ['quote', 'Quote'], ['supplier', 'Enquiry'], ['book', 'Prices']] : [['house', '户型'], ['room', '房间'], ['all', '全屋'], ['spec', '选材'], ['quote', '报价单'], ['supplier', '询价'], ['book', '价目表']])
       : [['house', '① 户型'], ['room', '② 房间'], ['all', '③ 全屋'], ['spec', '④ 选材'], ['quote', '⑤ 报价单'], ['supplier', '供应商询价'], ['book', (window.HZLI ? HZLI('pricing') : ic('gear')) + '<span class="tl"> 价目表</span>']];
-    const TLI = { house: 'reno', room: 'door', all: 'overview', spec: 'swatch', quote: 'orders', supplier: 'inquiry' };
+    const TLI = { house: 'reno', room: 'door', all: 'overview', spec: 'swatch', quote: 'orders', supplier: 'inquiry', ...(PHONE ? { book: 'pricing' } : {}) };
     document.getElementById('tabs').innerHTML = tabs.map(([k, l]) => `<button class="tab ${tab === k ? 'on' : ''}" data-tab="${k}">${TLI[k] && window.HZLI ? HZLI(TLI[k]) : ''}${l}${k === 'quote' && C.K.red.length ? `<span class="dot">${C.K.red.length}</span>` : ''}</button>`).join('');
     document.getElementById('viewer').innerHTML = viewerHtml();
     const dm = document.getElementById('demo');
