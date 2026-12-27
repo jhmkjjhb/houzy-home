@@ -520,6 +520,7 @@ window.BATH_I18N={
 "神秘灰和灰玻":["神秘灰和灰玻","Mystic Grey and grey glass"],
 "北欧尼斯":["北歐尼斯","Nordic Nice"],
 "黑胡桃木":["黑胡桃木","Black Walnut"],
+"看全部 12 款":["看全部 12 款","See all 12 designs","Lihat semua 12 reka bentuk","ดูครบทั้ง 12 แบบ"],
 "看 14 种花色和盆形":["看 14 種花色和盆形","See the 14 colours and basin shapes","Lihat 14 corak dan bentuk sinki","ดูลายหิน 14 แบบและทรงอ่าง"],
 "台面和盆，一块岩板弯出来":["台面和盆，一塊岩板彎出來","Countertop and basin, bent from one slab","Permukaan dan sinki, dilentur daripada sekeping batu","ท็อปกับอ่าง ดัดจากหินแผ่นเดียว"],
 "中间没有拼接缝，脏东西没地方藏。花色和盆形自己挑，尺寸按你家来做。":["中間沒有拼接縫，髒東西沒地方藏。花色和盆形自己挑，尺寸按你家來做。","No joint in between, so dirt has nowhere to hide. Pick the colour and basin shape, and we make it to your size.","Tiada sambungan di tengah, jadi kotoran tiada tempat bersembunyi. Pilih corak dan bentuk sinki, saiz ikut rumah anda.","ไม่มีรอยต่อตรงกลาง คราบสกปรกจึงไม่มีที่ซ่อน เลือกลายและทรงอ่างเองได้ ทำขนาดตามบ้านคุณ"],
