@@ -27,14 +27,26 @@ assert.match(red({ area: 900, pays: [{ name: '定金', pct: 30 }] }), /100%/); a
   assert.deepEqual(v({ items: [{ id: 'X', name: '加项', qty: 1, unit: '项', rate: 1000, kind: 'work' }] }), [70000, 16200, 54800, 54800], '另外加的项目不算进省多少');
   for (const value of ['', '0', '53800', '50000']) assert.deepEqual(v({ value }), [undefined, undefined, 53800, 53800]); assert.equal(v({ adjust: '40000' })[0], undefined, '没有省就不显示');
   for (const c of ['condo-s', 'condo-h', 'condo-f', 'terrace-h', 'terrace-f']) assert.equal(K.pick(...c.split('-'), null).value, '');
-  assert.equal(K.pick('terrace', 's', null).value, 76400);
+  assert.equal(K.pick('terrace', 's', null).value, 79400);
   // 排屋的全屋垃圾清运和地面保护：数据库没有也带得出来，三个套餐都只列一次；以前选好的套餐打开时补一次
   const db = K.ROWS.filter(r => !['terrace-s-11', 'terrace-s-12'].includes(r.id)).map((r, i) => ({ ...r, home: r.id.split('-')[0], package: r.id.split('-')[1], sort: i, size: '', qty: '' }));
   for (const rows of [null, db, [...db, { ...db[0], id: 'terrace-s-11', home: 'terrace', package: 's', item: '全屋垃圾清运' }]]) for (const pack of ['s', 'h', 'f']) for (const w of [/垃圾/, /地面保护/]) assert.equal(K.items('terrace', pack, rows).filter(r => w.test(r.item)).length, 1);
   assert.equal(K.items('condo', 's', db).filter(r => /垃圾/.test(r.item)).length, 1);
-  const old = K.pick('terrace', 's', null); delete old.value; old.items = old.items.filter(l => !/垃圾|地面保护/.test(l.name)); const P = Q.migrate(project(old)), now = P.plans[1].pkg; assert.equal(now.value, 76400); assert.equal(now.items.filter(l => /垃圾|地面保护/.test(l.name)).length, 2);
-  now.value = ''; now.items.pop(); now.items.pop(); Q.migrate(P); assert.equal(now.value, ''); assert.ok(!now.items.some(l => /垃圾|地面保护/.test(l.name)));
+  const old = K.pick('terrace', 's', null); delete old.value; delete old.rev; old.items = old.items.filter(l => !/垃圾|地面保护/.test(l.name)); const P = Q.migrate(project(old)), now = P.plans[1].pkg; assert.equal(now.value, 79400); assert.equal(now.items.filter(l => /垃圾|地面保护|设计费/.test(l.name)).length, 3);
+  now.value = ''; now.items.splice(-3); Q.migrate(P); assert.equal(now.value, ''); assert.ok(!now.items.some(l => /垃圾|地面保护/.test(l.name)));
   assert.ok(!/70000|价值/.test(JSON.stringify(K.snapshot({ ...K.pick('terrace', 's', null), value: 70000 })))); }
+// 设计费赠送、价值 RM 3,000（用户 2026-12-27）：客户看到「赠送」，RM 0；3,000 已在价值里，不重复算；只有排屋 Ready Home 有
+{ const G = 'TERRACE-S-13', p = Object.assign(K.pick('terrace', 's', null), { area: 1800 }), v = K.share(p), s = K.snapshot(p), g = v.package.items.filter(x => x.gift), l = s.lines.find(x => x.id === G);
+  assert.deepEqual([v.total, v.package.value, v.package.save, s.net], [53800, 79400, 25600, 53800]); assert.deepEqual(g.map(x => [x.name, x.en, x.worth]), [['设计费', 'Design fee', 3000]]);
+  assert.deepEqual([l.kind, l.rate, l.free, l.included, l.worth], ['gift', 0, true, undefined, undefined]); assert.deepEqual(C.validate(s).errors, []); assert.equal(K.giftText(3000), '赠送（价值 RM 3,000）'); assert.equal(K.giftText(3000, true), 'Free (worth RM 3,000)');
+  const b = K.build({ home: 'terrace', pack: 's', price: 53800, area: 1800, adjust: '' }); assert.equal(b.lines.filter(x => x.id === G && x.kind === 'gift' && x.free && !x.worth).length, 1); assert.deepEqual(C.validate(b).errors, []);
+  const q = Q.buildLines(project(p), 'B').find(x => x.name === '设计费'); assert.deepEqual([q.pkgFree, q.pkgWorth, q.included, q.total], [true, 3000, false, 0]);
+  for (const c of ['condo-s', 'condo-h', 'condo-f', 'terrace-h', 'terrace-f']) assert.ok(!K.pick(...c.split('-'), null).items.some(x => /设计费/.test(x.name)), c);
+  p.items.find(x => x.id === G).rate = '500'; const s2 = K.snapshot(p), l2 = s2.lines.find(x => x.id === G); assert.deepEqual([l2.kind, l2.free, s2.net, K.share(p).package.extra[0].gift], ['work', undefined, 54300, undefined]); assert.deepEqual(C.validate(s2).errors, []);
+  // 以前选好的：还是旧默认 76,400 又没改过的，换新数字、补一次；员工改过的不动
+  const was = o => { const k = Object.assign(K.pick('terrace', 's', null), { value: 76400 }, o); delete k.rev; k.items = k.items.filter(x => x.id !== G); return Q.migrate(project(k)); }, see = P => { const k = P.plans[1].pkg; return [k.value, k.items.filter(x => x.id === G).length]; };
+  const P = was({}); assert.deepEqual(see(P), [79400, 1]); assert.deepEqual(see(Q.migrate(P)), [79400, 1]); P.plans[1].pkg.items.pop(); P.plans[1].pkg.value = 76400; assert.deepEqual(see(Q.migrate(P)), [76400, 0], '员工之后删掉就不再补');
+  assert.deepEqual(see(was({ edited: true })), [76400, 0]); assert.deepEqual(see(was({ value: 70000 })), [70000, 0]); }
 // 没有套餐的方案照旧按房间算
 assert.equal(Q.buildLines(project(k), 'A').length, 0); assert.equal(K.specEn('ENF 级多层板 · 1 × 2 呎'), 'ENF-grade plywood · 1 × 2 ft'); assert.equal(K.specEn('别的'), '');
 // 手机开深色模式：以前报价器只换掉一半颜色，字看不见（用户 2026-12-27）。三个页面都固定浅色，按钮的字色要写明

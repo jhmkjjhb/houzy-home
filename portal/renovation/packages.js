@@ -45,6 +45,7 @@ const ROWS=[
  row('terrace-s-10','全屋室内油漆','Interior paint throughout',PT,'','work','油漆'),
  row('terrace-s-11','全屋垃圾清运','Whole-house debris removal',null,'','work','保护清洁'),
  row('terrace-s-12','地面保护','Floor protection',null,'','work','保护清洁'),
+ row('terrace-s-13','设计费','Design fee',null,'','gift','赠品及设计'),
  row('terrace-h-02','后面加建，湿厨房变大','Rear extension for a bigger wet kitchen',null,'','work','加建泥水'),
  row('terrace-h-03','加建的图则和申请','Extension plans and application',null,'','work','加建泥水'),
  row('terrace-h-04','小改动：打通墙，加隔墙','Small changes: open up a wall, add a partition wall',null,'','work','加建泥水'),
@@ -76,7 +77,7 @@ const NOT={
 };
 // 数据库里的名称带数量（几间房、几面墙），这里不写；比对时先拿掉
 const plain=t=>String(t||'').replace(/加?[一两二三四五六]道墙|[一两二三四五六][间面]/g,'').replace('另外','其他');
-const GROUP_EN={全屋定制:'Custom cabinets',厨房铝柜:'Aluminium kitchen cabinets',厨房台面:'Kitchen countertops',油漆:'Painting',保护清洁:'Protection and cleaning',浴室洁具:'Bathroom fittings',灯具:'Lighting',瓷砖:'Tiling',天花:'Ceiling',电气和房门:'Electrical and doors',浴室泥水:'Bathroom works',加建泥水:'Extension works',车棚:'Car porch',楼梯:'Staircase',设计及管理:'Package price'};
+const GROUP_EN={全屋定制:'Custom cabinets',厨房铝柜:'Aluminium kitchen cabinets',厨房台面:'Kitchen countertops',油漆:'Painting',保护清洁:'Protection and cleaning',浴室洁具:'Bathroom fittings',灯具:'Lighting',瓷砖:'Tiling',天花:'Ceiling',电气和房门:'Electrical and doors',浴室泥水:'Bathroom works',加建泥水:'Extension works',车棚:'Car porch',楼梯:'Staircase',赠品及设计:'Gifts and design',设计及管理:'Package price'};
 const cents=n=>Math.round((Number(n)+Number.EPSILON)*100);
 const num=n=>Number(n).toLocaleString('en-US');
 // 数据库里的尺寸和数量写法固定，换成英文给英文合同用；换不全就留空，生成英文合同时照旧请员工填
@@ -96,17 +97,20 @@ function toLine(r){
  const matEn=r.material?(same(r.material,k.material)?k.material_en:''):'',parts=[[r.material,matEn],[r.size,sizeEn(r.size)],[extra,sizeEn(extra)],[brand,/[㐀-鿿]/.test(brand)?'':brand]].filter(p=>p[0]);
  const l={id:r.id.toUpperCase(),name:r.item,spec,qty:m?Number(m[1]):1,unit:m?m[2]:'项',rate:0,kind:k.kind||'work',group:k.group||r.grp||'其他工程',included:true,
   warranties:[{component:'质保待核对',years:null,source:'由套餐转入，按签署合同核对'}]};
+ if(k.kind==='gift'){delete l.included;l.free=true;if(GIFTS[r.id])l.worth=GIFTS[r.id];} // 赠送：不写「已含」
  if(k.en&&plain(r.item)===plain(k.item))l.en=k.en;
  if(GROUP_EN[l.group])l.group_en=GROUP_EN[l.group];
  if(spec&&parts.every(p=>p[1]))l.spec_en=parts.map(p=>p[1]).join(' · ');
  return l;
 }
-// 用户后来加进套餐、数据库还没有的项目（2026-12-27：排屋「还有全屋垃圾费」「地面保护费」）；数据库有了同一个编号就用数据库的
-const ADDED=['terrace-s-11','terrace-s-12'];
+// 用户后来加进套餐、数据库还没有的项目（2026-12-27：排屋「还有全屋垃圾费」「地面保护费」「设计费赠送」）；数据库有了同一个编号就用数据库的
+const ADDED=['terrace-s-11','terrace-s-12','terrace-s-13'];
+// 赠送的项目值多少，只写给客户看；这个数已经算在下面 VALUES 里，不要再加一次。SOLO：只送这个套餐，大套餐不跟着带
+const GIFTS={'terrace-s-13':3000},SOLO=new Set(['terrace-s-13']);
 // 一个套餐实际要做的全部项目。rows 是数据库读回来的；没有就用上面公开的名称
 function items(home,pack,rows){
  const own=r=>({...r,home:r.id.split('-')[0],package:r.id.split('-')[1],size:'',qty:''}),src=(rows&&rows.length?[...rows,...ADDED.filter(id=>!rows.some(r=>r.id===id)).map(id=>({...own(KNOWN[id]),sort:999}))]:ROWS.map(own)).filter(r=>r.home===home),chain=ORDER.slice(0,ORDER.indexOf(pack)+1);
- let out=chain.flatMap(p=>src.filter(r=>r.package===p).sort((a,b)=>(a.sort||0)-(b.sort||0))).filter(r=>!REPEAT.has(r.id)).map(r=>({...r}));
+ let out=chain.flatMap(p=>src.filter(r=>r.package===p).sort((a,b)=>(a.sort||0)-(b.sort||0))).filter(r=>!REPEAT.has(r.id)&&!(SOLO.has(r.id)&&r.package!==pack)).map(r=>({...r}));
  for(const [from,to] of Object.entries(UPGRADE)){const a=out.find(r=>r.id===from),b=out.find(r=>r.id===to);if(a&&b){if(!b.size)b.size=a.size;if(!b.brand)b.brand=a.brand;out=out.filter(r=>r!==a);}}
  return out;
 }
@@ -139,7 +143,7 @@ function build(o){
  if(!Number.isFinite(adj))throw new Error('加减价请填数字');
  if(area>H.area&&blank)throw new Error(`${H.n}起价按约 ${num(H.area)} 平方尺算，这间屋比较大，请填要加多少；不加就填 0`);
  if(cents(price)+cents(adj)<=0)throw new Error('减价后合同价要大过 0');
- const list=items(o.home,o.pack,o.rows),lines=list.map(toLine),plan=planName(o.home,o.pack),out=heads({home:o.home,pack:o.pack,price,area,adj,...notIn(o.home,o.pack)}),head=out[0];
+ const list=items(o.home,o.pack,o.rows),lines=list.map(r=>{const l=toLine(r);delete l.worth;return l;}),plan=planName(o.home,o.pack),out=heads({home:o.home,pack:o.pack,price,area,adj,...notIn(o.home,o.pack)}),head=out[0];
  const net=(cents(price)+cents(adj))/100,noSize=o.rows?.length?list.filter((r,i)=>lines[i].kind==='custom'&&!r.size).map(r=>r.item):[],warnings=[`由套餐「${plan}」带入，共 ${lines.length} 项；请核对清单、尺寸和付款计划`];
  if(!o.rows?.length)warnings.push('套餐的尺寸和数量还没放进数据库，这张清单没有尺寸，请量尺后补上');
  else if(noSize.length)warnings.push(`还没写尺寸，请量尺后补上：${noSize.join('；')}`);
@@ -152,18 +156,21 @@ function build(o){
 // k = { home, pack, price, area, adjust, items（清单，和整装订单同一个格式）, pays:[{name,en,pct}], not, not_en }：员工改的都存在这里；
 // 报价单、客户链接和转整装订单都从 k 算，所以三边的项目、总价和付款一定一样。金额都取整到 RM 1，和报价器其他方案一样。
 // 「价值」只给客户比较看，不算进总价、付款和订单。默认数字由用户定，没有定就留空，不要自己编；单价明细不要写在这个公开文件里
-const VALUES={'terrace-s':76400}; // 用户 2026-12-27 照自己平时的单价算的，已含全屋垃圾清运和地面保护；要改数字只改这里
+const VALUES={'terrace-s':79400}; // 用户 2026-12-27 照自己平时的单价算的，已含全屋垃圾清运、地面保护和赠送的设计费；要改数字只改这里
+const REV=2,OLD_VALUES={'terrace-s':76400}; // 默认数字或项目再改时：REV 加 1，旧数字写进 OLD_VALUES
 const valueOf=k=>Math.max(0,whole(k.value));
 // 加「价值」和后来加的项目以前选好的套餐：打开时补上一次；员工之后删掉或清空，不会再补
 function refresh(k){
- if(!k||k.value!==undefined)return k;
- k.value=VALUES[k.home+'-'+k.pack]||'';
+ if(!k||k.rev>=REV)return k;
+ // 还是旧的默认数字、员工又没改过内容的，跟着换；改过的不动
+ const c=k.home+'-'+k.pack,old=k.value===undefined||(!k.edited&&OLD_VALUES[c]&&whole(k.value)===OLD_VALUES[c]);k.rev=REV;if(!old)return k;
+ k.value=VALUES[c]||'';
  for(const r of items(k.home,k.pack,null))if(ADDED.includes(r.id)&&!k.items.some(l=>l.id===r.id.toUpperCase()))k.items.push(toLine(r));
  return k;
 }
 function pick(home,pack,book){
  const list=items(home,pack,book?.rows),pays=payments(1000,list.some(r=>/铺地砖|加建/.test(r.item))).map(p=>{const m=/^(.*)（(\d+)%）$/.exec(p.name);return {name:m[1],en:PAY_EN[m[1]]||'',pct:Number(m[2])};});
- return {home,pack,price:priceOf(home,pack,book?.prices)||'',value:VALUES[home+'-'+pack]||'',area:'',adjust:'',items:list.map(toLine),pays,...notIn(home,pack)};
+ return {rev:REV,home,pack,price:priceOf(home,pack,book?.prices)||'',value:VALUES[home+'-'+pack]||'',area:'',adjust:'',items:list.map(toLine),pays,...notIn(home,pack)};
 }
 const whole=v=>Math.round(Number(String(v??'').replace(/[^\d.-]/g,''))||0);
 const qtyOf=l=>Math.max(0,Math.round((Number(l.qty)||0)*100)/100),lineRM=l=>Math.floor(cents(qtyOf(l)*Math.max(0,whole(l.rate)))/100+1e-9);
@@ -191,7 +198,7 @@ function problems(k){
 // 报价器 → 整装订单
 function snapshot(k){
  const F=figures(k),area=whole(k.area),plan=planName(k.home,k.pack);
- const lines=[...heads({home:k.home,pack:k.pack,price:F.price,area,adj:F.add,not:k.not,not_en:k.not_en}),...k.items.map((l,i)=>{const rate=Math.max(0,whole(l.rate)),x={...l,id:l.id||'X'+(i+1),qty:qtyOf(l),unit:l.unit||'项',rate,warranties:(l.warranties||[{component:'质保待核对',years:null,source:'由套餐转入，按签署合同核对'}]).map(w=>({...w}))};if(rate>0)delete x.included;else x.included=true;return x;})];
+ const lines=[...heads({home:k.home,pack:k.pack,price:F.price,area,adj:F.add,not:k.not,not_en:k.not_en}),...k.items.map((l,i)=>{const rate=Math.max(0,whole(l.rate)),x={...l,id:l.id||'X'+(i+1),qty:qtyOf(l),unit:l.unit||'项',rate,warranties:(l.warranties||[{component:'质保待核对',years:null,source:'由套餐转入，按签署合同核对'}]).map(w=>({...w}))};delete x.worth;if(rate>0){delete x.included;if(x.free){delete x.free;x.kind='work';}}else if(!x.free)x.included=true;return x;})];
  const gross=lines.reduce((t,l)=>t+cents(l.qty*l.rate),0),p=problems(k);
  return {lines,discount:(gross-cents(F.total))/100,net:F.total,signed_on:'',source_text:'',contract_path:'',
   payments:F.pay.filter(p=>p.amt>0).map(p=>({name:`${p.name}（${p.pct}%）`,amount:p.amt,...(p.en?{en:`${p.en} (${p.pct}%)`}:{})})),
@@ -201,7 +208,7 @@ function snapshot(k){
 // 给客户看的内容：只有项目、用料、尺寸、数量、总价、不含什么和付款；中英文都带，客户自己可以切换
 function share(k){
  const F=figures(k),H=HOMES[k.home],P=PACKS[k.pack],area=whole(k.area);
- const it=l=>({name:l.name,en:l.en||'',spec:l.spec||'',spec_en:l.spec?l.spec_en||'':'',group:l.group||'',group_en:l.group_en||GROUP_EN[l.group]||'',qty:qtyOf(l),unit:l.unit||'项',unit_en:UNITS[l.unit]||''});
+ const it=l=>({name:l.name,en:l.en||'',spec:l.spec||'',spec_en:l.spec?l.spec_en||'':'',group:l.group||'',group_en:l.group_en||GROUP_EN[l.group]||'',qty:qtyOf(l),unit:l.unit||'项',unit_en:UNITS[l.unit]||'',...(l.free&&!lineRM(l)?{gift:true,worth:whole(l.worth)}:{})});
  return {total:F.total,...(F.off?{orig:F.total+F.off,offs:[{name:'优惠',amount:F.off}]}:{}),
   package:{name:planName(k.home,k.pack),en:`${H.en} ${P[0]} package`,home:H.n,home_en:H.en,area,base:`起价按约 ${num(H.area)} 平方尺、${H.ex}计算`,base_en:`Starting price is based on about ${num(H.area)} sq ft, ${H.exEn}`,price:F.price,add:F.add,...(F.value?{value:F.value,save:F.save}:{}),
    items:k.items.filter(l=>!lineRM(l)).map(it),extra:k.items.filter(l=>lineRM(l)).map(l=>({...it(l),price:whole(l.rate),amount:lineRM(l)})),not:k.not||'',not_en:k.not?k.not_en||'':''},
@@ -236,7 +243,7 @@ function draw(){
  ${H&&st.pack?`<div class="grid">${base?'':`<label>套餐价 RM<input data-f="price" type="number" min="0.01" step="0.01" inputmode="decimal" value="${esc(keep.price??'')}"></label>`}
   <label>这间屋约几平方尺<input data-f="area" type="number" min="1" step="1" inputmode="numeric" value="${esc(keep.area??'')}"></label>
   <label>加价或减价 RM（减价前面写 -）<input data-f="adjust" type="number" step="0.01" value="${esc(keep.adjust??'')}"></label></div>
-  <details><summary>这个套餐做什么（${items(st.home,st.pack,st.rows).length} 项）</summary><ol class="pk-list">${items(st.home,st.pack,st.rows).map(toLine).map(l=>`<li><b>${esc(l.name)}</b>${l.qty>1?` · ${esc(l.qty)} ${esc(l.unit)}`:''}${l.spec?`<small>${esc(l.spec)}</small>`:''}</li>`).join('')}</ol></details>
+  <details><summary>这个套餐做什么（${items(st.home,st.pack,st.rows).length} 项）</summary><ol class="pk-list">${items(st.home,st.pack,st.rows).map(toLine).map(l=>`<li><b>${esc(l.name)}</b>${l.qty>1?` · ${esc(l.qty)} ${esc(l.unit)}`:''}${l.free?' · 赠送':''}${l.spec?`<small>${esc(l.spec)}</small>`:''}</li>`).join('')}</ol></details>
   <p data-sum class="pk-sum" aria-live="polite"></p><button type="button" data-use>带入这个套餐</button>`:''}<p data-err class="error" role="alert"></p>`;
  sum();
 }
@@ -255,5 +262,7 @@ function bind(el){
   else if('use' in d){let s;try{s=build(form());}catch(x){el.querySelector('[data-err]').textContent=x.message;return;}st.open=false;if(ctx.onPick(s)===false)st.open=true;} // 先收起再带入，页面才会停在客户资料
  });
 }
-return {HOMES,PACKS,ORDER,ROWS,REPEAT,UPGRADE,pick,figures,problems,snapshot,share,lineRM,whole,valueOf,refresh,items,toLine,priceOf,payments,build,sizeEn,specEn,render,bind,preset,clear};
+// 赠送项目给客户看的写法
+const giftText=(worth,en)=>(en?'Free':'赠送')+(worth>0?en?` (worth RM ${num(worth)})`:`（价值 RM ${num(worth)}）`:'');
+return {HOMES,PACKS,ORDER,ROWS,REPEAT,UPGRADE,giftText,pick,figures,problems,snapshot,share,lineRM,whole,valueOf,refresh,items,toLine,priceOf,payments,build,sizeEn,specEn,render,bind,preset,clear};
 });

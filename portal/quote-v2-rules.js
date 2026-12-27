@@ -832,7 +832,8 @@
   const pkgOf = (project, planId) => activePlan(project, planId)?.pkg || null;
   function pkgLines(k) {
     const stage = { custom: 'custom', stock: 'equip', gift: 'soft' };
-    return PKG().snapshot(k).lines.map(l => ({ roomId: '', room: l.group || '整装套餐', code: 'custom_item', custom: true, pkg: true, included: !!l.included, pack: 'package', from: '整装套餐', name: l.name, en: l.en || '', spec: l.spec || '', spec_en: l.spec_en || '', stage: stage[l.kind] || 'prep', qty: l.qty, unitName: l.unit, unit: l.rate, total: PKG().lineRM(l), formula: '', tbd: [], priceTbd: [], ref: [], nameKey: 'pkg:' + l.id }));
+    const S = PKG().snapshot(k).lines, at = S.length - k.items.length; // 前面是套餐价、加价两行，后面和 k.items 一一对应
+    return S.map((l, i) => ({ roomId: '', room: l.group || '整装套餐', room_en: l.group_en || '', code: 'custom_item', custom: true, pkg: true, included: !!l.included, ...(l.free ? { pkgFree: true, pkgWorth: PKG().whole(k.items[i - at].worth) } : {}), pack: 'package', from: '整装套餐', name: l.name, en: l.en || '', spec: l.spec || '', spec_en: l.spec_en || '', stage: stage[l.kind] || 'prep', qty: l.qty, unitName: l.unit, unit: l.rate, total: PKG().lineRM(l), formula: '', tbd: [], priceTbd: [], ref: [], nameKey: 'pkg:' + l.id }));
   }
   function pkgTotals(k, lines, s) {
     const F = PKG().figures(k), direct = lines.reduce((t, l) => t + l.total, 0);
