@@ -43,6 +43,8 @@ const ROWS=[
  row('terrace-s-08','柜子五金','Cabinet hardware',['悍高','HIGOLD'],'悍高','stock',W),
  row('terrace-s-09','雷士筒灯','NVC downlights',['含灯位布线','Wiring included'],'','stock','灯具'),
  row('terrace-s-10','全屋室内油漆','Interior paint throughout',PT,'','work','油漆'),
+ row('terrace-s-11','全屋垃圾清运','Whole-house debris removal',null,'','work','保护清洁'),
+ row('terrace-s-12','地面保护','Floor protection',null,'','work','保护清洁'),
  row('terrace-h-02','后面加建，湿厨房变大','Rear extension for a bigger wet kitchen',null,'','work','加建泥水'),
  row('terrace-h-03','加建的图则和申请','Extension plans and application',null,'','work','加建泥水'),
  row('terrace-h-04','小改动：打通墙，加隔墙','Small changes: open up a wall, add a partition wall',null,'','work','加建泥水'),
@@ -99,9 +101,11 @@ function toLine(r){
  if(spec&&parts.every(p=>p[1]))l.spec_en=parts.map(p=>p[1]).join(' · ');
  return l;
 }
+// 用户后来加进套餐、数据库还没有的项目（2026-12-27：排屋「还有全屋垃圾费」「地面保护费」）；数据库有了同一个编号就用数据库的
+const ADDED=['terrace-s-11','terrace-s-12'];
 // 一个套餐实际要做的全部项目。rows 是数据库读回来的；没有就用上面公开的名称
 function items(home,pack,rows){
- const src=(rows&&rows.length?rows:ROWS.map(r=>({...r,home:r.id.split('-')[0],package:r.id.split('-')[1],size:'',qty:''}))).filter(r=>r.home===home),chain=ORDER.slice(0,ORDER.indexOf(pack)+1);
+ const own=r=>({...r,home:r.id.split('-')[0],package:r.id.split('-')[1],size:'',qty:''}),src=(rows&&rows.length?[...rows,...ADDED.filter(id=>!rows.some(r=>r.id===id)).map(id=>({...own(KNOWN[id]),sort:999}))]:ROWS.map(own)).filter(r=>r.home===home),chain=ORDER.slice(0,ORDER.indexOf(pack)+1);
  let out=chain.flatMap(p=>src.filter(r=>r.package===p).sort((a,b)=>(a.sort||0)-(b.sort||0))).filter(r=>!REPEAT.has(r.id)).map(r=>({...r}));
  for(const [from,to] of Object.entries(UPGRADE)){const a=out.find(r=>r.id===from),b=out.find(r=>r.id===to);if(a&&b){if(!b.size)b.size=a.size;if(!b.brand)b.brand=a.brand;out=out.filter(r=>r!==a);}}
  return out;
@@ -148,8 +152,15 @@ function build(o){
 // k = { home, pack, price, area, adjust, items（清单，和整装订单同一个格式）, pays:[{name,en,pct}], not, not_en }：员工改的都存在这里；
 // 报价单、客户链接和转整装订单都从 k 算，所以三边的项目、总价和付款一定一样。金额都取整到 RM 1，和报价器其他方案一样。
 // 「价值」只给客户比较看，不算进总价、付款和订单。默认数字由用户定，没有定就留空，不要自己编；单价明细不要写在这个公开文件里
-const VALUES={};
-const valueOf=k=>k.value===undefined?VALUES[k.home+'-'+k.pack]||0:Math.max(0,whole(k.value));
+const VALUES={'terrace-s':76400}; // 用户 2026-12-27 照自己平时的单价算的，已含全屋垃圾清运和地面保护；要改数字只改这里
+const valueOf=k=>Math.max(0,whole(k.value));
+// 加「价值」和后来加的项目以前选好的套餐：打开时补上一次；员工之后删掉或清空，不会再补
+function refresh(k){
+ if(!k||k.value!==undefined)return k;
+ k.value=VALUES[k.home+'-'+k.pack]||'';
+ for(const r of items(k.home,k.pack,null))if(ADDED.includes(r.id)&&!k.items.some(l=>l.id===r.id.toUpperCase()))k.items.push(toLine(r));
+ return k;
+}
 function pick(home,pack,book){
  const list=items(home,pack,book?.rows),pays=payments(1000,list.some(r=>/铺地砖|加建/.test(r.item))).map(p=>{const m=/^(.*)（(\d+)%）$/.exec(p.name);return {name:m[1],en:PAY_EN[m[1]]||'',pct:Number(m[2])};});
  return {home,pack,price:priceOf(home,pack,book?.prices)||'',value:VALUES[home+'-'+pack]||'',area:'',adjust:'',items:list.map(toLine),pays,...notIn(home,pack)};
@@ -244,5 +255,5 @@ function bind(el){
   else if('use' in d){let s;try{s=build(form());}catch(x){el.querySelector('[data-err]').textContent=x.message;return;}st.open=false;if(ctx.onPick(s)===false)st.open=true;} // 先收起再带入，页面才会停在客户资料
  });
 }
-return {HOMES,PACKS,ORDER,ROWS,REPEAT,UPGRADE,pick,figures,problems,snapshot,share,lineRM,whole,valueOf,items,toLine,priceOf,payments,build,sizeEn,specEn,render,bind,preset,clear};
+return {HOMES,PACKS,ORDER,ROWS,REPEAT,UPGRADE,pick,figures,problems,snapshot,share,lineRM,whole,valueOf,refresh,items,toLine,priceOf,payments,build,sizeEn,specEn,render,bind,preset,clear};
 });

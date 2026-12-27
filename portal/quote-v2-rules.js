@@ -1244,6 +1244,7 @@
   // 旧草稿迁移：原来「地砖/木地板」「平顶/造型吊顶」「刷漆」是范围卡片，现在材料移到选材
   function migrate(project) {
     const pl = plans(project)[0];
+    plans(project).forEach(p => { if (p.pkg) PKG().refresh(p.pkg); });
     project.rooms.forEach(r => {
       // 门数 → 逐樘门（默认 3×7 尺）
       if (!Array.isArray(r.doorList)) r.doorList = Array.from({ length: Math.max(0, Math.round(num(r.doors))) }, () => ({ w: 3, h: 7 }));
