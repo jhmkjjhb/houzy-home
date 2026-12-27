@@ -7398,7 +7398,7 @@ function renderPaymentPanel(o, payments, fin) {
   // 少收转到后面的钱，各期调整加起来是 0；补录加的钱大于 0
   const extraName = adjust.reduce((a, b) => a + b, 0) > 0.004 ? '补录款' : '余款';
   const firstDue  = Array.from({ length: n }, (_, i) => i + 1).find(q => !fullPays.some(p => p.seq === q));
-  let recordedSoFar = 0;
+  let recordedSoFar = 0, gotTotal = 0;
   let left = cents(Number(o.amount) - (payments || []).reduce((s, p) => s + Number(p.amount || 0), 0)); // 整张单还欠的
   const rows = Array.from({ length: n }, (_, i) => {
     const seq     = i + 1;
@@ -7409,6 +7409,7 @@ function renderPaymentPanel(o, payments, fin) {
     // 这一期应收；没收齐时，还差 = 应收 - 已经先收的
     const planAmt = paid && paid.amount != null ? got : i === n - 1 ? cents(o.amount - recordedSoFar) : cents(cents(baseAmt * pct / 100) + adjust[i]);
     recordedSoFar += planAmt;
+    gotTotal += paid ? planAmt : got;
     const instAmt = paid ? planAmt : Math.max(0, Math.min(cents(planAmt - got), left));
     if (!paid) left = cents(left - instAmt);
     if (!paid) unpaid.push({ seq, amt: instAmt, stage: stages[i], extra: pct === 0 ? extraName : '' });
@@ -7433,7 +7434,8 @@ function renderPaymentPanel(o, payments, fin) {
           <span class="${pendingVerify?'text-amber-500':'text-green-500'} text-base">${pendingVerify?'⏳':'✅'}</span>
           <div>
             <div class="text-sm font-medium text-gray-800">${n > 1 ? payTermName(seq, pct, extraName) : '全款'}</div>
-            ${recs.length > 1 ? `<div class="text-xs text-gray-400">共 ${fmtAmt(planAmt, currency)}，分 ${recs.length} 次收齐</div>` : ''}
+            <div class="text-xs text-gray-400">应收 ${fmtAmt(planAmt, currency)} · 已收 ${fmtAmt(planAmt, currency)}</div>
+            ${recs.length > 1 ? `<div class="text-xs text-gray-400">分 ${recs.length} 次收齐</div>` : ''}
             ${recLines}
           </div>
         </div>
@@ -7446,7 +7448,7 @@ function renderPaymentPanel(o, payments, fin) {
           <span class="text-gray-300 text-base">◯</span>
           <div>
             <div id="pay-term-${seq}" class="text-sm font-medium text-gray-800">${n > 1 ? payTermName(seq, pct, extraName) : '全款'}</div>
-            <div class="text-xs text-gray-400">应收 ${fmtAmt(planAmt, currency)}</div>
+            <div class="text-xs text-gray-400">应收 ${fmtAmt(planAmt, currency)}${recs.length ? '' : ` · 已收 ${fmtAmt(0, currency)}`}</div>
             ${recs.length ? `${recLines}<div class="text-xs font-medium" style="color:#b45309">已收 ${fmtAmt(got, currency)}，还差 ${fmtAmt(instAmt, currency)}</div>` : ''}
             ${adjust[i] > 0 && pct > 0 ? `<div class="text-xs" style="color:#b45309">${extraName === '补录款' ? '含补录加的' : '含前面少收的'} ${fmtAmt(adjust[i], currency)}</div>` : ''}
             ${seq > 1 && stages[i] ? (canStage && pct > 0
@@ -7524,6 +7526,7 @@ function renderPaymentPanel(o, payments, fin) {
       <h3 class="font-semibold text-gray-800">付款进度</h3>
       ${badge}
     </div>
+    <div id="pay-total" class="text-xs text-gray-500 mb-3">应收合计 ${fmtAmt(o.amount, currency)} · 已收 ${fmtAmt(cents(gotTotal), currency)}${['cancelled', 'closed'].includes(o.status) ? '' : ` · 还欠 ${fmtAmt(Math.max(0, cents(Number(o.amount) - gotTotal)), currency)}`}</div>
     ${finRefundNote(fin, currency)}
     ${collectionBanner}
     ${stageUnset}
