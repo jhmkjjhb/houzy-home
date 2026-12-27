@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-pg="bathroom-tenne">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,14 +12,14 @@
   <link rel="stylesheet" href="/site.css?v=menu-20261220g">
   <style>
     *{box-sizing:border-box} html{scroll-behavior:smooth;scroll-padding-top:90px} body{margin:0;font:300 16px/1.8 var(--sans)} a{color:inherit} img{display:block;width:100%} figure{margin:0}
-    .bar{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:20px clamp(18px,4vw,56px);background:var(--bg);border-bottom:1px solid var(--rule)} .bar-r{display:flex;align-items:center;gap:16px}
-    .wrap{max-width:1240px;margin:0 auto;padding-inline:clamp(18px,4vw,56px)} .sec{padding-block:clamp(56px,7vw,96px)} .sec+.sec{padding-top:0}
+    .bar{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:20px clamp(16px,4vw,56px);background:var(--bg);border-bottom:1px solid var(--rule)} .bar-r{display:flex;align-items:center;gap:16px}
+    .wrap{max-width:1240px;margin:0 auto;padding-inline:clamp(16px,4vw,56px)} .sec{padding-block:clamp(56px,7vw,96px)} .sec+.sec{padding-top:0}
     h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:.04em;margin:0;text-wrap:balance} h2{font-size:clamp(28px,3.2vw,42px);line-height:1.35}
     .k{font-size:13px;letter-spacing:.14em;color:#9a7a48;margin:0 0 10px} [data-time="night"] .k{color:#c8a96e} .sub{color:var(--soft);max-width:36em;margin:8px 0 30px}
     .tabs{display:flex;gap:28px;margin:0 0 22px;border-bottom:1px solid var(--rule)} .tabs a{padding:14px 0 12px;text-decoration:none;color:var(--soft);border-bottom:2px solid transparent;margin-bottom:-1px} .tabs a[aria-current]{color:var(--ink);border-color:#b08d57}
     .top{padding-top:10px;padding-bottom:26px} .tabs{margin-bottom:26px} .top .hh{display:grid;grid-template-columns:auto minmax(0,24em);justify-content:space-between;align-items:end;gap:14px 40px} .top h1{font-size:clamp(32px,3.6vw,52px);line-height:1.3} .top .hh p:last-child{color:var(--soft);margin:0 0 8px}
 
-    .room{position:relative;max-width:1128px;margin:0 auto;background:#1b1916;overflow:hidden;aspect-ratio:16/9;max-height:max(420px,calc(100vh - 330px));width:calc(100% - 2*clamp(18px,4vw,56px))} .room img{position:absolute;inset:0;height:100%;object-fit:cover;object-position:50% 55%;opacity:0;transition:opacity .9s} .room img.on{opacity:1}
+    .room{position:relative;max-width:1128px;margin:0 auto;background:#1b1916;overflow:hidden;aspect-ratio:16/9;max-height:max(420px,calc(100vh - 330px));width:calc(100% - 2*clamp(16px,4vw,56px))} .room img{position:absolute;inset:0;height:100%;object-fit:cover;object-position:50% 55%;opacity:0;transition:opacity .9s} .room img.on{opacity:1}
     .room button{position:absolute;top:50%;width:52px;height:52px;margin-top:-26px;border:0;background:rgba(20,18,14,.45);color:#fff;cursor:pointer} .room button:hover{background:rgba(20,18,14,.75)} .room svg{display:block;width:22px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.6} #prev{left:0} #next{right:0}
     .plate{display:grid;grid-template-columns:auto 1fr auto;gap:10px clamp(24px,4vw,60px);align-items:center;padding-block:22px 20px;min-height:112px} .plate h2{font-size:clamp(28px,3vw,40px);line-height:1.25} .plate h2 small{display:block;font:300 14px/1.5 "Outfit",sans-serif;letter-spacing:.08em;color:var(--soft)} .plate dl{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:0 clamp(20px,3vw,44px);margin:0} .plate dt{font-size:14px;color:var(--soft)} .plate dd{margin:0;line-height:1.5}
     .go{display:inline-block;background:#008069;color:#fff;text-decoration:none;border-radius:8px;padding:11px 20px;white-space:nowrap}
@@ -35,7 +35,7 @@
     .walls{display:grid;grid-template-columns:1.77fr 1.35fr;gap:20px} .walls img{height:clamp(200px,29vw,360px);object-fit:cover} .walls figcaption{padding-top:10px;color:#d5d3c5;font-size:15px} .mods{list-style:none;margin:26px 0 0;padding:14px 0 0;border-top:1px solid rgba(244,239,228,.2);display:flex;flex-wrap:wrap;gap:6px 34px;font:400 18px/1.6 var(--serif)}
     .kit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px 18px} .kit .big{grid-column:1/-1} .kit img{aspect-ratio:4/5;object-fit:cover} .kit .big img{aspect-ratio:2/1;object-position:50% 70%}
     .end{padding:0 0 clamp(56px,7vw,100px);text-align:center} .end h2{margin-bottom:24px}
-    @media(max-width:899px){.room{aspect-ratio:4/3;width:100%;max-height:none} .plate{grid-template-columns:1fr auto;min-height:0} .plate dl{grid-column:1/-1;grid-row:2;gap:4px 22px;font-size:15px} .rail{display:flex;overflow-x:auto;margin:0 calc(-1*clamp(18px,4vw,56px));padding:4px clamp(18px,4vw,56px) 12px;scroll-padding:18px} .rail button{flex:0 0 112px} .near{grid-template-columns:1fr 1fr;gap:26px 14px} .near figure:first-child{grid-column:1/-1;grid-row:auto} .near figure:first-child img{flex:none;height:auto;aspect-ratio:4/3} .mr{grid-template-columns:1fr;gap:12px} .sw{display:flex;overflow-x:auto;margin-right:calc(-1*clamp(18px,4vw,56px));padding-bottom:6px} .sw span{flex:0 0 84px} .taps{grid-template-columns:repeat(3,1fr)} .own+ol{grid-template-columns:1fr 1fr} .more{grid-template-columns:1fr 1fr;gap:24px 14px}}
+    @media(max-width:899px){.room{aspect-ratio:4/3;width:100%;max-height:none} .plate{grid-template-columns:1fr auto;min-height:0} .plate dl{grid-column:1/-1;grid-row:2;gap:4px 22px;font-size:15px} .rail{display:flex;overflow-x:auto;margin:0 calc(-1*clamp(16px,4vw,56px));padding:4px clamp(16px,4vw,56px) 12px;scroll-padding:18px} .rail button{flex:0 0 112px} .near{grid-template-columns:1fr 1fr;gap:26px 14px} .near figure:first-child{grid-column:1/-1;grid-row:auto} .near figure:first-child img{flex:none;height:auto;aspect-ratio:4/3} .mr{grid-template-columns:1fr;gap:12px} .sw{display:flex;overflow-x:auto;margin-right:calc(-1*clamp(16px,4vw,56px));padding-bottom:6px} .sw span{flex:0 0 84px} .taps{grid-template-columns:repeat(3,1fr)} .own+ol{grid-template-columns:1fr 1fr} .more{grid-template-columns:1fr 1fr;gap:24px 14px}}
     @media(max-width:899px){.walls{grid-template-columns:1fr} .walls img{height:auto} .kit{grid-template-columns:1fr 1fr;gap:24px 14px}}
     @media(max-width:560px){.det{grid-template-columns:1fr} .det .full img{aspect-ratio:3/2}
       .own{grid-template-columns:1fr 1fr} .own img:first-child{grid-column:1/-1} .room button{width:44px;height:44px;margin-top:-22px} .plate dl{grid-template-columns:auto auto} .tabs{gap:22px;font-size:15px} .tabs a{white-space:nowrap}}
@@ -80,28 +80,29 @@
         }, true);
       })();
     </script>
+  <link rel="stylesheet" href="/look.css?v=20261227n">
 </head>
 <body>
   <div class="bar"><a class="brand" href="/" aria-label="HOUZY HOME"><span class="lockup"></span></a><span class="bar-r"><a class="back" href="/">返回首页</a><span class="lang"></span></span></div>
   <main>
     <div class="wrap top"><nav class="tabs" aria-label="浴室柜系列"><a href="/bathroom.html">不锈钢系列</a><a href="/bathroom-raze.html">RAZE 系列</a><a href="/bathroom-tenne.html" aria-current="page">TENNE 系列</a></nav>
-      <div class="hh"><div><p class="k">TENNE 高端系列</p><h1>从洗手台，到整面墙</h1></div><p>点下面的名字，换一间浴室看。往下还有整面墙定制、浴缸和马桶。</p></div></div>
+      <div class="hh"><div><p class="k">TENNE 高端卫浴</p><h1>从洗手台，到整面墙</h1></div><p>点下面的名字，换一间浴室看。往下还有整面墙定制、浴缸和马桶。</p></div></div>
     <div class="room" id="room" role="group" aria-label="浴室场景"><button id="prev" aria-label="上一款"><svg viewBox="0 0 24 24"><path d="M15 4L7 12l8 8"/></svg></button><button id="next" aria-label="下一款"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button></div>
     <div class="wrap"><div class="plate"><h2 id="nm" aria-live="polite"></h2><dl id="sp"></dl><a class="go" id="ask" target="_blank" rel="noopener">问这一款</a></div>
       <div class="width" id="width"><span>台面放得下多宽？</span></div><div class="rail" id="rail"></div></div>
 
-    <section class="wrap sec"><p class="k">01 · 走近看</p><h2>柜身细节</h2><p class="ti">一体盆好擦，抽屉分格好找，镜柜里还能放冷藏格。</p>
+    <section class="mat"><div class="wrap"><h2>大定制</h2><p class="ti">洗手台、马桶、洗衣机、衣柜，排在同一面柜子里。</p>
+      <div class="walls"><figure><img src="/images/tenne/w-cream.webp" alt="奶油色整面墙柜，包含洗衣机、抽屉、洗手台和马桶" loading="lazy"><figcaption>洗衣机、抽屉、洗手台、马桶，从左排到右</figcaption></figure><figure><img src="/images/tenne/w-dark.webp" alt="灰色和木纹墙柜，包含马桶、发光置物格、洗手台和衣柜" loading="lazy"><figcaption>发光置物格，玻璃衣柜</figcaption></figure></div>
+      <ul class="mods"><li>台盆</li><li>盆柜</li><li>洗衣柜</li><li>衣柜</li><li>置物柜</li><li>附柜</li></ul></div></section>
+
+    <section class="wrap sec"><h2>柜身细节</h2><p class="ti">一体盆好擦，抽屉分格好找，镜柜里还能放冷藏格。</p>
       <div class="det">
         <figure><img src="/images/tenne/d-basin.webp" alt="米黄色一体盆，柜门是锯齿白橡纹，台面下有灯带" loading="lazy"><figcaption><b>一体盆和台下灯带</b>盆和台面同一个颜色</figcaption></figure>
         <figure><img src="/images/tenne/d-counter.webp" alt="牛油果绿浴室柜，两层抽屉拉开，里面有分格" loading="lazy"><figcaption><b>两层抽屉，里面分格</b>波西娅，牛油果绿</figcaption></figure>
         <figure class="full"><img src="/images/tenne/d-draw.webp" alt="深灰浴室柜和打开的镜柜，镜柜里有冷藏格" loading="lazy"><figcaption><b>镜柜打开就能拿</b>妮瑞莎，深灰布纹柜身</figcaption></figure>
       </div></section>
 
-    <section class="mat"><div class="wrap"><p class="k">02 · 用满一面墙</p><h2>大定制</h2><p class="ti">洗手台、马桶、洗衣机、衣柜，排在同一面柜子里。</p>
-      <div class="walls"><figure><img src="/images/tenne/w-cream.webp" alt="奶油色整面墙柜，包含洗衣机、抽屉、洗手台和马桶" loading="lazy"><figcaption>洗衣机、抽屉、洗手台、马桶，从左排到右</figcaption></figure><figure><img src="/images/tenne/w-dark.webp" alt="灰色和木纹墙柜，包含马桶、发光置物格、洗手台和衣柜" loading="lazy"><figcaption>发光置物格，玻璃衣柜</figcaption></figure></div>
-      <ul class="mods"><li>台盆</li><li>盆柜</li><li>洗衣柜</li><li>衣柜</li><li>置物柜</li><li>附柜</li></ul></div></section>
-
-    <section class="wrap sec"><p class="k">03 · 配齐一整间</p><h2>浴缸与马桶</h2><p class="ti">浴缸和落地盆可以做同一个颜色：都市灰、海盐灰、云杉绿、海棠红。</p>
+    <section class="wrap sec" id="soak"><h2>浴缸与马桶</h2><p class="ti">浴缸和落地盆可以做同一个颜色：都市灰、海盐灰、云杉绿、海棠红。</p>
       <div class="kit">
         <figure class="big"><img src="/images/tenne/t-grey.webp" alt="灰色浴缸和两个落地盆，绿色墙面" loading="lazy"><figcaption><b>独立浴缸和落地盆</b>浴缸长 1.25 至 1.71 米，共五种尺寸</figcaption></figure>
         <figure><img src="/images/tenne/t-red.webp" alt="海棠红浴缸和落地盆" loading="lazy"><figcaption><b>海棠红</b>墙面也配同一个颜色</figcaption></figure>
@@ -141,7 +142,8 @@
   <script src="/site-chrome.js?v=20261226e-20261221a" defer></script>
   <script src="/photo-guard.js" defer></script>
 <script src="/wa-float.js?v=20261224" defer></script>
-<script src="/hooks.js?v=20261227k" defer></script>
+<script src="/hooks.js?v=20261227n" defer></script>
+<script src="/hook-tools.js?v=20261227n" defer></script>
 <script src="/coupon.js?v=20261226j" defer></script>
 <script src="/ad-ref.js?v=ads-20261224" defer></script>
 </body>
