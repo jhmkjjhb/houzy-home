@@ -1,7 +1,7 @@
 // HOUZY HOME Service Worker
 // 版本号由 .githooks/pre-commit 自动注入(git 短 hash + 时间戳)
 // 改了此文件后请确保 hook 已启用:bash scripts/setup-pwa.sh
-const CACHE_VERSION = 'b96695d-20261227005915';
+const CACHE_VERSION = '8249978-20261227020510';
 const CACHE_NAME = 'houzy-' + CACHE_VERSION;
 
 // 安装时预缓存的基础资源(可选,首次安装就缓存)
