@@ -46,7 +46,7 @@
   "kitchen": {
     "k": "K",
     "ask": ["你好 HOUZY，我想问铝合金橱柜。", "你好 HOUZY，我想問鋁合金櫥櫃。", "Hi HOUZY, I would like to ask about aluminium kitchens.", "Hi HOUZY, saya nak tanya tentang kabinet dapur aluminium.", "สวัสดี HOUZY อยากสอบถามตู้ครัวอะลูมิเนียม"],
-    "own": {".kh .cta": "1", ".end .cta": "9"},
+    "own": {},
     "bands": [
       { "c": "2",
         "at": "#why",
@@ -55,14 +55,12 @@
         "b": ["发厨房照片", "發廚房照片", "Send kitchen photos", "Hantar gambar dapur", "ส่งรูปครัว"],
         "m": ["你好 HOUZY，我想换铝合金橱柜，先发厨房照片给你看。\n喜欢的风格：", "你好 HOUZY，我想換鋁合金櫥櫃，先發廚房照片給你看。\n喜歡的風格：", "Hi HOUZY, I would like aluminium kitchen cabinets. I'm sending photos of my kitchen first.\nStyle I like: ", "Hi HOUZY, saya mahu tukar kepada kabinet dapur aluminium. Saya hantar gambar dapur dahulu.\nGaya yang saya suka: ", "สวัสดี HOUZY อยากเปลี่ยนเป็นตู้ครัวอะลูมิเนียม จะส่งรูปครัวให้ดูก่อน\nสไตล์ที่ชอบ: "] },
       { "c": "3",
-        "at": "#layout",
+        "at": "#size",
         "t": ["量一下厨房的长和宽，就能问价", "量一下廚房的長和寬，就能問價", "Measure your kitchen, then ask for a price", "Ukur panjang dan lebar dapur, terus tanya harga", "วัดความยาวและความกว้างครัว ก็ถามราคาได้เลย"],
         "p": ["报价会把柜体、门板、台面和五金逐项列明，看得清楚再决定。", "報價會把櫃體、門板、台面和五金逐項列明，看得清楚再決定。", "The quote lists carcass, doors, worktop and hardware item by item, so you can see it all before deciding.", "Sebut harga menyenaraikan badan kabinet, pintu, permukaan kerja dan perkakasan satu persatu, supaya anda jelas sebelum buat keputusan.", "ใบเสนอราคาแยกรายการโครงตู้ หน้าบาน ท็อป และอุปกรณ์ ดูให้ชัดก่อนตัดสินใจ"],
         "b": ["发尺寸，领取橱柜报价", "發尺寸，領取櫥櫃報價", "Send sizes, get a kitchen quote", "Hantar ukuran, dapatkan harga dapur", "ส่งขนาด รับราคาตู้ครัว"],
         "m": ["你好 HOUZY，我想领取铝合金橱柜的报价。\n厨房长和宽：\n一字形、L 形、U 形还是中岛：", "你好 HOUZY，我想領取鋁合金櫥櫃的報價。\n廚房長和寬：\n一字形、L 形、U 形還是中島：", "Hi HOUZY, I would like a quote for an aluminium kitchen.\nKitchen length and width: \nStraight, L, U or island: ", "Hi HOUZY, saya mahu sebut harga kabinet dapur aluminium.\nPanjang dan lebar dapur: \nLurus, L, U atau island: ", "สวัสดี HOUZY ขอราคาตู้ครัวอะลูมิเนียม\nความยาวและความกว้างครัว: \nแบบตรง ตัว L ตัว U หรือมีไอส์แลนด์: "] }
-    ],
-    "bar": {"t": ["发一张厨房照片，先帮你配风格", "發一張廚房照片，先幫你配風格", "Send a kitchen photo and we'll suggest a style", "Hantar gambar dapur, kami cadangkan gaya", "ส่งรูปครัวมา เราช่วยเลือกสไตล์ให้"], "b": ["发厨房照片", "發廚房照片", "Send kitchen photos", "Hantar gambar dapur", "ส่งรูปครัว"], "m": ["你好 HOUZY，我想换铝合金橱柜，先发厨房照片给你看。\n喜欢的风格：", "你好 HOUZY，我想換鋁合金櫥櫃，先發廚房照片給你看。\n喜歡的風格：", "Hi HOUZY, I would like aluminium kitchen cabinets. I'm sending photos of my kitchen first.\nStyle I like: ", "Hi HOUZY, saya mahu tukar kepada kabinet dapur aluminium. Saya hantar gambar dapur dahulu.\nGaya yang saya suka: ", "สวัสดี HOUZY อยากเปลี่ยนเป็นตู้ครัวอะลูมิเนียม จะส่งรูปครัวให้ดูก่อน\nสไตล์ที่ชอบ: "]},
-    "msg": {"9": ["你好 HOUZY，我想换铝合金橱柜，先发厨房照片给你看。\n喜欢的风格：", "你好 HOUZY，我想換鋁合金櫥櫃，先發廚房照片給你看。\n喜歡的風格：", "Hi HOUZY, I would like aluminium kitchen cabinets. I'm sending photos of my kitchen first.\nStyle I like: ", "Hi HOUZY, saya mahu tukar kepada kabinet dapur aluminium. Saya hantar gambar dapur dahulu.\nGaya yang saya suka: ", "สวัสดี HOUZY อยากเปลี่ยนเป็นตู้ครัวอะลูมิเนียม จะส่งรูปครัวให้ดูก่อน\nสไตล์ที่ชอบ: "], "1": ["你好 HOUZY，我想预约上门量厨房。\n地区：\n方便的时间：", "你好 HOUZY，我想預約上門量廚房。\n地區：\n方便的時間：", "Hi HOUZY, I would like to book a measuring visit for my kitchen.\nArea: \nGood time: ", "Hi HOUZY, saya mahu tempah lawatan ukuran untuk dapur.\nKawasan: \nMasa sesuai: ", "สวัสดี HOUZY อยากนัดวัดหน้างานครัว\nพื้นที่: \nเวลาที่สะดวก: "]}
+    ]
   },
   "custom": {
     "k": "C",
@@ -238,7 +236,7 @@
     return [].some.call(document.querySelectorAll('.hk .hk-b,#hp-wa3,#hp-wa2,.hz-m.in,.end a,.c-close a'), function (e) { var r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; });
   }
   function remind() {
-    if (bar || !ready || hit() || !once()) return; removeEventListener('scroll', half); document.removeEventListener('mouseout', leave);
+    if (!P.bar || bar || !ready || hit() || !once()) return; removeEventListener('scroll', half); document.removeEventListener('mouseout', leave);
     bar = document.createElement('aside'); bar.className = 'hk-bar'; bar.innerHTML = '<p></p>' + btn(P.bar, '8') + '<button type="button">×</button>';
     document.body.appendChild(bar); say(); document.documentElement.classList.add('hk-on');
     var off = function () { bar.classList.remove('on'); document.documentElement.classList.remove('hk-on'); var b = bar; setTimeout(function () { b.remove(); }, 400); };
