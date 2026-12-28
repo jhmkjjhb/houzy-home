@@ -441,7 +441,8 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
       <div id="today-box" class="mb-6"></div>
       <div class="mb-6">
         <div class="hz-greet-label" data-i18n="dash_title">总览 Dashboard</div>
-        <div class="hz-greet-title" id="dash-greet">总览</div>
+        <div class="hz-greet-title" id="dash-greet" translate="no">&nbsp;</div>
+        <div class="text-sm text-gray-500 mt-1" id="dash-greet-say" translate="no"></div>
       </div>
       <div id="stats" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6"></div>
 
@@ -1160,7 +1161,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-<script src="ui-lang.js?v=20261224e"></script><script src="assistant.js?v=20261225c"></script><script src="staff-i18n-more.js?v=20261223c"></script><script src="staff-i18n-phrases.js?v=ai-20261224e"></script>
+<script src="staff-greeting.js?v=20261228a"></script><script src="ui-lang.js?v=20261224e"></script><script src="assistant.js?v=20261225c"></script><script src="staff-i18n-more.js?v=20261223c"></script><script src="staff-i18n-phrases.js?v=ai-20261224e"></script>
 <script src="renovation/store-performance.js?v=store-performance-20261025"></script><script src="renovation/order-list.js?v=status-del-20261203"></script>
 <script>
 // Excel、PDF、扫码这几个大工具很少用，用到时才下载，不拖慢打开后台
@@ -3069,6 +3070,14 @@ function _dashPeriodStart() {
   return { key:'month', start: new Date(now.getFullYear(), now.getMonth(), 1) };
 }
 
+// 首页问候（staff-greeting.js）：按时段随机一句；App 放着没关，回来时换成当下的时段
+function drawGreeting() {
+  const g = window.StaffGreeting?.get(profile?.name || '', currentLang); if (!g) return;
+  document.getElementById('dash-greet').textContent = g.hi;
+  document.getElementById('dash-greet-say').textContent = g.say;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && profile) drawGreeting(); });
+
 function renderDashboard() {
   const { key:pKey, start } = _dashPeriodStart();
   // 2026-06-25 以前的商品单都是测试，不计数；和数据库 _sales_from() 同一天
@@ -3098,9 +3107,7 @@ function renderDashboard() {
     ['已完成 / 质保',   done],
     [scope+'净收款（含整装）', '读取中…'],
   ];
-  const _h = new Date().getHours();
-  const _greet = _h<11?'早安':_h<13?'午安':_h<18?'下午好':'晚上好';
-  const _ge = document.getElementById('dash-greet'); if (_ge) _ge.textContent = `${_greet},${profile?.name||''}`;
+  drawGreeting();
   document.getElementById('stats').innerHTML = periodBar +
     cards.map(([lbl, v],index) => `
     <div class="card hz-kpi p-4">
