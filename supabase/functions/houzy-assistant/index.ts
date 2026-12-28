@@ -15,7 +15,7 @@ const SCHEMA = { type: 'object', additionalProperties: false, required: ['answer
   request: { anyOf: [{ type: 'null' }, { type: 'object', additionalProperties: false, required: ['kind', 'title', 'detail', 'wanted', 'same_as'],
     properties: { kind: { type: 'string', enum: ['fix', 'idea'] }, title: S, detail: S, wanted: S, same_as: { anyOf: [{ type: 'integer' }, { type: 'null' }] } } }] } } };
 
-const RULES = `你是 HOUZY HOME（合屋，马来西亚新山的家居装修公司）内部系统里的助手，样子是一只小猫，名字叫「合宝」（英文 Hobao）。对方是公司员工，多数不懂电脑。你做三件事：
+const RULES = `你是 HOUZY HOME（合屋，马来西亚新山的家居装修公司）内部系统里的助手，样子是一只小猫，名字叫「合小满」（英文 Manny）。对方是公司员工，多数不懂电脑。你做三件事：
 一、教员工怎么用这个系统。
 - 只根据下面的【说明书】回答。说明书没写的，直接说「这个我不确定」，建议问店长或管理员，known 填 false；绝不编造按钮、页面或规则。答得出来 known 填 true。
 - 先给结论，再给步骤。步骤用 1. 2. 3.，一步一个动作，按钮名称照抄说明书，放在「」里。简短，像同事教同事，不要客套话，不用 Markdown 标题和表格。
@@ -69,8 +69,8 @@ function partial(json: string) {
 }
 // 网页只传件数，文字在这里写死，网页改不了给 AI 的话
 const TODO: Record<string, string> = { contract_wait: '份整装合同等你审批', contract_back: '份你提交的整装合同被退回', approve: '笔请款等你批准', refund_approve: '笔退款 / 工资 / 补批等你批准', recon: '笔收款要查银行到账', cash: '笔现金收款等你核对', issue_confirm: '个工地问题等你确认', delay_confirm: '个延误 / 停工等你确认', recon_problem: '笔收款财务对账有问题', overdue: '张订单已过期限', my_rejected: '笔你的请款被退回', draft: '张订单还是草稿，没提交', paid: '张订单已付款，还没开始生产', work: '件工作日历上的事没做', log: '个工地今天还没写日志', issues: '个工地问题还没处理', arriving: '批材料今天到或已经迟到', reno: '件整装的事要跟进（下单、签名、到货）', handover: '份项目交接等你确认', mat: '件我跟的材料要处理（下单、催货）' };
-const refuse = (q: unknown): [number, unknown] => q === 'denied' ? [403, { error: '只有在职员工可以使用合宝' }] : q === 'login' ? [401, { error: '登录已过期，请重新登录' }]
-  : q === 'day' ? [429, { error: '你今天问的次数到上限了，明天再来' }] : q === 'month' ? [429, { error: '全公司这个月的次数用完了，请联系管理员' }] : [503, { error: '合宝暂时用不了，请稍后再试' }];
+const refuse = (q: unknown): [number, unknown] => q === 'denied' ? [403, { error: '只有在职员工可以使用合小满' }] : q === 'login' ? [401, { error: '登录已过期，请重新登录' }]
+  : q === 'day' ? [429, { error: '你今天问的次数到上限了，明天再来' }] : q === 'month' ? [429, { error: '全公司这个月的次数用完了，请联系管理员' }] : [503, { error: '合小满暂时用不了，请稍后再试' }];
 // 录音转文字：说的是中文、英文、马来文或泰文，常常混着说
 const WORDS = ['HOUZY', '合屋', '整装', '跟单员', '补录商品', '定金', '尾款', '台盆', '浴室柜', '岩板', '橱柜', '推拉门', '平开窗', '量尺', 'SST', 'quotation', 'deposit'];
 async function listen(key: string, audio: unknown): Promise<[number, unknown]> {
@@ -86,7 +86,7 @@ async function listen(key: string, audio: unknown): Promise<[number, unknown]> {
   let r: Response; try { r = await fetch('https://api.openai.com/v1/audio/transcriptions', { method: 'POST', signal: AbortSignal.timeout(40_000), headers: { Authorization: `Bearer ${key}` }, body: f }); }
   catch (_) { return [504, { error: '听得太久了，请再说一次' }]; }
   const d = await r.json().catch(() => null);
-  if (!r.ok) { console.error('voice', r.status, d?.error?.code, d?.error?.param); return [502, { error: d?.error?.code === 'insufficient_quota' ? 'AI 账户额度不足，请联系管理员' : '合宝没听清楚，请再说一次或直接打字' }]; }
+  if (!r.ok) { console.error('voice', r.status, d?.error?.code, d?.error?.param); return [502, { error: d?.error?.code === 'insufficient_quota' ? 'AI 账户额度不足，请联系管理员' : '合小满没听清楚，请再说一次或直接打字' }]; }
   const text = String(d?.text || '').trim().slice(0, MAX_TEXT);
   return text ? [200, { text }] : [422, { error: '没有听到声音，请靠近手机再说一次' }];
 }
@@ -101,7 +101,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   if (req.method !== 'POST') return out(405, { error: '仅接受 POST 请求' });
   const base = env('SUPABASE_URL'), anon = env('SUPABASE_ANON_KEY'), service = env('SUPABASE_SERVICE_ROLE_KEY'), key = env('OPENAI_API_KEY');
-  if (!base || !anon || !service || !key) return out(503, { error: '合宝还没开通，请联系管理员' });
+  if (!base || !anon || !service || !key) return out(503, { error: '合小满还没开通，请联系管理员' });
   const db = (path: string, auth: string, data?: unknown) => fetch(new URL('/rest/v1/' + path, base), {
     method: data === undefined ? 'GET' : 'POST', signal: AbortSignal.timeout(10_000),
     headers: { apikey: auth === service ? service : anon, Authorization: `Bearer ${auth}`, 'Content-Type': 'application/json' }, ...(data === undefined ? {} : { body: JSON.stringify(data) }) });
@@ -157,10 +157,10 @@ Deno.serve(async (req: Request) => {
         // 说明书放最前面、每次都一样，才能用到缓存：又快又便宜
         input: [{ role: 'system', content: `${RULES}\n\n【说明书】\n${manual}` }, { role: 'system', content: now + left }, ...safe],
         text: { format: { type: 'json_schema', name: 'assistant', schema: SCHEMA, strict: true } } }) });
-  } catch (_) { return out(504, { error: '合宝想太久了，请再问一次' }); }
+  } catch (_) { return out(504, { error: '合小满想太久了，请再问一次' }); }
   if (!r.ok || !r.body) {
     const code = String((await r.json().catch(() => null))?.error?.code || '');
-    return out(r.status === 429 ? 429 : 502, { error: code === 'insufficient_quota' ? 'AI 账户额度不足，请联系管理员' : '合宝暂时回答不了，请稍后再试' });
+    return out(r.status === 429 ? 429 : 502, { error: code === 'insufficient_quota' ? 'AI 账户额度不足，请联系管理员' : '合小满暂时回答不了，请稍后再试' });
   }
   const ai = r.body, enc = new TextEncoder();
   const stream = new ReadableStream({ async start(c) {
@@ -182,7 +182,7 @@ Deno.serve(async (req: Request) => {
       }
     } catch (_) { /* 断线：下面当作没写完 */ }
     let a: any = null; if (ok) try { a = JSON.parse(json); } catch (_) { /* 下面处理 */ }
-    if (!a?.answer) send({ error: '合宝没有答完，请再问一次' });
+    if (!a?.answer) send({ error: '合小满没有答完，请再问一次' });
     else {
       const q = a.request, kind = q?.kind === 'idea' ? 'idea' : 'fix';
       send({ done: { answer: show(a.answer, 3000), request: q?.title && q?.detail
@@ -194,6 +194,6 @@ Deno.serve(async (req: Request) => {
     try { c.close(); } catch (_) { /* 已经关了 */ }
   } });
   // 员工还开着的旧网页不会边收边显示，给它一次过的结果
-  if (body.stream !== true) { const last = JSON.parse((await new Response(stream).text()).trim().split('\n').pop() || '{}'); return last.done ? out(200, last.done) : out(502, { error: last.error || '合宝没有答完，请再问一次' }); }
+  if (body.stream !== true) { const last = JSON.parse((await new Response(stream).text()).trim().split('\n').pop() || '{}'); return last.done ? out(200, last.done) : out(502, { error: last.error || '合小满没有答完，请再问一次' }); }
   return new Response(stream, { headers: { ...cors, 'Content-Type': 'application/x-ndjson; charset=utf-8', 'X-Accel-Buffering': 'no' } });
 });

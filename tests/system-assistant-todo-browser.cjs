@@ -1,4 +1,4 @@
-// 合宝每天提醒没做完的事：只在当天第一次跳出来，数字留着；读不到时不能说「没有事」；清单上不出现客户和金额；手写单照片直接进「AI 开单」，由员工自己提交；没有开单权限的人看不到按钮。
+// 合小满每天提醒没做完的事：只在当天第一次跳出来，数字留着；读不到时不能说「没有事」；清单上不出现客户和金额；手写单照片直接进「AI 开单」，由员工自己提交；没有开单权限的人看不到按钮。
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),root=path.join(__dirname,'..');let n=0;const ok=(v,m)=>{assert(v,m);n++;};
 const fake=name=>`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="margin:0;background:#faf7f0"><div id="v-dashboard">首页</div><div id="v-create" class="hidden"><input id="c-name"></div><script>
 ${name==='staff.html'?"function goto(v){for(const k of ['dashboard','create'])document.getElementById('v-'+k).classList.toggle('hidden',k!==v);window.__goto=(window.__goto||0)+1;}function openAiOrder(){window.__ao=[];}async function aoAddFiles(f){for(const x of f)__ao.push([x.type,x.size]);}function aoRead(){window.__read=true;}if(location.search.includes('create'))setTimeout(()=>goto('create'),900);":''}
@@ -14,7 +14,7 @@ const open=async(o={},page='staff.html')=>{const c=await b.newContext({viewport:
    renovation_site_view:{follow:{todos:[1,2]}},work_items:none?[]:[{title:'打给 <b>客户'}],orders:none?[]:[{order_no:'T-1',status:'draft'},{order_no:'T-2',status:'paid'}]}[k]??(k==='houzy-assistant'?{done:{answer:'好',request:null}}:{}));});
  await p.goto('https://houzyhome.com/portal/'+page);return p;};
 const tip=p=>p.locator('.hzc-tip'),shot=(p,f)=>process.env.SHOT_DIR&&p.screenshot({path:`${process.env.SHOT_DIR}/${f}.png`});
-let p=await open();await tip(p).waitFor();ok((await tip(p).innerText()).includes('合宝：还有 11 件事没做'),'提醒件数 '+await tip(p).innerText());ok(await p.locator('.hzc-n').innerText()==='11','头上有数字');const r=await tip(p).boundingBox();ok(r.x>=0&&r.x+r.width<=390&&r.y>=0,'不出画面');await shot(p,'cat-todo-1');
+let p=await open();await tip(p).waitFor();ok((await tip(p).innerText()).includes('合小满：还有 11 件事没做'),'提醒件数 '+await tip(p).innerText());ok(await p.locator('.hzc-n').innerText()==='11','头上有数字');const r=await tip(p).boundingBox();ok(r.x>=0&&r.x+r.width<=390&&r.y>=0,'不出画面');await shot(p,'cat-todo-1');
 ok(p.calls.find(x=>x[0]==='orders')[1].includes('staff_id.eq.u1')&&p.calls.find(x=>x[0]==='work_items')[1].includes('owner_id=eq.u1'),'只看自己的单和自己的事');
 await tip(p).getByText('看看').click();const card=p.locator('.hzc-todo');let t=await card.innerText();for(const x of ['张订单已过期限','草稿','T-1','T-2','HZ-RC-3','HZ-RC-2','打给 <b>客户'])ok(t.includes(x),x);ok(!t.includes('陈大文')&&!/RM/.test(t),'没有客户和金额');
 ok((await card.locator('a').filter({hasText:'已过期限'}).getAttribute('href')).includes('filter=overdue')&&t.split('\n').filter(x=>x.includes('还没写日志')).length===1,'点了直达；跟单的工地不催写日志');ok(t.includes('我跟的材料')&&!t.includes('工地问题还没处理'),'跟单只提醒材料');await p.waitForTimeout(300);await shot(p,'cat-todo-2');
