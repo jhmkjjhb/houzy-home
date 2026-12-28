@@ -24,7 +24,7 @@
     var list = CASES.concat(sets.filter(function (s) { return s.kind === 'home'; }), sets.filter(function (s) { return s.kind === 'render'; }));
     var s = list.filter(function (x) { return x.id === cur; })[0] || list[0], same = pv._s && pv._s.id === s.id; cur = s.id; at = same ? Math.min(at, s.photos.length - 1) : 0; pv._s = s;
     var shown = open || list.indexOf(s) >= TOP ? list : list.slice(0, TOP), full = s.name + (s.area && s.name.indexOf(s.area) < 0 ? (/^zh/.test(document.documentElement.lang) ? '，' : ', ') + s.area : '');
-    pv.innerHTML = '<div class="vw"><div class="vs" tabindex="0" role="group" aria-label="' + esc(s.name) + '">' + s.photos.map(function (p) { return img(p, esc(word(p))); }).join('') + '</div><span class="im">' + esc(tag(s)) + '</span>' +
+    pv.innerHTML = '<div class="vw"><div class="vs" tabindex="0" role="group" aria-label="' + esc(s.name) + '">' + s.photos.map(function (p) { return img(p, esc(word(p))); }).join('') + '</div><span class="im">' + esc(tag(s)) + '</span><button type="button" class="zo" data-z><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2H14v4.5M14 2 9 7M6.5 14H2V9.5M2 14l5-5"/></svg>' + esc(t.z_o) + '</button>' +
       '<div class="vb"><b></b><span></span>' + (s.photos.length > 1 ? '<div><button type="button" data-v="-1" aria-label="' + esc(t.o_pv) + '">‹</button><button type="button" data-v="1" aria-label="' + esc(t.o_nx) + '">›</button></div>' : '') + '</div></div>' +
       '<div class="pa"><div class="pt" role="tablist">' + shown.map(function (x) { return '<button type="button" role="tab" data-p="' + esc(x.id) + '" aria-selected="' + (x === s) + '"><img src="' + esc(x.photos[0].src || HP.url(HP.small(x.photos[0].path))) + '" alt="" loading="lazy"><span><b>' + esc(x.name) + '</b><small>' + [tag(x), x.house && t['t_' + x.house], x.designer && t.o_d.replace('{n}', function () { return x.designer; }), t.pj_n.replace('{n}', x.photos.length)].filter(Boolean).map(esc).join(' · ') + '</small></span></button>'; }).join('') + '</div>' +
       (shown.length < list.length ? '<button type="button" class="al pm" data-all>' + esc(t.o_m) + '</button>' : '') +
@@ -34,11 +34,48 @@
     v.addEventListener('scroll', function () { var i = Math.round(v.scrollLeft / v.clientWidth); if (i !== at && s.photos[i]) { at = i; mark(); } }, { passive: true });
   }
   function turn(d) { var v = pv.querySelector('.vs'), n = pv._s.photos.length, i = (at + d + n) % n; v.scrollTo({ left: i * v.clientWidth, behavior: Math.abs(i - at) > 1 || matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }
+  // 看大图：点照片（或「看大图」）铺满屏幕，翻同一个项目的照片；再点一下照片放大，点旁边、叉或 Esc 关掉。大图翻到哪张才载哪张
+  var Z, zs, zn = 0, zset, zy = 0, still = function () { return matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'; };
+  function zfit(m) { var r = m.naturalWidth / m.naturalHeight || 1.5, W = zs.clientWidth, H = zs.clientHeight, w = Math.min(W, H * r); m._w = w; m._r = r; m.style.width = w + 'px'; m.style.height = w / r + 'px'; m.classList.toggle('zi', m._big && m.naturalWidth > w * 1.25); }
+  function zload(i) {
+    var b = zs.children[i], p = zset.photos[i]; if (!b || b.firstChild) return;
+    var m = new Image(); m.alt = word(p); m.draggable = false; b.appendChild(m); m._big = !!p.src;
+    m.onload = function () { zfit(m); if (m._big) return; var n = new Image(); m._big = 1; n.onload = function () { m.src = n.src; }; n.src = HP.url(p.path); };   // 后台的图：先放已经载过的小图，大图到了再换
+    m.src = p.src || HP.url(HP.small(p.path)); zfit(m);
+  }
+  function zmark() { zload(zn); zload(zn + 1); zload(zn - 1); Z.querySelector('.zc').textContent = word(zset.photos[zn]); Z.querySelector('.zk').textContent = (zn + 1) + ' / ' + zset.photos.length; }
+  function zout() { var m = zs.querySelector('.zz img'); if (!m) return; m.parentNode.classList.remove('zz'); zs.style.overflowX = ''; zfit(m); }
+  function zturn(d) { zout(); var n = zset.photos.length, i = (zn + d + n) % n; zs.scrollTo({ left: i * zs.clientWidth, behavior: Math.abs(i - zn) > 1 ? 'auto' : still() }); }
+  function zopen() {
+    var t = window.houzyT, s = zset = pv._s;
+    if (!Z) {
+      Z = document.createElement('dialog'); Z.className = 'zm'; document.body.appendChild(Z);
+      Z.addEventListener('click', function (e) {
+        var b = e.target.closest('button'), m = e.target.closest('.zs img'); if (b) return b.dataset.zd ? zturn(+b.dataset.zd) : Z.close();
+        if (!m) { if (e.target.closest('.zs') || e.target === Z) Z.close(); return; }
+        if (m._drag) { m._drag = 0; return; } if (m.parentNode.classList.contains('zz')) return zout(); if (!m.classList.contains('zi')) return;
+        var r = m.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, w = Math.min(m.naturalWidth, m._w * 3), box = m.parentNode;
+        box.classList.add('zz'); zs.style.overflowX = 'hidden'; m.style.width = w + 'px'; m.style.height = w / m._r + 'px'; box.scrollLeft = x * w - box.clientWidth / 2; box.scrollTop = y * w / m._r - box.clientHeight / 2; });
+      Z.addEventListener('pointerdown', function (e) { var b = e.pointerType === 'mouse' && e.target.closest('.zz'); if (!b) return;   // 电脑：放大以后按住拖着看
+        var x = e.clientX, y = e.clientY, l = b.scrollLeft, o = b.scrollTop, mv = function (v) { if (Math.abs(v.clientX - x) + Math.abs(v.clientY - y) > 6) b.firstChild._drag = 1; b.scrollLeft = l + x - v.clientX; b.scrollTop = o + y - v.clientY; };
+        addEventListener('pointermove', mv); addEventListener('pointerup', function () { removeEventListener('pointermove', mv); }, { once: true }); });
+      Z.addEventListener('keydown', function (e) { var d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); zturn(d); } });
+      Z.addEventListener('close', function () {   // 回到原来的位置，看图框停在刚才那一张
+        document.documentElement.style.overflow = ''; if (pv._s.id === zset.id && pv._s.photos[zn]) { at = zn; var v = pv.querySelector('.vs'); v.scrollLeft = at * v.clientWidth; mark(); }
+        zs.textContent = ''; scrollTo({ top: zy, behavior: 'instant' }); pv.querySelector('.zo').focus({ preventScroll: true }); });
+      addEventListener('resize', function () { if (!Z.open) return; var n = zn; zout(); [].forEach.call(zs.querySelectorAll('img'), zfit); zs.scrollLeft = n * zs.clientWidth; });
+    }
+    Z.setAttribute('aria-label', s.name);
+    Z.innerHTML = '<header><span class="zt">' + esc(tag(s)) + '</span><b>' + esc(s.name) + '</b><button type="button" class="zx" aria-label="' + esc(t.z_x) + '">×</button></header><div class="zs" tabindex="-1">' + s.photos.map(function () { return '<div></div>'; }).join('') + '</div>' +
+      '<footer aria-live="polite"><span class="zc"></span><span class="zk"></span></footer>' + (s.photos.length > 1 ? '<button type="button" class="zp" data-zd="-1" aria-label="' + esc(t.o_pv) + '">‹</button><button type="button" class="zp zr" data-zd="1" aria-label="' + esc(t.o_nx) + '">›</button>' : '');
+    zs = Z.querySelector('.zs'); zn = at; zy = scrollY; document.documentElement.style.overflow = 'hidden'; Z.showModal(); zs.scrollLeft = zn * zs.clientWidth; zmark();
+    zs.addEventListener('scroll', function () { var i = Math.round(zs.scrollLeft / zs.clientWidth); if (Z.open && i !== zn && zset.photos[i]) { zn = i; zmark(); } }, { passive: true });
+  }
   if (pv) {
-    pv.addEventListener('click', function (e) { var b = e.target.closest('[data-v],[data-p],[data-all]'); if (!b) return;
+    pv.addEventListener('click', function (e) { if (e.target.closest('.vs img,[data-z]')) return zopen(); var b = e.target.closest('[data-v],[data-p],[data-all]'); if (!b) return;
       if (b.dataset.v) return turn(+b.dataset.v); if (b.dataset.p) cur = b.dataset.p; else open = true;
       view(); pv.querySelector('[aria-selected=true]').focus({ preventScroll: true }); });
-    pv.addEventListener('keydown', function (e) { var d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d && e.target.classList.contains('vs')) { e.preventDefault(); turn(d); } });
+    pv.addEventListener('keydown', function (e) { var d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!e.target.classList.contains('vs')) return; if (d) { e.preventDefault(); turn(d); } else if (e.key === 'Enter') { e.preventDefault(); zopen(); } });
     addEventListener('resize', function () { var v = pv.querySelector('.vs'); if (v) v.scrollLeft = at * v.clientWidth; });
   }
   function draw() {
