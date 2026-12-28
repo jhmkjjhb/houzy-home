@@ -81,16 +81,6 @@ html:not([lang^="zh"]) .hero h1{letter-spacing:.01em}
 html:not([lang^="zh"]) .v8>h2{letter-spacing:.01em}
 .v8>.ld{margin-top:10px;font-size:16px;line-height:1.75;color:var(--soft);max-width:38em;text-wrap:pretty}
 
-/* The Novelty Qaseh design gallery */
-.nq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap);margin-top:28px}
-.nq>a{display:block;min-width:0}
-.nq .ph{display:block;aspect-ratio:4/3;overflow:hidden;background:var(--tile)}
-.nq img{width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
-.nq>a:hover img{transform:scale(1.035)}
-.nq b{display:block;margin-top:10px;font:400 15px/1.5 var(--serif);letter-spacing:.02em}
-.nq-note{margin-top:18px;color:var(--soft);font-size:13px;letter-spacing:.03em}
-@media(max-width:899px){.nq{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px}}
-
 /* 真实案例：照片来之前 hidden */
 .hm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
 .hm li{border:1px dashed var(--soft);padding:0 0 18px}
