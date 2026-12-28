@@ -756,7 +756,7 @@
     const head = trimmed.replace(/^(?:[·，、；（×＋+✓⚠▸▾\s]+|(?:[A-Z]|\d+)\.\s+)/, '');
     for (const bare of [head, head.replace(/[·，、：）→▸▾✓\s]+$/, '')]) {
       const hit = bare !== trimmed && window.HouzyUiLang?.lookup(bare, translate);
-      if (hit) return translate(text.replace(bare, () => hit));
+      if (hit && hit !== bare) return translate(text.replace(bare, () => hit));   // 翻出来跟原文一样就停，不然会一直转
     }
     // 用「 · 」连起来的几段，逐段翻
     if (trimmed.includes(' · ')) return text.replace(trimmed, () => trimmed.split(' · ').map(translate).join(' · '));

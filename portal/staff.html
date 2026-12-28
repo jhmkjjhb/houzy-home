@@ -1161,7 +1161,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-<script src="staff-greeting.js?v=20261228b"></script><script src="ui-lang.js?v=20261224e"></script><script src="assistant.js?v=20261225c"></script><script src="staff-i18n-more.js?v=20261223c"></script><script src="staff-i18n-phrases.js?v=ai-20261224e"></script>
+<script src="staff-greeting.js?v=20261228b"></script><script src="ui-lang.js?v=20261224e"></script><script src="assistant.js?v=20261225c"></script><script src="staff-i18n-more.js?v=20261223c"></script><script src="staff-i18n-phrases.js?v=ai-20261228"></script>
 <script src="renovation/store-performance.js?v=store-performance-20261025"></script><script src="renovation/order-list.js?v=status-del-20261203"></script>
 <script>
 // Excel、PDF、扫码这几个大工具很少用，用到时才下载，不拖慢打开后台
@@ -5055,68 +5055,81 @@ async function resolveProductExact(sku, name) {
 }
 
 // ── Order Detail ──
+// 打开订单：马上写「正在读取」；读不到或太慢写清楚并给「重试」，不留空白
+let _detailRun = 0;
+const _hitpaySynced = {};
 async function openDetail(id, backView) {
+  const run = ++_detailRun, box = document.getElementById('detail-content'), same = box.dataset.order === id;
+  const say = (text, retry) => {
+    if (run !== _detailRun) return;
+    const html = `<div class="card p-5 mb-4 text-center text-sm text-gray-600" data-detail-msg role="status">${text}${retry ? '<div class="mt-3"><button type="button" class="btn-gold px-4 py-2 text-sm" data-detail-retry>重试</button></div>' : ''}</div>`;
+    box.querySelector('[data-detail-msg]')?.remove();
+    if (same) box.insertAdjacentHTML('afterbegin', html); else box.innerHTML = html;
+    const b = box.querySelector('[data-detail-retry]'); if (b) b.onclick = () => openDetail(id, backView);
+  };
+  if (!same) { delete box.dataset.order; say('正在读取订单…'); }
+  const slow = setTimeout(() => say('网络比较慢，还在读取…', true), 10000);
+  try { if (!await _loadDetail(id, backView, run)) say('订单没有读到，请检查网络后重试。', true); }
+  catch (e) { console.error('[openDetail]', e); say('订单没有读到，请检查网络后重试。', true); }
+  finally { clearTimeout(slow); }
+}
+// 客户在别的手机付了 HitPay：画面出来后才去核对，核对到有变化再刷新，不挡着看单
+async function syncHitpay(o) {
+  if (!(o.hitpay_payment_id || o.hitpay_payment_url) || o.payment_status === 'paid'
+      || ['completed','paid','succeeded','success'].includes(String(o.hitpay_status || '').toLowerCase())
+      || Date.now() - (_hitpaySynced[o.id] || 0) < 60000) return;
+  _hitpaySynced[o.id] = Date.now();
+  const run = _detailRun;
+  try {
+    const { data: sync } = await sb.functions.invoke('hitpay-payment', { body: { order_id: o.id } });
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');   // 正在填写就不刷新，免得清掉
+    if ((sync?.reconciled || sync?.status === 'completed') && run === _detailRun && !typing && !document.getElementById('v-detail')?.classList.contains('hidden')) openDetail(o.id);
+  } catch (_) { /* 核对不到就保持现在的画面 */ }
+}
+async function _loadDetail(id, backView, run) {
   _openDetailId = id;
   document.getElementById('v-detail')?.classList.add('order-workbench');
   { const x = document.getElementById('detail-expense'); if (x) x.href = 'finance.html?order=' + encodeURIComponent(id); }
   if (backView) document.getElementById('detail-back').onclick = () => goto(backView);
   goto('detail');
 
-  let { data: o } = await sb.from('orders')
+  const { data: o } = await sb.from('orders')
     .select('*, stores(name,code), customers(name,phone,address), order_billing(company_name,registration_no,address,phone,tax_id), profiles!orders_staff_id_fkey(name), suppliers(name,phone), designers(name,studio,phone,model_type)')
     .eq('id', id).single();
-  if (!o) return;
+  if (!o) return false;
 
-  // Reconcile only orders that already have a HitPay request. This covers
-  // delayed webhooks and payments completed in another tab/device, without
-  // creating a new payment request merely by opening an unpaid order.
-  if ((o.hitpay_payment_id || o.hitpay_payment_url)
-      && o.payment_status !== 'paid'
-      && !['completed','paid','succeeded','success'].includes(String(o.hitpay_status || '').toLowerCase())) {
-    try {
-      const { data: sync } = await sb.functions.invoke('hitpay-payment', { body: { order_id: id } });
-      if (sync?.reconciled || sync?.status === 'completed') {
-        const fresh = await sb.from('orders')
-          .select('*, stores(name,code), customers(name,phone,address), order_billing(company_name,registration_no,address,phone,tax_id), profiles!orders_staff_id_fkey(name), suppliers(name,phone), designers(name,studio,phone,model_type)')
-          .eq('id', id).single();
-        if (fresh.data) o = fresh.data;
-      }
-    } catch (_) { /* render the last state if reconciliation is unavailable */ }
-  }
-
-  if(o.status==='pending_payment'){
-    const hold=await sb.rpc('get_payment_hold',{p_order_id:id});
-    if(!hold.error&&hold.data)o._paymentHold=hold.data;
-  }
-
-  const { data: logs } = await sb.from('order_logs')
-    .select('*').eq('order_id', id).order('created_at', { ascending: true });
-
+  // 其余资料一起读，不排队；读不到的（没开通）返回 null，画面照旧
   const [
     { data: supList },
-    { data: payments },
+    { data: payments, error: payErr },
     { data: items, error: itemsErr },
     { data: attachments },
     { data: childByFk },
+    { data: logs },
+    hold,
+    { data: _drawings },    // 图纸三方确认（按 order×supplier）
+    { data: _shipments },   // 各厂家发货流水（本厂家只动自己，店面汇总查看）
+    { data: _follow },      // 跟单店员
+    { data: _finStatus },   // 财务对账和退款结果
+    { data: _facLinks },    // 工厂免登录链接
   ] = await Promise.all([
     sb.from('suppliers').select('id,name,supplier_code,product_types').eq('active', true),
     sb.from('order_payments').select('*').eq('order_id', id).order('seq'),
     sb.from('order_items').select('*').eq('order_id', id).order('sort_order'),
     sb.from('order_attachments').select('*').eq('order_id', id).order('uploaded_at'),
     sb.from('orders').select('id,order_no,status,amount,created_at,parent_order_id,description').eq('parent_order_id', id).order('created_at'),
+    sb.from('order_logs').select('*').eq('order_id', id).order('created_at', { ascending: true }),
+    o.status === 'pending_payment' ? sb.rpc('get_payment_hold', { p_order_id: id }) : null,
+    sb.rpc('drawing_get_for_order', { p_order_id: id }),
+    sb.rpc('supplier_shipments_for_order', { p_order_id: id }),
+    sb.rpc('order_follow_info', { p_order: id }),
+    sb.rpc('order_finance_status', { p_order: id }),
+    sb.rpc('factory_link_list', { p_order: id }),
   ]);
+  if (itemsErr || payErr) return false;   // 商品或收款读不到就不画，免得看成没有收款
+  if (hold && !hold.error && hold.data) o._paymentHold = hold.data;
   // 商品明细显示产品编号；读不到时明细照常显示，只是没有编号
   const itemsWithCodes = await HouzyOrderPDF.withProductCodes(sb, items || []).catch(() => items || []);
-  // 图纸三方确认数据(按 order×supplier)
-  const { data: _drawings } = await sb.rpc('drawing_get_for_order', { p_order_id: id });
-  // 各厂家发货流水(按 order×supplier；本厂家只动自己,店面汇总查看)
-  const { data: _shipments } = await sb.rpc('supplier_shipments_for_order', { p_order_id: id });
-  // 跟单店员（没开通时返回 null，不显示）
-  const { data: _follow } = await sb.rpc('order_follow_info', { p_order: id });
-  // 财务对账和退款结果（没开通时返回 null，不显示）
-  const { data: _finStatus } = await sb.rpc('order_finance_status', { p_order: id });
-  // 工厂免登录链接（没开通时返回 null，画面照旧）
-  const { data: _facLinks } = await sb.rpc('factory_link_list', { p_order: id });
   await facLoadFiles(_drawings, _facLinks);
 
   // 兜底：进入质保/已完成 但 warranty_info 还没算过(不需安装订单跳过了"安装中"
@@ -5224,6 +5237,8 @@ async function openDetail(id, backView) {
     _fold('logs','📜','操作日志',`<div>${logsHtml || `<p class="text-gray-400 text-sm">${t('no_logs')}</p>`}</div>`,_foldOpen.has('logs')),
   ].filter(Boolean).join('');
 
+  if (run !== _detailRun) return true;   // 已经点开别的订单，不要盖掉
+  document.getElementById('detail-content').dataset.order = id;
   document.getElementById('detail-content').innerHTML = `
     <section class="ow-hero" aria-label="订单概要">
       <div>
@@ -5360,6 +5375,8 @@ async function openDetail(id, backView) {
       </button>` : ''}
     </div>
     </aside></div>`;
+  syncHitpay(o);
+  return true;
 }
 
 // 销售报价给客户时去掉品名里的尺寸（如 600×1200mm），避免客户拿去比价（用户 2026-12-06）
