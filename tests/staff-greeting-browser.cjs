@@ -27,14 +27,24 @@ try{
  // 每个时段说对的话；半夜 0–5 点不能说「早上好」
  for(const [h,hi] of [[0,'夜深了'],[4,'夜深了'],[5,'早上好'],[8,'早上好'],[9,'上午好'],[11,'上午好'],[12,'中午好'],[14,'下午好'],[17,'下午好'],[18,'晚上好'],[21,'晚上好'],[22,'夜深了'],[23,'夜深了']]){const g=await get(h);ok(g.hi===hi+'，Amy',h+' 点：'+g.hi);}
  // 每句五种语言齐全，非中文里不混中文
- ok(await page.evaluate(()=>StaffGreeting.SLOTS.every(s=>s.say.length>=6&&[s.hi,...s.say].every(r=>r.length===5&&r.every(x=>x.trim())&&!r.slice(2).some(x=>/[\u4e00-\u9fff]/.test(x))))),'五种语言齐全');
+ ok(await page.evaluate(()=>StaffGreeting.SLOTS.every(s=>s.say.length>=20&&[s.hi,...s.say].every(r=>r.length===5&&r.every(x=>x.trim())&&!r.slice(2).some(x=>/[\u4e00-\u9fff]/.test(x))))),'五种语言齐全');
  // 同一时段刷新数据不会换句子；换天会换，而且不和上次同一句
- const one=await get(10);for(let i=0;i<8;i++)ok((await get(10)).say===one.say,'同一时段不跳');
- let prev=null;const seen=new Set();for(let d=1;d<=28;d++){const g=await get(10,'zh-CN',d);ok(g.say!==prev,'不连着重复');prev=g.say;seen.add(g.say);}ok(seen.size>=4,'真的有随机：'+seen.size);
+ await page.evaluate(()=>localStorage.removeItem('houzy-greet-seen'));const one=await get(10);for(let i=0;i<8;i++)ok((await get(10)).say===one.say,'同一时段不跳');
+ const list=[];for(let d=1;d<=28;d++)list.push((await get(10,'zh-CN',d)).say);ok(new Set([one.say,...list.slice(0,19)]).size===20,'一轮 20 句看完才会重复');ok(list.every((x,i)=>!i||x!==list[i-1]),'不连着重复');
  // 页面上：名字按文字显示，切语言跟着换，不被自动翻译改掉
  const txt=id=>page.locator('#'+id).textContent();await page.evaluate(()=>{profile.name='<b>Amy</b>';goto('dashboard');});
  ok((await txt('dash-greet')).endsWith('，<b>Amy</b>'),await txt('dash-greet'));ok((await txt('dash-greet-say')).length>3,'有一句问候');
  const zh=await txt('dash-greet-say');await page.evaluate(()=>setLang('en'));await page.waitForTimeout(300);ok(!/[\u4e00-\u9fff]/.test(await txt('dash-greet')+await txt('dash-greet-say')),'英文界面没有中文');await page.evaluate(()=>setLang('zh-CN'));await page.waitForTimeout(300);ok(await txt('dash-greet-say')===zh,'切回来还是同一句');
+ // AI 问候：今天写好的先用；别天的不用；坏格式不会弄坏页面；还没写就请后台写，不等它
+ const ai=await page.evaluate(async()=>{const day=new Date(Date.now()+8*3600e3).toISOString().slice(0,10),h=new Date(Date.now()+8*3600e3).getUTCHours(),from=[22,18,14,12,9,5].find(x=>h>=x)||22,row=k=>[k+'简',k+'繁',k+'en',k+'ms',k+'th'];
+  const src=await fetch('/portal/staff-greeting.js').then(r=>r.text()),wait=ms=>new Promise(r=>setTimeout(r,ms)),out={};
+  const open=async(reply,delay=0)=>{const el=document.getElementById('dash-greet-say');el.textContent='';out.calls=[];(0,eval)(src);const s=()=>el.textContent;StaffGreeting.show('Amy',{rpc:async()=>{await wait(delay);if(reply instanceof Error)throw reply;return {data:reply,error:null};},functions:{invoke:async n=>{out.calls.push(n);return {};}}});const first=s();await wait(60);const mid=s();await wait(Math.max(0,delay?1400:0));return {first,mid,last:s(),calls:out.calls.slice()};};
+  const clear=()=>['houzy-greet-pack','houzy-greet-seen'].forEach(k=>localStorage.removeItem(k));
+  clear();const a=await open({day,lines:{[from]:[row('甲'),row('乙')]}});const b=await open(null),c=await open(null);
+  clear();const old=await open({day:'2020-01-01',lines:{[from]:[row('旧')]}});
+  clear();const make=await open({day,lines:null,make:true});clear();const bad=await open({day,lines:{[from]:[['只有一种'],null,3]}});clear();const err=await open(new Error('x'));clear();const slow=await open({day,lines:{[from]:[row('慢')]}},3000);return {a,b,c,old,make,bad,err,slow};});
+ ok(/^[甲乙]简$/.test(ai.a.mid)&&ai.a.first.trim()==='','AI 的先用，等的时候不会先闪一句别的 '+JSON.stringify(ai.a));ok([ai.a.mid,ai.b.mid].sort().join()==='乙简,甲简','下次打开换另一句，不用再问');ok(!/^[甲乙]简$/.test(ai.c.mid)&&ai.c.mid.length>4,'AI 的看完接着用备用的');
+ for(const k of ['old','make','bad','err'])ok(ai[k].mid.trim().length>4&&!/简$/.test(ai[k].mid),k+' 照样有问候 '+ai[k].mid);ok(ai.make.calls.join()==='staff-greeting'&&!ai.a.calls.length,'没写才请后台写');ok(ai.slow.last.trim().length>4&&ai.slow.last!=='慢简','等太久就先用备用的');
  await page.evaluate(()=>{profile.name='Amy';renderDashboard();});
  ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'手机不会左右滑');await page.screenshot({path:out+'/home.png'});
  ok(errors.length===0,errors.join());console.log('PASS '+checks+' staff greeting checks');

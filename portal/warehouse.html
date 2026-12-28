@@ -166,6 +166,7 @@
 
     <!-- 库存总览 -->
     <div id="v-overview" class="p-4 sm:p-6 max-w-5xl mx-auto">
+      <div class="mb-4" translate="no"><div class="font-semibold text-gray-800" data-greet="hi" hidden></div><div class="text-sm text-gray-500 mt-1" data-greet="say" hidden></div></div>
       <div class="flex items-center justify-between mb-4">
         <h1 class="text-xl font-bold text-gray-800" data-i18n="page_overview">库存总览</h1>
         <button onclick="loadAll()" class="text-sm text-hg hover:underline" data-i18n="refresh">↺ 刷新</button>
@@ -601,7 +602,7 @@
 
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="staff-greeting.js?v=20261228b"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
@@ -1046,6 +1047,7 @@ function setLang(lang) {
   });
   document.body.style.fontFamily = lang === 'th' ? "'Noto Sans Thai',sans-serif" : "";
   document.documentElement.lang = lang;
+  window.StaffGreeting?.draw();
   window.HouzyUiLang?.set(lang, WH_I18N);   // 词典里没有的字：用存好的 AI 翻译补上
 }
 window.addEventListener('DOMContentLoaded', () => setLang(currentLang));
@@ -1547,6 +1549,7 @@ async function initApp() {
     return;
   }
   profile = prof;
+  window.StaffGreeting?.show(profile.name, sb);
 
   document.getElementById('auth-gate').classList.add('hidden');
   document.getElementById('app').classList.remove('hidden');

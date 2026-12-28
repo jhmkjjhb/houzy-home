@@ -224,6 +224,7 @@ header{position:relative}
 </head><body><script>/* 一打开就套上配色，不要先闪一下默认绿色再变（配色按登录的人记在这台设备） */(function(){try{var t=JSON.parse(localStorage.getItem('sb-csabbxiijzghooppayae-auth-token')||'null'),id=t&&t.user&&t.user.id||'guest',m=localStorage.getItem('houzy-finance-theme:'+id)||'auto',h=Number(new Intl.DateTimeFormat('en-MY',{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',hourCycle:'h23'}).format(new Date())),th=m==='auto'?(h>=7&&h<19?'forest':'rose'):m;document.body.dataset.theme=th;var c=document.querySelector('meta[name="theme-color"]');if(c)c.content=th==='rose'?'#754256':'#153927';}catch(e){}})();</script>
 <header><a href="staff.html" id="back">← 返回员工后台</a><script>/* 从监理工地页点「请款」进来的，返回回到工地页 */if(new URLSearchParams(location.search).get('project')){const b=document.getElementById('back');b.href='renovation-site.html';b.textContent='← 返回我的工地';}</script><h1>财务</h1><p id="who">正在读取…</p><label class="theme-pref" for="finance-theme"><span>个人配色</span><select id="finance-theme" aria-label="个人配色"><option value="auto">◷ 自动 · 白天绿 / 夜间玫瑰</option><option value="forest">森林绿</option><option value="rose">柔雾玫瑰</option></select></label></header>
 <div id="push-box" style="max-width:960px;margin:8px auto 0;padding:0 2px"></div>
+<div id="greet" translate="no" style="max-width:960px;margin:10px auto;padding:0 2px"><b data-greet="hi" hidden></b><div data-greet="say" style="color:var(--muted);font-size:13px;margin-top:2px" hidden></div></div>
 <main>
 <nav id="tabs"></nav>
 <div id="subnav" role="group" aria-label="这一栏里的页面"></div>
@@ -231,7 +232,7 @@ header{position:relative}
 <section id="view"></section>
 <nav class="mobile-dock" id="mobile-tabs" aria-label="财务快捷导航"></nav>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script><script src="staff-greeting.js?v=20261228b"></script>
 <script src="houzy-line-icons.js?v=20261204c"></script><script src="push.js?v=issue-20261224"></script><script src="expense-types.js?v=20261220"></script>
 <script>
 'use strict';
@@ -2114,7 +2115,7 @@ $('view').addEventListener('change', e => { if (tab === 'people' && e.target.mat
     if (new URLSearchParams(location.search).get('app') && T.role !== 'finance') { location.replace(T.role === 'supervisor' ? 'renovation-site.html' : ['customer', 'supplier', 'logistics', 'warehouse'].includes(T.role) ? T.role + '.html' : 'staff.html'); return; }
     if (!T.role || ['customer', 'supplier', 'logistics', 'warehouse'].includes(T.role)) throw new Error('这个页面只给公司员工、监理和财务用');
     if (T.role === 'supervisor') { $('back').href = 'renovation-site.html'; $('back').textContent = '← 返回我的工地'; }
-    if (T.role === 'finance') $('back').hidden = true;
+    if (T.role === 'finance') { $('back').hidden = true; (async () => { const { data } = await sb.from('profiles').select('name').eq('id', me.id).maybeSingle(); window.StaffGreeting?.show(data?.name, sb); })().catch(() => {}); /* 问候出错不能影响财务页 */ }
     $('who').textContent = { finance: '公司财务：所有门店的付款和利润', supervisor: '监理：给自己的工地请款' }[T.role] || (isMgr() ? '店长 / 管理：批准请款、看利润' : '请款，并查看自己提交的记录');
     const want = new URLSearchParams(location.search).get('tab');
     const deep = new URLSearchParams(location.search).has('project') || new URLSearchParams(location.search).has('order');

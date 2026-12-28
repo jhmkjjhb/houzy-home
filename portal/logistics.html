@@ -52,6 +52,7 @@
 
 <!-- Orders list -->
 <div id="v-orders" class="max-w-3xl mx-auto px-4 py-6">
+  <div class="mb-4" translate="no"><div class="font-semibold text-gray-800" data-greet="hi" hidden></div><div class="text-sm text-gray-500 mt-1" data-greet="say" hidden></div></div>
   <div class="flex items-center justify-between mb-5">
     <h1 class="text-lg font-bold text-gray-800" data-i18n="page_title">物流管理</h1>
     <span id="order-count" class="text-sm text-gray-400"></span>
@@ -82,7 +83,7 @@
   .filter-btn.active { background: #1a3a2a; color: white; border-color: #1a3a2a; }
 </style>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="staff-greeting.js?v=20261228b"></script>
 <script>
 const SB_URL = 'https://csabbxiijzghooppayae.supabase.co';
 const SB_KEY = 'sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH';
@@ -265,6 +266,7 @@ function setLang(lang) {
   // 重渲列表 + 详情（如果已加载）
   renderOrders();
   if (window.__lastDetailId) openDetail(window.__lastDetailId);
+  window.StaffGreeting?.draw();
   window.HouzyUiLang?.set(lang, LG_I18N);   // 词典里没有的字：用存好的 AI 翻译补上
 }
 window.addEventListener('DOMContentLoaded', () => setLang(currentLang));
@@ -332,6 +334,7 @@ async function init() {
   }
 
   document.getElementById('log-name').textContent = `${profile.name}`;
+  window.StaffGreeting?.show(profile.name, sb);
   await loadOrders();
 }
 

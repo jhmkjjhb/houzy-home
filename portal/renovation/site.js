@@ -147,7 +147,7 @@
   const rows=list.map(p=>{const b=briefs[p.project_id],sm=b?summary(b):null;return {p,sm,score:(p.open_issues?4:0)+(sm?.late?3:0)+(p.logged_today?0:1)+(p.arriving?1:0)};}).sort((a,b)=>b.score-a.score);
   const n=k=>rows.filter(k).length;
   const tiles=[[list.length,'在管工地','','site'],[n(r=>r.sm?.late),'进度落后','bad','delay'],[list.reduce((t,p)=>t+(p.open_issues||0),0),'问题未处理','warn','issue'],[n(r=>!r.p.logged_today),'今天未交日志','','mine']];
-  el.innerHTML=`<section class="site-head"><p class="site-eyebrow">HOUZY 施工监理</p><h1>我的工地</h1><div class="sx-tiles">${tiles.map(([v,l,c,k])=>`<div><i class="ti">${window.HZLI?HZLI(k):''}</i><b class="${v?c:''}">${v}</b><span>${l}</span></div>`).join('')}</div>${auth?'':'<a class="sx-pay" href="work-calendar.html">📅 工作日历 · 我的事项和巡场（可拖动改期、到点提醒）</a><a class="sx-pay" href="me.html">👤 我的资料 · 电子名片</a>'}</section>
+  el.innerHTML=`<section class="site-head"><p class="site-eyebrow">HOUZY 施工监理</p><h1>我的工地</h1>${auth?'':'<p translate="no"><span data-greet="hi" hidden></span><br><span data-greet="say" hidden></span></p>'}<div class="sx-tiles">${tiles.map(([v,l,c,k])=>`<div><i class="ti">${window.HZLI?HZLI(k):''}</i><b class="${v?c:''}">${v}</b><span>${l}</span></div>`).join('')}</div>${auth?'':'<a class="sx-pay" href="work-calendar.html">📅 工作日历 · 我的事项和巡场（可拖动改期、到点提醒）</a><a class="sx-pay" href="me.html">👤 我的资料 · 电子名片</a>'}</section>
   ${!auth&&window.HouzyPush?'<section class="site-card" id="push-box"></section>':''}
   ${window.RenoSiteCal&&list.length?RenoSiteCal.html({sb,list,briefs,stagesOf,today,rerender:()=>{if(!site)renderList();}}):''}
   ${list.length?`<p class="sx-sub">按紧急程度排，红色的先处理</p>${rows.map(({p,sm})=>{
@@ -321,7 +321,7 @@
     const {data:{session}}=await sb.auth.getSession();if(!session){location.replace('login.html?next=renovation-site.html');return;}
     msg.hidden=true;el.hidden=false;
     // 兼任店员：顶部给一个回店员后台的入口（报价器、开单）
-    sb.from('profiles').select('extra_roles').eq('id',session.user.id).maybeSingle().then(({data})=>{if(!(data?.extra_roles||[]).includes('staff')||document.getElementById('to-staff'))return;
+    sb.from('profiles').select('name,extra_roles').eq('id',session.user.id).maybeSingle().then(({data})=>{window.StaffGreeting?.show(data?.name,sb);if(!(data?.extra_roles||[]).includes('staff')||document.getElementById('to-staff'))return;
      const a=document.createElement('a');a.id='to-staff';a.href='staff.html';a.textContent='店员后台（报价器、开单）→';a.style.cssText='display:block;margin:0 0 12px;padding:12px 14px;border:1px solid var(--line,#ddd);border-radius:10px;background:#fff;color:inherit;font-weight:600;text-decoration:none';
      el.parentNode.insertBefore(a,el);},()=>{});
     await loadList();
