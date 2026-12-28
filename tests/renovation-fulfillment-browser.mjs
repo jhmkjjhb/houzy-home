@@ -22,6 +22,8 @@ const lines=[{id:'C1',name:'主卧衣柜',spec:'白色 2.4m',qty:1,rate:8800,kin
 await db.query(`INSERT INTO renovation_projects(id,store_id,created_by,contract_no,customer_name,customer_phone,address,state,snapshot) VALUES($1,$2,$3,'HZ-E2E','Owner','60101234567','Jalan Test','executing',$4::jsonb)`,[id,store,staff,JSON.stringify({net:14300,discount:0,payments:[{name:'全款',amount:14300}],lines,warnings:[],source_text:''})]);
 await db.query(`INSERT INTO renovation_work_orders(project_id,group_name,line_ids) VALUES($1,'全屋定制','["C1","C2","S1"]'::jsonb),($1,'泥水','["W1"]'::jsonb)`,[id]);
 await db.exec(fs.readFileSync('supabase/renovation_party_signoffs_migration.sql','utf8'));await db.exec(fs.readFileSync('supabase/renovation_sign_code_migration.sql','utf8'));await db.exec(fs.readFileSync('supabase/renovation_sign_code_more_migration.sql','utf8'));
+// 店员登记生产 / 出货：只装跟这一步有关的前半段
+await db.exec(`CREATE FUNCTION _reno_is_follower(uuid) RETURNS boolean LANGUAGE sql AS 'SELECT false'`);await db.exec(fs.readFileSync('supabase/renovation_follower_orderflow_migration.sql','utf8').split('-- 只给跟单员看的下单资料')[0]+'COMMIT;');
 // Every browser request runs one at a time as the logged-in person, under row-level security.
 let queue=Promise.resolve();const files=new Map();
 const argTypes=async fn=>{await db.exec('RESET ROLE');const r=(await db.query(`SELECT proargnames n,(SELECT array_agg(format_type(t,NULL) ORDER BY o) FROM unnest(proargtypes::oid[]) WITH ORDINALITY u(t,o)) t FROM pg_proc WHERE proname=$1 AND pronamespace='public'::regnamespace`,[fn])).rows[0];if(!r)throw new Error('函数不存在 '+fn);return r;};
@@ -106,6 +108,9 @@ try{
  await form.locator('[data-act="place_order"]').click();await card.locator('[data-feedback]').getByText('勾选').waitFor();
  await form.locator('[data-f="stock_confirmed"]').check();await form.locator('[data-act="place_order"]').click();
  await card.locator('[data-act="arrive"]').waitFor();let s=await stages();assert(s.C1==='ordered'&&s.C2==='ordered'&&s.S1==='ordered','one click orders all three');
+ {const bt=()=>sys('SELECT production_on,shipped_on,ship_ref FROM renovation_purchase_batches LIMIT 1').then(r=>r[0]);const openBox=async()=>{await card.locator('details:has(> .work-controls [data-act="batch_step"])').first().evaluate(x=>{for(let d=x;d;d=d.parentElement?.closest('details'))d.open=true;});};
+  await openBox();await card.locator('[data-act="batch_step"][data-step="making"]').click();await card.getByText('生产中',{exact:true}).waitFor({state:'attached'});assert((await bt()).production_on,'making saved');
+  card=await openCard(page,'全屋定制');await openBox();await card.locator('[data-f="ship_ref"]').fill('柜 9');await page.screenshot({path:out+'/batch-step.png',fullPage:true});await card.locator('[data-act="batch_step"][data-step="shipped"]').click();await card.getByText(/^已出货 /).waitFor({state:'attached'});const x=await bt();assert(x.shipped_on&&x.ship_ref==='柜 9','shipped saved');card=await openCard(page,'全屋定制');}
  {const sum=card.locator('summary').first();const tx=await sum.innerText();assert(tx.includes('✓ 已签字')&&tx.includes('✓ 已下单')&&tx.includes('待到货'),'title shows done steps and the next one: '+tx);
   assert.equal(await sum.locator('.fx-chip.ok').count(),2,'done steps are green');assert.equal(await sum.locator('.fx-chip.now').count(),1,'only the current step is highlighted');}
  // Exception: one line missing

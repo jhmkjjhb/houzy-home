@@ -1,5 +1,6 @@
 // 为什么：跟单员要能跟进整装项目，但成交价、收款、合同绝不能给出去；转走后负责人和业绩不变；收回或离职后马上看不到。
 import fs from 'node:fs';import assert from 'node:assert/strict';
+const SIGNOFF=['renovation_party_signoffs','renovation_signoff_owner_proof','renovation_signoff_schedule'];
 const {PGlite}=await import(process.env.RENO_PGLITE_MODULE||'@electric-sql/pglite');const db=new PGlite();let checks=0;
 const ok=(v,m)=>{assert(v,m);checks++;};const reject=async(fn,re)=>{await assert.rejects(fn,re);checks++;};
 const store='10000000-0000-4000-8000-000000000001',other='10000000-0000-4000-8000-000000000002';
@@ -80,6 +81,35 @@ await sys(`CREATE OR REPLACE FUNCTION _is_finance() RETURNS boolean LANGUAGE sql
  await add(1500,true);ok((await pay())[0].state==='paid','已收');await sys(`UPDATE renovation_projects SET snapshot=jsonb_set(snapshot,'{payments,0,name}','"首期 RM 2,400.00（30%）"') WHERE id=$1`,[id]);ok(!/2,?400/.test(JSON.stringify(await pay()))&&/30%/.test((await pay())[0].name),'名称里写了金额也抹掉');
  await sys(`UPDATE renovation_projects SET snapshot=jsonb_set(snapshot,'{payments,0,name}','"全款"') WHERE id=$1`,[id]);await sys('DELETE FROM renovation_payments WHERE project_id=$1',[id]);await sys('ALTER TABLE renovation_payments ENABLE TRIGGER USER');
  for(const f of ['renovation_follow_fulfil(uuid,text,jsonb)','_reno_follow_payments(uuid)','_reno_is_follower(uuid)'])ok((await sys(`SELECT has_function_privilege('anon','${f}','EXECUTE') v`))[0].v===false,'未登录不能用');}
+// 履约子订单全流程：工厂确认 → 下单 → 生产 → 出货 → 到货。为什么：跟单员要自己跟完，不用每步找负责人；但价钱、别的文件、别家店照样碰不到。
+{await db.exec('RESET ROLE');for(const f of SIGNOFF)await db.exec(fs.readFileSync(`supabase/${f}_migration.sql`,'utf8'));
+ const q=fs.readFileSync('supabase/renovation_follower_orderflow_migration.sql','utf8');await db.exec(q);await db.exec(q);checks++;
+ const C=await wo('全屋定制'),go=(who,act,d)=>as(who,'SELECT renovation_follow_fulfil($1,$2,$3::jsonb) v',[id,act,JSON.stringify(d)]),flow=async()=>(await view(colleague)).follow.flow,clean=o=>!/[:"]\s*(2400|1500|900|1000)\b|"rate"|"net"|snapshot|current_total|"amount"|balance|秘密成本/.test(JSON.stringify(o));
+ const ago=n=>new Date(Date.parse(today)-n*864e5).toISOString().slice(0,10);
+ await sys(`UPDATE renovation_purchase_batches SET ordered_on='${ago(5)}',note='秘密成本 RM 88' WHERE project_id='${id}'`);
+ let f=await flow(),b=f.batches[0];ok(f.batches.length===1&&b.supplier==='龙头厂'&&b.line_ids.join()==='S1'&&clean(f)&&!('note' in b),'看得到自己下的单，备注不带出来');
+ await reject(()=>go(colleague,'making',{batch_id:b.id,on:ago(9)}),/早于下单/);await reject(()=>go(colleague,'making',{batch_id:b.id,on:later}),/日期/);
+ let r=await go(colleague,'making',{batch_id:b.id,on:ago(3)});ok(r.site.follow.flow.batches[0].production_on===ago(3)&&clean(r),'生产中');
+ await reject(()=>go(colleague,'shipped',{batch_id:b.id,on:ago(4),expected_on:later}),/早于/);await reject(()=>go(colleague,'shipped',{batch_id:b.id,on:today,expected_on:ago(1)}),/不能早于出货/);await reject(()=>go(colleague,'shipped',{batch_id:b.id,on:today}),/预计到货日/);
+ r=await go(colleague,'shipped',{batch_id:b.id,on:today,ship_ref:' SF123 ',expected_on:later});b=r.site.follow.flow.batches[0];ok(b.shipped_on===today&&b.ship_ref==='SF123','已出货');await reject(()=>go(colleague,'making',{batch_id:b.id,on:today}),/已登记出货/);
+ await go(colleague,'undo',{batch_id:b.id});b=(await flow()).batches[0];ok(!b.shipped_on&&b.ship_ref===''&&b.production_on===ago(3),'撤回只退一步');await go(colleague,'undo',{batch_id:b.id});await reject(()=>go(colleague,'undo',{batch_id:b.id}),/没有可以撤回/);
+ await reject(()=>go(colleague,'edit',{batch_id:b.id,order_no:'A2',expected_on:'2098-01-01'}),/写明原因/);await go(colleague,'edit',{batch_id:b.id,order_no:'A2',expected_on:'2098-01-01',reason:'工厂延后'});b=(await flow()).batches[0];ok(b.order_no==='A2'&&b.expected_on==='2098-01-01','改到货日');
+ const log=(await sys(`SELECT actor,action,payload FROM renovation_audit WHERE project_id=$1 AND action LIKE 'batch_%' ORDER BY created_at`,[id]));ok(log.length===5&&log.every(x=>x.actor===colleague)&&log.at(-1).payload.reason==='工厂延后'&&log.at(-1).payload.before.supplier_order_no==='A1','每一步记谁做的、改之前是什么');
+ // 店员也能登记；别人不行；没登录不行
+ const step=(who,bid=b.id,p=id)=>as(who,'SELECT renovation_batch_progress($1,$2,$3,$4::jsonb) v',[p,bid,'making',JSON.stringify({on:today})]);ok((await step(staff)).ok,'负责人也能登记');for(const w of [outsider,supplierUser,customerUser])await reject(()=>step(w),/无此项目权限/);await reject(()=>step(legacyOwner,b.id,oldId),/下单记录不存在/);
+ for(const x of ['renovation_batch_progress(uuid,uuid,text,jsonb)','_reno_follow_flow(uuid)','renovation_follow_fulfil(uuid,text,jsonb)'])ok((await sys(`SELECT has_function_privilege('anon','${x}','EXECUTE') v`))[0].v===false,'未登录不能用');ok((await sys(`SELECT has_function_privilege('authenticated','_reno_follow_flow(uuid)','EXECUTE') v`))[0].v===false,'内部函数不能直接叫');
+ // 材料有问题：标了就不能点收，解决了才行
+ await go(colleague,'flag_issue',{work_order_id:C.id,line_ids:['S1'],note:'颜色错',follow_up_on:later});ok((await items()).S1.issue_note==='颜色错','标记问题');await go(colleague,'resolve_issue',{work_order_id:C.id,line_ids:['S1']});ok((await items()).S1.issue_note===null,'问题已解决');
+ // 发给工厂确认
+ r=await go(colleague,'factory_send',{work_order_id:C.id,line_ids:['C1'],party:'希雅',note:'',document_path:`${id}/contract.pdf`,purpose:'install'});ok(/^\d{4}$/.test(r.result.code)&&clean(r),'生成链接和验证码');const so=(await sys('SELECT * FROM renovation_party_signoffs WHERE id=$1',[r.result.id]))[0];ok(so.purpose==='order'&&so.document_path===null&&so.created_by===colleague&&clean(so.terms),'只能是工厂确认下单，不能夹带别的文件');
+ f=await flow();ok(f.signoffs[0].access_code===r.result.code&&f.signoffs[0].signing_token===r.result.token,'可以再复制');
+ const cmd=(who,act,d)=>as(who,'SELECT renovation_signoff_command($1,$2,$3::jsonb) v',[id,act,JSON.stringify(d)]),S={work_order_id:C.id,line_ids:['C1'],party:'x'};
+ for(const d of [{...S,purpose:'arrival'},{...S,purpose:'issue'},S,{...S,purpose:'order',document_path:`${id}/d1.pdf`,document_sha256:HASH}])await reject(()=>cmd(colleague,'create',d),/无此项目权限/);await reject(()=>cmd(outsider,'create',{...S,purpose:'order'}),/无此项目权限/);
+ const mine=await cmd(staff,'create',{...S,purpose:'install'});await reject(()=>cmd(colleague,'void',{signoff_id:mine.id,reason:'x'}),/无此项目权限/);await reject(()=>cmd(colleague,'void',{}),/无此项目权限/);ok((await flow()).signoffs.length===1,'别的签字单不给看');
+ await reject(()=>go(colleague,'factory_void',{signoff_id:so.id,reason:''}),/撤销原因/);await go(colleague,'factory_void',{signoff_id:so.id,reason:'发错'});ok((await flow()).signoffs.length===0,'撤销');
+ // 到齐以后不能再改
+ await sys(`UPDATE renovation_work_items SET stage='arrived',arrived_on=current_date WHERE project_id='${id}' AND line_id='S1'`);await reject(()=>go(colleague,'making',{batch_id:b.id,on:today}),/已经到齐/);
+ await sys(`UPDATE renovation_projects SET state='completed' WHERE id='${id}'`).catch(()=>{});await sys(`UPDATE renovation_projects SET state='executing' WHERE id='${id}'`);}
 const v=await view(colleague),text=JSON.stringify(v);
 ok(v.follow.customer_phone==='60101234567'&&v.follow.customer_name==='Owner'&&v.follow.note==='等客户选花色'&&v.follow.owner_name==='Ali'&&Array.isArray(v.follow.todos),'看得到客户电话、交代、待办');
 ok(v.work_orders.length>0&&v.work_orders.some(w=>w.items.some(x=>x.name==='衣柜')),'看得到工项');

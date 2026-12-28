@@ -6,7 +6,7 @@
  const URL_SB='https://csabbxiijzghooppayae.supabase.co',KEY='sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH',BUCKET='renovation-fulfillment';
  const params=new URLSearchParams(location.search),sid=params.get('site'),token=params.get('t');
  const uuid=s=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s||'');
- const KIND={log:'工地日志',arrival:'到货点收',start:'开工',finish:'完工',inspection:'验收',issue:'问题',delay:'延误',pause:'停工',order:'登记下单',schedule:'施工排期'};
+ const KIND={log:'工地日志',arrival:'到货点收',start:'开工',finish:'完工',inspection:'验收',issue:'问题',delay:'延误',pause:'停工',order:'登记下单',schedule:'施工排期',factory_send:'发给工厂确认',factory_void:'撤销签字链接',making:'开始生产',shipped:'登记出货',edit:'改到货日 / 单号',undo:'撤回上一步',flag_issue:'材料有问题',resolve_issue:'问题已解决'};
  const REASON={factory:'工厂',owner:'业主',weather:'天气',crew:'施工方',other:'其他'};
  const STAGE={pending:'待处理',confirmed:'待下单',ordered:'已下单',arrived:'已到货',scheduled:'已排期',working:'施工中',done:'已完成'};
  // 验收节点：每个节点要拍照逐项打勾
@@ -237,7 +237,7 @@
  function tabMaterials(){
   const g=matGroups(site),all=MAT.reduce((n,[k])=>n+g[k].length,0),t=today(),live=site.project.state==='executing';
   if(!all)return '<section class="site-card"><h2>材料进度</h2><p>还没有要跟的材料。负责人排好子单后会出现在这里。</p></section>';
-  const say1=(k,i)=>k==='issue'?E(i.issue):k==='late'?`应该 ${E(md(i.expected_on))} 到，已迟 ${dayDiff(i.expected_on,t)} 天`:k==='way'?(i.expected_on?`预计 ${E(md(i.expected_on))} 到${i.expected_on===t?'（今天）':''}`:'没填预计到货日，请问厂家'):k==='here'?(i.arrived_on?`${E(md(i.arrived_on))} 到货`:'已到货'):k==='done'?(i.done_on?`${E(md(i.done_on))} 装好`:'已装好'):k==='sign'?`找负责人${site.follow.owner_name?' '+E(site.follow.owner_name):''}发给业主签`:'还没下单';
+  const say1=(k,i)=>k==='issue'?E(i.issue):k==='late'?`应该 ${E(md(i.expected_on))} 到，已迟 ${dayDiff(i.expected_on,t)} 天`:k==='way'?(makeState(batchOf(i.w,i))?E(makeState(batchOf(i.w,i)))+' · ':'')+(i.expected_on?`预计 ${E(md(i.expected_on))} 到${i.expected_on===t?'（今天）':''}`:'没填预计到货日，请问厂家'):k==='here'?(i.arrived_on?`${E(md(i.arrived_on))} 到货`:'已到货'):k==='done'?(i.done_on?`${E(md(i.done_on))} 装好`:'已装好'):k==='sign'?`找负责人${site.follow.owner_name?' '+E(site.follow.owner_name):''}发给业主签`:'还没下单';
   return `<section class="site-card"><h2>${window.HZLI?HZLI('orders'):''}材料进度</h2><p class="sx-sub" style="margin:0">共 ${all} 项 · ${MAT.filter(([k])=>g[k].length).map(([k,n])=>`${n.replace(/^⚠ |，.*$/g,'')} ${g[k].length}`).join(' · ')}</p></section>
    ${MAT.filter(([k])=>g[k].length).map(([k,n])=>{
     const by=new Map();for(const i of g[k])by.set(i.w,[...(by.get(i.w)||[]),i]);
@@ -245,6 +245,33 @@
     const inner=[...by].map(([w,items])=>`<div class="mat-wo"><p><b><ai-tr>${E(w.group_name)}</ai-tr></b>${w.planned_start&&!['here','done'].includes(k)?`<small${w.planned_start<=t?' class="late"':''}> · 工地计划 ${E(md(w.planned_start))} 用</small>`:''}</p>
      <ul>${items.map(i=>`<li><span>${E(i.name)}${i.spec?` <small>${E(i.spec)}</small>`:''}${notes[i.line_id]?`<small class="sx-note">📝 ${E(notes[i.line_id])}</small>`:''}<small class="mat-say">${say1(k,i)}</small></span><em>${E(i.qty??'')} ${E(i.unit||'')}</em></li>`).join('')}</ul>${act?`<div class="site-row"><button type="button" data-act="${act[0]}" data-wo="${w.id}">${act[1]}</button></div>`:''}</div>`).join('');
     return `<details class="site-card mat mat-${k}"${k==='done'?'':' open'}><summary><b>${n}</b><span>${g[k].length} 项</span></summary>${inner}</details>`;}).join('')}`;
+ }
+ // 履约子订单：每张子单从 工厂确认 → 下单 → 生产 → 出货 → 到货 一路登记
+ const FLOW_ACTS=['order','schedule','factory_send','factory_void','making','shipped','edit','undo','flag_issue','resolve_issue'];
+ const goods=w=>w.items.filter(i=>i.kind==='custom'||i.kind==='stock');
+ const batchOf=(w,i)=>(site.follow?.flow?.batches||[]).find(b=>b.work_order_id===w.id&&b.line_ids.includes(i.line_id));
+ const makeState=b=>!b?'':b.shipped_on?`已出货 ${md(b.shipped_on)}${b.ship_ref?` · 物流单号 ${b.ship_ref}`:''}`:b.production_on?`生产中（${md(b.production_on)} 开始）`:'';
+ const factorySigned=w=>(site.follow?.flow?.signoffs||[]).filter(s=>s.work_order_id===w.id&&s.status==='signed');
+ function tabOrders(){
+  const F=site.follow.flow,live=site.project.state==='executing',t=today(),list=site.work_orders.filter(w=>goods(w).length);
+  if(!list.length)return '<section class="site-card"><h2>履约子订单</h2><p>还没有要下单的子单。负责人排好后会出现在这里。</p></section>';
+  const btn=(act,label,w,x='',cls='')=>live?`<button type="button" data-act="${act}" data-wo="${w.id}"${x}${cls?` class="${cls}"`:''}>${label}</button>`:'';
+  const names=xs=>xs.map(i=>`<ai-tr>${E(i.name)}</ai-tr>`).join('、');
+  return `<h2 style="margin:4px 2px">履约子订单</h2><p class="sx-sub">每张子单从下单跟到出货、到货。做完一步就登记，负责人那边会同步看到。</p>${list.map((w,k)=>{
+   const g=goods(w),c=g.filter(i=>i.kind==='custom'),out=i=>['ordered','arrived','done'].includes(i.stage),here=i=>['arrived','done'].includes(i.stage),signed=factorySigned(w),fOk=i=>out(i)||signed.some(s=>s.line_ids.includes(i.line_id));
+   const steps=[c.length&&['业主签名',c.filter(i=>i.stage!=='pending').length,c.length],c.length&&['工厂确认',c.filter(fOk).length,c.length],['下单',g.filter(out).length,g.length],['生产',g.filter(i=>here(i)||batchOf(w,i)?.production_on||batchOf(w,i)?.shipped_on).length,g.length],['出货',g.filter(i=>here(i)||batchOf(w,i)?.shipped_on).length,g.length],['到货',g.filter(here).length,g.length]].filter(Boolean);
+   const unsigned=c.filter(i=>i.stage==='pending'),can=g.filter(canOrder),needF=can.filter(i=>i.kind==='custom'&&!fOk(i)),wait=F.signoffs.filter(s=>s.work_order_id===w.id&&s.status==='pending'),bad=g.filter(i=>i.issue),bs=F.batches.filter(b=>b.work_order_id===w.id&&g.some(i=>i.stage==='ordered'&&b.line_ids.includes(i.line_id))),all=g.every(here);
+   return `<details class="site-card mat of" data-of="${w.id}"${!all&&(k===0||bad.length||can.length||bs.length)?' open':''}><summary><b><ai-tr>${E(w.group_name)}</ai-tr></b><span>${all?'✓ 全部到货':`${g.filter(here).length}/${g.length} 到货`}</span></summary>
+    <ol class="of-steps">${steps.map(([n,a,z])=>`<li class="${a>=z?'ok':a?'half':''}">${a>=z?'✓ ':''}${n}${a>0&&a<z?` ${a}/${z}`:''}</li>`).join('')}</ol>
+    ${bad.length?`<div class="mat-wo"><p><b>⚠ 有问题</b></p><ul>${bad.map(i=>`<li><span><ai-tr>${E(i.name)}</ai-tr><small class="mat-say"><ai-tr>${E(i.issue)}</ai-tr></small></span></li>`).join('')}</ul><div class="site-row">${btn('resolve_issue','问题已解决',w)}</div></div>`:''}
+    ${unsigned.length?`<div class="mat-wo"><p><b>等业主签名</b></p><p class="sx-sub">${names(unsigned)}。找负责人${site.follow.owner_name?' '+E(site.follow.owner_name):''}发给业主签，签了才能下单。</p></div>`:''}
+    ${wait.map(s=>`<div class="mat-wo"><p><b>等工厂签字 · ${E(s.party)}</b></p><p class="sx-sub">${s.line_ids.length} 项 · 验证码 <b>${E(s.access_code)}</b>（和链接分开发）${s.locked?' · 验证码错太多次已锁住，请撤销后重发':''}</p><div class="site-row"><button type="button" data-copylink="${s.id}">复制链接</button><button type="button" data-copycode="${E(s.access_code)}">复制验证码</button>${btn('factory_void','撤销',w,` data-id="${s.id}"`)}</div></div>`).join('')}
+    ${can.length?`<div class="mat-wo"><p><b>可以下单</b></p><p class="sx-sub">${names(can)}${needF.length&&!wait.length?'。定制的建议先发给工厂确认，急的话也可以直接下单。':''}</p>${signed.filter(s=>s.line_ids.some(x=>can.some(i=>i.line_id===x))).map(s=>`<p class="sx-sub">✓ ${E(s.signer_company)} 已签字${s.factory_ref?` · 单号 ${E(s.factory_ref)}`:''}${s.ship_on?` · ${E(md(s.ship_on))} 出货`:''}</p>`).join('')}<div class="site-row">${needF.length&&!wait.length?btn('factory_send','发给工厂确认',w):''}${btn('order','登记下单',w)}</div></div>`:''}
+    ${bs.map(b=>{const its=g.filter(i=>i.stage==='ordered'&&b.line_ids.includes(i.line_id)),late=b.expected_on<t,x=` data-id="${b.id}"`;return `<div class="mat-wo"><p><b>${E(b.supplier)}</b><small> · ${its.length} 项${b.order_no?` · 单号 ${E(b.order_no)}`:''}</small></p>
+     <p class="sx-sub">${names(its)}</p><p class="sx-sub">${E(md(b.ordered_on))} 下单${makeState(b)?' · '+E(makeState(b)):' · 等工厂开始生产'} · <b${late?' class="of-late"':''}>${late?`应该 ${E(md(b.expected_on))} 到，已迟 ${dayDiff(b.expected_on,t)} 天`:`预计 ${E(md(b.expected_on))} 到`}</b></p>
+     <div class="site-row">${b.shipped_on?btn('arrival','到货点收',w,x):b.production_on?btn('shipped','登记出货',w,x):btn('making','开始生产',w,x)+btn('shipped','直接登记出货',w,x)}</div>
+     ${live?`<details class="of-more"><summary>更多</summary><div class="site-row">${btn('edit','改到货日 / 单号',w,x)}${b.production_on||b.shipped_on?btn('undo','撤回上一步',w,x):''}${b.shipped_on?'':btn('arrival','到货点收',w,x)}${btn('flag_issue','材料有问题',w,x)}</div></details>`:''}</div>`;}).join('')}
+   </details>`;}).join('')}`;
  }
  const telOf=f=>String(f?.customer_phone||'').replace(/\D/g,'');
  function tabClient(){
@@ -256,16 +283,16 @@
  function render(){
   const P=site.project,t=today(),sm=summary(site),days=P.handover_on?dayDiff(t,P.handover_on):null,openN=site.entries.filter(e=>e.kind==='issue'&&e.status==='open').length;
   loadNotes();
-  const TABS=site.follow?[['today','材料'],['progress','工地进展'],['client','客户收款'],['docs','图纸']]:[['today','今天'],['progress','进度'],['list','清单'],['docs','图纸'],['log','记录']],tel=telOf(site.follow);
+  const TABS=site.follow?[['today','材料'],...(site.follow.flow?[['orders','子订单']]:[]),['progress','工地进展'],['client','客户收款'],['docs','图纸']]:[['today','今天'],['progress','进度'],['list','清单'],['docs','图纸'],['log','记录']],tel=telOf(site.follow);
   if(!TABS.some(x=>x[0]===tab))tab='today';
   el.innerHTML=`<section class="site-head">${list&&list.length?'<button type="button" class="site-back" data-back>‹ '+(site.follow?'我跟的整装单':'我的工地 · 工作计划')+'</button>':''}<p class="site-eyebrow">${site.follow?'HOUZY 跟单':'HOUZY 施工监理'} · ${E(site.supervisor.name)}</p>
    <div class="sx-top"><span><h1>${E(P.address||P.contract_no)}</h1><p>${E(P.contract_no)}${days!==null?` · 交房 ${E(md(P.handover_on))}（${days>=0?'还有 '+days+' 天':'已过 '+(-days)+' 天'}）`:''}</p></span>${sm.st.length?`<em class="${sm.late?'bad':'ok'}">${sm.late?'落后 '+sm.late+' 天':'正常'}</em>`:''}</div>
    ${sm.st.length?`<p class="sx-cur">现在：<b>${E(sm.curName)}</b>${sm.cur>=0?` · 第 ${sm.cur+1}/${sm.st.length} 道工序`:''}</p>${bar(sm.st,sm.cur,sm.late)}`:''}
    ${tel?`<a class="sx-pay" href="tel:+${tel}">📞 打给客户</a> <a class="sx-pay" href="https://wa.me/${tel}" target="_blank" rel="noopener">WhatsApp</a>`:''}
    ${auth||site.follow?'':`<a class="sx-pay" href="finance.html?project=${E(P.id)}">💰 请款 / 记支出（拍单据）</a>`}</section>
-   <nav class="sx-tabs"${site.follow?' style="grid-template-columns:repeat(4,minmax(0,1fr))"':''}>${TABS.map(([k,n])=>`<button type="button" data-tab="${k}" class="${tab===k?'on':''}">${n}${k==='today'&&openN&&!site.follow?`<i>${openN}</i>`:''}</button>`).join('')}</nav>
+   <nav class="sx-tabs"${TABS.length===4?' style="grid-template-columns:repeat(4,minmax(0,1fr))"':''}>${TABS.map(([k,n])=>`<button type="button" data-tab="${k}" class="${tab===k?'on':''}">${n}${k==='today'&&openN&&!site.follow?`<i>${openN}</i>`:''}</button>`).join('')}</nav>
    <p id="site-msg" class="site-msg" role="status"></p>
-   ${tab==='progress'?(site.follow?'<p class="sx-sub">只看，方便你判断材料什么时候要到。工地上的事由施工监理登记。</p>':'')+tabProgress(sm)+(site.follow?tabLog():''):tab==='client'?tabClient():tab==='list'?tabList():tab==='docs'?tabDocs():tab==='log'?tabLog():site.follow?tabMaterials():tabToday()}
+   ${tab==='progress'?(site.follow?'<p class="sx-sub">只看，方便你判断材料什么时候要到。工地上的事由施工监理登记。</p>':'')+tabProgress(sm)+(site.follow?tabLog():''):tab==='client'?tabClient():tab==='orders'?tabOrders():tab==='list'?tabList():tab==='docs'?tabDocs():tab==='log'?tabLog():site.follow?tabMaterials():tabToday()}
    ${site.follow?'':`<div class="sx-bar-acts">${[['log','交日志','日'],['inspection','验收','验'],['issue','记问题','!'],['delay','延误','延'],['pause','停工','停']].map(([a,l,i])=>`<button type="button" data-act="${a}"><span>${i}</span>${l}</button>`).join('')}</div>`}
    <div id="sheet" class="site-sheet" hidden></div>`;
   if(tab==='docs')fillDesign();
@@ -277,15 +304,24 @@
  const photoBox=label=>`<div class="site-photos"><div class="site-thumbs" data-thumbs></div><div class="site-row"><label class="site-shot">${window.HZLI?HZLI('camera'):''}拍照<input type="file" accept="image/*" capture="environment" data-shot="camera"></label><label class="site-shot ghost">🖼 相册（可多选）<input type="file" accept="image/*" multiple data-shot="album"></label></div><small>${E(label)}相册一次最多选 9 张，拍照可以连续拍；必须打开手机定位才能加照片；照片会自动印上日期时间、位置和工地名，并读出拍摄时间</small></div>`;
  function openSheet(act,ds){
   shots=[];const s=document.getElementById('sheet'),w=site.work_orders.find(x=>x.id===ds.wo);
+  const lot=(site.follow?.flow?.batches||[]).find(b=>b.id===ds.id),inLot=i=>!lot||lot.line_ids.includes(i.line_id),sgn=w&&act==='order'?factorySigned(w).find(x=>x.line_ids.some(l=>w.items.some(i=>i.line_id===l&&canOrder(i)))):null,val=x=>x?` value="${E(x)}"`:'';
   const itemsFor=(test)=>w?w.items.filter(test).map(i=>`<label class="check"><input type="checkbox" data-line value="${E(i.line_id)}" checked> ${E(i.name)}</label>`).join(''):'';
   const woSelect=`<label>子单（选填）<select data-f="work_order_id"><option value="">整个工地</option>${site.work_orders.map(x=>`<option value="${x.id}">${E(x.group_name)}</option>`).join('')}</select></label>`;
   let body='';
   if(act==='log')body=`${photoBox('')}<label>今天做了什么<textarea data-f="note" rows="2" placeholder="例如：泥水师傅 2 人，客厅铺砖完成 70%"></textarea></label>`;
-  else if(act==='arrival')body=`<p>${E(w.group_name)}：勾选今天到的</p>${itemsFor(i=>i.stage==='ordered')}${photoBox('')}<label class="check"><input type="checkbox" data-f="bad"> 有缺件 / 破损</label><label>情况说明（有缺件或破损必填）<textarea data-f="note" rows="2"></textarea></label>`;
+  else if(act==='arrival')body=`<p>${E(w.group_name)}：勾选今天到的</p>${itemsFor(i=>i.stage==='ordered'&&!i.issue&&inLot(i))}${photoBox('')}<label class="check"><input type="checkbox" data-f="bad"> 有缺件 / 破损</label><label>情况说明（有缺件或破损必填）<textarea data-f="note" rows="2"></textarea></label>`;
   else if(act==='start')body=`<p>${E(w.group_name)}：开工</p>${itemsFor(i=>i.kind==='work'&&['pending','scheduled'].includes(i.stage))}${photoBox('')}<label>说明（选填）<textarea data-f="note" rows="2"></textarea></label>`;
   else if(act==='finish')body=`<p>${E(w.group_name)}：完工</p>${itemsFor(i=>(['custom','stock'].includes(i.kind)&&i.stage==='arrived')||(i.kind==='work'&&i.stage==='working'))}${photoBox('完工')}<label>说明（选填）<textarea data-f="note" rows="2"></textarea></label>`;
-  else if(act==='order')body=`${w.assignee?'':'<p class="site-msg">这张子单还没指定执行人，请负责人先指定才能下单。</p>'}<p>${E(w.group_name)}：勾选这次下单的</p>${itemsFor(canOrder)}<label>厂家<input data-f="supplier"></label><label>厂家单号（定制必填）<input data-f="order_no"></label><label>下单日期<input type="date" data-f="ordered_on" value="${today()}"></label><label>预计到货日<input type="date" data-f="expected_on"></label>${w.items.some(i=>canOrder(i)&&i.kind==='stock')?'<label class="check"><input type="checkbox" data-f="stock_confirmed"> 现货的规格和数量已跟业主确认</label>':''}<label>说明（选填）<textarea data-f="note" rows="2"></textarea></label>`;
+  else if(act==='order')body=`<p>${E(w.group_name)}：勾选这次下单的</p>${itemsFor(canOrder)}<label>厂家<input data-f="supplier" maxlength="120"${val(sgn?.signer_company)}></label><label>厂家单号（选填，工厂给了再补）<input data-f="order_no" maxlength="120"${val(sgn?.factory_ref)}></label><label>下单日期<input type="date" data-f="ordered_on" value="${today()}"></label><label>预计到货日${sgn?.ship_on?`（工厂 ${E(md(sgn.ship_on))} 出货）`:''}<input type="date" data-f="expected_on"${val(sgn?.ship_on)}></label>${w.items.some(i=>canOrder(i)&&i.kind==='stock')?'<label class="check"><input type="checkbox" data-f="stock_confirmed"> 现货的规格和数量已跟业主确认</label>':''}<label>说明（选填）<textarea data-f="note" rows="2"></textarea></label>`;
   else if(act==='schedule')body=`${w.assignee?'':'<p class="site-msg">这张子单还没指定执行人，请负责人先指定才能排期。</p>'}<p>${E(w.group_name)}：勾选要排期的</p>${itemsFor(canPlan)}<label>排期日期<input type="date" data-f="on" value="${E(w.planned_start||'')}"></label>`;
+  else if(act==='factory_send')body=`<p>工厂打开链接会看到清单和业主签名时的图纸，填好出货日期后签字。看不到价钱。</p>${itemsFor(i=>canOrder(i)&&i.kind==='custom')}<label>工厂名称<input data-f="party" maxlength="120"></label><label>给工厂的说明（选填）<textarea data-f="note" rows="2" maxlength="1000"></textarea></label>`;
+  else if(act==='factory_void')body='<p>撤销后，工厂手上的链接就打不开了。</p><label>撤销原因<input data-f="reason" maxlength="300"></label>';
+  else if(act==='making')body=`<p>${E(lot?.supplier)}：工厂开始做了</p><label>开始生产日期<input type="date" data-f="on" value="${today()}" max="${today()}"></label>`;
+  else if(act==='shipped')body=`<p>${E(lot?.supplier)}：货已经发出来了</p><label>出货日期<input type="date" data-f="on" value="${today()}" max="${today()}"></label><label>物流单号 / 柜号 / 司机电话（选填）<input data-f="ship_ref" maxlength="120"></label><label>预计到货日<input type="date" data-f="expected_on"${val(lot&&lot.expected_on>=today()?lot.expected_on:'')}></label>`;
+  else if(act==='edit')body=`<p>${E(lot?.supplier)}</p><label>厂家单号<input data-f="order_no" maxlength="120"${val(lot?.order_no)}></label><label>预计到货日<input type="date" data-f="expected_on"${val(lot?.expected_on)}></label><label>为什么改到货日（改了日期必填）<input data-f="reason" maxlength="300"></label>`;
+  else if(act==='undo')body=`<p>按错了可以撤回：${lot?.shipped_on?'「已出货」会变回还没出货。':'「生产中」会变回刚下单。'}</p>`;
+  else if(act==='flag_issue')body=`<p>勾选有问题的，例如工厂做错、缺件、做不了</p>${itemsFor(i=>i.stage==='ordered'&&!i.issue&&inLot(i))}<label>什么问题<textarea data-f="note" rows="2" maxlength="1000"></textarea></label><label>几号前跟进<input type="date" data-f="follow_up_on"></label><small>标记后，这几项要先按「问题已解决」才能点收。</small>`;
+  else if(act==='resolve_issue')body=`<p>勾选已经解决的</p>${itemsFor(i=>i.issue&&['custom','stock'].includes(i.kind))}`;
   else if(act==='inspection')body=`<label>验收节点<select data-f="milestone">${Object.keys(CHECKS).map(k=>`<option>${E(k)}</option>`).join('')}</select></label><div data-checks></div>${photoBox('验收')}<label>不合格要返工什么（有不合格必填）<textarea data-f="note" rows="2"></textarea></label>`;
   else if(act==='issue')body=`${woSelect}<label>问题<textarea data-f="note" rows="2" placeholder="例如：主卧墙角瓷砖空鼓"></textarea></label><label>谁处理<input data-f="responsible" placeholder="例如：泥水师傅"></label><label>几号前处理<input type="date" data-f="due_on"></label>${photoBox('')}`;
   else if(act==='resolve'){const e=site.entries.find(x=>x.id===ds.id);body=`<p>问题：${E(e?.note)}</p>${photoBox('处理后')}<label>怎么处理的<textarea data-f="note" rows="2"></textarea></label>`;}
@@ -296,14 +332,19 @@
   if(act==='inspection'){const sel=s.querySelector('[data-f="milestone"]'),fill=()=>{s.querySelector('[data-checks]').innerHTML=CHECKS[sel.value].map(c=>`<label class="check site-check"><input type="checkbox" data-check="${E(c)}"> ${E(c)}</label>`).join('');};sel.onchange=fill;fill();}
   locate();
  }
+ async function copyFactory(id){const s=site.follow?.flow?.signoffs.find(x=>x.id===id);if(!s)return false;try{await navigator.clipboard.writeText(RenoSignMessage.text({kind:'party',project:site.project,entry:s}));return true;}catch(e){return false;}}
  async function submit(btn){
   const s=document.getElementById('sheet'),act=btn.dataset.submit,v=n=>s.querySelector(`[data-f="${n}"]`)?.value?.trim()||'',msg=s.querySelector('[data-sheet-msg]');
   if(busy)return;busy=true;btn.disabled=true;msg.textContent='正在上传照片…';
   try{
-   if(['order','schedule'].includes(act)){
-    const line_ids=[...s.querySelectorAll('[data-line]:checked')].map(x=>x.value);if(!line_ids.length)throw new Error('请至少勾选一项');msg.textContent='正在保存…';
-    const d=act==='order'?{supplier:v('supplier'),order_no:v('order_no'),ordered_on:v('ordered_on'),expected_on:v('expected_on'),note:v('note'),stock_confirmed:!!s.querySelector('[data-f="stock_confirmed"]')?.checked}:{on:v('on')};
-    const {data:r,error}=await sb.rpc('renovation_follow_fulfil',{p_project:site.project.id,p_action:act==='order'?'place_order':'schedule',p_data:{...d,work_order_id:btn.dataset.wo,line_ids}});if(error)throw new Error(error.message);site=r.site;render();say(`${KIND[act]}已保存`);return;}
+   if(FLOW_ACTS.includes(act)){
+    const line_ids=[...s.querySelectorAll('[data-line]:checked')].map(x=>x.value);if(s.querySelector('[data-line]')&&!line_ids.length)throw new Error('请至少勾选一项');msg.textContent='正在保存…';
+    const d=act==='order'?{supplier:v('supplier'),order_no:v('order_no'),ordered_on:v('ordered_on'),expected_on:v('expected_on'),note:v('note'),stock_confirmed:!!s.querySelector('[data-f="stock_confirmed"]')?.checked}:Object.fromEntries([...s.querySelectorAll('[data-f]')].map(x=>[x.dataset.f,x.value.trim()]));
+    if(act==='factory_void')d.signoff_id=btn.dataset.id;else if(['making','shipped','edit','undo'].includes(act))d.batch_id=btn.dataset.id;
+    if(act==='factory_send'&&!d.party)throw new Error('请填工厂名称');
+    const {data:r,error}=await sb.rpc('renovation_follow_fulfil',{p_project:site.project.id,p_action:act==='order'?'place_order':act,p_data:{...d,work_order_id:btn.dataset.wo,line_ids}});if(error)throw new Error(error.message);site=r.site;render();
+    if(act==='factory_send'){const copied=await copyFactory(r.result?.id);say(`${copied?'链接已复制，发给工厂就行。':'链接已生成，点「复制链接」。'}验证码 ${r.result?.code||''} 请分开发。`);return;}
+    say(`${KIND[act]}已保存`);return;}
    if(!['delay','pause'].includes(act)&&!shots.length)throw new Error(act==='resolve'?'请拍至少 1 张处理后的照片，店长要看照片确认':'请至少拍 1 张现场照片');
    const photos=[];for(const p of shots)photos.push(await upload(p));msg.textContent='正在保存…';
    const lines=[...s.querySelectorAll('[data-line]:checked')].map(x=>x.value);
@@ -328,6 +369,8 @@
    if(b.dataset.open){tab='today';site={project:{id:b.dataset.open}};try{await reload();}catch(err){say(err.message,true);}return;}
    if(b.hasAttribute('data-back')){site=null;await loadList();return;}
    if(b.hasAttribute('data-giveback')){if(!confirm('把这个项目交回给负责人？交回后你就看不到它了。'))return;const {error}=await sb.rpc('renovation_set_follower',{p_project:site.project.id,p_to:null});if(error)throw error;site=null;await loadList();return;}
+   if(b.dataset.copylink){say(await copyFactory(b.dataset.copylink)?'链接已复制。验证码请分开发给工厂。':'没有复制成功，请再点一次。');return;}
+   if(b.dataset.copycode){try{await navigator.clipboard.writeText(b.dataset.copycode);say('验证码已复制');}catch(e){say('验证码是 '+b.dataset.copycode);}return;}
    if(b.dataset.act){openSheet(b.dataset.act,b.dataset);return;}
    if(b.hasAttribute('data-close')){document.getElementById('sheet').hidden=true;shots=[];return;}
    if(b.dataset.reason){const s=document.getElementById('sheet');s.querySelector('[data-f="reason"]').value=b.dataset.reason;s.querySelectorAll('[data-reason]').forEach(x=>x.classList.toggle('on',x===b));return;}
