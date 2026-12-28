@@ -69,6 +69,16 @@ Deno.serve(async (req: Request) => {
       return json(await Promise.all((rows || []).map(async (d: { supplier_id: string, files: string[] }) => ({ supplier_id: d.supplier_id, files: await refs(key, d.files) }))));
     }
     const token = req.headers.get('x-link') || '';
+    // 客户签图纸（/d/ 页）：链接 + 手机后 4 位，数据库只给审核过的那一版
+    if (action === 'sign_open' || action === 'sign_submit') {
+      if (!TOKEN.test(token)) return json({ error: 'LINK_INVALID' }, 404);
+      const raw = await req.text();
+      if (raw.length > 500_000) return json({ error: 'SIGN_REQUIRED' }, 413);
+      const b = JSON.parse(raw || '{}'), who = { p_token: token, p_code: String(b.code || '').slice(0, 8) };
+      const d = action === 'sign_open' ? await rpc('drawing_sign_open', who)
+        : await rpc('drawing_sign_submit', { ...who, p_version: Number(b.version) || 0, p_name: String(b.name || ''), p_sign: String(b.sign || '') });
+      return json(d.files ? { ...d, files: await refs(key, d.files) } : d);
+    }
     if (!TOKEN.test(token)) return json({ error: 'LINK_INVALID' }, 404);
     if (action === 'login') {
       const b = await req.json().catch(() => ({}));

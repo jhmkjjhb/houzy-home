@@ -5210,7 +5210,7 @@ async function openDetail(id, backView) {
   const _mainFolds = [
     !_isDraftWork && orderHasCustom(items) ? _fold('prod','🛠','生产进度',renderProdStagePanel(o),_foldOpen.has('prod')) : '',
     !_isDraftWork ? _fold('check','🔍','验货核对 / 预约安装',renderChecklistPanel(o,items,childOrders),_foldOpen.has('check')) : '',
-    !_isDraftWork ? _fold('drawing','📐','图纸三方确认',renderDrawingCard(o,items,supList,_drawings),_foldOpen.has('drawing')) : '',
+    !_isDraftWork ? _fold('drawing','📐','图纸三方确认',renderDrawingCard(o,items,supList,_drawings,_facLinks),_foldOpen.has('drawing')) : '',
     !_isDraftWork ? _fold('suppliers','🏭','各厂家进度',renderSupplierStatusCard(o,items,supList,_shipments,_facLinks),_foldOpen.has('suppliers')) : '',
     !_isDraftWork ? _fold('arrive','📦','物流到货确认',_arriveCard,_foldOpen.has('arrive')) : '',
     _fold('children','📦','补件 / 子订单',renderChildOrdersCard(childOrders),_foldOpen.has('children')),
@@ -6008,7 +6008,7 @@ const FAC_STATE = {   // [第几步, 现在等谁, 说明, 发给工厂的话]
   drawing_fix:   [1, 'factory', '图纸已退回，等工厂改', '图纸需要修改，原因在链接里，改好请重新上传'],
   drawing_check: [1, 'factory', '等工厂核对门店给的图纸', '请点链接核对图纸并确认'],
   drawing_wait:  [1, 'store',   '图纸等你审核', ''],
-  customer_wait: [1, 'client',  '等客户在查单页签名确认图纸', ''],
+  customer_wait: [1, 'client',  '等客户签名确认图纸，在「图纸三方确认」发给客户', ''],
   produce:       [2, 'factory', '生产中', '可以生产了，请在链接里上传进度照片，做好后提交成品照片'],
   finish_wait:   [3, 'store',   '成品等你审核', ''],
   finish_fix:    [3, 'factory', '成品已退回，等工厂处理', '成品需要处理，原因在链接里，处理好请重新提交'],
@@ -6115,7 +6115,7 @@ async function facSend(sid, how, btn, kind = 'msg') {
   catch { prompt('请复制下面的文字：', m.textContent); }
 }
 
-function renderDrawingCard(o, items, supList, drawings) {
+function renderDrawingCard(o, items, supList, drawings, links) {
   if (['completed','closed','cancelled'].includes(o.status)) return '';
   const _e = s => String(s==null?'':s).replace(/[&<>"]/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
   const supIds = [...new Set((items||[]).map(i=>i.supplier_id).filter(Boolean))];
@@ -6124,10 +6124,16 @@ function renderDrawingCard(o, items, supList, drawings) {
   const blocks = supIds.map(sid => {
     const sup = (supList||[]).find(s=>s.id===sid);
     const d   = dArr.find(x=>x.supplier_id===sid);
-    const chip = (ok, at) => ok
-      ? `<span class="text-green-700">✓ ${at?fmtDateTime(at):''}</span>`
-      : `<span class="text-gray-400">未确认</span>`;
-    const ready = d && d.drawing_url && d.cust_confirmed_at && d.staff_confirmed_at && d.sup_confirmed_at;
+    const link = (links||[]).find(x=>x.supplier_id===sid);
+    const has = !!d?.drawing_url, reviewed = has && d.staff_confirmed_at && d.sup_confirmed_at;
+    // 店长已按「不等客户，直接生产」：工厂那边已经往下走了
+    const skipped = reviewed && !d.cust_confirmed_at && link && ['produce','finish_wait','finish_fix','ship_blocked','ship','shipped'].includes(link.state);
+    const ready = reviewed && (d.cust_confirmed_at || skipped);
+    const row = (who, at, wait, name) => `<div class="flex justify-between gap-2 py-1"><span>${who}</span>${at
+      ? `<span class="text-green-700">✓ 已确认${name ? ` · ${_e(name)}` : ''} · ${fmtDateTime(at)}</span>`
+      : `<span class="text-amber-600">${wait}</span>`}</div>`;
+    const waiting = !has ? (link?.state === 'drawing_wait' ? '门店审核：工厂已交图纸，请在「各厂家进度」点「通过」或「退回修改」' : ['drawing','drawing_fix'].includes(link?.state) ? '工厂上传图纸' : '上传图纸')
+      : !d.staff_confirmed_at && !d.sup_confirmed_at ? '门店审核、工厂确认' : !d.staff_confirmed_at ? '门店审核（点「审核通过」）' : !d.sup_confirmed_at ? '工厂确认图纸' : '客户签名（点下面按钮发给客户）';
     return `<div class="border border-gray-100 rounded-lg p-3 mb-2">
       <div class="text-sm font-semibold text-gray-800 mb-1">${_e(sup?.name||'供应商')}</div>
       ${d?.drawing_url
@@ -6144,16 +6150,21 @@ function renderDrawingCard(o, items, supList, drawings) {
         <input type="file" accept="image/*,.pdf" class="hidden"
                onchange="drawingUploadFile('${o.id}','${sid}',this)">
       </label>
-      <div class="flex items-center justify-between gap-2 text-xs">
-        <div>客户 ${chip(d?.cust_confirmed_at)} · 运营 ${chip(d?.staff_confirmed_at)} · 厂家 ${chip(d?.sup_confirmed_at)}</div>
-        ${d?.staff_confirmed_at
-          ? `<span class="shrink-0 px-3 py-1.5 bg-green-50 text-green-700 text-xs font-semibold rounded-lg">店面已确认 ✓</span>`
-          : `<button onclick="drawingConfirm('${o.id}','${sid}')" ${d?.drawing_url?'':'disabled'}
-          class="shrink-0 px-3 py-1.5 ${d?.drawing_url?'bg-hg text-white hover:bg-green-900':'bg-gray-200 text-gray-400 cursor-not-allowed'} text-xs font-semibold rounded-lg">店面确认</button>`}
+      <div class="text-xs mb-2">
+        ${row('① 工厂', d?.sup_confirmed_at, '待确认')}
+        ${row('② 门店', d?.staff_confirmed_at, '待审核', d?.staff_confirmed_name)}
+        ${row('③ 客户', d?.cust_confirmed_at, skipped ? '没签，店长已同意先生产' : reviewed ? '待签名' : '前两步确认后才发给客户', d?.cust_signed_name)}
       </div>
-      <div class="mt-2 text-xs font-medium ${ready?'text-green-700':'text-amber-600'}">
-        ${ready?'✅ 三方已确认，厂家可进生产加工':'⏳ 三方未齐：上传图纸 + 客户/店面/厂家都确认后，厂家才能进生产加工'}
+      <div class="text-sm font-semibold ${ready?'text-green-700':'text-amber-600'}">
+        ${ready ? (skipped ? '✅ 工厂可以生产' : '✅ 三方都确认了，工厂可以生产') : `⏳ 现在等：${waiting}`}
       </div>
+      ${has && !d.staff_confirmed_at ? `<button onclick="drawingConfirm('${o.id}','${sid}')" class="mt-2 px-3 py-1.5 bg-hg text-white hover:bg-green-900 text-xs font-semibold rounded-lg">审核通过</button>` : ''}
+      ${reviewed && !d.cust_confirmed_at ? `<div class="flex flex-wrap gap-2 mt-2">
+        <button onclick="drawingSend('${o.id}','${sid}','${_e(o.order_no)}','wa',this)" class="px-3 py-1.5 bg-hg text-white hover:bg-green-900 text-xs font-semibold rounded-lg">WhatsApp 发给客户签名</button>
+        <button onclick="drawingSend('${o.id}','${sid}','${_e(o.order_no)}','copy',this)" class="px-3 py-1.5 border border-hg text-hg text-xs font-semibold rounded-lg">复制链接</button>
+        <button onclick="drawingSend('${o.id}','${sid}','${_e(o.order_no)}','renew',this)" class="px-3 py-1.5 border border-gray-300 text-gray-600 text-xs rounded-lg">换新链接</button>
+      </div>
+      <div class="text-xs text-gray-500 mt-1">客户打开链接，输入手机号码后 4 位，就能看图、手写签名。</div>` : ''}
       ${d?.cust_sign_image
         ? `<div class="mt-2 text-xs text-gray-500">客户签名：
              <img src="${d.cust_sign_image}" alt="客户签名" class="mt-1 border border-gray-200 rounded inline-block" style="max-width:220px">
@@ -6161,9 +6172,9 @@ function renderDrawingCard(o, items, supList, drawings) {
     </div>`;
   }).join('');
   return `<div class="card p-5 mb-4">
-    <h3 class="font-semibold text-gray-800 mb-3">📐 图纸三方确认（店面 · 客户 · 厂家共同认定本版图纸）</h3>
+    <h3 class="font-semibold text-gray-800 mb-3">📐 图纸三方确认（工厂 → 门店 → 客户）</h3>
     ${blocks}
-    <p class="text-[11px] text-gray-400 mt-1">传新版图纸会作废三方确认、需重新确认；每次上传/确认都记入订单日志，便于全员对齐。</p>
+    <p class="text-[11px] text-gray-400 mt-1">客户只会看到工厂和门店都确认过的那一版。换新图纸后，三方要重新确认；每一步都记在订单日志。</p>
   </div>`;
 }
 
@@ -6194,8 +6205,22 @@ async function drawingUploadFile(orderId, supId, input) {
   alert(`✅ 图纸已上传（v${data.version}）`+(data.version>1?'\n（已有三方确认作废，需重新确认）':''));
   openDetail(orderId);
 }
+// 审核过的图纸发给客户签：客户凭手机后 4 位打开，不用登录
+async function drawingSend(orderId, supId, orderNo, how, btn) {
+  if (how === 'renew' && !confirm('换新链接后，之前发给客户的链接马上失效，要重新发给客户。确定吗？')) return;
+  const tab = how === 'wa' ? window.open('', '_blank') : null;   // 手机浏览器要先开窗口，等资料回来才开会被拦
+  btn.disabled = true;
+  const { data, error } = await sb.rpc('drawing_sign_link', { p_order: orderId, p_supplier: supId, p_renew: how === 'renew' });
+  btn.disabled = false;
+  if (error || !data) { tab?.close(); alert('没有成功：' + (error?.message || '请刷新重试')); return; }
+  if (data.locked) { tab?.close(); alert('客户输错手机后 4 位太多次，链接已锁。请核对客户手机号码，再点「换新链接」。'); return; }
+  const text = `【HOUZY HOME】订单 ${orderNo} 的图纸已经审核好，请点链接看图并签名确认。打开后输入你手机号码的后 4 位。\nYour drawing is ready. Open the link, enter the last 4 digits of your phone number, then review and sign.\nhttps://houzyhome.com/d/?${data.token}`;
+  if (how === 'wa') { const url = `https://wa.me/${data.phone}?text=${encodeURIComponent(text)}`; if (tab) tab.location = url; else location.href = url; return; }
+  try { await navigator.clipboard.writeText(text); alert(how === 'renew' ? '已换新链接，并复制好了，请重新发给客户。' : '已复制，可以发给客户了。'); }
+  catch { prompt('请复制下面的文字：', text); }
+}
 async function drawingConfirm(orderId, supId) {
-  if (!confirm('确认本版图纸已与客户当面/电话核对无误？\n店面将代表门店与客户共同认定本版设计与规格。')) return;
+  if (!confirm('确认这版图纸审核无误？\n客户签名时看到的就是这一版。')) return;
   const { data, error } = await sb.rpc('drawing_confirm',
     { p_order_id: orderId, p_supplier_id: supId });
   if (error) { alert(t('err_op_failed')+error.message); return; }

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#153927">
+<title>HOUZY HOME · 图纸确认</title>
+<meta name="description" content="请看图纸并签名确认 · Please review and sign your drawing">
+<meta property="og:type" content="website"><meta property="og:site_name" content="HOUZY HOME 合屋整装">
+<meta property="og:title" content="HOUZY HOME · 图纸确认"><meta property="og:description" content="请看图纸并签名确认 · Please review and sign your drawing">
+<meta property="og:image" content="https://houzyhome.com/images/og-quote-logo.png"><meta property="og:image:width" content="200"><meta property="og:image:height" content="200">
+<meta name="twitter:card" content="summary"><link rel="icon" href="/favicon.svg">
+<!-- 样式跟工厂链接页 f/index.html 一样 -->
+<style>
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}body{background:#fbf8f1;color:#1c2f25;font:16px/1.5 "PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif}
+.top{background:#153927;color:#f3ead8}.top>div{max-width:560px;margin:auto;padding:13px 16px;display:flex;align-items:center;gap:12px}
+.logo{display:block;width:190px;height:28px;background:url(/images/logo/houzy-logo-night.svg) left center/contain no-repeat;margin-right:auto;flex:none}
+.top button{width:auto;margin:0;padding:10px 8px;background:none;border:0;color:inherit;font-size:14px;font-weight:400;text-decoration:underline}
+main{max-width:560px;margin:auto;padding:0 16px 40px}.no{padding-top:14px;color:#5c6961;font-size:14px;display:flex;justify-content:space-between;gap:12px}
+.bar{list-style:none;padding:14px 0 14px;display:flex}.bar li{font-size:13px;color:#69756d;text-align:center;flex:1}.bar i{display:block;font-style:normal;width:28px;height:28px;line-height:26px;border-radius:50%;border:1px solid #c9cdc6;margin:0 auto 3px;font-size:13px;background:#fff}
+.bar .done i{background:#153927;color:#fff;border-color:#153927}.bar .now{color:#153927;font-weight:700}.bar .now i{border:2px solid #b8924a;line-height:24px}
+h1{font-size:23px;line-height:1.3;margin-bottom:12px}section{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px}h2{font-size:15px;margin-bottom:8px}h2 small{color:#5c6961;font-weight:400;margin-left:4px}
+.it{display:flex;gap:12px;justify-content:space-between;padding:9px 0;border-top:1px solid #eee9dc}.it:first-of-type{border-top:0}.it b,.it span{display:block;overflow-wrap:anywhere}.it span{font-size:14px;color:#4d5d53;white-space:pre-line}.it em{font-style:normal;white-space:nowrap}
+.kv{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #eee9dc;padding-top:9px;margin-top:2px}.kv b{text-align:right;overflow-wrap:anywhere}
+label.f{display:block;font-size:14px;font-weight:600;margin-bottom:10px}input[type=text],textarea{display:block;width:100%;margin-top:5px;border:1px solid #cfcaba;border-radius:9px;padding:11px;font:inherit;font-weight:400;background:#fff;color:inherit}textarea{min-height:76px;resize:vertical}
+input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,.add:focus-within{outline:3px solid #b8924a;outline-offset:2px}
+.sig{position:relative;border:1px dashed #9f9a8a;border-radius:9px;background:#fff}.sig canvas{display:block;width:100%;height:170px;touch-action:none}.sig button{position:absolute;right:4px;bottom:2px;width:auto;margin:0;padding:9px 10px;border:0;background:none;color:#4d5d53;font-size:14px;font-weight:400;text-decoration:underline}
+button{font:inherit;font-weight:600;line-height:1.3;width:100%;padding:14px;border-radius:10px;border:1px solid #153927;background:#153927;color:#fff;margin-top:10px;cursor:pointer}button.ghost{background:none;color:#153927}button:disabled{background:#cfd2cb;border-color:#cfd2cb;color:#4f5751}
+.add{display:block;border:1px dashed #b8924a;color:#6f531f;border-radius:9px;padding:14px;text-align:center;font-weight:600;margin-top:8px;position:relative;cursor:pointer}.add input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g>*{position:relative;aspect-ratio:1;border-radius:9px;overflow:hidden;background:#ece8dc;display:grid;place-items:center;color:#153927;text-decoration:none;font-weight:600}.g img{width:100%;height:100%;object-fit:cover;display:block}.g button{position:absolute;right:0;top:0;width:36px;height:36px;padding:0;margin:0;border:0;border-radius:0 0 0 9px;background:#153927d9;font-size:18px}
+.g.big{grid-template-columns:1fr}.g.big>*{aspect-ratio:auto;min-height:90px}.g.big img{height:auto;object-fit:contain}
+.warn,.good,.wait{border-radius:11px;padding:12px 14px;margin-bottom:12px;overflow-wrap:anywhere}.warn{background:#fbe6df;color:#80301f}.good{background:#deecdf;color:#1e4a2e}.wait{background:#f3ead2;color:#5e4715}
+button+section,.log+section,p.err+section{margin-top:18px}.err:empty{display:none}.g:empty{display:none}.err{color:#a02f1f;margin-top:10px;font-weight:600}.log{font-size:14px;color:#4d5d53}.log p{padding:7px 0;border-top:1px solid #eee9dc}.log p:first-of-type{border:0}.log .g{grid-template-columns:repeat(5,1fr);margin-bottom:8px}.center{text-align:center;padding:70px 0}
+.gate{max-width:360px;margin:44px auto 0}.gate p{color:#4d5d53;margin-bottom:14px}.gate input{font-size:30px;letter-spacing:.5em;text-align:center;padding:12px 0 12px .5em}
+.g canvas{width:100%;height:100%;object-fit:cover;display:block}.g.big canvas{height:auto}.g>button.v{position:relative;width:100%;height:auto;aspect-ratio:1;padding:0;border-radius:9px;background:#ece8dc;color:#153927;font-size:16px;display:grid;place-items:center}.g.big>button.v{aspect-ratio:auto}
+.view{position:fixed;inset:0;background:#0d1f17;z-index:9;display:flex;flex-direction:column}.view>div{flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch}.view canvas{display:block;width:100%;margin:0 auto 10px;background:#fff}.view.zoom canvas{width:250%}
+.view nav{display:flex;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}.view nav button,.view nav a{flex:1;margin:0;padding:12px 6px;font-size:15px;font-weight:600;text-align:center;border:1px solid #d9c39a;border-radius:10px;color:#f3ead8;background:none;text-decoration:none}.view p{color:#f3ead8;text-align:center;padding:40px 10px}
+</style>
+</head>
+<body>
+<div class="top"><div><span class="logo" role="img" aria-label="HOUZY HOME"></span><button type="button" id="lang"></button></div></div>
+<main id="app"><p class="center" role="status">正在打开… / Opening…</p></main>
+<script>
+'use strict';
+// 客户签图纸：链接 + 手机后 4 位。能看哪一版、能不能签，全部由数据库 drawing_sign_* 决定。
+(() => {
+  const DIRECT = 'https://csabbxiijzghooppayae.supabase.co/functions/v1/factory-link', RELAY = '/api/factory';
+  const token = (location.search.slice(1).match(/^[0-9a-f]{32}(?![0-9a-f])/) || [])[0];
+  const app = document.getElementById('app'), $ = s => app.querySelector(s), langBtn = document.getElementById('lang');
+  const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let lang = (() => { try { return localStorage.getItem('fl') || ''; } catch { return ''; } })() || (/^zh/i.test(navigator.language || 'zh') ? 'zh' : 'en');
+  const T = {
+    zh: { sw: 'English', code_h: '请输入手机号码后 4 位', code_p: '用你留给门店的手机号码，不需要登录。', code_l: '手机号码后 4 位', code_b: '查看图纸', four: '请输入 4 位数字。', wrong: '后 4 位不对，还可以试 {n} 次。请用留给门店的那个号码。', locked: '输错太多次，链接已锁。请联系门店换新链接。',
+      bad: '链接无效或已更换', bad_p: '请联系门店重新发送。', upd: '图纸正在更新', upd_p: '门店审核好新图纸后，用这条链接再打开就可以签名。', order: '订单', ver: '第 {n} 版', h: '请看图纸并签名', ok: '这版图纸门店已经审核过。', draw: '图纸', tip: '点图纸可以放大', items: '商品', sign_h: '签名确认', name: '你的姓名', sign: '手写签名', clear: '清除重签',
+      agree: '签名代表你已核对图纸的尺寸、款式和颜色，同意按这一版生产。签名后要改，请马上联系门店。', submit: '签名确认图纸', sending: '正在提交…', done: '图纸已签名确认，谢谢！', done_p: '工厂会按这一版生产。', by: '签名人', e_name: '请填写姓名。', e_sign: '请在框内手写签名。', changed: '图纸刚刚更新了，请重新看过再签。', net: '网络不通，没有提交成功，请重试。', load: '正在打开…', nofile: '图纸打不开，请刷新重试。', nosign: '图纸没有全部显示出来，请先刷新看清楚再签名。', close: '关闭', zoom: '放大 / 缩小', orig: '原文件' },
+    en: { sw: '中文', code_h: 'Enter the last 4 digits of your phone number', code_p: 'Use the phone number you gave the store. No login needed.', code_l: 'Last 4 digits', code_b: 'View drawing', four: 'Enter 4 digits.', wrong: 'Those digits do not match. {n} tries left. Use the number you gave the store.', locked: 'Too many wrong tries. The link is locked. Ask the store for a new one.',
+      bad: 'This link is invalid or was replaced', bad_p: 'Please ask the store to send it again.', upd: 'The drawing is being updated', upd_p: 'Once the store has approved the new drawing, open this same link to sign.', order: 'Order', ver: 'Version {n}', h: 'Review and sign your drawing', ok: 'The store has approved this version.', draw: 'Drawing', tip: 'Tap to enlarge', items: 'Items', sign_h: 'Sign to confirm', name: 'Your name', sign: 'Signature', clear: 'Clear',
+      agree: 'By signing you confirm you have checked the sizes, design and colours, and agree to production from this version. To change anything after signing, contact the store right away.', submit: 'Sign and confirm', sending: 'Sending…', done: 'Drawing confirmed. Thank you!', done_p: 'The factory will produce from this version.', by: 'Signed by', e_name: 'Enter your name.', e_sign: 'Please sign in the box.', changed: 'The drawing was just updated. Please review it again before signing.', net: 'Connection problem. Not sent, please try again.', load: 'Opening…', nofile: 'Cannot open the drawing. Refresh and try again.', nosign: 'Some drawings did not load. Refresh and check them before signing.', close: 'Close', zoom: 'Zoom', orig: 'Original file' },
+  };
+  const t = k => T[lang][k];
+  let base = location.hostname.endsWith('houzyhome.com') ? RELAY : DIRECT, code = '', view = null, strokes = [], name = '', busy = false, failed = false, shown = 0;
+
+  async function call(action, body) {
+    const go = async () => { const c = new AbortController(), timer = setTimeout(() => c.abort(), 30000); try { return await fetch(`${base}?a=${action}`, { method: 'POST', headers: { 'x-link': token, 'content-type': 'application/json' }, body: JSON.stringify(body), signal: c.signal }); } finally { clearTimeout(timer); } };
+    const isJson = r => (r?.headers.get('content-type') || '').includes('json');
+    let r = await go().catch(() => null);
+    // 只在打开时改线路；提交时换线路可能重复提交
+    if (action === 'sign_open' && base === RELAY && !isJson(r)) { base = DIRECT; r = await go().catch(() => null); }
+    if (!isJson(r)) throw new Error('net');
+    const d = await r.json(); if (d.error) { if (d.error === 'LINK_INVALID') return { status: 'invalid' }; throw new Error('net'); }
+    return d;
+  }
+  const isPdf = f => /\.pdf$/i.test(f.name), addr = f => f.url || base + f.q;
+  async function paintFile(f, box) {
+    const r = await fetch(addr(f), { referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error('net');
+    if (!isPdf(f)) { const im = new Image(); im.src = URL.createObjectURL(await r.blob()); await im.decode(); im.alt = t('draw'); box.replaceChildren(im); return; }
+    const lib = await import('/f/pdf/pdf.min.mjs'); lib.GlobalWorkerOptions.workerSrc = '/f/pdf/pdf.worker.min.mjs';
+    const doc = await lib.getDocument({ data: await r.arrayBuffer(), isEvalSupported: false }).promise, out = [];
+    for (let n = 1; n <= Math.min(doc.numPages, 30); n++) { const page = await doc.getPage(n), v0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: 1800 / Math.max(v0.width, v0.height) }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; out.push(c); }
+    box.replaceChildren(...out);
+  }
+  function zoom(from, f) {
+    const v = document.createElement('div'); v.className = 'view'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', t('draw'));
+    v.innerHTML = `<div></div><nav><button type="button" data-z>${t('zoom')}</button>${isPdf(f) ? `<a href="${E(addr(f))}" target="_blank" rel="noopener noreferrer">${t('orig')}</a>` : ''}<button type="button" data-c>${t('close')}</button></nav>`;
+    for (const x of from.querySelectorAll('img,canvas')) { const c = document.createElement('canvas'); c.width = x.naturalWidth || x.width; c.height = x.naturalHeight || x.height; c.getContext('2d').drawImage(x, 0, 0); v.firstElementChild.append(c); }
+    const close = () => { v.remove(); document.body.style.overflow = ''; from.focus(); };
+    v.querySelector('[data-c]').onclick = close; v.onkeydown = e => { if (e.key === 'Escape') close(); }; v.querySelector('[data-z]').onclick = () => v.classList.toggle('zoom');
+    document.body.append(v); document.body.style.overflow = 'hidden'; v.querySelector('[data-c]').focus();
+  }
+  const plain = (h, p) => { app.innerHTML = `<div class="center"><h1>${h}</h1><p>${p}</p></div>`; };
+  function gate(msg) {
+    app.innerHTML = `<form class="gate"><h1>${t('code_h')}</h1><p id="hint">${t('code_p')}</p><input id="code" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="${t('code_l')}" aria-describedby="hint"><p class="err" id="err" role="alert">${E(msg || '')}</p><button type="submit">${t('code_b')}</button></form>`;
+    $('#code').value = code; $('#code').focus();
+    $('form').onsubmit = e => { e.preventDefault(); if (busy) return; code = $('#code').value.trim(); if (!/^\d{4}$/.test(code)) { $('#err').textContent = t('four'); return; } open(); };
+  }
+  async function open(msg) {
+    busy = true; const b = $('button'); if (b) { b.disabled = true; b.textContent = t('load'); }
+    try { take(await call('sign_open', { code }), msg); } catch { gate(t('net')); } finally { busy = false; }
+  }
+  function take(d, msg) {
+    view = d;
+    if (d.status === 'wrong') { code = ''; view = null; return gate(t('wrong').replace('{n}', d.remaining)); }
+    render(msg);
+  }
+  function render(msg) {
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'; langBtn.textContent = t('sw');
+    if (!token || view?.status === 'invalid') return plain(t('bad'), t('bad_p'));
+    if (!view) return gate();
+    if (view.status === 'locked') return plain(t('bad'), t('locked'));
+    if (view.status === 'updating') return plain(t('upd'), t('upd_p'));
+    const signed = view.status === 'signed', files = view.files || [], run = ++shown; failed = false;
+    app.innerHTML = `<p class="no"><span>${t('order')} ${E(view.order_no)}</span><span>${t('ver').replace('{n}', E(view.version))}</span></p><h1 style="margin-top:12px">${signed ? t('done') : t('h')}</h1>
+      ${msg ? `<div class="warn" role="alert">${E(msg)}</div>` : ''}<div class="good">${signed ? `${t('done_p')}${view.signer ? `<br>${t('by')}: ${E(view.signer)}` : ''}${view.signed_at ? `<br>${E(new Date(view.signed_at).toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-GB'))}` : ''}` : t('ok')}</div>
+      <section><h2>${t('draw')} <small>${t('tip')}</small></h2><div class="g big">${files.map((f, i) => f.url ? `<a href="${E(f.url)}" target="_blank" rel="noopener noreferrer">↗ ${t('draw')} ${i + 1}</a>` : `<button type="button" class="v" data-v="${i}" aria-label="${t('draw')} ${i + 1}">${t('load')}</button>`).join('')}</div></section>
+      <section><h2>${t('items')}</h2>${(view.items || []).map(i => `<div class="it"><div><b>${E(i.name)}</b><span>${E(i.spec || '')}</span></div><em>× ${E(Number(i.qty ?? 1))} ${E(i.unit || '')}</em></div>`).join('')}</section>
+      ${signed ? '' : `<section><h2>${t('sign_h')}</h2><label class="f">${t('name')}<input type="text" id="who" maxlength="80" autocomplete="name"></label><label class="f" style="margin-bottom:5px">${t('sign')}</label><div class="sig"><canvas id="sig" aria-label="${t('sign')}"></canvas><button type="button" id="clr">${t('clear')}</button></div><p class="log" style="margin-top:10px">${t('agree')}</p></section><p class="err" id="err" role="alert"></p><button type="button" id="go">${t('submit')}</button>`}`;
+    app.querySelectorAll('[data-v]').forEach(b => { const f = files[b.dataset.v]; paintFile(f, b).then(() => { b.onclick = () => zoom(b, f); }).catch(() => { if (run === shown) { failed = true; b.textContent = t('nofile'); } }); });
+    if (!signed) pad();
+  }
+  function paint() {
+    const c = $('#sig'); if (!c) return; const w = c.clientWidth, h = c.clientHeight, d = Math.min(devicePixelRatio || 1, 2); c.width = w * d; c.height = h * d;
+    const x = c.getContext('2d'); x.scale(d, d); x.lineWidth = 2.4; x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#153927';
+    for (const s of strokes) { x.beginPath(); s.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0] * w, p[1] * h)); x.stroke(); }
+  }
+  function pad() {
+    const c = $('#sig'), who = $('#who'); who.value = name; who.oninput = () => { name = who.value; }; paint(); let id = null;
+    const pt = e => { const r = c.getBoundingClientRect(), n = v => Math.max(0, Math.min(1, v)); return [n((e.clientX - r.left) / r.width), n((e.clientY - r.top) / r.height)]; };
+    c.onpointerdown = e => { if (busy || id !== null) return; e.preventDefault(); id = e.pointerId; c.setPointerCapture(id); strokes.push([pt(e)]); };
+    c.onpointermove = e => { if (e.pointerId === id) { strokes.at(-1).push(pt(e)); paint(); } };
+    c.onpointerup = c.onpointercancel = e => { if (e.pointerId === id) id = null; };
+    $('#clr').onclick = () => { if (!busy) { strokes = []; paint(); } }; $('#go').onclick = submit;
+  }
+  async function submit() {
+    if (busy) return; const say = m => { $('#err').textContent = m; }, b = $('#go');
+    if (failed) return say(t('nosign'));
+    if (!name.trim()) return say(t('e_name'));
+    if (strokes.reduce((n, s) => n + s.length, 0) < 8) return say(t('e_sign'));
+    busy = true; b.disabled = true; b.textContent = t('sending'); say('');
+    try {
+      const d = await call('sign_submit', { code, version: view.version, name: name.trim(), sign: $('#sig').toDataURL('image/png') });
+      if (d.status === 'signed') { strokes = []; await open(); }
+      else if (d.status === 'changed') { strokes = []; await open(t('changed')); }
+      else if (d.status === 'incomplete') throw new Error('net'); else take(d);
+      scrollTo(0, 0);
+    } catch { if ($('#err')) say(t('net')); } finally { busy = false; if (b.isConnected) { b.disabled = false; b.textContent = t('submit'); } }
+  }
+  langBtn.onclick = () => { if (busy) return; lang = lang === 'zh' ? 'en' : 'zh'; try { localStorage.setItem('fl', lang); } catch {} render(); };
+  let w = innerWidth; addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; paint(); } });
+  render();
+})();
+</script>
+</body>
+</html>
