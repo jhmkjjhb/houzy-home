@@ -5069,8 +5069,8 @@ async function openDetail(id, backView) {
   };
   if (!same) { delete box.dataset.order; say('正在读取订单…'); }
   const slow = setTimeout(() => say('网络比较慢，还在读取…', true), 10000);
-  try { if (!await _loadDetail(id, backView, run)) say('订单没有读到，请检查网络后重试。', true); }
-  catch (e) { console.error('[openDetail]', e); say('订单没有读到，请检查网络后重试。', true); }
+  try { const r = await _loadDetail(id, backView, run); if (r !== true) say(escHtml(r), true); }
+  catch (e) { console.error('[openDetail]', e); say(`订单显示不出来（${escHtml(String(e?.message || e).slice(0, 80))}），请重试；一直不行就截图给管理员。`, true); }
   finally { clearTimeout(slow); }
 }
 // 客户在别的手机付了 HitPay：画面出来后才去核对，核对到有变化再刷新，不挡着看单
@@ -5086,6 +5086,13 @@ async function syncHitpay(o) {
     if ((sync?.reconciled || sync?.status === 'completed') && run === _detailRun && !typing && !document.getElementById('v-detail')?.classList.contains('hidden')) openDetail(o.id);
   } catch (_) { /* 核对不到就保持现在的画面 */ }
 }
+// 附属资料最多等 8 秒：没回来就先显示订单，并在上面写明哪几项没读到，不当成「没有」
+function detailWait(p, name, missed) {
+  let timer;
+  return Promise.race([Promise.resolve(p), new Promise(ok => { timer = setTimeout(() => ok({ data: null, error: { code: 'TIMEOUT' } }), 8000); })])
+    .catch(e => ({ data: null, error: { code: e?.name || 'ERR' } }))
+    .then(x => { clearTimeout(timer); if (x?.error && x.error.code !== 'PGRST202') { missed.push(name); console.warn('[openDetail]', name, x.error); } return x || { data: null }; });   // PGRST202 = 功能还没开通，照旧不提示
+}
 async function _loadDetail(id, backView, run) {
   _openDetailId = id;
   document.getElementById('v-detail')?.classList.add('order-workbench');
@@ -5093,10 +5100,11 @@ async function _loadDetail(id, backView, run) {
   if (backView) document.getElementById('detail-back').onclick = () => goto(backView);
   goto('detail');
 
-  const { data: o } = await sb.from('orders')
+  const missed = [], bad = (what, e) => { console.error('[openDetail]', what, e); return `${what}没有读到${e?.code ? `（${e.code}）` : ''}，请重试；一直不行就截图给管理员。`; };
+  const { data: o, error: oErr } = await sb.from('orders')
     .select('*, stores(name,code), customers(name,phone,address), order_billing(company_name,registration_no,address,phone,tax_id), profiles!orders_staff_id_fkey(name), suppliers(name,phone), designers(name,studio,phone,model_type)')
     .eq('id', id).single();
-  if (!o) return false;
+  if (!o) return bad('订单', oErr);
 
   // 其余资料一起读，不排队；读不到的（没开通）返回 null，画面照旧
   const [
@@ -5113,24 +5121,24 @@ async function _loadDetail(id, backView, run) {
     { data: _finStatus },   // 财务对账和退款结果
     { data: _facLinks },    // 工厂免登录链接
   ] = await Promise.all([
-    sb.from('suppliers').select('id,name,supplier_code,product_types').eq('active', true),
+    detailWait(sb.from('suppliers').select('id,name,supplier_code,product_types').eq('active', true), '工厂名单', missed),
     sb.from('order_payments').select('*').eq('order_id', id).order('seq'),
     sb.from('order_items').select('*').eq('order_id', id).order('sort_order'),
-    sb.from('order_attachments').select('*').eq('order_id', id).order('uploaded_at'),
-    sb.from('orders').select('id,order_no,status,amount,created_at,parent_order_id,description').eq('parent_order_id', id).order('created_at'),
-    sb.from('order_logs').select('*').eq('order_id', id).order('created_at', { ascending: true }),
-    o.status === 'pending_payment' ? sb.rpc('get_payment_hold', { p_order_id: id }) : null,
-    sb.rpc('drawing_get_for_order', { p_order_id: id }),
-    sb.rpc('supplier_shipments_for_order', { p_order_id: id }),
-    sb.rpc('order_follow_info', { p_order: id }),
-    sb.rpc('order_finance_status', { p_order: id }),
-    sb.rpc('factory_link_list', { p_order: id }),
+    detailWait(sb.from('order_attachments').select('*').eq('order_id', id).order('uploaded_at'), '附件', missed),
+    detailWait(sb.from('orders').select('id,order_no,status,amount,created_at,parent_order_id,description').eq('parent_order_id', id).order('created_at'), '补件单', missed),
+    detailWait(sb.from('order_logs').select('*').eq('order_id', id).order('created_at', { ascending: true }), '操作记录', missed),
+    o.status === 'pending_payment' ? detailWait(sb.rpc('get_payment_hold', { p_order_id: id }), '付款保留', missed) : null,
+    detailWait(sb.rpc('drawing_get_for_order', { p_order_id: id }), '图纸', missed),
+    detailWait(sb.rpc('supplier_shipments_for_order', { p_order_id: id }), '工厂发货', missed),
+    detailWait(sb.rpc('order_follow_info', { p_order: id }), '跟单', missed),
+    detailWait(sb.rpc('order_finance_status', { p_order: id }), '财务状态', missed),
+    detailWait(sb.rpc('factory_link_list', { p_order: id }), '工厂进度', missed),
   ]);
-  if (itemsErr || payErr) return false;   // 商品或收款读不到就不画，免得看成没有收款
+  if (itemsErr || payErr) return bad(itemsErr ? '商品' : '收款', itemsErr || payErr);   // 商品或收款读不到就不画，免得看成没有收款
   if (hold && !hold.error && hold.data) o._paymentHold = hold.data;
   // 商品明细显示产品编号；读不到时明细照常显示，只是没有编号
-  const itemsWithCodes = await HouzyOrderPDF.withProductCodes(sb, items || []).catch(() => items || []);
-  await facLoadFiles(_drawings, _facLinks);
+  const itemsWithCodes = (await detailWait(HouzyOrderPDF.withProductCodes(sb, items || []).then(data => ({ data })), '产品编号', missed)).data || items || [];
+  await detailWait(facLoadFiles(_drawings, _facLinks), '图纸图片', missed);
 
   // 兜底：进入质保/已完成 但 warranty_info 还没算过(不需安装订单跳过了"安装中"
   // 的自动计算入口,或管理强制跳跃路径) → 第一次有人打开就静默按实际商品算好存进去
@@ -5166,7 +5174,7 @@ async function _loadDetail(id, backView, run) {
   // 按真实库存判断每件商品是否"走仓库出库"：
   // 单个仓库的库存 ≥ 开单数量 → 现货走仓库，不需要供应商；否则需分配供应商下单。
   // （目前仅 1 个仓库；若将来增加仓库，这里取"单仓最大库存"的口径需重新评估）
-  await Promise.all((items || []).map(async (it) => {
+  await detailWait(Promise.all((items || []).map(async (it) => {
     it._stockQty = 0;
     it._fromStock = false;
     const qty = parseFloat(it.quantity) || 0;
@@ -5181,7 +5189,7 @@ async function _loadDetail(id, backView, run) {
       (m, r) => Math.max(m, Math.max(0, (Number(r.qty_on_hand) || 0) - 1 - (Number(r.qty_reserved) || 0))), 0);
     it._stockQty  = maxAvail;
     it._fromStock = maxAvail >= qty;
-  }));
+  })), '库存', missed);
 
   const _logItems = (logs || []).map((l, i, arr) => {
     const isLast = i === arr.length - 1;
@@ -5375,6 +5383,12 @@ async function _loadDetail(id, backView, run) {
       </button>` : ''}
     </div>
     </aside></div>`;
+  if (missed.length) {
+    const n = document.createElement('div'); n.className = 'card p-4 mb-4 text-sm text-amber-600'; n.setAttribute('role', 'status'); n.dataset.detailMissed = '';
+    n.innerHTML = `这几项没有读到：${missed.join('、')}。下面看不到不代表没有。 <button type="button" class="text-hg underline">重新读取</button>`;
+    n.querySelector('button').onclick = () => openDetail(id, backView);
+    document.getElementById('detail-content').prepend(n);
+  }
   syncHitpay(o);
   return true;
 }
