@@ -26,6 +26,16 @@
 
   // 合小满的各种样子：只当装饰，用到哪张才下载哪张
   const pose = k => { const i = el('i', 'hzc-p ' + k); i.setAttribute('aria-hidden', 'true'); return i; };
+  // 合小满说话（2026-12-28）：点它才出声。每行：声音文件、样子、简体、繁体；声音在 portal/voice/cat/，点到哪句才下载哪句
+  // 录的是中文，所以只有中文界面会说；加句子 = 放一个 mp3，再加一行
+  const LINES = {
+    tap: [['t0', 'wave', '喵，我是合小满！', '喵，我是合小滿！'], ['t1', 'sorry', '哎呀，别挠我肚子，痒！', '哎呀，別撓我肚子，癢！'], ['t2', 'lie', '再点我，我就要睡着啦。', '再點我，我就要睡著啦。'], ['t3', 'wave', '喵！被你发现啦。', '喵！被你發現啦。'], ['t4', 'think', '让我想想，午饭吃什么好呢？', '讓我想想，午飯吃什麼好呢？'], ['t5', 'write', '尺寸量两遍，心里不打鼓。', '尺寸量兩遍，心裡不打鼓。'], ['t6', 'remind', '叮铃铃！该起来喝口水啦。', '叮鈴鈴！該起來喝口水啦。'], ['t7', 'sorry', '那个纸箱，不是我抓破的。', '那個紙箱，不是我抓破的。'], ['t8', 'lie', '我不是偷懒，我在试沙发软不软。', '我不是偷懶，我在試沙發軟不軟。'], ['t9', 'done', '又做好一件，我给你拍拍手！', '又做好一件，我給你拍拍手！'], ['t10', 'think', '这块瓷砖好凉，我可以睡这里吗？', '這塊瓷磚好涼，我可以睡這裡嗎？'], ['t11', 'listen', '你听，电钻又在唱歌啦。', '你聽，電鑽又在唱歌啦。'], ['t12', 'wave', '客户笑了，我的尾巴就翘起来啦。', '客戶笑了，我的尾巴就翹起來啦。'], ['t13', 'write', '图纸我看过啦，就是有点想踩上去。', '圖紙我看過啦，就是有點想踩上去。'], ['t14', 'remind', '眼睛酸不酸？看看窗外，我帮你守着。', '眼睛痠不痠？看看窗外，我幫你守著。'], ['t15', 'done', '你今天好厉害，小鱼干分你一半。', '你今天好厲害，小魚乾分你一半。'], ['t16', 'listen', '你说吧，我竖着耳朵听呢。', '你說吧，我豎著耳朵聽呢。']],
+    // 每天第一次打开；后三句只在早上 5 点到 11 点说
+    on: [['m1', 'done', '你来啦！我等你好久啦。', '你來啦！我等你好久啦。'], ['m2', 'listen', '先喝口水，我们慢慢开始。', '先喝口水，我們慢慢開始。'], ['m5', 'wave', '看到你来，我开心得想转圈圈。', '看到你來，我開心得想轉圈圈。'], ['m0', 'wave', '早安呀，今天也要加油哦！', '早安呀，今天也要加油哦！'], ['m3', 'remind', '早餐吃了吗？吃饱了才有力气哦。', '早餐吃了嗎？吃飽了才有力氣哦。'], ['m4', 'write', '新的一天，先做一件小事，热热身。', '新的一天，先做一件小事，熱熱身。']],
+    off: [['e0', 'listen', '辛苦啦，早点回家休息。', '辛苦啦，早點回家休息。'], ['e1', 'wave', '路上小心，明天见，喵！', '路上小心，明天見，喵！'], ['e2', 'done', '今天的你，做得很好哦。', '今天的你，做得很好哦。'], ['e3', 'remind', '记得关灯关电脑，这里交给我。', '記得關燈關電腦，這裡交給我。'], ['e4', 'listen', '早点回家，好好吃一顿饭。', '早點回家，好好吃一頓飯。'], ['e5', 'wave', '明天见哦，我会想你的。', '明天見哦，我會想你的。']],
+  };
+  // 下班问候：等老板给下班时间，填成 '18:00' 这样就启用；null = 不出现
+  const OFF_AT = null;
   const css = el('style');
   css.textContent = `.hzc,.hzc *{box-sizing:border-box}
 .hzc-cat{position:fixed;right:16px;bottom:16px;z-index:34;width:56px;height:56px;min-height:0;margin:0;padding:0;border:1px solid #b08d57;border-radius:50%;background:#fffdf8;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;box-shadow:0 4px 14px rgba(25,61,48,.18)}
@@ -33,6 +43,10 @@
 .hzc-p{display:block;flex:none;width:76px;height:76px;background:center bottom/contain no-repeat;pointer-events:none}
 .hzc-p.head{background-image:url(/portal/img/cat/head.webp?v=1)}.hzc-p.wave{background-image:url(/portal/img/cat/wave.webp?v=1)}.hzc-p.think{background-image:url(/portal/img/cat/think.webp?v=1)}.hzc-p.listen{background-image:url(/portal/img/cat/listen.webp?v=1)}.hzc-p.write{background-image:url(/portal/img/cat/write.webp?v=1)}.hzc-p.remind{background-image:url(/portal/img/cat/remind.webp?v=1)}.hzc-p.done{background-image:url(/portal/img/cat/done.webp?v=1)}.hzc-p.sorry{background-image:url(/portal/img/cat/sorry.webp?v=1)}.hzc-p.lie{background-image:url(/portal/img/cat/lie.webp?v=1)}
 .hzc-cat .hzc-p{width:100%;height:100%;border-radius:50%}.hzc-top .hzc-p{width:34px;height:34px;margin-right:6px}
+.hzc-top b{white-space:nowrap;overflow:hidden}.hzc-box .hzc-face{width:44px;padding:0;margin-left:-8px;display:flex;align-items:center;justify-content:center}.hzc-top .hzc-face .hzc-p{margin:0}
+.hzc-lay{position:relative;height:0;flex:none;z-index:1}
+.hzc-box .hzc-line{position:absolute;top:8px;left:10px;right:10px;display:flex;gap:10px;align-items:center;width:auto;min-height:92px;padding:8px 14px 8px 10px;border:1px solid #cbb78f;border-radius:14px;background:#fffdf8;color:#24312b;font-size:16px;line-height:1.45;text-align:left;white-space:normal;box-shadow:0 8px 24px rgba(25,61,48,.2)}.hzc-box .hzc-line[hidden]{display:none}.hzc-line span{flex:1;min-width:0}
+.hzc-hop{animation:hzc-hop .55s cubic-bezier(.3,1.5,.5,1);transform-origin:center bottom}@keyframes hzc-hop{20%{transform:scale(1.09,.88)}50%{transform:scale(.95,1.07) translateY(-9px)}78%{transform:scale(1.04,.96)}}@media(prefers-reduced-motion:reduce){.hzc-hop{animation:none}}
 .hzc-say{display:flex;gap:6px;align-items:flex-end}.hzc-say .hzc-msg{flex:0 1 auto;max-width:none;min-width:0}
 .hzc-head{display:flex;gap:10px;align-items:center}.hzc-head>:not(.hzc-p){flex:1;min-width:0}.hzc-head .hzc-p{width:60px;height:60px}
 .hzc-foot .hzc-note.hzc-hear{display:flex;gap:8px;align-items:center;font-size:14px}.hzc-foot .hzc-hear[hidden]{display:none}
@@ -58,6 +72,7 @@
 .hzc-pick{flex:0 0 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.hzc-pick[hidden]{display:none}.hzc-pick img{height:56px;max-width:120px;object-fit:cover;border-radius:8px;border:1px solid #cbb78f}
 .hzc-n{position:absolute;top:-5px;right:-5px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#8a2c16;color:#fff;font:600 13px/22px system-ui,sans-serif;text-align:center;pointer-events:none}.hzc-n[hidden]{display:none}
 .hzc-tip{position:fixed;z-index:35;width:max-content;max-width:min(260px,calc(100vw - 24px));padding:12px;border:1px solid #cbb78f;border-radius:12px;background:#fffdf8;color:#24312b;font:400 15px/1.45 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 8px 24px rgba(25,61,48,.2)}
+.hzc-left{display:block;margin-top:2px;color:#5d6a63;font-size:13px}.hzc-tip .hzc-row{gap:6px}
 .hzc-tip button{min-height:44px;margin:0;padding:0 14px;border:1px solid #193d30;border-radius:9px;background:none;color:#193d30;font:500 14px/1.2 inherit;font-family:inherit;cursor:pointer}.hzc-tip button.main{background:#193d30;color:#fff}
 .hzc-do{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 0;border-top:1px solid #eee5d2;color:#24312b;text-decoration:none}.hzc-do b{min-width:22px;color:#8a2c16;font-size:17px}.hzc-do span{flex:1}.hzc-card .hzc-do small{overflow-wrap:anywhere}
 .hzc-msg .hzc-mk{display:block;margin-top:8px;border-color:#fff;color:#fff;background:none}
@@ -73,7 +88,9 @@
   body.setAttribute('aria-live', 'polite');
   const dot = el('span', 'hzc-n'); dot.hidden = true; cat.append(dot);
   const top = el('div', 'hzc-top'), title = el('b'), fresh = el('button'), tab = el('button'), x = el('button', 'x', '×');
-  top.append(pose('head'), title, fresh, tab, x);
+  const face = el('button', 'hzc-face'), vol = el('button', 'hzc-ic'), lay = el('div', 'hzc-lay'), line = el('button', 'hzc-line');
+  face.append(pose('head')); line.hidden = true; lay.setAttribute('aria-live', 'polite'); lay.append(line);
+  top.append(face, title, fresh, tab, vol, x);
   const form = el('form'), input = el('textarea'), send = el('button', 'main'), tip = el('small');
   input.rows = 1; input.maxLength = 1500; send.type = 'submit';
   const icon = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -82,8 +99,34 @@
   photo.innerHTML = icon('<path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>'); mic.innerHTML = MIC;
   pick.hidden = true; note.hidden = true; note.setAttribute('role', 'status');
   form.append(pick, photo, mic, input, send); foot.append(form, note, tip);
-  box.append(top, body, foot); document.body.append(cat, box);
+  box.append(top, lay, body, foot); document.body.append(cat, box);
   let rec = null, img = '', view = 'chat', busy = false, writing = '', waiting = null, warm = 0;
+
+  // 说一句：换样子、动一下、出字、出声；不连着重复；静音时只出字
+  const VOL = icon('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>'), OFF = icon('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>');
+  const W = { 'zh-CN': { off: '静音', on: '打开声音', tap: '点一点合小满，听它说话', hear: '听一听' }, 'zh-TW': { off: '靜音', on: '打開聲音', tap: '點一點合小滿，聽它說話', hear: '聽一聽' } }, own = () => W[lang()], words = l => l[lang() === 'zh-TW' ? 3 : 2];
+  const au = new Audio(), MUTE = 'houzy-cat-mute', LAST = 'houzy-cat-last', bag = {}; let mute = false, gone = 0;
+  au.preload = 'none'; try { mute = localStorage.getItem(MUTE) === '1'; } catch { /* 记不住就当开着 */ }
+  const clock = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }).format(new Date());
+  function next(kind) {
+    const morning = clock() >= '05:00' && clock() < '11:00', all = LINES[kind].filter(l => kind !== 'on' || morning || !['m0', 'm3', 'm4'].includes(l[0]));
+    if (!bag[kind]?.length) {
+      const b = bag[kind] = all.map(l => [Math.random(), l]).sort((a, c) => a[0] - c[0]).map(x => x[1]); let last; try { last = sessionStorage.getItem(LAST); } catch { /* 没有存过 */ }
+      if (b.length > 1 && b.at(-1)[0] === last) b.unshift(b.pop());
+    }
+    const l = bag[kind].pop(); try { sessionStorage.setItem(LAST, l[0]); } catch { /* 存不了也没关系 */ } return l;
+  }
+  const hop = e => { e.classList.remove('hzc-hop'); void e.offsetWidth; e.classList.add('hzc-hop'); };
+  const quiet = () => { au.pause(); clearTimeout(gone); line.hidden = true; }, fade = ms => { clearTimeout(gone); gone = setTimeout(() => { line.hidden = true; }, ms); };
+  function sound(l) { au.pause(); if (mute || rec) return false; au.src = '/portal/voice/cat/' + l[0] + '.mp3?v=1'; au.play()?.catch(e => { if (e.name !== 'AbortError') fade(3500); }); return true; }
+  au.onended = () => fade(1500);
+  function speak(l) {
+    if (!own()) { hop(face.firstChild); return; }
+    const look = pose(l[1]); line.replaceChildren(look, el('span', '', words(l))); line.hidden = false; hop(look); fade(sound(l) ? 12000 : 3500);
+  }
+  const tap = () => speak(next('tap'));
+  face.onclick = line.onclick = tap;
+  vol.onclick = () => { mute = !mute; try { localStorage.setItem(MUTE, mute ? '1' : '0'); } catch { /* 存不了就只这次 */ } if (mute) { au.pause(); fade(1500); } labels(); };
 
   async function post(path, data) {
     const s = saved();
@@ -150,16 +193,30 @@
   // 每天第一次打开后台，在小猫旁边说一声；按过「知道了」当天不再跳出来，小猫头上的数字还在
   let tipBox = null;
   const said = () => { try { localStorage.setItem('houzy-cat-day', me0 + DAY()); } catch { /* 存不了就只这次 */ } tipBox?.remove(); tipBox = null; }, me0 = saved().user.id + ' ';
-  function remind() {
-    if (tipBox || !box.hidden || !total() || document.querySelector('dialog[open]')) return;
-    try { if (localStorage.getItem('houzy-cat-day') === me0 + DAY()) return; } catch { return; }
-    const w = t(), go = el('button', 'main', w.see), no = el('button', '', w.later), row = el('div', 'hzc-row'); const h = el('div', 'hzc-head'); tipBox = el('div', 'hzc hzc-tip');
-    h.append(pose('remind'), el('span', '', w.name + '：' + w.left.replace('{}', total()))); tipBox.append(h);
-    tipBox.setAttribute('role', 'status'); tipBox.setAttribute('translate', 'no'); row.append(go, no); tipBox.append(row); document.body.append(tipBox);
+  // 上班问候：每人每天第一次打开，跟没做的事放在同一个气泡；浏览器不让网页自己出声，所以先出字，点「听一听」才有声音
+  const once = k => { try { return localStorage.getItem(k) !== me0 + DAY(); } catch { return false; } }, mark1 = k => { try { localStorage.setItem(k, me0 + DAY()); } catch { /* 存不了就算了 */ } }, HI = 'houzy-cat-hi', BYE = 'houzy-cat-bye';
+  function balloon(l, count) {
+    const w = t(), left = w.left.replace('{}', count), go = el('button', 'main', w.see), no = el('button', '', w.later), row = el('div', 'hzc-row'), h = el('div', 'hzc-head'), look = pose(l ? l[1] : 'remind'), txt = el('span', '', w.name + '：' + (l ? words(l) : left)), me = tipBox = el('div', 'hzc hzc-tip');
+    if (l && count) txt.append(el('small', 'hzc-left', left)); h.append(look, txt); tipBox.append(h);
+    tipBox.setAttribute('role', 'status'); tipBox.setAttribute('translate', 'no'); if (count) row.append(go); row.append(no); tipBox.append(row);
+    const close = () => { me.remove(); if (tipBox === me) tipBox = null; };
+    if (l && !mute) { const hear = el('button', '', own().hear); hear.onclick = () => { sound(l); hop(look); }; row.insertBefore(hear, no); }
+    document.body.append(tipBox);
     const c = cat.getBoundingClientRect(), b = tipBox.getBoundingClientRect(), y = c.top - b.height - 10;
     tipBox.style.left = Math.max(12, Math.min(innerWidth - b.width - 12, c.left + c.width / 2 < innerWidth / 2 ? c.left : c.right - b.width)) + 'px'; tipBox.style.top = (y > 12 ? y : c.bottom + 10) + 'px';
-    no.onclick = said; go.onclick = () => { said(); show('chat', true); };
+    no.onclick = count ? said : close; go.onclick = () => { said(); show('chat', true); };
+    if (!count) setTimeout(close, 20000);   // 只是问候：没按也会自己收起来
   }
+  function remind() {
+    const hi = own() && once(HI);
+    if (tipBox || !box.hidden || document.querySelector('dialog[open]') || !once('houzy-cat-day') || !hi && !total()) return;
+    if (hi) mark1(HI); balloon(hi && next('on'), total());
+  }
+  function bye() {
+    if (!OFF_AT || !own() || clock() < OFF_AT || clock() >= '23:00' || tipBox || !box.hidden || document.hidden || !once(BYE) || document.querySelector('dialog[open]')) return;
+    mark1(BYE); balloon(next('off'), 0);
+  }
+  if (OFF_AT) setInterval(bye, 60000);
   // 拍的手写单、报价单：交给系统原有的「AI 开单」读，读完仍由员工核对，不会自己提交
   const HOP = 'houzy-cat-order', toFile = async d => new File([await (await fetch(d)).blob()], 'order.jpg', { type: 'image/jpeg' });
   async function makeOrder(d) {
@@ -179,10 +236,11 @@
     const w = t(); mark(); cat.title = w.name; box.setAttribute('aria-label', w.name);
     title.textContent = w.name; fresh.textContent = w.fresh; tab.textContent = view === 'chat' ? w.list : w.chat; x.setAttribute('aria-label', w.close);
     input.placeholder = w.ph; input.setAttribute('aria-label', w.ph); send.textContent = w.send; photo.setAttribute('aria-label', photo.title = w.pic); if (!rec) mic.setAttribute('aria-label', mic.title = w.mic); tip.textContent = w.tip;
+    { const o = own(); vol.style.display = o ? '' : 'none'; vol.innerHTML = mute ? OFF : VOL; if (o) vol.setAttribute('aria-label', vol.title = mute ? o.on : o.off); face.setAttribute('aria-label', o ? o.tap : w.name); }
     fresh.hidden = foot.hidden = view !== 'chat'; fresh.style.display = fresh.hidden ? 'none' : ''; foot.style.display = foot.hidden ? 'none' : '';
   }
   function drawChat() {
-    labels(); body.replaceChildren(); bubble(t().hello, '', 'wave'); { const c = todoCard(); if (c) body.append(c); }
+    labels(); body.replaceChildren(); bubble(t().hello, '', 'wave'); { const p = body.querySelector('.hzc-p'); p.style.cssText = 'pointer-events:auto;cursor:pointer'; p.onclick = tap; } { const c = todoCard(); if (c) body.append(c); }
     talk.forEach((m, at) => {
       const b = bubble((m.pic && !m.img ? '📷 ' : '') + m.text, m.role === 'user' ? 'me' : m.err ? 'err' : '', m.err && at === talk.length - 1 && 'sorry');
       if (m.img) { const i = el('img'); i.src = m.img; i.alt = ''; b.prepend(i); if (todo?.order) { const k = el('button', 'hzc-mk', t().order); k.onclick = () => makeOrder(m.img); b.append(k); } }
@@ -230,7 +288,7 @@
   function micOff() { mic.innerHTML = MIC; mic.classList.remove('on'); mic.setAttribute('aria-label', mic.title = t().mic); }
   function stopMic(drop) { if (!rec) return; rec.drop = drop; clearTimeout(rec.timer); if (rec.r?.state === 'recording') rec.r.stop(); else if (drop) { rec = null; micOff(); mic.disabled = false; } }
   async function startMic() {
-    say(); const me = rec = {}; mic.disabled = true; let s;
+    quiet(); say(); const me = rec = {}; mic.disabled = true; let s;
     try {
       s = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (me.drop) { s.getTracks().forEach(x => x.stop()); return; }   // 还没允许麦克风就关掉了窗口
@@ -294,7 +352,7 @@
     // 打开聊天时先让服务器准备好资料，第一句答得快；不算次数
     if (next === 'chat' && Date.now() - warm > 240000) { warm = Date.now(); post('/functions/v1/houzy-assistant', { warm: true }).catch(() => {}); }
     view = next; box.hidden = false; cat.hidden = true; if (view === 'chat') { drawChat(); if (top) body.scrollTop = 0; } else drawList(); }
-  function hide() { stopMic(true); say(); box.hidden = true; cat.hidden = false; cat.focus(); }
+  function hide() { stopMic(true); say(); quiet(); box.hidden = true; cat.hidden = false; cat.focus(); }
   // 拖动小猫：松手记住位置（这台设备）；窗口变小时不会跑出画面
   const SPOT = 'houzy-cat-spot', M = 6; let from = null, moved = false, spot = null;
   try { spot = JSON.parse(localStorage.getItem(SPOT)); } catch { /* 没有存过 */ }
@@ -315,7 +373,7 @@
   const drop = () => { if (!from) return; from = null; cat.classList.remove('drag'); if (moved) try { localStorage.setItem(SPOT, JSON.stringify(spot)); } catch { /* 存不了就只这次有效 */ } };
   cat.addEventListener('pointerup', drop); cat.addEventListener('pointercancel', drop);
   addEventListener('resize', place); place();
-  cat.onclick = e => { if (moved && e.detail) { moved = false; return; } show('chat'); if (matchMedia('(min-width:900px)').matches) input.focus(); };
+  cat.onclick = e => { if (moved && e.detail) { moved = false; return; } const hi = own() && once(HI); if (hi) mark1(HI); show('chat'); speak(next(hi ? 'on' : 'tap')); if (matchMedia('(min-width:900px)').matches) input.focus(); };
   x.onclick = hide; tab.onclick = () => show(view === 'chat' ? 'list' : 'chat');
   fresh.onclick = () => { if (busy) return; stopMic(true); say(); img = ''; drawPick(); input.value = ''; fit(); talk = []; keep(); drawChat(); };
   box.addEventListener('keydown', e => e.stopPropagation());   // 页面自己的快捷键不受打字影响
