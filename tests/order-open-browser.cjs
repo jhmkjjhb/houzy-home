@@ -29,4 +29,8 @@ const stub=()=>{const at='2026-12-28T02:00:00Z',W=window.__w={delay:{},fail:{},h
  // HitPay 有变化才刷新，而且只刷新一次；正在填写不刷新
  p=await open();await p.evaluate(()=>{__w.hit='ok';window.__o=0;const f=_loadDetail;_loadDetail=(...a)=>{__o++;return f(...a);};return openDetail('o1');});await p.waitForTimeout(900);ok(await p.evaluate(()=>__o)===2&&await p.evaluate(()=>__w.calls)===1,'刷新一次，不会一直转');
  await p.evaluate(()=>{__w.delay={hit:300};const i=document.createElement('input');document.body.append(i);window.__o=0;return openDetail('o2').then(()=>i.focus());});await p.waitForTimeout(800);ok(await p.evaluate(()=>__o)===1,'正在填写不刷新');
+ // 2026-12-28：错误编号 300 被 Chrome 一直存着，修好后那张单还是打不开。用真的浏览器请求验证
+ {const src=fs.readFileSync(path.join(root,'portal/staff.html'),'utf8');const f=src.match(/global: \{ fetch: (\(url, opt\) => .*?\)) \} \}\);/)?.[1];ok(f&&/suppliers!orders_supplier_id_fkey\(name,phone\)/.test(src),'读取方式写清楚是哪一种对应关系');
+  let hits=0;const srv=require('http').createServer((q,r)=>{if(!q.url.startsWith('/api')){r.end('x');return;}hits++;r.writeHead(hits===1?300:200,{'content-type':'text/plain'});r.end(hits===1?'bad':'good');});await new Promise(r=>srv.listen(0,r));
+  const pg=await (await b.newContext()).newPage();await pg.goto('http://127.0.0.1:'+srv.address().port);const get=()=>pg.evaluate(f=>eval(f)('/api',{headers:{apikey:'k'}}).then(r=>r.text()),f);ok(await get()==='bad'&&await get()==='good','修好后再打开就读到新的');srv.close();}
  console.log(`order open browser: ${n} checks passed`);}finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1)});

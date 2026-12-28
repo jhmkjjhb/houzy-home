@@ -1795,7 +1795,8 @@ document.addEventListener('click', e => {
 
 const SB_URL = 'https://csabbxiijzghooppayae.supabase.co';
 const SB_KEY = 'sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH';
-const sb = supabase.createClient(SB_URL, SB_KEY);
+// 读资料不用浏览器存档：接口偶尔出错（编号 300）时，Chrome 会把那次错误一直存着，修好了还是打不开
+const sb = supabase.createClient(SB_URL, SB_KEY, { global: { fetch: (url, opt) => fetch(url, { ...opt, cache: 'no-store' }) } });
 
 let profile = null, allOrders = [], allCustomers = [], stores = [], referrers = [];
 let _ordersLoaded = false;  // 首次加载完成前，列表/仪表盘显示「加载中…」而非「无订单」
@@ -5102,7 +5103,7 @@ async function _loadDetail(id, backView, run) {
 
   const missed = [], bad = (what, e) => { console.error('[openDetail]', what, e); return `${what}没有读到${e?.code ? `（${e.code}）` : ''}，请重试；一直不行就截图给管理员。`; };
   const { data: o, error: oErr } = await sb.from('orders')
-    .select('*, stores(name,code), customers(name,phone,address), order_billing(company_name,registration_no,address,phone,tax_id), profiles!orders_staff_id_fkey(name), suppliers(name,phone), designers(name,studio,phone,model_type)')
+    .select('*, stores(name,code), customers(name,phone,address), order_billing(company_name,registration_no,address,phone,tax_id), profiles!orders_staff_id_fkey(name), suppliers!orders_supplier_id_fkey(name,phone), designers(name,studio,phone,model_type)')
     .eq('id', id).single();
   if (!o) return bad('订单', oErr);
 
