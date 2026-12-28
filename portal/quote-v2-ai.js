@@ -109,5 +109,5 @@ function click(e){
   const {onFill,res}=s;dlg.close();onFill({rows:res.rows,customer:res.customer});
  }
 }
-return {open,fromAi,toQuote,problem};
+return {open,add:async f=>{await addFiles(f);await read();},fromAi,toQuote,problem};
 });

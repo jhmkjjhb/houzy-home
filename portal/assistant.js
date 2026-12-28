@@ -1,17 +1,20 @@
 'use strict';
 // 后台右下角的小猫助手（2026-12-25）：问系统怎么用；觉得不好用的地方整理成修改单。
+// 名字叫合宝。每天第一次打开后台提醒还有什么没做（只算笔数，用现有接口，按各人权限）；拍的手写单可以直接交给「AI 开单」。
 // 回答来自云端函数 houzy-assistant（只有系统说明书、产品资料和零售价，看不到订单、客户和成本）；修改单和建议存在数据库 system_requests。
 (function () {
   const BASE = 'https://csabbxiijzghooppayae.supabase.co', KEY = 'sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH';
   const saved = () => { try { return JSON.parse(localStorage.getItem('sb-csabbxiijzghooppayae-auth-token')); } catch { return null; } };
   if (window.top !== window || window.HouzyAssistant || !saved()?.user?.id) return;   // 没登录、被别的页面嵌着：不出现
   const T = {
-    'zh-CN': { mic: '用说的', stop: '说完了', hear: '正在听… 说完点红色方块', heard: '正在写成文字…', nomic: '用不了麦克风。请在手机设置里允许麦克风，或直接打字。', pic: '拍照或选图片', cam: '拍照', album: '从相册选', nopic: '这张图片打不开，请换一张。', look: '请看这张照片', unpic: '拿掉照片', name: '小猫助手', open: '打开小猫助手', close: '关闭', hello: '你好，我可以帮你三件事：\n1. 系统怎么用\n2. 公司有什么产品、怎么介绍、客户适合哪一款\n3. 系统哪里不好用，或者对产品、服务有建议，我帮你写好交给老板', ph: '问小猫…', send: '发送', wait: '小猫在想…', chat: '聊天', list: '建议 / 修改', fresh: '新对话', card: '系统修改草稿', idea: '建议草稿', kinds: ['系统修改', '建议'], wanted: '希望', same: '已经有人提过同一件事，提交后会加进那一条。', submit: '提交', drop: '不提交', sent: '已提交。老板看过后会处理，结果在「建议 / 修改」里看。', none: '还没有建议或修改。', tip: '不用写客户姓名和电话，也不要拍证件。答案可能有错，收款、合同、报价请再确认一次。', login: '登录已过期，请刷新页面重新登录。', net: '网络不通，请再试一次。', reply: '给员工的回复', save: '保存', ok: '已保存', by: '提出人', people: '{} 人提过', st: { new: '待处理', doing: '处理中', done: '已完成', rejected: '不采纳' }, say: '老板回复' },
-    'zh-TW': { mic: '用說的', stop: '說完了', hear: '正在聽… 說完點紅色方塊', heard: '正在寫成文字…', nomic: '用不了麥克風。請在手機設定裡允許麥克風，或直接打字。', pic: '拍照或選圖片', cam: '拍照', album: '從相簿選', nopic: '這張圖片打不開，請換一張。', look: '請看這張照片', unpic: '拿掉照片', name: '小貓助手', open: '打開小貓助手', close: '關閉', hello: '你好，我可以幫你三件事：\n1. 系統怎麼用\n2. 公司有什麼產品、怎麼介紹、客戶適合哪一款\n3. 系統哪裡不好用，或者對產品、服務有建議，我幫你寫好交給老闆', ph: '問小貓…', send: '發送', wait: '小貓在想…', chat: '聊天', list: '建議 / 修改', fresh: '新對話', card: '系統修改草稿', idea: '建議草稿', kinds: ['系統修改', '建議'], wanted: '希望', same: '已經有人提過同一件事，提交後會加進那一條。', submit: '提交', drop: '不提交', sent: '已提交。老闆看過後會處理，結果在「建議 / 修改」裡看。', none: '還沒有建議或修改。', tip: '不用寫客戶姓名和電話。答案可能有錯，收款、合約、報價請再確認一次。', login: '登入已過期，請重新整理頁面再登入。', net: '網路不通，請再試一次。', reply: '給員工的回覆', save: '儲存', ok: '已儲存', by: '提出人', people: '{} 人提過', st: { new: '待處理', doing: '處理中', done: '已完成', rejected: '不採納' }, say: '老闆回覆' },
-    en: { mic: 'Speak', stop: 'Done speaking', hear: 'Listening… tap the red square when done', heard: 'Writing it down…', nomic: 'The microphone is not available. Allow it in your phone settings, or type instead.', pic: 'Take or choose a photo', cam: 'Take photo', album: 'Choose from album', nopic: 'This picture cannot be opened. Try another one.', look: 'Please look at this photo', unpic: 'Remove photo', name: 'Cat assistant', open: 'Open the cat assistant', close: 'Close', hello: 'Hi! I can help with three things:\n1. How to use this system\n2. Our products: what we have, how to present them, which one suits a customer\n3. Problems with the system, or ideas about products and service. I will write them up for the boss', ph: 'Ask…', send: 'Send', wait: 'Thinking…', chat: 'Chat', list: 'Ideas & fixes', fresh: 'New chat', card: 'Draft system fix', idea: 'Draft idea', kinds: ['System fix', 'Idea'], wanted: 'Wanted', same: 'Someone already reported this. Yours will be added to it.', submit: 'Submit', drop: 'Discard', sent: 'Submitted. The boss will review it; see the result under Ideas & fixes.', none: 'Nothing here yet.', tip: 'Leave out customer names and phone numbers. Answers can be wrong: double-check payments, contracts and quotes.', login: 'Your login has expired. Refresh the page and log in again.', net: 'No connection. Please try again.', reply: 'Reply to staff', save: 'Save', ok: 'Saved', by: 'From', people: 'Reported by {}', st: { new: 'New', doing: 'In progress', done: 'Done', rejected: 'Declined' }, say: 'Reply' },
-    ms: { mic: 'Cakap', stop: 'Selesai cakap', hear: 'Sedang mendengar… tekan petak merah bila selesai', heard: 'Sedang menulis…', nomic: 'Mikrofon tidak dapat digunakan. Benarkan dalam tetapan telefon, atau taip sahaja.', pic: 'Ambil atau pilih gambar', cam: 'Ambil gambar', album: 'Pilih dari album', nopic: 'Gambar ini tidak dapat dibuka. Cuba yang lain.', look: 'Tolong lihat gambar ini', unpic: 'Buang gambar', name: 'Pembantu kucing', open: 'Buka pembantu kucing', close: 'Tutup', hello: 'Hai! Saya boleh bantu tiga perkara:\n1. Cara guna sistem ini\n2. Produk kita: apa yang ada, cara terangkan, yang mana sesuai untuk pelanggan\n3. Masalah sistem atau cadangan tentang produk dan servis. Saya tuliskan untuk bos', ph: 'Tanya…', send: 'Hantar', wait: 'Sedang berfikir…', chat: 'Sembang', list: 'Cadangan', fresh: 'Sembang baharu', card: 'Draf pembaikan sistem', idea: 'Draf cadangan', kinds: ['Pembaikan sistem', 'Cadangan'], wanted: 'Dikehendaki', same: 'Sudah ada orang melaporkan perkara ini. Laporan anda akan ditambah.', submit: 'Hantar permintaan', drop: 'Buang', sent: 'Sudah dihantar. Bos akan menyemak; lihat keputusan di Cadangan.', none: 'Belum ada cadangan.', tip: 'Jangan tulis nama dan telefon pelanggan. Jawapan mungkin silap: semak semula bayaran, kontrak dan sebut harga.', login: 'Log masuk telah tamat. Muat semula halaman dan log masuk lagi.', net: 'Tiada sambungan. Cuba lagi.', reply: 'Balasan kepada staf', save: 'Simpan', ok: 'Disimpan', by: 'Daripada', people: 'Dilaporkan oleh {}', st: { new: 'Baharu', doing: 'Sedang dibuat', done: 'Selesai', rejected: 'Tidak diterima' }, say: 'Balasan bos' },
-    th: { mic: 'พูด', stop: 'พูดเสร็จแล้ว', hear: 'กำลังฟัง… พูดเสร็จแตะสี่เหลี่ยมสีแดง', heard: 'กำลังเขียนเป็นข้อความ…', nomic: 'ใช้ไมโครโฟนไม่ได้ กรุณาอนุญาตในการตั้งค่าโทรศัพท์ หรือพิมพ์แทน', pic: 'ถ่ายหรือเลือกรูป', cam: 'ถ่ายรูป', album: 'เลือกจากอัลบั้ม', nopic: 'เปิดรูปนี้ไม่ได้ ลองรูปอื่น', look: 'ช่วยดูรูปนี้', unpic: 'เอารูปออก', name: 'ผู้ช่วยแมว', open: 'เปิดผู้ช่วยแมว', close: 'ปิด', hello: 'สวัสดี ช่วยได้สามเรื่อง:\n1. วิธีใช้ระบบ\n2. สินค้าของเรา มีอะไรบ้าง แนะนำอย่างไร แบบไหนเหมาะกับลูกค้า\n3. ปัญหาของระบบ หรือข้อเสนอแนะเรื่องสินค้าและบริการ จะเขียนส่งให้เจ้านาย', ph: 'ถาม…', send: 'ส่ง', wait: 'กำลังคิด…', chat: 'แชต', list: 'ข้อเสนอแนะ', fresh: 'แชตใหม่', card: 'ร่างแก้ไขระบบ', idea: 'ร่างข้อเสนอแนะ', kinds: ['แก้ไขระบบ', 'ข้อเสนอแนะ'], wanted: 'ต้องการ', same: 'มีคนแจ้งเรื่องนี้แล้ว ของคุณจะถูกเพิ่มเข้าไป', submit: 'ส่งคำขอ', drop: 'ไม่ส่ง', sent: 'ส่งแล้ว เจ้านายจะตรวจดู ดูผลได้ที่ข้อเสนอแนะ', none: 'ยังไม่มีข้อเสนอแนะ', tip: 'ไม่ต้องใส่ชื่อและเบอร์ลูกค้า คำตอบอาจผิดได้ โปรดตรวจเรื่องการชำระเงิน สัญญา และราคาอีกครั้ง', login: 'การเข้าสู่ระบบหมดอายุ โปรดรีเฟรชแล้วเข้าสู่ระบบใหม่', net: 'เชื่อมต่อไม่ได้ ลองอีกครั้ง', reply: 'ตอบกลับพนักงาน', save: 'บันทึก', ok: 'บันทึกแล้ว', by: 'จาก', people: 'แจ้งแล้ว {} คน', st: { new: 'รอดำเนินการ', doing: 'กำลังทำ', done: 'เสร็จแล้ว', rejected: 'ไม่รับ' }, say: 'เจ้านายตอบ' },
+    'zh-CN': { do: ['份整装合同等你审批', '份你提交的整装合同被退回', '笔请款等你批准', '笔退款 / 工资 / 补批等你批准', '笔收款要查银行到账', '笔现金收款等你核对', '个工地问题等你确认', '个延误 / 停工等你确认', '笔收款财务对账有问题', '张订单已过期限', '笔你的请款被退回', '张订单还是草稿，没提交', '张订单已付款，还没开始生产', '件工作日历上的事没做', '个工地今天还没写日志', '个工地问题还没处理', '批材料今天到或已经迟到', '件整装的事要跟进（下单、签名、到货）', '份项目交接等你确认', '件我跟的材料要处理（下单、催货）'], todo: '还没做的事', left: '还有 {} 件事没做', see: '看看', later: '知道了', clear: '✓ 现在没有要你处理的事', part: '有些资料没读到，可能还有别的。', order: '用照片开单', mic: '用说的', stop: '说完了', hear: '正在听… 说完点红色方块', heard: '正在写成文字…', nomic: '用不了麦克风。请在手机设置里允许麦克风，或直接打字。', pic: '拍照或选图片', cam: '拍照', album: '从相册选', nopic: '这张图片打不开，请换一张。', look: '请看这张照片', unpic: '拿掉照片', name: '合宝', open: '打开合宝（小猫助手）', close: '关闭', hello: '你好，我是合宝，可以帮你：\n1. 系统怎么用\n2. 公司有什么产品、怎么介绍、客户适合哪一款\n3. 系统哪里不好用，或者对产品、服务有建议，我帮你写好交给老板', ph: '问合宝…', send: '发送', wait: '合宝在想…', chat: '聊天', list: '建议 / 修改', fresh: '新对话', card: '系统修改草稿', idea: '建议草稿', kinds: ['系统修改', '建议'], wanted: '希望', same: '已经有人提过同一件事，提交后会加进那一条。', submit: '提交', drop: '不提交', sent: '已提交。老板看过后会处理，结果在「建议 / 修改」里看。', none: '还没有建议或修改。', tip: '不用写客户姓名和电话，也不要拍证件。答案可能有错，收款、合同、报价请再确认一次。', login: '登录已过期，请刷新页面重新登录。', net: '网络不通，请再试一次。', reply: '给员工的回复', save: '保存', ok: '已保存', by: '提出人', people: '{} 人提过', st: { new: '待处理', doing: '处理中', done: '已完成', rejected: '不采纳' }, say: '老板回复' },
+    'zh-TW': { do: ['份整裝合約等你審批', '份你提交的整裝合約被退回', '筆請款等你批准', '筆退款 / 工資 / 補批等你批准', '筆收款要查銀行到帳', '筆現金收款等你核對', '個工地問題等你確認', '個延誤 / 停工等你確認', '筆收款財務對帳有問題', '張訂單已過期限', '筆你的請款被退回', '張訂單還是草稿，沒提交', '張訂單已付款，還沒開始生產', '件工作日曆上的事沒做', '個工地今天還沒寫日誌', '個工地問題還沒處理', '批材料今天到或已經遲到', '件整裝的事要跟進（下單、簽名、到貨）', '份項目交接等你確認', '件我跟的材料要處理（下單、催貨）'], todo: '還沒做的事', left: '還有 {} 件事沒做', see: '看看', later: '知道了', clear: '✓ 現在沒有要你處理的事', part: '有些資料沒讀到，可能還有別的。', order: '用照片開單', mic: '用說的', stop: '說完了', hear: '正在聽… 說完點紅色方塊', heard: '正在寫成文字…', nomic: '用不了麥克風。請在手機設定裡允許麥克風，或直接打字。', pic: '拍照或選圖片', cam: '拍照', album: '從相簿選', nopic: '這張圖片打不開，請換一張。', look: '請看這張照片', unpic: '拿掉照片', name: '合寶', open: '打開合寶（小貓助手）', close: '關閉', hello: '你好，我是合寶，可以幫你：\n1. 系統怎麼用\n2. 公司有什麼產品、怎麼介紹、客戶適合哪一款\n3. 系統哪裡不好用，或者對產品、服務有建議，我幫你寫好交給老闆', ph: '問合寶…', send: '發送', wait: '合寶在想…', chat: '聊天', list: '建議 / 修改', fresh: '新對話', card: '系統修改草稿', idea: '建議草稿', kinds: ['系統修改', '建議'], wanted: '希望', same: '已經有人提過同一件事，提交後會加進那一條。', submit: '提交', drop: '不提交', sent: '已提交。老闆看過後會處理，結果在「建議 / 修改」裡看。', none: '還沒有建議或修改。', tip: '不用寫客戶姓名和電話。答案可能有錯，收款、合約、報價請再確認一次。', login: '登入已過期，請重新整理頁面再登入。', net: '網路不通，請再試一次。', reply: '給員工的回覆', save: '儲存', ok: '已儲存', by: '提出人', people: '{} 人提過', st: { new: '待處理', doing: '處理中', done: '已完成', rejected: '不採納' }, say: '老闆回覆' },
+    en: { do: ['renovation contracts waiting for your approval', 'of your renovation contracts sent back', 'payment requests to approve', 'refunds / wages to approve', 'payments to check at the bank', 'cash payments to verify', 'site issues to confirm', 'delays / stoppages to confirm', 'payments with a finance problem', 'orders past their deadline', 'of your payment requests sent back', 'orders still in draft', 'paid orders not yet in production', 'calendar tasks not done', 'sites without a log today', 'site issues still open', 'deliveries due today or late', 'renovation items to follow up (ordering, signing, delivery)', 'project handovers to confirm', 'materials I follow need action (order, chase)'], todo: 'Not done yet', left: '{} things not done yet', see: 'Show me', later: 'OK', clear: '✓ Nothing needs you right now', part: 'Some data could not be read, so there may be more.', order: 'Make an order from this photo', mic: 'Speak', stop: 'Done speaking', hear: 'Listening… tap the red square when done', heard: 'Writing it down…', nomic: 'The microphone is not available. Allow it in your phone settings, or type instead.', pic: 'Take or choose a photo', cam: 'Take photo', album: 'Choose from album', nopic: 'This picture cannot be opened. Try another one.', look: 'Please look at this photo', unpic: 'Remove photo', name: 'Hobao', open: 'Open Hobao, the cat assistant', close: 'Close', hello: 'Hi, I am Hobao! I can help with:\n1. How to use this system\n2. Our products: what we have, how to present them, which one suits a customer\n3. Problems with the system, or ideas about products and service. I will write them up for the boss', ph: 'Ask…', send: 'Send', wait: 'Thinking…', chat: 'Chat', list: 'Ideas & fixes', fresh: 'New chat', card: 'Draft system fix', idea: 'Draft idea', kinds: ['System fix', 'Idea'], wanted: 'Wanted', same: 'Someone already reported this. Yours will be added to it.', submit: 'Submit', drop: 'Discard', sent: 'Submitted. The boss will review it; see the result under Ideas & fixes.', none: 'Nothing here yet.', tip: 'Leave out customer names and phone numbers. Answers can be wrong: double-check payments, contracts and quotes.', login: 'Your login has expired. Refresh the page and log in again.', net: 'No connection. Please try again.', reply: 'Reply to staff', save: 'Save', ok: 'Saved', by: 'From', people: 'Reported by {}', st: { new: 'New', doing: 'In progress', done: 'Done', rejected: 'Declined' }, say: 'Reply' },
+    ms: { do: ['kontrak ubah suai menunggu kelulusan anda', 'kontrak anda dipulangkan', 'permohonan bayaran untuk diluluskan', 'bayaran balik / gaji untuk diluluskan', 'bayaran untuk disemak di bank', 'bayaran tunai untuk disahkan', 'isu tapak untuk disahkan', 'kelewatan untuk disahkan', 'bayaran ada masalah kewangan', 'pesanan lewat tarikh', 'permohonan bayaran anda dipulangkan', 'pesanan masih draf', 'pesanan dibayar, belum mula dibuat', 'tugas kalendar belum siap', 'tapak belum ada log hari ini', 'isu tapak belum selesai', 'bahan tiba hari ini atau lewat', 'perkara ubah suai untuk disusuli (tempahan, tandatangan, penghantaran)', 'serahan projek untuk disahkan', 'bahan yang saya susuli perlu tindakan (tempah, kejar)'], todo: 'Belum siap', left: '{} perkara belum siap', see: 'Tunjuk', later: 'OK', clear: '✓ Tiada yang perlu anda buat sekarang', part: 'Sebahagian data tidak dapat dibaca, mungkin ada lagi.', order: 'Buat pesanan dari gambar ini', mic: 'Cakap', stop: 'Selesai cakap', hear: 'Sedang mendengar… tekan petak merah bila selesai', heard: 'Sedang menulis…', nomic: 'Mikrofon tidak dapat digunakan. Benarkan dalam tetapan telefon, atau taip sahaja.', pic: 'Ambil atau pilih gambar', cam: 'Ambil gambar', album: 'Pilih dari album', nopic: 'Gambar ini tidak dapat dibuka. Cuba yang lain.', look: 'Tolong lihat gambar ini', unpic: 'Buang gambar', name: 'Hobao', open: 'Buka Hobao, pembantu kucing', close: 'Tutup', hello: 'Hai, saya Hobao! Saya boleh bantu:\n1. Cara guna sistem ini\n2. Produk kita: apa yang ada, cara terangkan, yang mana sesuai untuk pelanggan\n3. Masalah sistem atau cadangan tentang produk dan servis. Saya tuliskan untuk bos', ph: 'Tanya…', send: 'Hantar', wait: 'Sedang berfikir…', chat: 'Sembang', list: 'Cadangan', fresh: 'Sembang baharu', card: 'Draf pembaikan sistem', idea: 'Draf cadangan', kinds: ['Pembaikan sistem', 'Cadangan'], wanted: 'Dikehendaki', same: 'Sudah ada orang melaporkan perkara ini. Laporan anda akan ditambah.', submit: 'Hantar permintaan', drop: 'Buang', sent: 'Sudah dihantar. Bos akan menyemak; lihat keputusan di Cadangan.', none: 'Belum ada cadangan.', tip: 'Jangan tulis nama dan telefon pelanggan. Jawapan mungkin silap: semak semula bayaran, kontrak dan sebut harga.', login: 'Log masuk telah tamat. Muat semula halaman dan log masuk lagi.', net: 'Tiada sambungan. Cuba lagi.', reply: 'Balasan kepada staf', save: 'Simpan', ok: 'Disimpan', by: 'Daripada', people: 'Dilaporkan oleh {}', st: { new: 'Baharu', doing: 'Sedang dibuat', done: 'Selesai', rejected: 'Tidak diterima' }, say: 'Balasan bos' },
+    th: { do: ['สัญญารีโนเวทรอคุณอนุมัติ', 'สัญญาของคุณถูกส่งกลับ', 'คำขอเบิกเงินรออนุมัติ', 'คืนเงิน / ค่าแรงรออนุมัติ', 'รายการรับเงินต้องเช็คกับธนาคาร', 'เงินสดรอตรวจสอบ', 'ปัญหาหน้างานรอยืนยัน', 'งานล่าช้ารอยืนยัน', 'รายการรับเงินมีปัญหาทางบัญชี', 'ออเดอร์เกินกำหนด', 'คำขอเบิกเงินของคุณถูกส่งกลับ', 'ออเดอร์ยังเป็นร่าง', 'ออเดอร์จ่ายแล้ว ยังไม่เริ่มผลิต', 'งานในปฏิทินยังไม่เสร็จ', 'หน้างานยังไม่มีบันทึกวันนี้', 'ปัญหาหน้างานยังไม่ได้แก้', 'วัสดุถึงวันนี้หรือล่าช้า', 'งานรีโนเวทที่ต้องติดตาม (สั่งของ ลายเซ็น ส่งของ)', 'การส่งมอบโครงการรอยืนยัน', 'วัสดุที่ฉันตามต้องจัดการ (สั่ง ตามของ)'], todo: 'ยังไม่ได้ทำ', left: 'ยังมี {} เรื่องที่ยังไม่ได้ทำ', see: 'ดู', later: 'รับทราบ', clear: '✓ ตอนนี้ไม่มีเรื่องที่ต้องทำ', part: 'อ่านข้อมูลบางส่วนไม่ได้ อาจมีมากกว่านี้', order: 'เปิดออเดอร์จากรูปนี้', mic: 'พูด', stop: 'พูดเสร็จแล้ว', hear: 'กำลังฟัง… พูดเสร็จแตะสี่เหลี่ยมสีแดง', heard: 'กำลังเขียนเป็นข้อความ…', nomic: 'ใช้ไมโครโฟนไม่ได้ กรุณาอนุญาตในการตั้งค่าโทรศัพท์ หรือพิมพ์แทน', pic: 'ถ่ายหรือเลือกรูป', cam: 'ถ่ายรูป', album: 'เลือกจากอัลบั้ม', nopic: 'เปิดรูปนี้ไม่ได้ ลองรูปอื่น', look: 'ช่วยดูรูปนี้', unpic: 'เอารูปออก', name: 'Hobao', open: 'เปิด Hobao ผู้ช่วยแมว', close: 'ปิด', hello: 'สวัสดี ฉันชื่อ Hobao ช่วยได้:\n1. วิธีใช้ระบบ\n2. สินค้าของเรา มีอะไรบ้าง แนะนำอย่างไร แบบไหนเหมาะกับลูกค้า\n3. ปัญหาของระบบ หรือข้อเสนอแนะเรื่องสินค้าและบริการ จะเขียนส่งให้เจ้านาย', ph: 'ถาม…', send: 'ส่ง', wait: 'กำลังคิด…', chat: 'แชต', list: 'ข้อเสนอแนะ', fresh: 'แชตใหม่', card: 'ร่างแก้ไขระบบ', idea: 'ร่างข้อเสนอแนะ', kinds: ['แก้ไขระบบ', 'ข้อเสนอแนะ'], wanted: 'ต้องการ', same: 'มีคนแจ้งเรื่องนี้แล้ว ของคุณจะถูกเพิ่มเข้าไป', submit: 'ส่งคำขอ', drop: 'ไม่ส่ง', sent: 'ส่งแล้ว เจ้านายจะตรวจดู ดูผลได้ที่ข้อเสนอแนะ', none: 'ยังไม่มีข้อเสนอแนะ', tip: 'ไม่ต้องใส่ชื่อและเบอร์ลูกค้า คำตอบอาจผิดได้ โปรดตรวจเรื่องการชำระเงิน สัญญา และราคาอีกครั้ง', login: 'การเข้าสู่ระบบหมดอายุ โปรดรีเฟรชแล้วเข้าสู่ระบบใหม่', net: 'เชื่อมต่อไม่ได้ ลองอีกครั้ง', reply: 'ตอบกลับพนักงาน', save: 'บันทึก', ok: 'บันทึกแล้ว', by: 'จาก', people: 'แจ้งแล้ว {} คน', st: { new: 'รอดำเนินการ', doing: 'กำลังทำ', done: 'เสร็จแล้ว', rejected: 'ไม่รับ' }, say: 'เจ้านายตอบ' },
   };
+  // 每一项点了去哪里；顺序和上面各语言的 do 一样，也和云端函数的 TODO 一样
+  const GO = { contract_wait: 'renovation.html', contract_back: 'renovation.html', approve: 'finance.html?tab=approve', refund_approve: 'finance.html?tab=approve', recon: 'finance.html?tab=recon', cash: 'renovation.html', issue_confirm: 'site-feed.html', delay_confirm: 'site-feed.html', recon_problem: 'renovation.html', overdue: 'staff.html?view=orders&filter=overdue', my_rejected: 'finance.html?tab=mine', draft: 'staff.html?view=orders', paid: 'staff.html?view=orders', work: 'work-calendar.html', log: 'renovation-site.html', issues: 'renovation-site.html', arriving: 'renovation-site.html', reno: 'renovation.html', handover: 'renovation.html', mat: 'renovation-site.html' };
   const lang = () => { const l = localStorage.getItem('houzy-lang') || 'zh-CN'; return T[l] ? l : 'zh-CN'; }, t = () => T[lang()];
   // 现在在哪一页哪一栏（后台、仓库用 v-xxx 分栏，财务用 #tabs）
   const page = () => { const p = document.querySelector('[id^="v-"]:not(.hidden)')?.id.slice(2) || document.querySelector('#tabs [data-tab].active')?.dataset.tab; return (location.pathname.split('/').pop() || '') + (p ? '#' + p : ''); };
@@ -46,7 +49,12 @@
 .hzc-foot small{display:block;margin-top:6px;color:#5d6a63;font-size:12px;line-height:1.4}
 .hzc-box .hzc-ic{width:44px;padding:0;border-color:#b9b3a3;display:flex;align-items:center;justify-content:center}.hzc-ic svg{width:22px;height:22px}
 .hzc-box .hzc-ic.on{background:#8a2c16;border-color:#8a2c16;color:#fff}.hzc-foot form{flex-wrap:wrap}.hzc-foot form textarea{flex:1;min-width:0;width:0}
-.hzc-pick{flex:0 0 100%;display:flex;gap:8px;align-items:center}.hzc-pick[hidden]{display:none}.hzc-pick img{height:56px;max-width:120px;object-fit:cover;border-radius:8px;border:1px solid #cbb78f}
+.hzc-pick{flex:0 0 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.hzc-pick[hidden]{display:none}.hzc-pick img{height:56px;max-width:120px;object-fit:cover;border-radius:8px;border:1px solid #cbb78f}
+.hzc-n{position:absolute;top:-5px;right:-5px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#8a2c16;color:#fff;font:600 13px/22px system-ui,sans-serif;text-align:center;pointer-events:none}.hzc-n[hidden]{display:none}
+.hzc-tip{position:fixed;z-index:35;width:max-content;max-width:min(260px,calc(100vw - 24px));padding:12px;border:1px solid #cbb78f;border-radius:12px;background:#fffdf8;color:#24312b;font:400 15px/1.45 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 8px 24px rgba(25,61,48,.2)}
+.hzc-tip button{min-height:44px;margin:0;padding:0 14px;border:1px solid #193d30;border-radius:9px;background:none;color:#193d30;font:500 14px/1.2 inherit;font-family:inherit;cursor:pointer}.hzc-tip button.main{background:#193d30;color:#fff}
+.hzc-do{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 0;border-top:1px solid #eee5d2;color:#24312b;text-decoration:none}.hzc-do b{min-width:22px;color:#8a2c16;font-size:17px}.hzc-do span{flex:1}.hzc-card .hzc-do small{overflow-wrap:anywhere}
+.hzc-msg .hzc-mk{display:block;margin-top:8px;border-color:#fff;color:#fff;background:none}
 .hzc-msg img{display:block;max-width:100%;max-height:200px;border-radius:8px;margin-bottom:6px}
 @media(max-width:899px){.hzc-cat{right:10px;bottom:calc(88px + env(safe-area-inset-bottom));width:50px;height:50px}}
 @media(max-width:599px){.hzc-box{inset:auto 0 0 0;width:100%;max-width:none;height:min(86dvh,680px);border-radius:16px 16px 0 0}}
@@ -57,6 +65,7 @@
   cat.innerHTML = CAT; box.hidden = true; box.setAttribute('role', 'dialog');
   for (const x of [cat, box]) x.setAttribute('translate', 'no');
   body.setAttribute('aria-live', 'polite');
+  const dot = el('span', 'hzc-n'); dot.hidden = true; cat.append(dot);
   const top = el('div', 'hzc-top'), title = el('b'), fresh = el('button'), tab = el('button'), x = el('button', 'x', '×');
   top.append(title, fresh, tab, x);
   const form = el('form'), input = el('textarea'), send = el('button', 'main'), tip = el('small');
@@ -98,20 +107,77 @@
     } catch { /* 断线：当作没答完 */ }
     throw Error(fail || t().net);
   }
+  // 还没做的事：都用现有接口，看不看得到由数据库按各人权限决定
+  const DAY = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }).format(new Date()), CNT = store + '-todo';
+  let todo = null; try { todo = JSON.parse(sessionStorage.getItem(CNT)); } catch { /* 没有存过 */ }
+  const total = () => (todo?.rows || []).reduce((n, x) => n + x.n, 0);
+  async function readTodo() {
+    const s = saved(); if (!s?.access_token || s.expires_at * 1000 < Date.now()) throw Error(t().login);
+    const me = s.user.id, get = async q => { const r = await fetch(BASE + '/rest/v1/' + q, { cache: 'no-store', headers: { apikey: KEY, Authorization: 'Bearer ' + s.access_token } }); if (!r.ok) throw Error(r.status); return r.json(); }, rpc = f => call('/rest/v1/rpc/' + f, {});
+    const got = await Promise.allSettled([rpc('get_my_profile'), rpc('staff_today'), rpc('renovation_confirm_todos'), rpc('renovation_my_todos'), rpc('renovation_site_my'),
+      get(`work_items?select=title&owner_id=eq.${me}&done_at=is.null&on_date=lte.${DAY()}&order=on_date&limit=50`),
+      get(`orders?select=order_no,status&status=in.(draft,paid)&or=(staff_id.eq.${me},follower_id.eq.${me})&order=created_at.desc&limit=100`)]);
+    const [who, td, ct, rn, site, work, ord] = got.map(x => x.status === 'fulfilled' ? x.value : null), rows = [], add = (k, n, more) => { if (Number(n) > 0) rows.push({ k, n: Number(n), ...(more?.length && { more: more.filter(Boolean).slice(0, 3).join('、').slice(0, 90) }) }); };
+    if (!who) throw Error(t().net);
+    add('contract_wait', ct?.for_me); add('contract_back', ct?.back?.length);
+    for (const k of ['approve', 'refund_approve', 'recon', 'cash', 'issue_confirm', 'delay_confirm', 'recon_problem', 'overdue', 'my_rejected']) add(k, td?.[k]);
+    for (const k of ['draft', 'paid']) { const o = (ord || []).filter(x => x.status === k); add(k, o.length, o.map(x => x.order_no)); }
+    add('work', work?.length, (work || []).map(x => x.title));
+    const sites = (site || []).filter(x => x.state === 'executing'), sum = f => sites.reduce((n, x) => n + Number(x[f] || 0), 0), mine = sites.filter(x => x.duty !== 'follow'), no = mine.filter(x => !x.logged_today);
+    add('log', no.length, no.map(x => x.contract_no)); add('issues', mine.reduce((n, x) => n + Number(x.open_issues || 0), 0), mine.filter(x => x.open_issues > 0).map(x => x.contract_no)); add('arriving', sum('arriving'), sites.filter(x => x.arriving > 0).map(x => x.contract_no));
+    // 转给我跟的整装单：材料待办在工地资料里
+    const mats = (await Promise.allSettled(sites.filter(x => x.duty === 'follow').slice(0, 8).map(async x => ({ x, n: (await call('/rest/v1/rpc/renovation_site_view', { p_project: x.project_id }))?.follow?.todos?.length || 0 }))));
+    add('mat', mats.reduce((n, m) => n + (m.value?.n || 0), 0), mats.filter(m => m.value?.n).map(m => m.value.x.contract_no));
+    add('reno', rn?.items?.length, [...new Set((rn?.items || []).map(x => x.contract_no))]); add('handover', rn?.handovers?.length);
+    todo = { at: Date.now(), day: DAY(), lack: [...got, ...mats].some(x => x.status === 'rejected'), order: ['staff', 'store_manager', 'regional_manager', 'general_manager', 'admin', 'superadmin'].includes(who.role) || (who.extra_roles || []).includes('staff'), rows };
+    try { sessionStorage.setItem(CNT, JSON.stringify(todo)); } catch { /* 空间不够就不留 */ }
+    mark();
+  }
+  function mark() { const n = todo?.day === DAY() ? total() : 0; dot.hidden = !n; dot.textContent = n > 99 ? '99+' : n; cat.setAttribute('aria-label', t().open + (n ? '，' + t().left.replace('{}', n) : '')); }
+  function todoCard() {
+    if (!todo || todo.day !== DAY()) return; const w = t(), c = el('div', 'hzc-card hzc-todo'); c.append(el('b', '', todo.rows.length ? w.todo : w.clear));
+    if (!todo.rows.length && todo.lack) c.firstChild.textContent = w.part; else if (todo.lack) c.append(el('small', '', w.part));
+    for (const x of todo.rows) { const a = el('a', 'hzc-do'), m = el('span', '', w.do[Object.keys(GO).indexOf(x.k)]); a.href = GO[x.k]; if (x.more) m.append(el('small', '', x.more + (x.n > 3 ? '…' : ''))); a.append(el('b', '', x.n), m, el('span', 'hzc-go', '›')); a.lastChild.style.flex = 'none'; c.append(a); }
+    return c;
+  }
+  // 每天第一次打开后台，在小猫旁边说一声；按过「知道了」当天不再跳出来，小猫头上的数字还在
+  let tipBox = null;
+  const said = () => { try { localStorage.setItem('houzy-cat-day', me0 + DAY()); } catch { /* 存不了就只这次 */ } tipBox?.remove(); tipBox = null; }, me0 = saved().user.id + ' ';
+  function remind() {
+    if (tipBox || !box.hidden || !total() || document.querySelector('dialog[open]')) return;
+    try { if (localStorage.getItem('houzy-cat-day') === me0 + DAY()) return; } catch { return; }
+    const w = t(), go = el('button', 'main', w.see), no = el('button', '', w.later), row = el('div', 'hzc-row'); tipBox = el('div', 'hzc hzc-tip', w.name + '：' + w.left.replace('{}', total()));
+    tipBox.setAttribute('role', 'status'); tipBox.setAttribute('translate', 'no'); row.append(go, no); tipBox.append(row); document.body.append(tipBox);
+    const c = cat.getBoundingClientRect(), b = tipBox.getBoundingClientRect(), y = c.top - b.height - 10;
+    tipBox.style.left = Math.max(12, Math.min(innerWidth - b.width - 12, c.left + c.width / 2 < innerWidth / 2 ? c.left : c.right - b.width)) + 'px'; tipBox.style.top = (y > 12 ? y : c.bottom + 10) + 'px';
+    no.onclick = said; go.onclick = () => { said(); show('chat', true); };
+  }
+  // 拍的手写单、报价单：交给系统原有的「AI 开单」读，读完仍由员工核对，不会自己提交
+  const HOP = 'houzy-cat-order', toFile = async d => new File([await (await fetch(d)).blob()], 'order.jpg', { type: 'image/jpeg' });
+  async function makeOrder(d) {
+    const quote = document.querySelector('[data-aiorder]');   // 正在整装报价器：填进这份报价
+    if (quote && window.QV2_AI?.add) { hide(); quote.click(); if (document.querySelector('#qv-ai[open]')) await window.QV2_AI.add([await toFile(d)]); return; }
+    if (typeof window.openAiOrder === 'function' && typeof window.aoAddFiles === 'function') {
+      hide(); if (document.getElementById('v-create')?.classList.contains('hidden')) window.goto('create');   // 正在填的新订单不清掉
+      window.openAiOrder(); await window.aoAddFiles([await toFile(d)]); window.aoRead(); return;
+    }
+    try { sessionStorage.setItem(HOP, d); } catch { say(t().nopic, true); return; }
+    location.href = 'staff.html?view=create';
+  }
   const bubble = (text, cls) => { const m = el('div', 'hzc-msg' + (cls ? ' ' + cls : ''), text); body.append(m); return m; };
   const down = () => { body.scrollTop = body.scrollHeight; };
 
   function labels() {
-    const w = t(); cat.setAttribute('aria-label', w.open); cat.title = w.name; box.setAttribute('aria-label', w.name);
+    const w = t(); mark(); cat.title = w.name; box.setAttribute('aria-label', w.name);
     title.textContent = w.name; fresh.textContent = w.fresh; tab.textContent = view === 'chat' ? w.list : w.chat; x.setAttribute('aria-label', w.close);
     input.placeholder = w.ph; input.setAttribute('aria-label', w.ph); send.textContent = w.send; photo.setAttribute('aria-label', photo.title = w.pic); if (!rec) mic.setAttribute('aria-label', mic.title = w.mic); tip.textContent = w.tip;
     fresh.hidden = foot.hidden = view !== 'chat'; fresh.style.display = fresh.hidden ? 'none' : ''; foot.style.display = foot.hidden ? 'none' : '';
   }
   function drawChat() {
-    labels(); body.replaceChildren(); bubble(t().hello);
+    labels(); body.replaceChildren(); bubble(t().hello); { const c = todoCard(); if (c) body.append(c); }
     talk.forEach(m => {
       const b = bubble((m.pic && !m.img ? '📷 ' : '') + m.text, m.role === 'user' ? 'me' : m.err ? 'err' : '');
-      if (m.img) { const i = el('img'); i.src = m.img; i.alt = ''; b.prepend(i); }
+      if (m.img) { const i = el('img'); i.src = m.img; i.alt = ''; b.prepend(i); if (todo?.order) { const k = el('button', 'hzc-mk', t().order); k.onclick = () => makeOrder(m.img); b.append(k); } }
       if (m.request) card(m); });
     if (busy) waiting = bubble(writing || t().wait);
     down();
@@ -140,12 +206,12 @@
   function drawPick(choose) {
     choosing = !!choose; pick.replaceChildren(); pick.hidden = !choose && !img;
     if (choose) for (const [name, cam] of [[t().cam, true], [t().album, false]]) { const b = el('button', '', name); b.onclick = () => { drawPick(); file(cam); }; pick.append(b); }
-    else if (img) { const i = el('img'), no = el('button', '', t().unpic); i.src = img; i.alt = ''; no.onclick = () => { img = ''; drawPick(); }; pick.append(i, no); }
+    else if (img) { const i = el('img'), no = el('button', '', t().unpic); i.src = img; i.alt = ''; no.onclick = () => { img = ''; drawPick(); }; pick.append(i); if (todo?.order) { const k = el('button', 'main', t().order); k.onclick = () => { const d = img; img = ''; drawPick(); makeOrder(d); }; pick.append(k); } pick.append(no); }
   }
   async function usePhoto(f) {
     say(); const url = URL.createObjectURL(f), i = new Image();
     try {
-      i.src = url; await i.decode(); const k = Math.min(1, 1600 / Math.max(i.naturalWidth, i.naturalHeight)), c = el('canvas'), g = c.getContext('2d');
+      i.src = url; await i.decode(); const k = Math.min(1, 2200 / Math.max(i.naturalWidth, i.naturalHeight)), c = el('canvas'), g = c.getContext('2d');
       c.width = Math.max(1, Math.round(i.naturalWidth * k)); c.height = Math.max(1, Math.round(i.naturalHeight * k)); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(i, 0, 0, c.width, c.height);
       img = c.toDataURL('image/jpeg', .82); drawPick();
     } catch { say(t().nopic, true); } finally { URL.revokeObjectURL(url); }
@@ -186,7 +252,7 @@
     talk.push({ role: 'user', text, ...(pic && { pic: 1, img: pic }) }); keep(); drawChat();
     try {
       const p = page(), sent = talk.filter(m => !m.err).slice(-12), at = sent.findLastIndex(m => m.img);   // 接着问同一张照片时也带上
-      const a = await askCat({ stream: true, page: p, lang: lang(), messages: sent.map(m => ({ role: m.role, text: m.text })), ...(at >= 0 && { image: sent[at].img, image_back: sent.length - 1 - at }) }, text => {
+      const a = await askCat({ stream: true, page: p, lang: lang(), messages: sent.map(m => ({ role: m.role, text: m.text })), ...(at >= 0 && { image: sent[at].img, image_back: sent.length - 1 - at }), ...(todo?.day === DAY() && { todo: Object.fromEntries(todo.rows.map(x => [x.k, x.n])) }) }, text => {
         if (talk !== mine) return; writing = text; if (view !== 'chat' || !waiting?.isConnected) return;
         const low = body.scrollHeight - body.scrollTop - body.clientHeight < 60; waiting.textContent = text; if (low) down();   // 员工往上翻看时不抢
       });
@@ -215,10 +281,11 @@
       body.append(c);
     }
   }
-  function show(next) {
+  function show(next, top) {
+    if (next === 'chat') { said(); readTodo().then(() => { if (view !== 'chat' || box.hidden || busy) return; const old = body.querySelector('.hzc-todo'), c = todoCard(); if (old) old.replaceWith(c); else { body.children[0].after(c); if (!top && talk.length) down(); } if (img) drawPick(); }, () => {}); }
     // 打开聊天时先让服务器准备好资料，第一句答得快；不算次数
     if (next === 'chat' && Date.now() - warm > 240000) { warm = Date.now(); post('/functions/v1/houzy-assistant', { warm: true }).catch(() => {}); }
-    view = next; box.hidden = false; cat.hidden = true; if (view === 'chat') drawChat(); else drawList(); }
+    view = next; box.hidden = false; cat.hidden = true; if (view === 'chat') { drawChat(); if (top) body.scrollTop = 0; } else drawList(); }
   function hide() { stopMic(true); say(); box.hidden = true; cat.hidden = false; cat.focus(); }
   // 拖动小猫：松手记住位置（这台设备）；窗口变小时不会跑出画面
   const SPOT = 'houzy-cat-spot', M = 6; let from = null, moved = false, spot = null;
@@ -250,5 +317,10 @@
   input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); form.requestSubmit(); } });
   window.HouzyAssistant = { show };
   labels();
+  // 等页面自己的资料先读完；10 分钟内换页不重读
+  setTimeout(() => (todo?.day === DAY() && Date.now() - todo.at < 600000 ? Promise.resolve() : readTodo()).then(remind, () => {}), 3000);
+  // 从别的页面带照片过来开单：等新订单页打开，带一次就删
+  if (/staff\.html$/.test(location.pathname)) { let d = ''; try { d = sessionStorage.getItem(HOP) || ''; sessionStorage.removeItem(HOP); } catch { /* 没有 */ }
+    if (d) { let n = 0; const go = setInterval(() => { if (++n > 60) return clearInterval(go); if (document.getElementById('v-create')?.classList.contains('hidden') !== false) return; clearInterval(go); makeOrder(d); }, 500); } }
   if (new URLSearchParams(location.search).get('assistant') === 'requests') show('list');   // 点手机通知进来
 })();

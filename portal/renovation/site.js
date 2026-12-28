@@ -146,12 +146,15 @@
  function renderList(){
   const rows=list.map(p=>{const b=briefs[p.project_id],sm=b?summary(b):null;return {p,sm,score:(p.open_issues?4:0)+(sm?.late?3:0)+(p.logged_today||p.duty==='follow'?0:1)+(p.arriving?1:0)};}).sort((a,b)=>b.score-a.score);
   const n=k=>rows.filter(k).length;
-  const tiles=[[list.length,'在管工地','','site'],[n(r=>r.sm?.late),'进度落后','bad','delay'],[list.reduce((t,p)=>t+(p.open_issues||0),0),'问题未处理','warn','issue'],[n(r=>!r.p.logged_today&&r.p.duty!=='follow'),'今天未交日志','','mine']];
-  el.innerHTML=`<section class="site-head"><p class="site-eyebrow">${list.length&&list.every(p=>p.duty==='follow')?'HOUZY 跟单':'HOUZY 施工监理'}</p><h1>我的工地</h1>${auth?'':'<p translate="no"><span data-greet="hi" hidden></span><br><span data-greet="say" hidden></span></p>'}<div class="sx-tiles">${tiles.map(([v,l,c,k])=>`<div><i class="ti">${window.HZLI?HZLI(k):''}</i><b class="${v?c:''}">${v}</b><span>${l}</span></div>`).join('')}</div>${auth?'':'<a class="sx-pay" href="work-calendar.html">📅 工作日历 · 我的事项和巡场（可拖动改期、到点提醒）</a><a class="sx-pay" href="me.html">👤 我的资料 · 电子名片</a>'}</section>
+  // 全部都是跟单的人：看材料，不看监理那套（日志、巡场、问题）
+  const follow=list.length>0&&list.every(p=>p.duty==='follow'),mats=k=>Object.values(briefs).reduce((t,b)=>t+matGroups(b)[k].length,0);
+  const tiles=follow?[[list.length,'我跟的单','','site'],[mats('order'),'材料待下单','warn','orders'],[mats('late'),'到货逾期','bad','delay'],[mats('way'),'等到货','','orders']]:[[list.length,'在管工地','','site'],[n(r=>r.sm?.late),'进度落后','bad','delay'],[list.reduce((t,p)=>t+(p.open_issues||0),0),'问题未处理','warn','issue'],[n(r=>!r.p.logged_today&&r.p.duty!=='follow'),'今天未交日志','','mine']];
+  el.innerHTML=`<section class="site-head"><p class="site-eyebrow">${follow?'HOUZY 跟单':'HOUZY 施工监理'}</p><h1>${follow?'我跟的整装单':'我的工地'}</h1>${auth?'':'<p translate="no"><span data-greet="hi" hidden></span><br><span data-greet="say" hidden></span></p>'}<div class="sx-tiles">${tiles.map(([v,l,c,k])=>`<div><i class="ti">${window.HZLI?HZLI(k):''}</i><b class="${v?c:''}">${v}</b><span>${l}</span></div>`).join('')}</div>${auth?'':'<a class="sx-pay" href="work-calendar.html">📅 工作日历 · '+(follow?'我的事项':'我的事项和巡场')+'（可拖动改期、到点提醒）</a><a class="sx-pay" href="me.html">👤 我的资料 · 电子名片</a>'}</section>
   ${!auth&&window.HouzyPush?'<section class="site-card" id="push-box"></section>':''}
-  ${window.RenoSiteCal&&list.length?RenoSiteCal.html({sb,list,briefs,stagesOf,today,rerender:()=>{if(!site)renderList();}}):''}
+  ${window.RenoSiteCal&&list.length&&!follow?RenoSiteCal.html({sb,list,briefs,stagesOf,today,rerender:()=>{if(!site)renderList();}}):''}
   ${list.length?`<p class="sx-sub">按紧急程度排，红色的先处理</p>${rows.map(({p,sm})=>{
-   const flags=[p.open_issues?`<span class="bad">⚠ ${p.open_issues} 个问题未处理</span>`:'',p.arriving?`<span>今天到货 ${p.arriving} 项</span>`:'',p.duty==='follow'?'<span>我跟单</span>':p.logged_today?'<span class="ok">今天日志已交 ✓</span>':'<span class="warn">今天日志未交</span>'].join('');
+   const m=p.duty==='follow'&&briefs[p.project_id]?matGroups(briefs[p.project_id]):null;
+   const flags=m?[m.late.length?`<span class="bad">⚠ 到货逾期 ${m.late.length} 项</span>`:'',m.order.length?`<span class="warn">待下单 ${m.order.length} 项</span>`:'',m.way.length?`<span>等到货 ${m.way.length} 项</span>`:'','<span>我跟单</span>'].join(''):[p.open_issues?`<span class="bad">⚠ ${p.open_issues} 个问题未处理</span>`:'',p.arriving?`<span>今天到货 ${p.arriving} 项</span>`:'',p.duty==='follow'?'<span>我跟单</span>':p.logged_today?'<span class="ok">今天日志已交 ✓</span>':'<span class="warn">今天日志未交</span>'].join('');
    const days=p.handover_on?dayDiff(today(),p.handover_on):null;
    return `<button type="button" class="site-card sx-site" data-open="${p.project_id}"><span class="sx-top"><span><b>${E(p.address||p.contract_no)}</b><small>${E(p.contract_no)}${days!==null?` · 交房${days>=0?'还有 '+days+' 天':'已过 '+(-days)+' 天'}`:''}</small></span>${sm?`<em class="${sm.late?'bad':'ok'}">${sm.late?'落后 '+sm.late+' 天':'正常'}</em>`:''}</span>
     ${sm?`<span class="sx-now"><b>${E(sm.curName)}</b>${sm.cur>=0?`<small>第 ${sm.cur+1}/${sm.st.length} 道工序</small>`:''}</span>${bar(sm.st,sm.cur,sm.late)}`:'<span class="sx-now"><small>正在读取进度…</small></span>'}
@@ -172,10 +175,11 @@
   }
   return out.sort((a,b)=>a.date<b.date?-1:1);
  }
- // 跟单员也能登记下单和排期；定制项要业主签了名（confirmed）才算可下单
+ // 跟单员登记下单和到货；定制项要业主签了名（confirmed）才算可下单
  const canOrder=i=>!i.issue&&(i.kind==='custom'?i.stage==='confirmed':i.kind==='stock'&&['pending','confirmed'].includes(i.stage)),canPlan=i=>!i.issue&&i.kind==='work'&&['pending','scheduled'].includes(i.stage);
  const woActs=w=>{const a=[];
-  if(site.follow&&site.project.state==='executing'){if(w.items.some(canOrder))a.push(['order','登记下单']);if(w.items.some(canPlan))a.push(['schedule','排期']);}
+  if(site.follow&&site.project.state==='executing'){if(w.items.some(canOrder))a.push(['order','登记下单']);if(w.items.some(i=>i.stage==='ordered'))a.push(['arrival','到货点收']);return a;}
+  if(site.follow)return a;
   if(w.items.some(i=>i.stage==='ordered'))a.push(['arrival','到货点收']);
   if(w.items.some(i=>i.kind==='work'&&['pending','scheduled'].includes(i.stage)))a.push(['start','开工']);
   if(w.items.some(i=>(['custom','stock'].includes(i.kind)&&i.stage==='arrived')||(i.kind==='work'&&i.stage==='working')))a.push(['finish','完工']);
@@ -196,7 +200,7 @@
  // 整装订单里同一张甘特图（只看；改计划用下面的「施工计划」卡片，改完两边一起变）
  function schedCtx(){
   const seen=new Set(),lines=[];for(const w of site.work_orders)for(const i of w.items)if(!seen.has(i.line_id)){seen.add(i.line_id);lines.push({id:i.line_id,name:i.name,spec:i.spec||'',qty:i.qty,unit:i.unit||'',kind:i.kind});}
-  return {sb,actorName:site.supervisor?.name||'',lines,payments:[],manager:false,site:true,locked:!!auth||site.supervisor?.kind!=='internal',project:{...site.project},
+  return {sb,actorName:site.supervisor?.name||'',lines,payments:[],manager:false,site:true,locked:!canEditPlan(),project:{...site.project},
    work:site.work_orders.map(w=>({id:w.id,group_name:w.group_name,assignee:w.assignee||'',planned_start:w.planned_start||null,planned_end:w.planned_end||null,cancelled_at:null,line_ids:w.items.map(i=>i.line_id)})),
    tracking:{items:site.work_orders.flatMap(w=>w.items.map(i=>({work_order_id:w.id,line_id:i.line_id,kind:i.kind,stage:i.stage}))),batches:[]}};
  }
@@ -205,10 +209,11 @@
   try{RenoSchedule.render(box,schedCtx());if(!box.dataset.bound){box.dataset.bound='1';RenoSchedule.bind(box,{sb,data:schedCtx,onChange:reload,message:(m,err)=>say(m,err)});}}
   catch(e){box.innerHTML=`<p class="sx-sub">甘特图打不开：${E(e.message||e)}</p>`;}
  }
+ const canEditPlan=()=>!auth&&!site.follow&&site.supervisor?.kind==='internal';
  function tabProgress(sm){
-  const plan=window.RenoSitePlan?RenoSitePlan.section(site,!auth&&site.supervisor?.kind==='internal'):'';
+  const plan=window.RenoSitePlan?RenoSitePlan.section(site,canEditPlan()):'';
   if(!sm.st.length)return plan||'<section class="site-card"><h2>'+(window.HZLI?HZLI('month'):'')+'施工计划</h2><p>这个工地还没有排施工计划（还没有子单或工序），请店长在整装订单里先排好。</p></section>';
-  return `<section class="site-card sx-gantt"><h2>${window.HZLI?HZLI('gantt'):''}施工进度图（和整装订单同一张）</h2><p class="sx-sub" style="margin:0 0 6px">${(!auth&&site.supervisor?.kind==='internal'?'点横条或右边的「N天」改开始、完成日期和天数；拖动横条整条挪。改好点「保存计划」，整装订单同步更新，并记入调整记录（写你的名字）。改先后顺序、加工序用下面的「施工计划」。':'只能看。日期由门店和内部监理调整。')}</p><div id="schedule"></div></section>
+  return `<section class="site-card sx-gantt"><h2>${window.HZLI?HZLI('gantt'):''}施工进度图（和整装订单同一张）</h2><p class="sx-sub" style="margin:0 0 6px">${(canEditPlan()?'点横条或右边的「N天」改开始、完成日期和天数；拖动横条整条挪。改好点「保存计划」，整装订单同步更新，并记入调整记录（写你的名字）。改先后顺序、加工序用下面的「施工计划」。':'只能看。日期由门店和内部监理调整。')}</p><div id="schedule"></div></section>
    ${plan}`;
  }
  function tabList(){
@@ -218,29 +223,49 @@
  }
  const tabDocs=()=>`<section class="site-card"><h2>${window.HZLI?HZLI('drawing'):''}设计图纸（最新版）</h2>${(site.design||[]).length?`<div data-design>${designList()}</div>`:'<p class="sx-sub">还没有上传图纸。</p>'}</section>`;
  const tabLog=()=>`<section class="site-card"><h2>${window.HZLI?HZLI('mine'):''}最近记录</h2><ul class="site-log">${site.entries.slice(0,40).map(e=>`<li><b>${E(KIND[e.kind])}</b> · ${E(md(e.on_date))}${e.photo_count?` · 📷${e.photo_count}`:''}${e.kind==='delay'?` · ${E(REASON[e.data?.reason]||'')} ${e.data?.days||''} 天`:''}${e.kind==='inspection'?` · ${E(e.data?.milestone)} ${e.data?.pass?'通过':'不合格'}`:''}${['delay','pause'].includes(e.kind)?` · ${e.status==='confirmed'?'店长已确认':e.status==='rejected'?'店长已驳回':'等店长确认'}`:''}${e.kind==='issue'?` · ${e.status==='open'?(e.data?.rejected?'店长说没解决':'未处理'):e.status==='resolved'?'等店长确认':'已解决'}`:''}${e.note?`<br><small>${E(e.note)}</small>`:''}</li>`).join('')||'<li>还没有记录。</li>'}</ul></section>`;
- // 跟单员：客户联系方式、负责人交代、待办、每期收了没有（不给金额）；业主签字仍由负责人在整装订单里做
+ // 跟单员：主要跟材料走到哪一步；工地进展只看不做（日志、问题、延误、停工、验收是监理的事）；收款只看收了没有
  const PAID={paid:'✓ 已收',partial:'收了一部分',review:'待财务核对',unpaid:'未收'};
- const TODO={issue:'有问题待处理',overdue_arrival:'到货已逾期',paper_review:'纸质确认单待审核',awaiting_signature:'等待业主签名',need_signature:'待发起业主签名',to_order:'待下单',arriving_soon:'3天内到货'};
- function followCard(){
-  const f=site.follow;if(!f)return '';const tel=String(f.customer_phone||'').replace(/\D/g,'');
-  return `<section class="site-card"><h2>客户 · ${E(f.customer_name)}</h2><p>${tel?`<a href="tel:+${tel}">+${tel}</a> · <a href="https://wa.me/${tel}" target="_blank" rel="noopener">WhatsApp</a>`:'没有电话'}</p>${f.note?`<p>交代：<ai-tr>${E(f.note)}</ai-tr></p>`:''}
-   <h2>待办</h2>${f.todos?.length?`<ul>${f.todos.map(t=>`<li><b>${E(TODO[t.type]||t.type)}</b> · <ai-tr>${E(String(t.group_name||'').replace(/^增项-[0-9a-f-]{36} · ?/i,'增项 · '))}</ai-tr> · ${E(t.count)}项${t.due?` · ${E(t.due)}`:''}</li>`).join('')}</ul>`:'<p>暂时没有逾期或卡住的事。</p>'}
-   ${f.payments?.length?`<h2>收款</h2><ul>${f.payments.map(x=>`<li>${x.is_addition?'':`第 ${E(x.number)} 期 · `}<ai-tr>${E(String(x.name||'').replace(/^增项-[0-9a-f-]{36} · ?/i,'增项 · '))}</ai-tr> · <b>${PAID[x.state]||''}</b></li>`).join('')}</ul>`:''}
-   <p class="sx-sub">下单、排期、到货、开工、完工在「清单」里登记。发给业主签字由负责人${f.owner_name?` ${E(f.owner_name)} `:''}处理。</p><button type="button" class="site-back" data-giveback>不跟了，交回给负责人</button></section>`;
+ function matGroups(st){
+  const g={issue:[],late:[],order:[],sign:[],way:[],here:[],done:[]},t=today();
+  for(const w of st?.work_orders||[])for(const i of w.items)if(i.kind==='custom'||i.kind==='stock')
+   g[i.issue?'issue':i.stage==='done'?'done':i.stage==='arrived'?'here':i.stage==='ordered'?(i.expected_on&&i.expected_on<t?'late':'way'):i.kind==='custom'&&i.stage==='pending'?'sign':'order'].push({...i,w});
+  g.late.sort((a,b)=>a.expected_on<b.expected_on?-1:1);g.way.sort((a,b)=>(a.expected_on||'9')<(b.expected_on||'9')?-1:1);g.order.sort((a,b)=>(a.w.planned_start||'9')<(b.w.planned_start||'9')?-1:1);
+  return g;
+ }
+ const MAT=[['issue','⚠ 有问题','bad'],['late','⚠ 到货逾期，要催厂家','bad'],['order','待下单','warn'],['sign','等业主签名才能下单',''],['way','已下单，等到货',''],['here','已到货，等安装','ok'],['done','已装好','ok']];
+ function tabMaterials(){
+  const g=matGroups(site),all=MAT.reduce((n,[k])=>n+g[k].length,0),t=today(),live=site.project.state==='executing';
+  if(!all)return '<section class="site-card"><h2>材料进度</h2><p>还没有要跟的材料。负责人排好子单后会出现在这里。</p></section>';
+  const say1=(k,i)=>k==='issue'?E(i.issue):k==='late'?`应该 ${E(md(i.expected_on))} 到，已迟 ${dayDiff(i.expected_on,t)} 天`:k==='way'?(i.expected_on?`预计 ${E(md(i.expected_on))} 到${i.expected_on===t?'（今天）':''}`:'没填预计到货日，请问厂家'):k==='here'?(i.arrived_on?`${E(md(i.arrived_on))} 到货`:'已到货'):k==='done'?(i.done_on?`${E(md(i.done_on))} 装好`:'已装好'):k==='sign'?`找负责人${site.follow.owner_name?' '+E(site.follow.owner_name):''}发给业主签`:'还没下单';
+  return `<section class="site-card"><h2>${window.HZLI?HZLI('orders'):''}材料进度</h2><p class="sx-sub" style="margin:0">共 ${all} 项 · ${MAT.filter(([k])=>g[k].length).map(([k,n])=>`${n.replace(/^⚠ |，.*$/g,'')} ${g[k].length}`).join(' · ')}</p></section>
+   ${MAT.filter(([k])=>g[k].length).map(([k,n])=>{
+    const by=new Map();for(const i of g[k])by.set(i.w,[...(by.get(i.w)||[]),i]);
+    const act=!live?null:k==='order'?['order','登记下单']:['late','way'].includes(k)?['arrival','到货点收']:null;
+    const inner=[...by].map(([w,items])=>`<div class="mat-wo"><p><b><ai-tr>${E(w.group_name)}</ai-tr></b>${w.planned_start&&!['here','done'].includes(k)?`<small${w.planned_start<=t?' class="late"':''}> · 工地计划 ${E(md(w.planned_start))} 用</small>`:''}</p>
+     <ul>${items.map(i=>`<li><span>${E(i.name)}${i.spec?` <small>${E(i.spec)}</small>`:''}${notes[i.line_id]?`<small class="sx-note">📝 ${E(notes[i.line_id])}</small>`:''}<small class="mat-say">${say1(k,i)}</small></span><em>${E(i.qty??'')} ${E(i.unit||'')}</em></li>`).join('')}</ul>${act?`<div class="site-row"><button type="button" data-act="${act[0]}" data-wo="${w.id}">${act[1]}</button></div>`:''}</div>`).join('');
+    return `<details class="site-card mat mat-${k}"${k==='done'?'':' open'}><summary><b>${n}</b><span>${g[k].length} 项</span></summary>${inner}</details>`;}).join('')}`;
+ }
+ const telOf=f=>String(f?.customer_phone||'').replace(/\D/g,'');
+ function tabClient(){
+  const f=site.follow,tel=telOf(f);
+  return `<section class="site-card"><h2>客户 · ${E(f.customer_name)}</h2><p>${tel?'+'+tel:'没有电话'}</p>${f.note?`<p>交代：<ai-tr>${E(f.note)}</ai-tr></p>`:''}</section>
+   ${f.payments?.length?`<section class="site-card"><h2>收款</h2><ul class="site-log">${f.payments.map(x=>`<li>${x.is_addition?'':`第 ${E(x.number)} 期 · `}<ai-tr>${E(String(x.name||'').replace(/^增项-[0-9a-f-]{36} · ?/i,'增项 · '))}</ai-tr> · <b>${PAID[x.state]||''}</b></li>`).join('')}</ul></section>`:''}
+   <section class="site-card"><p class="sx-sub">发给业主签字、收款和合同由负责人${f.owner_name?` ${E(f.owner_name)} `:''}处理。</p><button type="button" class="site-back" data-giveback>不跟了，交回给负责人</button></section>`;
  }
  function render(){
   const P=site.project,t=today(),sm=summary(site),days=P.handover_on?dayDiff(t,P.handover_on):null,openN=site.entries.filter(e=>e.kind==='issue'&&e.status==='open').length;
   loadNotes();
-  const TABS=[['today','今天'],['progress','进度'],['list','清单'],['docs','图纸'],['log','记录']];
-  el.innerHTML=`<section class="site-head">${list&&list.length?'<button type="button" class="site-back" data-back>‹ 我的工地 · 工作计划</button>':''}<p class="site-eyebrow">${site.follow?'HOUZY 跟单':'HOUZY 施工监理'} · ${E(site.supervisor.name)}</p>
+  const TABS=site.follow?[['today','材料'],['progress','工地进展'],['client','客户收款'],['docs','图纸']]:[['today','今天'],['progress','进度'],['list','清单'],['docs','图纸'],['log','记录']],tel=telOf(site.follow);
+  if(!TABS.some(x=>x[0]===tab))tab='today';
+  el.innerHTML=`<section class="site-head">${list&&list.length?'<button type="button" class="site-back" data-back>‹ '+(site.follow?'我跟的整装单':'我的工地 · 工作计划')+'</button>':''}<p class="site-eyebrow">${site.follow?'HOUZY 跟单':'HOUZY 施工监理'} · ${E(site.supervisor.name)}</p>
    <div class="sx-top"><span><h1>${E(P.address||P.contract_no)}</h1><p>${E(P.contract_no)}${days!==null?` · 交房 ${E(md(P.handover_on))}（${days>=0?'还有 '+days+' 天':'已过 '+(-days)+' 天'}）`:''}</p></span>${sm.st.length?`<em class="${sm.late?'bad':'ok'}">${sm.late?'落后 '+sm.late+' 天':'正常'}</em>`:''}</div>
    ${sm.st.length?`<p class="sx-cur">现在：<b>${E(sm.curName)}</b>${sm.cur>=0?` · 第 ${sm.cur+1}/${sm.st.length} 道工序`:''}</p>${bar(sm.st,sm.cur,sm.late)}`:''}
+   ${tel?`<a class="sx-pay" href="tel:+${tel}">📞 打给客户</a> <a class="sx-pay" href="https://wa.me/${tel}" target="_blank" rel="noopener">WhatsApp</a>`:''}
    ${auth||site.follow?'':`<a class="sx-pay" href="finance.html?project=${E(P.id)}">💰 请款 / 记支出（拍单据）</a>`}</section>
-   ${followCard()}
-   <nav class="sx-tabs">${TABS.map(([k,n])=>`<button type="button" data-tab="${k}" class="${tab===k?'on':''}">${n}${k==='today'&&openN?`<i>${openN}</i>`:''}</button>`).join('')}</nav>
+   <nav class="sx-tabs"${site.follow?' style="grid-template-columns:repeat(4,minmax(0,1fr))"':''}>${TABS.map(([k,n])=>`<button type="button" data-tab="${k}" class="${tab===k?'on':''}">${n}${k==='today'&&openN&&!site.follow?`<i>${openN}</i>`:''}</button>`).join('')}</nav>
    <p id="site-msg" class="site-msg" role="status"></p>
-   ${tab==='progress'?tabProgress(sm):tab==='list'?tabList():tab==='docs'?tabDocs():tab==='log'?tabLog():tabToday()}
-   <div class="sx-bar-acts">${[['log','交日志','日'],['inspection','验收','验'],['issue','记问题','!'],['delay','延误','延'],['pause','停工','停']].filter(x=>!site.follow||x[0]!=='inspection').map(([a,l,i])=>`<button type="button" data-act="${a}"><span>${i}</span>${l}</button>`).join('')}</div>
+   ${tab==='progress'?(site.follow?'<p class="sx-sub">只看，方便你判断材料什么时候要到。工地上的事由施工监理登记。</p>':'')+tabProgress(sm)+(site.follow?tabLog():''):tab==='client'?tabClient():tab==='list'?tabList():tab==='docs'?tabDocs():tab==='log'?tabLog():site.follow?tabMaterials():tabToday()}
+   ${site.follow?'':`<div class="sx-bar-acts">${[['log','交日志','日'],['inspection','验收','验'],['issue','记问题','!'],['delay','延误','延'],['pause','停工','停']].map(([a,l,i])=>`<button type="button" data-act="${a}"><span>${i}</span>${l}</button>`).join('')}</div>`}
    <div id="sheet" class="site-sheet" hidden></div>`;
   if(tab==='docs')fillDesign();
   if(tab==='progress')drawGantt();
