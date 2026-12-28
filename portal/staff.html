@@ -297,6 +297,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
       <details class="nav-group" data-group="tools"><summary class="nav-link"><span class="nav-ico" data-li="quote" aria-hidden="true"></span><span>销售工具</span></summary>
       <div class="nav-link" onclick="location.href='quote-v2.html'"><span class="nav-ico" data-li="quote" aria-hidden="true"></span><span>整装报价器</span></div>
       <div class="nav-link" onclick="location.href='package-specs.html'"><span class="nav-ico" data-li="drawing" aria-hidden="true"></span><span>套餐规格</span></div>
+      <div class="nav-link" onclick="location.href='/design.html#photos'"><span class="nav-ico" data-li="drawing" aria-hidden="true"></span><span>官网图片</span></div>
       <div class="nav-link" onclick="location.href='coupon.html'"><span class="nav-ico" data-li="registrations" aria-hidden="true"></span><span>体验券核销</span></div>
       </details>
       <div class="nav-link" onclick="location.href='finance.html'"><span class="nav-ico" data-li="finance" aria-hidden="true"></span><span>财务 · 请款</span></div>
@@ -376,6 +377,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
         <span>整装报价器</span>
       </div>
       <div class="nav-link" onclick="location.href='package-specs.html'"><span class="nav-ico" data-li="drawing" aria-hidden="true"></span><span>套餐规格</span></div>
+      <div class="nav-link" onclick="location.href='/design.html#photos'"><span class="nav-ico" data-li="drawing" aria-hidden="true"></span><span>官网图片</span></div>
       <div class="nav-link" onclick="location.href='coupon.html'"><span class="nav-ico" data-li="registrations" aria-hidden="true"></span><span>体验券核销</span></div>
       </details>
       <div class="nav-link" id="nav-finance" onclick="location.href='finance.html'"><span class="nav-ico" data-li="finance" aria-hidden="true"></span>
@@ -2826,7 +2828,7 @@ async function init() {
   }
 
   profile = await getProfilePatiently();
-  { const other = { finance: 'finance.html', supervisor: 'renovation-site.html', warehouse: 'warehouse.html', supplier: 'supplier.html', logistics: 'logistics.html', customer: 'customer.html' }[profile?.role];
+  { const other = { finance: 'finance.html', supervisor: 'renovation-site.html', warehouse: 'warehouse.html', supplier: 'supplier.html', logistics: 'logistics.html', customer: 'customer.html', designer: '/design.html#photos' }[profile?.role];
     try { if (profile?.id && profile?.role) localStorage.setItem('houzy-home-role', JSON.stringify({ uid: profile.id, role: profile.role })); } catch (e) {}
     if (other && !extraStaff()) { location.replace(other); return; } }
   if ((profile?.extra_roles || []).includes('supervisor') || profile?.role === 'supervisor') ['nav-site', 'nav-site-m'].forEach(id => document.getElementById(id)?.classList.remove('hidden'));
@@ -9580,6 +9582,7 @@ const ROLE_OPTIONS = [
   { value: 'supplier',         label: '厂家' },
   { value: 'logistics',        label: '物流' },
   { value: 'supervisor',       label: '施工监理（只看自己的工地）' },
+  { value: 'designer',         label: '设计师（只传官网图片）' },
   { value: 'finance',          label: '公司财务（付款、看利润）' },
   { value: 'customer',         label: '客户' },
 ];

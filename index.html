@@ -269,13 +269,14 @@ html:not([lang^="zh"]) :is(.sea-top,.sea-eb,.sea-en){letter-spacing:.06em}html:n
       })();
     </script>
 <link rel="stylesheet" href="/packages.css?v=20261226m">
-<link rel="stylesheet" href="/home.css?v=20261227e">
+<link rel="stylesheet" href="/home.css?v=20261228p">
 </head>
 <body>
 
 <header class="hd">
   <a class="mark" href="/" aria-label="HOUZY HOME"><span class="lockup"></span></a>
   <nav class="hr s" aria-label="Main">
+    <span class="hz-tn" id="tn"></span>
     <div class="lang" id="lang-picker">
       <button type="button" onclick="toggleLangMenu()" aria-haspopup="true"><span id="lang-label">EN</span> ▾</button>
       <div id="lang-menu" class="hidden">
@@ -304,18 +305,25 @@ html:not([lang^="zh"]) :is(.sea-top,.sea-eb,.sea-en){letter-spacing:.06em}html:n
 
 <div class="layout">
   <aside class="side" id="side">
-    <section><p data-i18n="s_g1">Services</p>
+    <!-- 三大块：跟 site-chrome.js 的 MENU 一样，改一边要两边一起改。只放官网或商城真的有的 -->
+    <section><p data-i18n="s_g1"></p>
       <a href="#packages"><span data-i18n="pkg_h2">Renovation Packages</span><i class="hz-hui" hidden></i></a>
-      <a href="/kitchen.html" data-i18n="nav_kitchen">Aluminium Kitchens</a>
-      <a href="/custom.html" data-i18n="nav_custom">Custom Joinery</a>
-      <a href="/bathroom.html" data-i18n="nav_bath">Bathrooms</a>
-      <a href="/windows.html" data-i18n="nav_windows">System Windows</a></section>
-    <section><p data-i18n="s_g2">Design &amp; Build</p>
-      <a href="/collections.html" data-i18n="nav_styles">Styles</a>
-      <a href="/craft.html" data-i18n="nav_craft">Craftsmanship</a></section>
-    <section><p data-i18n="s_g3">About</p>
-      <a href="#about" data-i18n="s_story">Our Story</a>
-      <a href="https://houzyhomestore.com" target="_blank" rel="noopener" data-i18n="h7_shop_h">Online Shop</a></section>
+      <a href="/design.html" data-i18n="nv_design"></a>
+      <a href="/collections.html" data-i18n="nav_styles"></a>
+      <a href="/craft.html" data-i18n="nav_craft"></a></section>
+    <section><p data-i18n="s_g2"></p>
+      <a href="/kitchen.html" data-i18n="nav_kitchen"></a>
+      <a href="/custom.html" data-i18n="nav_custom"></a>
+      <a href="/bathroom.html" data-i18n="nav_bath"></a>
+      <a href="/windows.html" data-i18n="nav_windows"></a>
+      <a href="https://houzyhomestore.com/collections/tiles" target="_blank" rel="noopener" data-i18n="nv_tiles"></a>
+      <a href="https://houzyhomestore.com/collections/flooring" target="_blank" rel="noopener" data-i18n="nv_floor"></a></section>
+    <section><p data-i18n="s_g3"></p>
+      <a href="https://houzyhomestore.com/collections/%E5%AE%B6%E5%85%B7" target="_blank" rel="noopener" data-i18n="nv_furn"></a>
+      <a href="https://houzyhomestore.com" target="_blank" rel="noopener" data-i18n="h7_shop_h"></a></section>
+    <section class="lo"><p data-i18n="nv_g4"></p>
+      <a href="#about" data-i18n="s_story"></a>
+      <a href="/partner.html" data-i18n="nv_partner"></a></section>
     <a class="cta" href="https://wa.me/60105898786?text=Hi%2C%20I%20would%20like%20to%20book%20a%20showroom%20visit." target="_blank" rel="noopener"><span data-i18n="contact_h2">Book a Visit</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a>
     <a class="note" href="/campaign/renewal-2026.html#calculator" data-i18n="campaign_title">Ready for a new home? Save 8% this season.</a>
   </aside>
@@ -339,6 +347,12 @@ html:not([lang^="zh"]) :is(.sea-top,.sea-eb,.sea-en){letter-spacing:.06em}html:n
       <dialog id="hp-zoom"><button type="button" id="hp-zx" data-hp="close"></button><img id="hp-zi" alt=""></dialog>
       </div>
       <p class="soft s campaign"><a href="/campaign/renewal-2026.html#calculator"><span data-i18n="campaign_title">Ready for a new home? Save 8% this season.</span> <span data-i18n="campaign_cta">See how much you save</span> →</a></p>
+    </section>
+
+    <!-- 装修与设计：先讲清楚我们从设计做到交屋，再看材料。左边图纸、右边做好以后，两张都是效果图 -->
+    <section class="v8 db" id="design" aria-labelledby="db-h">
+      <div><h2 id="db-h" data-i18n-html="db_h"></h2><p class="ld" data-i18n="db_p"></p><a class="v8-a" href="/design.html" data-i18n="db_a"></a></div>
+      <div class="pic"><a class="ph" href="/design.html" tabindex="-1" aria-hidden="true"><img src="/images/design/plan-s.webp" srcset="/images/design/plan-s.webp 840w,/images/design/plan.webp 1400w" sizes="(max-width:899px) 100vw,46vw" width="840" height="702" alt="" loading="lazy"><img src="/images/design/done-s.webp" srcset="/images/design/done-s.webp 840w,/images/design/done.webp 1400w" sizes="(max-width:899px) 100vw,46vw" width="840" height="702" alt="" loading="lazy"></a><p class="cp"><span data-i18n="db_1"></span><span data-i18n="db_2"></span></p></div>
     </section>
 
     <!-- 产品类目：图、名字、一句话，点了进各自的页面 -->
@@ -434,6 +448,7 @@ html:not([lang^="zh"]) :is(.sea-top,.sea-eb,.sea-en){letter-spacing:.06em}html:n
 
 <footer class="ft">
   <div><span class="s">HOUZY HOME SDN. BHD.</span><p>141, Jalan Mutiara Emas 10/19<br>Taman Mount Austin, 81100 Johor Bahru<br><span data-i18n="h7_hours">Daily 10:00 – 19:30</span></p></div>
+  <div><span class="s" data-i18n="s_g1"></span><ul><li><a href="#packages" data-i18n="pkg_h2"></a></li><li><a href="/design.html" data-i18n="nv_design"></a></li><li><a href="/collections.html" data-i18n="nav_styles"></a></li><li><a href="/craft.html" data-i18n="nav_craft"></a></li></ul></div>
   <div><span class="s" data-i18n="h7_f_more">More</span><ul><li><a href="/careers.html" data-i18n="ft_c">Careers</a></li><li><a href="/partner.html" data-i18n="partner_link">Partner with HOUZY</a></li><li><a href="/brand.html" target="_blank" rel="noopener" data-i18n="footer_brand_book">Brand &amp; Identity</a></li></ul></div>
   <div><span class="s" data-i18n="h7_f_follow">Follow</span><ul><li><a href="https://www.instagram.com/houzyhome" target="_blank" rel="noopener noreferrer">Instagram</a></li><li><a href="https://www.facebook.com/share/1ETsA9Cttx/" target="_blank" rel="noopener noreferrer">Facebook</a></li><li><a href="https://xhslink.com/m/4Cao6QNE2VT" target="_blank" rel="noopener noreferrer">小红书</a></li><li><a href="https://houzyhomestore.com" target="_blank" rel="noopener" data-i18n="h7_shop_h">Online Shop</a></li></ul></div>
   <div><span class="s" data-i18n="h7_f_contact">Contact</span><p><a href="https://wa.me/60105898786" target="_blank" rel="noopener">WhatsApp +60 10-589 8786</a></p></div>
@@ -874,6 +889,15 @@ const homeV8 = {
   "th":{"h8_h1": "ปีใหม่ บ้านใหม่ <br>รีโนเวทต้องใช้งบเท่าไร?", "h8_from": "<span>รีโนเวทบ้านทั้งหลังที่ยะโฮร์บาห์รู </span><span>คอนโดเริ่มต้น <b>RM29,999</b></span>", "h8_base": "Ready Home: ตู้เสื้อผ้า ผนังทีวี และสี พื้นที่ราว 1,000 ตร.ฟุต", "h8_btn": "ส่งแปลนบ้าน ดูราคาบ้านฉัน", "h8_note": "เขียนข้อความไว้ให้แล้ว ถามก่อนได้ ยังไม่ต้องตัดสินใจ", "h8_pick": "ไม่มีแปลนบ้าน? เลือกแบบบ้านก่อน", "h8_img": "ภาพประกอบ", "h8_list": "ดูว่ารวมและไม่รวมอะไรบ้าง", "hm_h": "บ้านไม่ควรอยู่แค่ในภาพเรนเดอร์", "hm_p": "ภาพด้านบนเป็นภาพเรนเดอร์ ตรงนี้คือบ้านที่มีคนอยู่จริง", "hm_w": "รอรูปงานจริง", "hm_1": "ย่านและแบบบ้าน", "hm_2": "ปัญหาเดิมของเจ้าของบ้าน หนึ่งประโยค", "hm_3": "เราทำอะไรให้", "sf_h": "พอปิดผนังแล้ว จะรู้ได้อย่างไรว่าข้างในทำดี?", "sf_p": "ที่น่ากังวลที่สุดคือส่วนที่มองไม่เห็น ทุกขั้นตอนจึงมีจุดตรวจรับ", "sf_1": "ปีที่เราเริ่มทำรีโนเวท ประสบการณ์ 20 ปี", "sf_2": "ขั้นตอนงาน ตรวจรับทุกขั้น", "sf_3": "จุดตรวจรับ ใน 10 ขั้นตอนงาน", "q1": "ห้องน้ำจะรั่วทีหลังไหม?", "a1": "หลังทำกันซึม เราขังน้ำ 48 ชั่วโมง ถ่ายรูประดับน้ำตอนเริ่มและตอนจบ แล้วลงไปดูฝ้าชั้นล่าง", "q2": "ถ้าท่อในผนังรั่วล่ะ?", "a2": "ก่อนปิดผนัง เราอัดแรงดันท่อ 30 นาที แรงดันต้องไม่ตก และถ่ายรูปค่าที่อ่านได้", "q3": "อีกไม่กี่ปีกระเบื้องจะหลุดไหม?", "a3": "เคาะกระเบื้องทุกแผ่นด้วยค้อนเล็ก ฟังว่ามีเสียงโพรงหรือไม่", "sf_m": "ยังมีอีก 40 จุดตรวจ บ้านคุณต้องตรวจจุดไหนบ้าง?", "sf_b": "ส่งแปลนบ้านมาถาม", "sf_l": "ดู 10 ขั้นตอนงาน", "pt_h": "คุณเป็นแบบไหน?", "p1": "เพิ่งได้กุญแจบ้าน", "p1p": "ห้องยังว่างอยู่ ทำตู้ ไฟ และสีให้เสร็จทีเดียว แล้วค่อยย้ายเข้า", "p1b": "ถามเรื่องบ้านใหม่", "p2": "รีโนเวทบ้านเก่า", "p2p": "จะรื้อตรงไหน เก็บอะไรไว้ ขึ้นอยู่กับบ้านคุณ เริ่มจากส่งรูปมาก่อน", "p2b": "ส่งรูปบ้านของฉัน", "p3": "อยากทำแค่อย่างเดียว", "p3p": "ไม่ต้องทำทั้งหลัง ส่งรูปมา แล้วบอกส่วนที่อยากทำ", "p3b": "ส่งรูปถามราคา", "ct_h": "อยากดูอะไรก่อน?", "ct_p": "ทำทั้งบ้านพร้อมกัน หรือทำแค่ส่วนเดียวก็ได้", "ct_1": "ปิดแล้วเรียบ เปิดแล้วซ่อนอะไรไว้?", "ct_2": "ผนังเดียวกัน เก็บได้อีกเท่าไร?", "ct_3": "แผ่นหินแผ่นเดียว ดัดเป็นอ่างได้อย่างไร?", "ct_4": "ข้างนอกฝนตกหนัก ลองปิดดู", "ct_5": "บ้าน 6 แบบ แบบไหนเป็นคุณ?", "ct_6": "แกะผนังออกดู มีกี่ชั้น?", "lb_h": "ลองเปิดตู้ดูสักใบ", "lb_0": "แตะจุดสีขาว ดูว่าหลังบานตู้มีอะไร", "lb_i": "ภาพเรนเดอร์", "lb_o": "เปิด", "lb_pantry": "ตู้สูงตะกร้าดึงหลายชั้น", "lb_pantry_d": "ตู้สูงทั้งตู้เป็นตะกร้าหลายชั้น ดึงออกได้ทีละชั้น", "lb_flap": "บานยกขึ้น", "lb_flap_d": "บานยกขึ้นและหยุดได้ทุกระดับ ทำครัวไม่ชนหัว", "lb_pots": "ลิ้นชักหม้อ", "lb_pots_d": "หม้อกับฝาอยู่ด้วยกัน เปิดมาเห็นหมด", "lb_corner": "ตะกร้าดึงเข้ามุม", "lb_corner_d": "เปิดบาน ของในมุมลึกตามออกมาทั้งตะกร้า", "lb_b": "ครัวฉันใส่อะไรได้บ้าง?", "lb_l": "ลองเปลี่ยนสีและผัง", "ct_2f": "แผ่นไม้เกรด ENF", "ct_3f": "โครงตู้สเตนเลส", "ct_4f": "24 ซีรีส์ ซีลหลายชั้น", "ct_5f": "ภาพแรงบันดาลใจ", "sf_48": "ชั่วโมงขังน้ำ ดูว่าห้องน้ำซึมไหม", "sf_30": "นาทีอัดแรงดันท่อ ก่อนปิดผนัง", "sf_y": "20 ปีคือประสบการณ์รีโนเวทของเรา HOUZY HOME เริ่มที่ยะโฮร์บาห์รูในปี 2023", "h8_ex": "ไม่รวมเฟอร์นิเจอร์ เครื่องใช้ไฟฟ้า ผ้าม่าน ซิงก์และก๊อก ดูรายการเต็มด้านล่าง", "h8_ill": "ภาพเป็นภาพเรนเดอร์ ไม่ใช่รูปงานจริง", "st_m": "จากกว่างโจวปี 2006 สู่เอเชียตะวันออกเฉียงใต้วันนี้", "tl_h": "เส้นทางของเรา", "tl_1": "กว่างโจว", "tl_2": "ฝอซาน", "tl_3": "เซินเจิ้น", "tl_4": "ยะโฮร์บาห์รู", "tl_4p": "จุดเริ่มต้นของ HOUZY HOME", "tl_5": "เอเชียตะวันออกเฉียงใต้", "tl_5p": "ไทย เมียนมา เวียดนาม มาเลเซีย", "st_p2": "HOUZY HOME เริ่มต้นที่ยะโฮร์บาห์รูในปี 2023 โดยสานต่อประสบการณ์โครงการ 20 ปีของบริษัทตกแต่งบ้านครบวงจรในจีนและทีมงาน", "st_l": "กว่างโจว 2006, ฝอซาน 2008, เซินเจิ้น 2010 ฝีมือ 20 ปี วันนี้พร้อมดูแลบ้านคุณที่ยะโฮร์บาห์รู", "lt_h": "หลังงานเสร็จ ติดต่อใคร?", "lt_p": "ทีมงานของเราที่ยะโฮร์บาห์รู ส่ง WhatsApp หรือมาที่โชว์รูม Mount Austin ทุกวัน 10:00 ถึง 19:30", "lt_b": "WhatsApp ทีมยะโฮร์", "h8_show": "โชว์รูมที่ Mount Austin แวะมาได้ทุกวัน 10:00 ถึง 19:30", "ft_s": "สำหรับพนักงาน", "ft_c": "ร่วมงานกับเรา", "ft_e": "เข้าสู่ระบบพนักงาน"}
 };
 Object.keys(homeV8).forEach(l => Object.assign(i18n[l], homeV8[l]));
+/* 三大块菜单和「装修与设计」那一段 */
+const navV9 = {
+  "zh-CN":{"s_g1": "装修与设计", "s_g2": "材料与应用", "s_g3": "软装与装饰", "nv_g4": "关于合屋", "nv_design": "设计与施工", "nv_tiles": "瓷砖", "nv_floor": "地板", "nv_furn": "家具", "nv_partner": "合作伙伴", "db_h": "不只卖材料，<br>从设计一直做到交屋", "db_p": "画图、报价、施工、交屋，找同一个团队就好。", "db_a": "看我们怎么做你的家", "db_1": "图纸", "db_2": "做好以后（效果图）"},
+  "zh-TW":{"s_g1": "裝修與設計", "s_g2": "材料與應用", "s_g3": "軟裝與裝飾", "nv_g4": "關於合屋", "nv_design": "設計與施工", "nv_tiles": "瓷磚", "nv_floor": "地板", "nv_furn": "家具", "nv_partner": "合作夥伴", "db_h": "不只賣材料，<br>從設計一直做到交屋", "db_p": "畫圖、報價、施工、交屋，找同一個團隊就好。", "db_a": "看我們怎麼做你的家", "db_1": "圖紙", "db_2": "做好以後（效果圖）"},
+  "en":{"s_g1": "Renovation & Design", "s_g2": "Materials & Fittings", "s_g3": "Furniture & Decor", "nv_g4": "About", "nv_design": "Design & Build", "nv_tiles": "Tiles", "nv_floor": "Flooring", "nv_furn": "Furniture", "nv_partner": "Partners", "db_h": "More than materials. <br>We design and build your home", "db_p": "Drawings, quote, building work and handover, all with one team.", "db_a": "See how we do it", "db_1": "Drawing", "db_2": "Finished (rendering)"},
+  "ms":{"s_g1": "Ubah Suai & Reka Bentuk", "s_g2": "Bahan & Pemasangan", "s_g3": "Perabot & Hiasan", "nv_g4": "Tentang Kami", "nv_design": "Reka Bentuk & Pembinaan", "nv_tiles": "Jubin", "nv_floor": "Lantai", "nv_furn": "Perabot", "nv_partner": "Rakan Kongsi", "db_h": "Bukan jual bahan sahaja. <br>Kami reka dan siapkan seluruh rumah", "db_p": "Lukisan, sebut harga, kerja binaan dan serahan, semuanya dengan satu pasukan.", "db_a": "Lihat cara kami buat", "db_1": "Lukisan", "db_2": "Siap (gambaran)"},
+  "th":{"s_g1": "รีโนเวทและออกแบบ", "s_g2": "วัสดุและงานติดตั้ง", "s_g3": "เฟอร์นิเจอร์และของแต่ง", "nv_g4": "เกี่ยวกับเรา", "nv_design": "ออกแบบและก่อสร้าง", "nv_tiles": "กระเบื้อง", "nv_floor": "วัสดุปูพื้น", "nv_furn": "เฟอร์นิเจอร์", "nv_partner": "พาร์ทเนอร์", "db_h": "ไม่ได้ขายแค่วัสดุ <br>เราออกแบบและทำบ้านให้ทั้งหลัง", "db_p": "แบบ ใบเสนอราคา งานก่อสร้าง และส่งมอบ จบกับทีมเดียว", "db_a": "ดูว่าเราทำบ้านให้คุณอย่างไร", "db_1": "แบบ", "db_2": "เสร็จแล้ว (ภาพจำลอง)"}
+};
+Object.keys(navV9).forEach(l => Object.assign(i18n[l], navV9[l]));
 const V8_MSG = {
   "zh-CN":{"m1": "你好 HOUZY，我想知道我家装修大概要多少。\n房型：\n我接着发户型图。", "m11": "你好 HOUZY，我刚拿到新房钥匙，想一次装好。\n房型：\n想做的部分：\n我接着发户型图。", "m12": "你好 HOUZY，我家是旧屋，想翻新。\n房型：\n最想改的地方：\n我接着发照片。", "m13": "你好 HOUZY，我只想做一样，想问价钱。\n想做：\n我接着发照片。", "m14": "你好 HOUZY，我想知道我家装修时，你们会验收哪些地方。\n房型：\n想做的部分：", "m16": "你好 HOUZY，我在官网打开柜子看了里面的收纳，想知道我家厨房能放哪几样。\n我接着发厨房照片或户型图。", "m15": "你好 HOUZY，我家已经装好了，有件事想请你们看看。\n地址或房型：\n情况：\n我接着发照片。"},
   "zh-TW":{"m1": "你好 HOUZY，我想知道我家裝修大概要多少。\n房型：\n我接著發戶型圖。", "m11": "你好 HOUZY，我剛拿到新房鑰匙，想一次裝好。\n房型：\n想做的部分：\n我接著發戶型圖。", "m12": "你好 HOUZY，我家是舊屋，想翻新。\n房型：\n最想改的地方：\n我接著發照片。", "m13": "你好 HOUZY，我只想做一樣，想問價錢。\n想做：\n我接著發照片。", "m14": "你好 HOUZY，我想知道我家裝修時，你們會驗收哪些地方。\n房型：\n想做的部分：", "m16": "你好 HOUZY，我在官網打開櫃子看了裡面的收納，想知道我家廚房能放哪幾樣。\n我接著發廚房照片或戶型圖。", "m15": "你好 HOUZY，我家已經裝好了，有件事想請你們看看。\n地址或房型：\n情況：\n我接著發照片。"},
@@ -996,6 +1020,11 @@ setLanguage = function (lang) { baseSetLanguage(lang); applyTime(); v8Links(); l
 
 /* ---------- Phone: menu reuses the side column ---------- */
 $('mnavBody').innerHTML = $('side').innerHTML;
+/* 电脑顶部的三大块：也从左边那一列来。 */
+$('tn').innerHTML = [...document.querySelectorAll('#side section:not(.lo)')].map(x => `<span class="hz-dd"><button type="button" aria-expanded="false">${x.querySelector('p').outerHTML.replace(/^<p/, '<span').replace(/p>$/, 'span>')}</button><span class="hz-dm">${[...x.querySelectorAll('a')].map(a => a.outerHTML).join('')}</span></span>`).join('');
+const setDrop = on => document.querySelectorAll('.hz-dd').forEach(d => { d.classList.toggle('on', d === on); d.firstChild.setAttribute('aria-expanded', d === on); });
+document.addEventListener('click', e => { const d = e.target.closest('.hz-dd>button')?.parentNode; setDrop(d && !d.classList.contains('on') ? d : null); });
+addEventListener('keydown', e => { if (e.key === 'Escape') setDrop(null); });
 const mnav = $('mnav'), setM = o => { mnav.classList.toggle('open', o); document.body.style.overflow = o ? 'hidden' : ''; $('burger').setAttribute('aria-expanded', o); };
 $('burger').onclick = () => setM(true); $('mclose').onclick = () => setM(false);
 mnav.addEventListener('click', e => { if (e.target.closest('a') || e.target.closest('.mlang button')) setM(false); });

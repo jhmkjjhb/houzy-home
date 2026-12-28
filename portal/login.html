@@ -19,8 +19,8 @@
 (function(){try{var q=new URLSearchParams(location.search);if(q.get('next')||location.hash.indexOf('type=recovery')>=0)return;
 var t=JSON.parse(localStorage.getItem('sb-csabbxiijzghooppayae-auth-token')||'null'),c=JSON.parse(localStorage.getItem('houzy-home-role')||'null');
 if(!t||!t.user||!t.refresh_token||!c||c.uid!==t.user.id)return;
-var m={staff:'staff.html',store_manager:'staff.html',regional_manager:'staff.html',general_manager:'staff.html',superadmin:'staff.html',admin:'staff.html',warehouse:'warehouse.html',supplier:'supplier.html',logistics:'logistics.html',customer:'customer.html',supervisor:'renovation-site.html',finance:'finance.html'};
-if(m[c.role])location.replace(m[c.role]+'?app=1');}catch(e){}})();</script>
+var m={staff:'staff.html',store_manager:'staff.html',regional_manager:'staff.html',general_manager:'staff.html',superadmin:'staff.html',admin:'staff.html',warehouse:'warehouse.html',supplier:'supplier.html',logistics:'logistics.html',customer:'customer.html',supervisor:'renovation-site.html',finance:'finance.html',designer:'/design.html'};
+if(m[c.role])location.replace(m[c.role]+'?app=1'+(c.role==='designer'?'#photos':''));}catch(e){}})();</script>
 <script>if('serviceWorker'in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(e){console.warn('[PWA] SW reg failed:',e);});});}</script>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Sans+Thai:wght@400;500;700&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
@@ -886,10 +886,15 @@ async function redirect(data) {
   const map = {
     staff:'staff.html', store_manager:'staff.html', regional_manager:'staff.html',
     general_manager:'staff.html', superadmin:'staff.html', admin:'staff.html',
-    warehouse:'warehouse.html', supplier:'supplier.html', logistics:'logistics.html', customer:'customer.html', supervisor:'renovation-site.html', finance:'finance.html'
+    warehouse:'warehouse.html', supplier:'supplier.html', logistics:'logistics.html', customer:'customer.html', supervisor:'renovation-site.html', finance:'finance.html', designer:'/design.html#photos'
   };
   const nextPage = new URLSearchParams(window.location.search).get('next');
   const staffRoles = ['staff','store_manager','regional_manager','general_manager','superadmin','admin'];
+  // 官网「装修与设计」页的图片上传
+  if ([...staffRoles, 'supervisor', 'designer'].includes(role) && nextPage === '/design.html') {
+    window.location.href = '/design.html#photos';
+    return;
+  }
   if (staffRoles.includes(role) && nextPage === '/portal/academy.html') {
     window.location.href = '/portal/academy.html';
     return;

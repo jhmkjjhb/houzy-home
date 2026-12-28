@@ -56,3 +56,31 @@ body{background:var(--bg)!important;color:var(--ink)!important;font-family:var(-
   .hz-ft{grid-template-columns:1fr 1fr;padding-top:60px}
 }
 @media(prefers-reduced-motion:reduce){.hz-menu{transition:none!important}}
+
+/* 顶部三大块（电脑）：装修与设计、材料与应用、软装与装饰。鼠标移上去或点一下打开 */
+.hz-tn{display:flex;align-items:center;gap:26px}
+.hz-dd{position:relative}
+.hz-dd>button{display:flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:400 15px/1.4 var(--serif);letter-spacing:.06em;text-transform:none;white-space:nowrap;cursor:pointer}
+html:not([lang^="zh"]) .hz-dd>button{letter-spacing:.01em;font-size:14px}
+.hz-dd>button::after{content:"";width:6px;height:6px;margin:-3px 0 0 8px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg)}
+.hz-dm{position:absolute;left:-18px;top:100%;z-index:70;min-width:190px;padding:10px 0;background:var(--bg);border:1px solid var(--rule);border-top:2px solid #b08d57;visibility:hidden;opacity:0;transform:translateY(-4px);transition:opacity .18s,transform .18s,visibility 0s .18s}
+.hz-dd.on .hz-dm{visibility:visible;opacity:1;transform:none;transition:opacity .18s,transform .18s}
+@media(hover:hover){.hz-dd:hover .hz-dm{visibility:visible;opacity:1;transform:none;transition:opacity .18s,transform .18s}}
+.hz-dm a,.hz-nav .hz-dm a{display:flex;align-items:center;min-height:42px;padding:6px 20px;color:var(--ink);font:400 15px/1.4 var(--sans);letter-spacing:.03em;text-transform:none;text-decoration:none;white-space:nowrap}
+.hz-dm a:hover,.hz-nav .hz-dm a:hover{background:var(--tile);opacity:1}
+@media(max-width:899px){.hz-tn{display:none}}
+@media(max-width:1180px){.hz-tn{gap:18px}.hz-nav>.hz-wa,.hr>.wa-i{display:none!important}}
+@media(prefers-reduced-motion:reduce){.hz-dm{transition:none!important;transform:none!important}}
+/* 手机菜单：三大块的名字放大，下面的项目排两列，一屏看得完 */
+@media(max-width:899px){
+  .hz-menu.hz-menu{padding-top:62px}
+  .hz-menu .hz-portal{margin-bottom:20px;font-size:16px;letter-spacing:.06em}
+  .hz-menu .hz-g{margin:0 0 2px;font:400 21px/1.4 var(--serif);letter-spacing:.05em;color:var(--ink)}
+  .hz-menu .hz-gg{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin:0 0 20px;padding-top:4px;border-top:1px solid #b08d57}
+  .hz-menu .hz-h{display:flex;align-items:center;min-height:44px;padding:4px 0;font:400 16px/1.35 var(--sans);letter-spacing:.03em}
+  .hz-menu .hz-g.lo{font:400 14px/1.6 var(--sans);letter-spacing:.03em;color:var(--soft)}.hz-menu .hz-g.lo+.hz-gg{border-top-color:var(--rule)}
+  html:not([lang^="zh"]) .hz-menu :is(.hz-g,.hz-h){letter-spacing:0}
+  .hz-menu .hz-visit{display:flex;align-items:center;gap:8px;min-height:48px;border-top:1px solid var(--rule);padding-top:8px;font:400 18px/1.4 var(--serif);letter-spacing:.05em}.hz-menu .hz-visit svg{width:18px;height:18px;fill:#008069}
+  .hz-menu .hz-note{display:block;min-height:40px;font-size:14px;line-height:1.6;letter-spacing:.02em;color:var(--soft)}
+}
+@media(min-width:900px){.hz-ft{grid-template-columns:1.5fr repeat(4,1fr)}}

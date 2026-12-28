@@ -294,3 +294,50 @@ html[lang^="zh"] .kl .sy{min-height:62px}
 .hero .tc-hero:hover{background:#fff}
 @media(max-width:899px){.hero .tc-hero{width:100%;min-height:46px;margin-top:8px;padding:6px 14px}}
 .hero .tc-hero{text-wrap:balance}
+
+/* 顶部三大块（电脑）：装修与设计、材料与应用、软装与装饰。鼠标移上去或点一下打开 */
+.hz-tn{display:flex;align-items:center;gap:26px}
+.hz-dd{position:relative}
+.hz-dd>button{display:flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:400 15px/1.4 var(--serif);letter-spacing:.06em;text-transform:none;white-space:nowrap;cursor:pointer}
+html:not([lang^="zh"]) .hz-dd>button{letter-spacing:.01em;font-size:14px}
+.hz-dd>button::after{content:"";width:6px;height:6px;margin:-3px 0 0 8px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg)}
+.hz-dm{position:absolute;left:-18px;top:100%;z-index:70;min-width:190px;padding:10px 0;background:var(--bg);border:1px solid var(--rule);border-top:2px solid #b08d57;visibility:hidden;opacity:0;transform:translateY(-4px);transition:opacity .18s,transform .18s,visibility 0s .18s}
+.hz-dd.on .hz-dm{visibility:visible;opacity:1;transform:none;transition:opacity .18s,transform .18s}
+@media(hover:hover){.hz-dd:hover .hz-dm{visibility:visible;opacity:1;transform:none;transition:opacity .18s,transform .18s}}
+.hz-dm a,.hz-nav .hz-dm a{display:flex;align-items:center;min-height:42px;padding:6px 20px;color:var(--ink);font:400 15px/1.4 var(--sans);letter-spacing:.03em;text-transform:none;text-decoration:none;white-space:nowrap}
+.hz-dm a:hover,.hz-nav .hz-dm a:hover{background:var(--tile);opacity:1}
+@media(max-width:899px){.hz-tn{display:none}}
+@media(max-width:1180px){.hz-tn{gap:18px}.hz-nav>.hz-wa,.hr>.wa-i{display:none!important}}
+@media(prefers-reduced-motion:reduce){.hz-dm{transition:none!important;transform:none!important}}
+/* 手机菜单：三大块的名字放大，下面的项目排两列，一屏看得完 */
+@media(max-width:899px){
+  .mnav.mnav{padding-top:62px}
+  .mnav .mportal{margin-bottom:20px;font-size:16px;letter-spacing:.06em}
+  .mnav section{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin-bottom:20px}
+  .mnav section p{grid-column:1/-1;margin:0 0 4px;padding-bottom:4px;border-bottom:1px solid #b08d57;font:400 21px/1.4 var(--serif);letter-spacing:.05em;color:var(--ink)}
+  .mnav section.lo p{font:400 14px/1.6 var(--sans);letter-spacing:.03em;color:var(--soft);border-color:var(--rule)}
+  .mnav section a{display:flex;align-items:center;min-height:44px;padding:4px 0;font:400 16px/1.35 var(--sans);letter-spacing:.03em}
+  html:not([lang^="zh"]) .mnav section :is(a,p){letter-spacing:0}
+  .mnav .cta{min-height:48px;border-top:1px solid var(--rule);padding-top:8px;font-size:18px;letter-spacing:.05em}
+}
+/* 电脑左边那一列：三大块的名字放大 */
+@media(min-width:900px){
+  .side section{margin-bottom:20px}
+  .side section p{font:400 17px/1.5 var(--serif);letter-spacing:.06em;color:var(--ink);padding-bottom:3px;margin-bottom:3px;border-bottom:1px solid #b08d57}
+  .side section a{font:400 14px/1.5 var(--sans);letter-spacing:.04em;padding:3px 0}
+  .side section.lo p{font:400 13px/1.5 var(--sans);color:var(--soft);border-color:var(--rule)}
+  html:not([lang^="zh"]) .side section p{font-size:16px;letter-spacing:0}
+  .ft{grid-template-columns:var(--side) repeat(4,1fr)}
+}
+/* 首页：套餐后面这一段，先讲清楚我们做设计和装修 */
+.db{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:24px clamp(28px,4vw,64px);align-items:center}
+.db h2{font:400 clamp(27px,3.2vw,44px)/1.4 var(--serif);letter-spacing:.05em;text-wrap:balance}
+html:not([lang^="zh"]) .db h2{letter-spacing:.01em}
+.db .ld{margin:12px 0 10px;font-size:16px;line-height:1.75;color:var(--soft)}
+.db .v8-a{font-size:16px}
+.db .ph{position:relative;aspect-ratio:1400/1170;overflow:hidden;background:var(--tile);display:block}
+.db .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.db .ph img+img{clip-path:polygon(56% 0,100% 0,100% 100%,40% 100%)}
+.db .ph::after{content:"";position:absolute;inset:0;background:#fff;clip-path:polygon(calc(56% - 1.5px) 0,calc(56% + 1.5px) 0,calc(40% + 1.5px) 100%,calc(40% - 1.5px) 100%)}
+.db .cp{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:14px;line-height:1.6;color:var(--soft)}
+@media(max-width:899px){.db{grid-template-columns:minmax(0,1fr);gap:16px}.db .pic{margin:0 calc(var(--pad)*-1)}.db .cp{padding:0 var(--pad)}}
