@@ -15,7 +15,7 @@ try{
  let calls;({p,calls}=await open(1280,800,{api}));await p.click('.hzc-cat');ok(await p.locator('.hzc-box').isVisible(),'打开');ok(calls.every(c=>c.d.warm),'打开只是热身，不问 AI');
  await p.fill('.hzc-box textarea','怎么补录<b>商品</b>');await p.keyboard.press('Enter');await p.getByText('补录商品明细').waitFor();
  const q0=calls.find(c=>c.d.messages);ok(q0.d.page==='staff.html#orders'&&q0.d.stream===true&&q0.a==='Bearer jwt','带上所在栏目和登录');ok(await p.locator('.hzc-body img,.hzc-body .hzc-msg b').count()===0,'文字不会变成网页代码');
- await p.fill('.hzc-box textarea','搜索好难找');await p.click('.hzc-foot button');await p.getByRole('button',{name:'提交',exact:true}).waitFor();ok(calls.at(-1).d.messages.length===3,'带上前面的对话');
+ await p.fill('.hzc-box textarea','搜索好难找');await p.click('.hzc-foot button.main');await p.getByRole('button',{name:'提交',exact:true}).waitFor();ok(calls.at(-1).d.messages.length===3,'带上前面的对话');
  ok(!calls.some(c=>c.k==='system_request_submit'),'员工没点提交就不提交');await p.screenshot({path:process.env.SHOT+'/cat-desktop.png'});
  await p.getByRole('button',{name:'提交',exact:true}).click();await p.getByText('已提交').waitFor();ok(calls.at(-1).d.p_same===7&&calls.at(-1).d.p_title==='搜索难找','提交内容');
  await p.reload();await p.click('.hzc-cat');ok(await p.getByText('已提交').count()===1&&await p.getByRole('button',{name:'提交',exact:true}).count()===0,'刷新后对话还在，不会重复提交');
@@ -24,9 +24,9 @@ try{
  const m=await open(390,844,{api,q:'?assistant=requests',lang:'en'});await m.p.getByText('Reported by 2').waitFor();ok(true,'手机通知直接打开修改单，英文');await m.p.screenshot({path:process.env.SHOT+'/cat-mobile-list.png'});
  await m.p.getByRole('button',{name:'Close'}).click();const c=await m.p.locator('.hzc-cat').boundingBox(),d=await m.p.locator('.dock').boundingBox();ok(c.y+c.height<=d.y,'不挡底部菜单');await m.p.screenshot({path:process.env.SHOT+'/cat-mobile.png'});
  ok(await m.p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'手机不会左右滑');
- const z=await open(390,844,{api:()=>[429,{error:'你今天问的次数到上限了，明天再来'}]});await z.p.click('.hzc-cat');await z.p.fill('.hzc-box textarea','你好');await z.p.click('.hzc-foot button');await z.p.getByText('到上限了').waitFor();ok(await z.p.inputValue('.hzc-box textarea')==='你好','失败时保留打的字');
- const e=await open(390,844,{api,expired:true});await e.p.click('.hzc-cat');await e.p.fill('.hzc-box textarea','你好');await e.p.click('.hzc-foot button');await e.p.getByText('登录已过期').waitFor();ok(e.calls.length===0,'登录过期不发送');
- const i=await open(390,844,{api});await i.p.click('.hzc-cat');const say=async t=>{await i.p.fill('.hzc-box textarea',t);await i.p.click('.hzc-foot button');};
+ const z=await open(390,844,{api:()=>[429,{error:'你今天问的次数到上限了，明天再来'}]});await z.p.click('.hzc-cat');await z.p.fill('.hzc-box textarea','你好');await z.p.click('.hzc-foot button.main');await z.p.getByText('到上限了').waitFor();ok(await z.p.inputValue('.hzc-box textarea')==='你好','失败时保留打的字');
+ const e=await open(390,844,{api,expired:true});await e.p.click('.hzc-cat');await e.p.fill('.hzc-box textarea','你好');await e.p.click('.hzc-foot button.main');await e.p.getByText('登录已过期').waitFor();ok(e.calls.length===0,'登录过期不发送');
+ const i=await open(390,844,{api});await i.p.click('.hzc-cat');const say=async t=>{await i.p.fill('.hzc-box textarea',t);await i.p.click('.hzc-foot button.main');};
  await say('断');await i.p.getByText('网络不通').or(i.p.locator('.hzc-err')).first().waitFor();ok(!(await i.p.locator('.hzc-body').innerText()).includes('半句')&&await i.p.inputValue('.hzc-box textarea')==='断','答到一半断线：不留半句，可以重发');
  await say('我建议多进白色款');await i.p.getByText('建议草稿').waitFor();await i.p.screenshot({path:process.env.SHOT+'/cat-idea.png'});await i.p.getByRole('button',{name:'提交',exact:true}).click();await i.p.getByText('已提交').waitFor();ok(i.calls.at(-1).d.p_kind==='idea','建议按建议提交');
  const g=await open(1280,800,{api}),G=g.p.locator('.hzc-cat'),at=()=>G.boundingBox(),drag=async(x,y)=>{const b=await at();await g.p.mouse.move(b.x+28,b.y+28);await g.p.mouse.down();await g.p.mouse.move(x,y,{steps:6});await g.p.mouse.up();};

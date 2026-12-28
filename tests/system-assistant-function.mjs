@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';import { readFile,writeFile,mkdtemp } from 'node:fs/promises';import os from 'node:os';import path from 'node:path';import { stripTypeScriptTypes } from 'node:module';
 const src=stripTypeScriptTypes(await readFile(new URL('../supabase/functions/houzy-assistant/index.ts',import.meta.url),'utf8'));
 let handler;const E={SUPABASE_URL:'https://db.test',SUPABASE_SERVICE_ROLE_KEY:'svc',SUPABASE_ANON_KEY:'anon',OPENAI_API_KEY:'k'};globalThis.Deno={env:{get:k=>E[k]},serve:f=>handler=f};
-let quota='ok',words=['陈大文'],products=[{sku:'HH-1',name:'龙头 A1',category:'B05-台上盆-某某厂家',unit:'个',specs:'枪灰',price:185}],cut=false,urls=[],out={},sent=[],logged=[],fail=0;
+let quota='ok',words=['陈大文'],products=[{sku:'HH-1',name:'龙头 A1',category:'B05-台上盆-某某厂家',unit:'个',specs:'枪灰',price:185}],cut=false,urls=[],out={},sent=[],logged=[],fail=0,heard=[],voice='怎么补录商品';
 globalThis.fetch=async(u,o={})=>{u=String(u);urls.push(u);const J=(d,s=200)=>new Response(JSON.stringify(d),{status:s}),a=o.headers?.Authorization;
  if(u.includes('get_my_profile'))return a==='Bearer old'?J({},401):J({role:a==='Bearer boss'?'superadmin':'staff',active:true,extra_roles:['finance'],name:'员工名'});
  if(u.includes('assistant_take')){assert.notEqual(a,'Bearer svc');return a==='Bearer factory'?J({message:'x'},403):J(quota);}
@@ -11,6 +11,7 @@ globalThis.fetch=async(u,o={})=>{u=String(u);urls.push(u);const J=(d,s=200)=>new
  if(u.includes('private_words'))return words?J(words):J({},500);
  if(u.includes('system_requests'))return J([{id:7,page:'staff.html',title:'陈大文的单搜不到',kind:'fix'}]);
  if(u.includes('assistant_questions')){logged.push(JSON.parse(o.body));return new Response(null,{status:201});}
+ if(u.includes('audio/transcriptions')){heard.push(o.body);return voice===null?J({error:{code:'x'}},400):J({text:voice,languages:[]});}
  if(u.includes('openai')){sent.push(JSON.parse(o.body));if(fail)return J({error:{code:'insufficient_quota'}},fail);
   // 每 3 个字一段，连字节也切开，模拟真实的网络
   const ev=[...JSON.stringify(out).matchAll(/[\s\S]{1,3}/gu)].map(m=>({type:'response.output_text.delta',delta:m[0]}));if(!cut)ev.push({type:'response.completed',response:{usage:{input_tokens:9,input_tokens_details:{cached_tokens:5},output_tokens:3}}});
@@ -46,4 +47,17 @@ ok(L.at(-1).done.request.kind==='idea'&&L.at(-1).done.request.same_as===null,'an
 cut=true;const C=await live(Q('x'));ok(C.at(-1).error&&!C.some(x=>x.done),'a cut-off answer says so');ok((await call(Q('x'))).s===502,'old pages get a clear error too');cut=false;
 const sys=sent.at(-1).input[0].content;ok(sys.includes('台上盆 | HH-1 | 龙头 A1 | 枪灰 | RM 185 / 个')&&!sys.includes('某某厂家'),'retail prices without the supplier');
 ok(!urls.some(u=>/inventory|cost|suppliers|orders\?/.test(u))&&/products\?select=sku,name,category,unit,specs,price&/.test(urls.find(u=>u.includes('products?'))),'never reads cost, suppliers or orders');
+// 语音：只转文字；没登录、工厂、超次数进不来；格式不对不送出去
+const A='data:audio/webm;codecs=opus;base64,'+btoa('sound'),say=(jwt='staff',audio=A)=>call(null,jwt,{audio});const before=sent.length;
+let v=await say();ok(v.s===200&&v.text==='怎么补录商品'&&sent.length===before,'speech becomes text only');
+ok(heard[0].get('model')==='gpt-transcribe'&&heard[0].get('file').name==='voice.webm'&&await heard[0].get('file').text()==='sound'&&heard[0].getAll('languages[]').join()==='zh,en,ms,th','sent the way the service wants');
+ok((await say('staff','data:audio/mp4;base64,'+btoa('i'))).s===200&&heard[1].get('file').name==='voice.mp4','iPhone recording');
+ok((await say('')).s===401&&(await say('factory')).s===403,'login and staff only');for(const q of ['day','month']){quota=q;ok((await say()).s===429,'voice counts too '+q);}quota='ok';
+ok((await say('staff','data:text/html;base64,AAAA')).s===400&&(await say('staff','data:audio/webm;base64,'+'A'.repeat(4_000_004))).s===400&&heard.length===2,'wrong or huge files never leave');
+voice='';ok((await say()).s===422,'silence');voice=null;ok((await say()).s===502,'service down');
+// 照片：放在原来那一句；格式不对拒收；记录里只有「照片」两个字
+out={answer:'这是订单页',known:true,request:null};const P='data:image/jpeg;base64,AAAA';let z=await call([{role:'user',text:'陈大文这张'},{role:'assistant',text:'好'},{role:'user',text:'那这个呢'}],'staff',{image:P,image_back:2});
+const c=sent.at(-1).input.slice(2);ok(z.s===200&&c[0].content[1]?.image_url===P&&c[2].content.length===1&&!JSON.stringify(c).includes('陈大文'),'photo stays with its own question, text still masked');
+await call(Q('看这张'),'staff',{image:P,image_back:99});ok(sent.at(-1).input.at(-1).content[1].image_url===P,'bad position falls back to the last question');ok(logged.at(-1).question.startsWith('[照片]')&&!JSON.stringify(logged).includes('base64'),'photo itself is not stored');
+const k=sent.length;ok((await call(Q('x'),'staff',{image:'https://evil.com/a.jpg'})).s===400&&(await call(Q('x'),'staff',{image:'data:image/svg+xml;base64,AAAA'})).s===400&&sent.length===k,'only real photos');
 console.log(n+' checks ok');process.exit(0);
