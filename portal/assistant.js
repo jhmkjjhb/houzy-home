@@ -32,10 +32,9 @@
     tap: [['t0', 'wave', '喵，我是合小满！', '喵，我是合小滿！'], ['t1', 'sorry', '哎呀，别挠我肚子，痒！', '哎呀，別撓我肚子，癢！'], ['t2', 'lie', '再点我，我就要睡着啦。', '再點我，我就要睡著啦。'], ['t3', 'wave', '喵！被你发现啦。', '喵！被你發現啦。'], ['t4', 'think', '让我想想，午饭吃什么好呢？', '讓我想想，午飯吃什麼好呢？'], ['t5', 'write', '尺寸量两遍，心里不打鼓。', '尺寸量兩遍，心裡不打鼓。'], ['t6', 'remind', '叮铃铃！该起来喝口水啦。', '叮鈴鈴！該起來喝口水啦。'], ['t7', 'sorry', '那个纸箱，不是我抓破的。', '那個紙箱，不是我抓破的。'], ['t8', 'lie', '我不是偷懒，我在试沙发软不软。', '我不是偷懶，我在試沙發軟不軟。'], ['t9', 'done', '又做好一件，我给你拍拍手！', '又做好一件，我給你拍拍手！'], ['t10', 'think', '这块瓷砖好凉，我可以睡这里吗？', '這塊瓷磚好涼，我可以睡這裡嗎？'], ['t11', 'listen', '你听，电钻又在唱歌啦。', '你聽，電鑽又在唱歌啦。'], ['t12', 'wave', '客户笑了，我的尾巴就翘起来啦。', '客戶笑了，我的尾巴就翹起來啦。'], ['t13', 'write', '图纸我看过啦，就是有点想踩上去。', '圖紙我看過啦，就是有點想踩上去。'], ['t14', 'remind', '眼睛酸不酸？看看窗外，我帮你守着。', '眼睛痠不痠？看看窗外，我幫你守著。'], ['t15', 'done', '你今天好厉害，小鱼干分你一半。', '你今天好厲害，小魚乾分你一半。'], ['t16', 'listen', '你说吧，我竖着耳朵听呢。', '你說吧，我豎著耳朵聽呢。']],
     // 每天第一次打开；后三句只在早上 5 点到 11 点说
     on: [['m1', 'done', '你来啦！我等你好久啦。', '你來啦！我等你好久啦。'], ['m2', 'listen', '先喝口水，我们慢慢开始。', '先喝口水，我們慢慢開始。'], ['m5', 'wave', '看到你来，我开心得想转圈圈。', '看到你來，我開心得想轉圈圈。'], ['m0', 'wave', '早安呀，今天也要加油哦！', '早安呀，今天也要加油哦！'], ['m3', 'remind', '早餐吃了吗？吃饱了才有力气哦。', '早餐吃了嗎？吃飽了才有力氣哦。'], ['m4', 'write', '新的一天，先做一件小事，热热身。', '新的一天，先做一件小事，熱熱身。']],
+    // 下班时间不固定：谁要走，谁按窗口下面的「下班啦」
     off: [['e0', 'listen', '辛苦啦，早点回家休息。', '辛苦啦，早點回家休息。'], ['e1', 'wave', '路上小心，明天见，喵！', '路上小心，明天見，喵！'], ['e2', 'done', '今天的你，做得很好哦。', '今天的你，做得很好哦。'], ['e3', 'remind', '记得关灯关电脑，这里交给我。', '記得關燈關電腦，這裡交給我。'], ['e4', 'listen', '早点回家，好好吃一顿饭。', '早點回家，好好吃一頓飯。'], ['e5', 'wave', '明天见哦，我会想你的。', '明天見哦，我會想你的。']],
   };
-  // 下班问候：等老板给下班时间，填成 '18:00' 这样就启用；null = 不出现
-  const OFF_AT = null;
   const css = el('style');
   css.textContent = `.hzc,.hzc *{box-sizing:border-box}
 .hzc-cat{position:fixed;right:16px;bottom:16px;z-index:34;width:56px;height:56px;min-height:0;margin:0;padding:0;border:1px solid #b08d57;border-radius:50%;background:#fffdf8;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;box-shadow:0 4px 14px rgba(25,61,48,.18)}
@@ -67,6 +66,7 @@
 .hzc-foot{border-top:1px solid #e6dcc6;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}.hzc-foot form{display:flex;gap:8px;align-items:flex-end;margin:0}
 .hzc-box textarea,.hzc-box select{width:100%;margin:0;padding:10px 12px;border:1px solid #b9b3a3;border-radius:9px;background:#fff;color:#24312b;font:400 16px/1.4 inherit;font-family:inherit;resize:none;min-height:44px}
 .hzc-foot small{display:block;margin-top:6px;color:#5d6a63;font-size:12px;line-height:1.4}
+.hzc-last{display:flex;gap:10px;align-items:center;margin-top:6px}.hzc-last small{flex:1;min-width:0;margin:0}.hzc-box .hzc-bye{border-color:#b08d57}.hzc-box .hzc-bye[hidden]{display:none}
 .hzc-box .hzc-ic{width:44px;padding:0;border-color:#b9b3a3;display:flex;align-items:center;justify-content:center}.hzc-ic svg{width:22px;height:22px}
 .hzc-box .hzc-ic.on{background:#8a2c16;border-color:#8a2c16;color:#fff}.hzc-foot form{flex-wrap:wrap}.hzc-foot form textarea{flex:1;min-width:0;width:0}
 .hzc-pick{flex:0 0 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.hzc-pick[hidden]{display:none}.hzc-pick img{height:56px;max-width:120px;object-fit:cover;border-radius:8px;border:1px solid #cbb78f}
@@ -91,20 +91,20 @@
   const face = el('button', 'hzc-face'), vol = el('button', 'hzc-ic'), lay = el('div', 'hzc-lay'), line = el('button', 'hzc-line');
   face.append(pose('head')); line.hidden = true; lay.setAttribute('aria-live', 'polite'); lay.append(line);
   top.append(face, title, fresh, tab, vol, x);
-  const form = el('form'), input = el('textarea'), send = el('button', 'main'), tip = el('small');
+  const form = el('form'), input = el('textarea'), send = el('button', 'main'), tip = el('small'), last = el('div', 'hzc-last'), bye = el('button', 'hzc-bye');
   input.rows = 1; input.maxLength = 1500; send.type = 'submit';
   const icon = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const MIC = icon('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'), STOP = icon('<rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/>');
   const photo = el('button', 'hzc-ic'), mic = el('button', 'hzc-ic'), pick = el('div', 'hzc-pick'), note = el('small', 'hzc-note');
   photo.innerHTML = icon('<path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>'); mic.innerHTML = MIC;
   pick.hidden = true; note.hidden = true; note.setAttribute('role', 'status');
-  form.append(pick, photo, mic, input, send); foot.append(form, note, tip);
+  form.append(pick, photo, mic, input, send); foot.append(form, note, last); last.append(tip, bye);
   box.append(top, lay, body, foot); document.body.append(cat, box);
   let rec = null, img = '', view = 'chat', busy = false, writing = '', waiting = null, warm = 0;
 
   // 说一句：换样子、动一下、出字、出声；不连着重复；静音时只出字
   const VOL = icon('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>'), OFF = icon('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>');
-  const W = { 'zh-CN': { off: '静音', on: '打开声音', tap: '点一点合小满，听它说话', hear: '听一听' }, 'zh-TW': { off: '靜音', on: '打開聲音', tap: '點一點合小滿，聽它說話', hear: '聽一聽' } }, own = () => W[lang()], words = l => l[lang() === 'zh-TW' ? 3 : 2];
+  const W = { 'zh-CN': { off: '静音', on: '打开声音', tap: '点一点合小满，听它说话', hear: '听一听', bye: '下班啦' }, 'zh-TW': { off: '靜音', on: '打開聲音', tap: '點一點合小滿，聽它說話', hear: '聽一聽', bye: '下班啦' } }, own = () => W[lang()], words = l => l[lang() === 'zh-TW' ? 3 : 2];
   const au = new Audio(), MUTE = 'houzy-cat-mute', LAST = 'houzy-cat-last', bag = {}; let mute = false, gone = 0;
   au.preload = 'none'; try { mute = localStorage.getItem(MUTE) === '1'; } catch { /* 记不住就当开着 */ }
   const clock = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }).format(new Date());
@@ -126,6 +126,7 @@
   }
   const tap = () => speak(next('tap'));
   face.onclick = line.onclick = tap;
+  bye.onclick = () => speak(next('off'));
   vol.onclick = () => { mute = !mute; try { localStorage.setItem(MUTE, mute ? '1' : '0'); } catch { /* 存不了就只这次 */ } if (mute) { au.pause(); fade(1500); } labels(); };
 
   async function post(path, data) {
@@ -194,7 +195,7 @@
   let tipBox = null;
   const said = () => { try { localStorage.setItem('houzy-cat-day', me0 + DAY()); } catch { /* 存不了就只这次 */ } tipBox?.remove(); tipBox = null; }, me0 = saved().user.id + ' ';
   // 上班问候：每人每天第一次打开，跟没做的事放在同一个气泡；浏览器不让网页自己出声，所以先出字，点「听一听」才有声音
-  const once = k => { try { return localStorage.getItem(k) !== me0 + DAY(); } catch { return false; } }, mark1 = k => { try { localStorage.setItem(k, me0 + DAY()); } catch { /* 存不了就算了 */ } }, HI = 'houzy-cat-hi', BYE = 'houzy-cat-bye';
+  const once = k => { try { return localStorage.getItem(k) !== me0 + DAY(); } catch { return false; } }, mark1 = k => { try { localStorage.setItem(k, me0 + DAY()); } catch { /* 存不了就算了 */ } }, HI = 'houzy-cat-hi';
   function balloon(l, count) {
     const w = t(), left = w.left.replace('{}', count), go = el('button', 'main', w.see), no = el('button', '', w.later), row = el('div', 'hzc-row'), h = el('div', 'hzc-head'), look = pose(l ? l[1] : 'remind'), txt = el('span', '', w.name + '：' + (l ? words(l) : left)), me = tipBox = el('div', 'hzc hzc-tip');
     if (l && count) txt.append(el('small', 'hzc-left', left)); h.append(look, txt); tipBox.append(h);
@@ -212,11 +213,6 @@
     if (tipBox || !box.hidden || document.querySelector('dialog[open]') || !once('houzy-cat-day') || !hi && !total()) return;
     if (hi) mark1(HI); balloon(hi && next('on'), total());
   }
-  function bye() {
-    if (!OFF_AT || !own() || clock() < OFF_AT || clock() >= '23:00' || tipBox || !box.hidden || document.hidden || !once(BYE) || document.querySelector('dialog[open]')) return;
-    mark1(BYE); balloon(next('off'), 0);
-  }
-  if (OFF_AT) setInterval(bye, 60000);
   // 拍的手写单、报价单：交给系统原有的「AI 开单」读，读完仍由员工核对，不会自己提交
   const HOP = 'houzy-cat-order', toFile = async d => new File([await (await fetch(d)).blob()], 'order.jpg', { type: 'image/jpeg' });
   async function makeOrder(d) {
@@ -236,7 +232,7 @@
     const w = t(); mark(); cat.title = w.name; box.setAttribute('aria-label', w.name);
     title.textContent = w.name; fresh.textContent = w.fresh; tab.textContent = view === 'chat' ? w.list : w.chat; x.setAttribute('aria-label', w.close);
     input.placeholder = w.ph; input.setAttribute('aria-label', w.ph); send.textContent = w.send; photo.setAttribute('aria-label', photo.title = w.pic); if (!rec) mic.setAttribute('aria-label', mic.title = w.mic); tip.textContent = w.tip;
-    { const o = own(); vol.style.display = o ? '' : 'none'; vol.innerHTML = mute ? OFF : VOL; if (o) vol.setAttribute('aria-label', vol.title = mute ? o.on : o.off); face.setAttribute('aria-label', o ? o.tap : w.name); }
+    { const o = own(); vol.style.display = o ? '' : 'none'; vol.innerHTML = mute ? OFF : VOL; if (o) vol.setAttribute('aria-label', vol.title = mute ? o.on : o.off); face.setAttribute('aria-label', o ? o.tap : w.name); bye.hidden = !o; bye.textContent = o?.bye || ''; }
     fresh.hidden = foot.hidden = view !== 'chat'; fresh.style.display = fresh.hidden ? 'none' : ''; foot.style.display = foot.hidden ? 'none' : '';
   }
   function drawChat() {

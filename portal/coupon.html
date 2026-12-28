@@ -99,4 +99,4 @@ const scan = () => { let h = location.hash; try { h = h || sessionStorage.getIte
 guard(async () => { level = await login(); if (!level) return; if (level < 0) throw new Error('这一页给门店员工用。'); document.querySelector('nav').hidden = level < 2; $('redeem').hidden = false; scan(); addEventListener('hashchange', scan); })();
 })();
 </script>
-<script defer src="pull-refresh.js?v=20261228"></script><script src="ui-lang.js?v=20261224e"></script><script src="assistant.js?v=20261228n"></script></body></html>
+<script defer src="pull-refresh.js?v=20261228"></script><script src="ui-lang.js?v=20261224e"></script><script src="assistant.js?v=20261228p"></script></body></html>
