@@ -144,14 +144,14 @@
  // ── 内部监理：我的工地（多工地总览）──
  let briefs={};
  function renderList(){
-  const rows=list.map(p=>{const b=briefs[p.project_id],sm=b?summary(b):null;return {p,sm,score:(p.open_issues?4:0)+(sm?.late?3:0)+(p.logged_today?0:1)+(p.arriving?1:0)};}).sort((a,b)=>b.score-a.score);
+  const rows=list.map(p=>{const b=briefs[p.project_id],sm=b?summary(b):null;return {p,sm,score:(p.open_issues?4:0)+(sm?.late?3:0)+(p.logged_today||p.duty==='follow'?0:1)+(p.arriving?1:0)};}).sort((a,b)=>b.score-a.score);
   const n=k=>rows.filter(k).length;
-  const tiles=[[list.length,'在管工地','','site'],[n(r=>r.sm?.late),'进度落后','bad','delay'],[list.reduce((t,p)=>t+(p.open_issues||0),0),'问题未处理','warn','issue'],[n(r=>!r.p.logged_today),'今天未交日志','','mine']];
-  el.innerHTML=`<section class="site-head"><p class="site-eyebrow">HOUZY 施工监理</p><h1>我的工地</h1>${auth?'':'<p translate="no"><span data-greet="hi" hidden></span><br><span data-greet="say" hidden></span></p>'}<div class="sx-tiles">${tiles.map(([v,l,c,k])=>`<div><i class="ti">${window.HZLI?HZLI(k):''}</i><b class="${v?c:''}">${v}</b><span>${l}</span></div>`).join('')}</div>${auth?'':'<a class="sx-pay" href="work-calendar.html">📅 工作日历 · 我的事项和巡场（可拖动改期、到点提醒）</a><a class="sx-pay" href="me.html">👤 我的资料 · 电子名片</a>'}</section>
+  const tiles=[[list.length,'在管工地','','site'],[n(r=>r.sm?.late),'进度落后','bad','delay'],[list.reduce((t,p)=>t+(p.open_issues||0),0),'问题未处理','warn','issue'],[n(r=>!r.p.logged_today&&r.p.duty!=='follow'),'今天未交日志','','mine']];
+  el.innerHTML=`<section class="site-head"><p class="site-eyebrow">${list.length&&list.every(p=>p.duty==='follow')?'HOUZY 跟单':'HOUZY 施工监理'}</p><h1>我的工地</h1>${auth?'':'<p translate="no"><span data-greet="hi" hidden></span><br><span data-greet="say" hidden></span></p>'}<div class="sx-tiles">${tiles.map(([v,l,c,k])=>`<div><i class="ti">${window.HZLI?HZLI(k):''}</i><b class="${v?c:''}">${v}</b><span>${l}</span></div>`).join('')}</div>${auth?'':'<a class="sx-pay" href="work-calendar.html">📅 工作日历 · 我的事项和巡场（可拖动改期、到点提醒）</a><a class="sx-pay" href="me.html">👤 我的资料 · 电子名片</a>'}</section>
   ${!auth&&window.HouzyPush?'<section class="site-card" id="push-box"></section>':''}
   ${window.RenoSiteCal&&list.length?RenoSiteCal.html({sb,list,briefs,stagesOf,today,rerender:()=>{if(!site)renderList();}}):''}
   ${list.length?`<p class="sx-sub">按紧急程度排，红色的先处理</p>${rows.map(({p,sm})=>{
-   const flags=[p.open_issues?`<span class="bad">⚠ ${p.open_issues} 个问题未处理</span>`:'',p.arriving?`<span>今天到货 ${p.arriving} 项</span>`:'',p.logged_today?'<span class="ok">今天日志已交 ✓</span>':'<span class="warn">今天日志未交</span>'].join('');
+   const flags=[p.open_issues?`<span class="bad">⚠ ${p.open_issues} 个问题未处理</span>`:'',p.arriving?`<span>今天到货 ${p.arriving} 项</span>`:'',p.duty==='follow'?'<span>我跟单</span>':p.logged_today?'<span class="ok">今天日志已交 ✓</span>':'<span class="warn">今天日志未交</span>'].join('');
    const days=p.handover_on?dayDiff(today(),p.handover_on):null;
    return `<button type="button" class="site-card sx-site" data-open="${p.project_id}"><span class="sx-top"><span><b>${E(p.address||p.contract_no)}</b><small>${E(p.contract_no)}${days!==null?` · 交房${days>=0?'还有 '+days+' 天':'已过 '+(-days)+' 天'}`:''}</small></span>${sm?`<em class="${sm.late?'bad':'ok'}">${sm.late?'落后 '+sm.late+' 天':'正常'}</em>`:''}</span>
     ${sm?`<span class="sx-now"><b>${E(sm.curName)}</b>${sm.cur>=0?`<small>第 ${sm.cur+1}/${sm.st.length} 道工序</small>`:''}</span>${bar(sm.st,sm.cur,sm.late)}`:'<span class="sx-now"><small>正在读取进度…</small></span>'}
@@ -215,18 +215,27 @@
  }
  const tabDocs=()=>`<section class="site-card"><h2>${window.HZLI?HZLI('drawing'):''}设计图纸（最新版）</h2>${(site.design||[]).length?`<div data-design>${designList()}</div>`:'<p class="sx-sub">还没有上传图纸。</p>'}</section>`;
  const tabLog=()=>`<section class="site-card"><h2>${window.HZLI?HZLI('mine'):''}最近记录</h2><ul class="site-log">${site.entries.slice(0,40).map(e=>`<li><b>${E(KIND[e.kind])}</b> · ${E(md(e.on_date))}${e.photo_count?` · 📷${e.photo_count}`:''}${e.kind==='delay'?` · ${E(REASON[e.data?.reason]||'')} ${e.data?.days||''} 天`:''}${e.kind==='inspection'?` · ${E(e.data?.milestone)} ${e.data?.pass?'通过':'不合格'}`:''}${['delay','pause'].includes(e.kind)?` · ${e.status==='confirmed'?'店长已确认':e.status==='rejected'?'店长已驳回':'等店长确认'}`:''}${e.kind==='issue'?` · ${e.status==='open'?(e.data?.rejected?'店长说没解决':'未处理'):e.status==='resolved'?'等店长确认':'已解决'}`:''}${e.note?`<br><small>${E(e.note)}</small>`:''}</li>`).join('')||'<li>还没有记录。</li>'}</ul></section>`;
+ // 跟单员：客户联系方式、负责人交代、待办（下单和签字仍由负责人在整装订单里做）
+ const TODO={issue:'有问题待处理',overdue_arrival:'到货已逾期',paper_review:'纸质确认单待审核',awaiting_signature:'等待业主签名',need_signature:'待发起业主签名',to_order:'待下单',arriving_soon:'3天内到货'};
+ function followCard(){
+  const f=site.follow;if(!f)return '';const tel=String(f.customer_phone||'').replace(/\D/g,'');
+  return `<section class="site-card"><h2>客户 · ${E(f.customer_name)}</h2><p>${tel?`<a href="tel:+${tel}">+${tel}</a> · <a href="https://wa.me/${tel}" target="_blank" rel="noopener">WhatsApp</a>`:'没有电话'}</p>${f.note?`<p>交代：<ai-tr>${E(f.note)}</ai-tr></p>`:''}
+   <h2>待办</h2>${f.todos?.length?`<ul>${f.todos.map(t=>`<li><b>${E(TODO[t.type]||t.type)}</b> · <ai-tr>${E(String(t.group_name||'').replace(/^增项-[0-9a-f-]{36} · ?/i,'增项 · '))}</ai-tr> · ${E(t.count)}项${t.due?` · ${E(t.due)}`:''}</li>`).join('')}</ul>`:'<p>暂时没有逾期或卡住的事。</p>'}
+   <p class="sx-sub">下单、发给业主签字由负责人${f.owner_name?` ${E(f.owner_name)} `:''}处理。</p><button type="button" class="site-back" data-giveback>不跟了，交回给负责人</button></section>`;
+ }
  function render(){
   const P=site.project,t=today(),sm=summary(site),days=P.handover_on?dayDiff(t,P.handover_on):null,openN=site.entries.filter(e=>e.kind==='issue'&&e.status==='open').length;
   loadNotes();
   const TABS=[['today','今天'],['progress','进度'],['list','清单'],['docs','图纸'],['log','记录']];
-  el.innerHTML=`<section class="site-head">${list&&list.length?'<button type="button" class="site-back" data-back>‹ 我的工地 · 工作计划</button>':''}<p class="site-eyebrow">HOUZY 施工监理 · ${E(site.supervisor.name)}</p>
+  el.innerHTML=`<section class="site-head">${list&&list.length?'<button type="button" class="site-back" data-back>‹ 我的工地 · 工作计划</button>':''}<p class="site-eyebrow">${site.follow?'HOUZY 跟单':'HOUZY 施工监理'} · ${E(site.supervisor.name)}</p>
    <div class="sx-top"><span><h1>${E(P.address||P.contract_no)}</h1><p>${E(P.contract_no)}${days!==null?` · 交房 ${E(md(P.handover_on))}（${days>=0?'还有 '+days+' 天':'已过 '+(-days)+' 天'}）`:''}</p></span>${sm.st.length?`<em class="${sm.late?'bad':'ok'}">${sm.late?'落后 '+sm.late+' 天':'正常'}</em>`:''}</div>
    ${sm.st.length?`<p class="sx-cur">现在：<b>${E(sm.curName)}</b>${sm.cur>=0?` · 第 ${sm.cur+1}/${sm.st.length} 道工序`:''}</p>${bar(sm.st,sm.cur,sm.late)}`:''}
-   ${auth?'':`<a class="sx-pay" href="finance.html?project=${E(P.id)}">💰 请款 / 记支出（拍单据）</a>`}</section>
+   ${auth||site.follow?'':`<a class="sx-pay" href="finance.html?project=${E(P.id)}">💰 请款 / 记支出（拍单据）</a>`}</section>
+   ${followCard()}
    <nav class="sx-tabs">${TABS.map(([k,n])=>`<button type="button" data-tab="${k}" class="${tab===k?'on':''}">${n}${k==='today'&&openN?`<i>${openN}</i>`:''}</button>`).join('')}</nav>
    <p id="site-msg" class="site-msg" role="status"></p>
    ${tab==='progress'?tabProgress(sm):tab==='list'?tabList():tab==='docs'?tabDocs():tab==='log'?tabLog():tabToday()}
-   <div class="sx-bar-acts">${[['log','交日志','日'],['inspection','验收','验'],['issue','记问题','!'],['delay','延误','延'],['pause','停工','停']].map(([a,l,i])=>`<button type="button" data-act="${a}"><span>${i}</span>${l}</button>`).join('')}</div>
+   <div class="sx-bar-acts">${[['log','交日志','日'],['inspection','验收','验'],['issue','记问题','!'],['delay','延误','延'],['pause','停工','停']].filter(x=>!site.follow||x[0]!=='inspection').map(([a,l,i])=>`<button type="button" data-act="${a}"><span>${i}</span>${l}</button>`).join('')}</div>
    <div id="sheet" class="site-sheet" hidden></div>`;
   if(tab==='docs')fillDesign();
   if(tab==='progress')drawGantt();
@@ -281,6 +290,7 @@
    if(b.dataset.tab){tab=b.dataset.tab;render();scrollTo(0,0);return;}
    if(b.dataset.open){tab='today';site={project:{id:b.dataset.open}};try{await reload();}catch(err){say(err.message,true);}return;}
    if(b.hasAttribute('data-back')){site=null;await loadList();return;}
+   if(b.hasAttribute('data-giveback')){if(!confirm('把这个项目交回给负责人？交回后你就看不到它了。'))return;const {error}=await sb.rpc('renovation_set_follower',{p_project:site.project.id,p_to:null});if(error)throw error;site=null;await loadList();return;}
    if(b.dataset.act){openSheet(b.dataset.act,b.dataset);return;}
    if(b.hasAttribute('data-close')){document.getElementById('sheet').hidden=true;shots=[];return;}
    if(b.dataset.reason){const s=document.getElementById('sheet');s.querySelector('[data-f="reason"]').value=b.dataset.reason;s.querySelectorAll('[data-reason]').forEach(x=>x.classList.toggle('on',x===b));return;}

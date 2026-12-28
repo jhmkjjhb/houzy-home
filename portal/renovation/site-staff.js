@@ -47,7 +47,7 @@ window.RenoSiteStaff=(()=>{
  }
  function render(){
   const el=document.getElementById('site-staff'),manager=MANAGER.includes(ctx.actor?.role),locked=ctx.project.state==='accepted';
-  const active=data.sups.filter(s=>s.active),name=id=>data.sups.find(s=>s.id===id)?.name||'监理';
+  const active=data.sups.filter(s=>s.active&&s.duty!=='follow'),name=id=>data.sups.find(s=>s.id===id)?.name||'监理';
   const waiting=data.entries.filter(e=>['delay','pause'].includes(e.kind)&&e.status==='open');const fixed=data.entries.filter(e=>e.kind==='issue'&&e.status==='resolved');badge(waiting.length+fixed.length);
   const passed=data.entries.filter(e=>e.kind==='inspection'&&e.data?.pass&&e.status!=='rejected');
   const issues=data.entries.filter(e=>e.kind==='issue'&&e.status==='open');
@@ -73,9 +73,10 @@ window.RenoSiteStaff=(()=>{
  }
  // 监理考核分（试行，只显示，不影响管理费）
  function scores(){
-  if(!window.RenoSiteScore||!data.all||!data.sups.length)return '';
+  const sups=data.sups.filter(s=>s.duty!=='follow');   // 跟单员不算监理考核
+  if(!window.RenoSiteScore||!data.all||!sups.length)return '';
   const today=new Date(Date.now()+8*3600e3).toISOString().slice(0,10),N={schedule:'工期',inspection:'验收一次通过',issues:'问题处理',logs:'工地日志',owner:'业主评价'};
-  return `<div class="work-terms"><b>监理考核（试行，只显示分数，暂不影响管理费）</b><ul class="site-staff-log">${data.sups.map(s=>{const r=RenoSiteScore.score(s,data.all,today);
+  return `<div class="work-terms"><b>监理考核（试行，只显示分数，暂不影响管理费）</b><ul class="site-staff-log">${sups.map(s=>{const r=RenoSiteScore.score(s,data.all,today);
    return `<li><b>${E(s.name)}</b>${s.active?'':' · 已结束'} · <b>${r.total} 分</b> <span class="muted">（挂钩后对应发放 ${r.band}% 的考核部分管理费）</span><br>${Object.keys(N).map(k=>`<span>${N[k]} ${r.weights[k]}%：${r.parts[k]?`${r.parts[k].score} 分 · <ai-tr>${E(r.parts[k].detail)}</ai-tr>`:k==='owner'?'未接入':'暂无数据，不计'}</span>`).join('<br>')}</li>`;}).join('')}</ul>
    <p class="muted">没有数据的项不计分，其余按比重折成百分制。只扣店长确认为施工方原因（或被驳回）的延误；确认的停工不算缺日志；验收以每个节点第一次为准，店长抽查驳回也算不通过。</p></div>`;
  }

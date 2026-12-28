@@ -2810,6 +2810,7 @@ async function init() {
     try { if (profile?.id && profile?.role) localStorage.setItem('houzy-home-role', JSON.stringify({ uid: profile.id, role: profile.role })); } catch (e) {}
     if (other && !extraStaff()) { location.replace(other); return; } }
   if ((profile?.extra_roles || []).includes('supervisor') || profile?.role === 'supervisor') ['nav-site', 'nav-site-m'].forEach(id => document.getElementById(id)?.classList.remove('hidden'));
+  else sb.rpc('renovation_site_my').then(({ data }) => { if (data?.length) ['nav-site', 'nav-site-m'].forEach(id => { const n = document.getElementById(id); if (n) { n.classList.remove('hidden'); n.lastElementChild.textContent = '我的工地（跟单）'; } }); }, () => {});
   // 门店名和下面的数据同时读，不再排队
   const storeNameP = profile?.store_id
     ? sb.from('stores').select('name').eq('id', profile.store_id).single().then(r => r.data?.name || '', () => '')
