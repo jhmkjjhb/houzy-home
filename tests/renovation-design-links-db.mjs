@@ -1,0 +1,30 @@
+// 为什么：效果图多半是网上的链接，要能放进设计图纸；但只收真的网址（不能是会执行的代码），别家店放不了，也不能借链接绕过「文件要先上传好」。
+import fs from 'node:fs';import assert from 'node:assert/strict';
+const {PGlite}=await import(process.env.RENO_PGLITE_MODULE||'@electric-sql/pglite');const db=new PGlite();let n=0;const ok=(v,m)=>{assert(v,m);n++;};
+const P='10000000-0000-4000-8000-000000000001',P2='10000000-0000-4000-8000-000000000002',amy='20000000-0000-4000-8000-000000000001',zoe='20000000-0000-4000-8000-000000000002';
+await db.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE SCHEMA auth;CREATE SCHEMA storage;GRANT USAGE ON SCHEMA auth,storage TO authenticated,anon;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+CREATE TABLE storage.objects(bucket_id text,name text);ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+CREATE TABLE renovation_projects(id uuid PRIMARY KEY,store_id uuid,created_by uuid,contract_no text,address text,handover_on date,state text,phase_plan jsonb,phase_setup jsonb,phase_baseline_locked_at timestamptz);
+CREATE TABLE renovation_site_supervisors(id uuid,project_id uuid,active bool,kind text,name text,profile_id uuid,verified_until timestamptz);
+CREATE TABLE renovation_work_orders(id uuid,project_id uuid,group_name text,assignee text,planned_start date,planned_end date,cancelled_at timestamptz);
+CREATE TABLE renovation_work_items(work_order_id uuid,line_id text,name text,spec text,qty numeric,unit text,kind text,stage text,issue_note text,batch_id uuid,arrived_on date,done_on date);
+CREATE TABLE renovation_purchase_batches(id uuid,expected_on date);CREATE TABLE renovation_site_entries(id uuid,project_id uuid,kind text,on_date date,note text,work_order_id uuid,photos jsonb,data jsonb,status text,supervisor_id uuid,created_at timestamptz);
+CREATE FUNCTION _reno_access(s uuid,c uuid,m bool DEFAULT false) RETURNS bool LANGUAGE sql AS $$SELECT c=auth.uid()$$;
+INSERT INTO renovation_projects(id,created_by,state) VALUES('${P}','${amy}','executing'),('${P2}','${zoe}','executing');`);
+await db.exec(fs.readFileSync('supabase/renovation_design_files_migration.sql','utf8'));const sql=fs.readFileSync('supabase/renovation_design_links_migration.sql','utf8');await db.exec(sql);await db.exec(sql);ok(true,'可以重复跑');
+const save=async(who,d,p=P)=>{await db.exec(`SELECT set_config('request.jwt.claim.sub','${who}',false);SET ROLE authenticated`);try{return(await db.query('SELECT renovation_design_file_save($1,$2::jsonb) v',[p,JSON.stringify(d)])).rows[0].v;}finally{await db.exec('RESET ROLE');}};
+const no=async(d,re,who=amy,p=P)=>{await assert.rejects(()=>save(who,d,p),re);n++;},list=async(p=P)=>(await db.query('SELECT _reno_site_payload($1,NULL) v',[p])).rows[0].v.design;
+const u='https://www.kujiale.cn/design/3FO4?a=1&b=客厅#/view';const a=await save(amy,{kind:'render',title:'客厅全景',url:u});let L=await list();
+ok(L.length===1&&L[0].mime==='text/uri-list'&&L[0].path.slice(42)===u,'网址原样保存，监理和跟单读得到');await save(amy,{kind:'render',title:'再放一次',url:u});ok((await list()).length===2,'同一个链接可以放在两处');
+for(const x of ['javascript:alert(1)','data:text/html,x','https://','https://localhost','http://a b.com','https://good.com@evil','ftp://a.com/x','//a.com','https://a.com/x y',''])await no({kind:'render',title:'x',url:x},/链接不对/);
+await no({kind:'render',title:'x',url:'https://a.com/'+'x'.repeat(2000)},/链接不对/);await no({kind:'render',title:'x',url:u},/权限/,zoe);await no({kind:'x',title:'x',url:u},/效果图还是施工图/);
+const b=await save(amy,{kind:'render',replaces:a.id,url:'http://720yun.com/t/9'});L=await list();ok(b.version===2&&L.some(x=>x.title==='客厅全景'&&x.version===2&&x.path.endsWith('720yun.com/t/9')),'换链接：名称留着，旧的进历史');
+// 图片照旧
+await no({kind:'render',title:'x',path:`${P}/design/none.png`},/没上传好/);await no({kind:'render',title:'x',path:'link/1/https://a.com',mime:'text/uri-list'},/没上传好/);
+await db.exec(`INSERT INTO storage.objects VALUES('renovation-fulfillment','${P}/design/k.png'),('renovation-fulfillment','${P}/design/m.png')`);const f=await save(amy,{kind:'drawing',title:'水电',path:`${P}/design/k.png`,mime:'image/png'});ok((await list()).some(x=>x.mime==='image/png'),'图片照样上传');
+await no({kind:'drawing',replaces:f.id,url:u},/链接只能换链接/);await no({kind:'render',replaces:b.id,path:`${P}/design/m.png`,mime:'image/png'},/链接只能换链接/);ok((await list()).length===3,'换错了，原来的还在');
+await save(amy,{kind:'drawing',title:'假的',path:`${P}/design/m.png`,mime:'text/uri-list'});ok((await list()).find(x=>x.title==='假的').mime===null,'文件不能冒充链接');
+await save(amy,{remove_id:b.id});ok(!(await list()).some(x=>x.id===b.id),'可以删除');
+await assert.rejects(()=>db.exec(`SET ROLE anon;SELECT renovation_design_file_save('${P}','{}')`),/permission denied/);await db.exec('RESET ROLE');n++;
+console.log(`design links db: ${n} checks passed`);

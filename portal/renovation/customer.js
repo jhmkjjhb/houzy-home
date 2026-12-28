@@ -73,12 +73,13 @@
  }
  // 设计效果图：门店上传的最新版；还没有就不显示
  async function loadDesign(){
+  const linkOf=f=>{if(f?.mime!=='text/uri-list')return '';const u=String(f.path||'').slice(42);return /^https?:\/\//i.test(u)?u:'';};
   const box=$('customer-design');let list=[];
   try{const r=await sb.rpc('renovation_customer_design',{p_token:token});if(r.error||!Array.isArray(r.data))return;list=r.data;}catch(e){return;}
   if(!list.length){box.hidden=true;return;}
-  const urls={};try{const r=await sb.storage.from('renovation-fulfillment').createSignedUrls(list.map(f=>f.path),3600);for(const x of r.data||[])if(x.signedUrl)urls[x.path]=x.signedUrl;}catch(e){}
-  box.innerHTML=`<h3>我的设计效果图（${list.length}）</h3><p class="mini-note">门店上传的最新版，改图后会自动更新。点图片看大图。</p><div class="cs-design-grid">${list.map(f=>{const u=urls[f.path],img=/^image\//.test(f.mime||'');
-   return `<a class="cs-design-item" ${u?`href="${E(u)}" target="_blank" rel="noopener"`:''}>${img&&u?`<img src="${E(u)}" alt="${E(f.title)}" loading="lazy">`:`<span class="cs-design-ico">${img?'🖼':'PDF'}</span>`}<span>${E(f.title)}</span></a>`;}).join('')}</div>`;
+  const urls={};try{const r=await sb.storage.from('renovation-fulfillment').createSignedUrls(list.filter(f=>f.mime!=='text/uri-list').map(f=>f.path),3600);for(const x of r.data||[])if(x.signedUrl)urls[x.path]=x.signedUrl;}catch(e){}
+  box.innerHTML=`<h3>我的设计效果图（${list.length}）</h3><p class="mini-note">门店上传的最新版，改图后会自动更新。点图片看大图。</p><div class="cs-design-grid">${list.map(f=>{const l=linkOf(f),u=l||urls[f.path],img=/^image\//.test(f.mime||'');
+   return `<a class="cs-design-item" ${u?`href="${E(u)}" target="_blank" rel="noopener"`:''}>${img&&u?`<img src="${E(u)}" alt="${E(f.title)}" loading="lazy">`:`<span class="cs-design-ico">${l?'🔗':img?'🖼':'PDF'}</span>`}<span>${E(f.title)}</span></a>`;}).join('')}</div>`;
   box.hidden=false;
  }
  function lockUnavailable(text){stopTour();clearInterval(refreshTimer);$('customer-workspace').hidden=true;$('customer-controls').hidden=true;$('customer-guide').hidden=true;$('message').textContent=text;$('message').classList.add('error');}

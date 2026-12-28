@@ -89,13 +89,14 @@
  const rpcAuth=()=>auth?{sid:auth.sid,token:auth.token,code:auth.code}:null;
  // 设计图纸：只显示每张图的最新版；签名链接 1 小时有效，按需取
  const designUrls={};
+ const linkOf=f=>{if(f?.mime!=='text/uri-list')return '';const u=String(f.path||'').slice(42);return /^https?:\/\//i.test(u)?u:'';};
  function designList(){
   const KIND={render:'效果图',drawing:'施工图'};
-  return (site.design||[]).map(f=>{const u=designUrls[f.path],img=/^image\//.test(f.mime||'');
-   return `<a class="site-design" ${u?`href="${E(u)}" target="_blank" rel="noopener"`:''}>${img&&u?`<img src="${E(u)}" alt="${E(f.title)}" loading="lazy">`:`<span class="site-design-ico">${img?'🖼':'PDF'}</span>`}<span><b>${E(f.title)}</b><small>${KIND[f.kind]||''} · 第 ${E(f.version)} 版</small></span></a>`;}).join('');
+  return (site.design||[]).map(f=>{const l=linkOf(f),u=l||designUrls[f.path],img=/^image\//.test(f.mime||'');
+   return `<a class="site-design" ${u?`href="${E(u)}" target="_blank" rel="noopener"`:''}>${img&&u?`<img src="${E(u)}" alt="${E(f.title)}" loading="lazy">`:`<span class="site-design-ico">${l?'🔗':img?'🖼':'PDF'}</span>`}<span><b>${E(f.title)}</b><small>${KIND[f.kind]||''} · 第 ${E(f.version)} 版</small></span></a>`;}).join('');
  }
  async function fillDesign(){
-  const need=(site?.design||[]).map(f=>f.path).filter(p=>!designUrls[p]);if(!need.length)return;
+  const need=(site?.design||[]).filter(f=>f.mime!=='text/uri-list').map(f=>f.path).filter(p=>!designUrls[p]);if(!need.length)return;
   try{const {data}=await sb.storage.from(BUCKET).createSignedUrls(need,3600);let got=0;for(const x of data||[])if(x.signedUrl){designUrls[x.path]=x.signedUrl;got++;}
    const box=document.querySelector('[data-design]');if(got&&box)box.innerHTML=designList();}catch(e){}
  }
