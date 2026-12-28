@@ -326,6 +326,8 @@
   // 每个工地读一次详情，算出现在的工序和落后几天
   await Promise.all(list.map(async p=>{try{const {data}=await sb.rpc('renovation_site_view',{p_project:p.project_id});if(data)briefs[p.project_id]=data;}catch(e){}}));if(!site)renderList();}
 
+ // 手机下拉刷新：停在同一个工地、同一页
+ window.HouzyPullRefresh=async()=>{if(!sb||(sid&&!auth))return false;if(site)await reload();else await loadList();return true;};
  addEventListener('DOMContentLoaded',async()=>{
   el=document.getElementById('site');const msg=document.getElementById('message');
   try{
@@ -345,7 +347,10 @@
     sb.from('profiles').select('name,extra_roles').eq('id',session.user.id).maybeSingle().then(({data})=>{window.StaffGreeting?.show(data?.name,sb);if(!(data?.extra_roles||[]).includes('staff')||document.getElementById('to-staff'))return;
      const a=document.createElement('a');a.id='to-staff';a.href='staff.html';a.textContent='店员后台（报价器、开单）→';a.style.cssText='display:block;margin:0 0 12px;padding:12px 14px;border:1px solid var(--line,#ddd);border-radius:10px;background:#fff;color:inherit;font-weight:600;text-decoration:none';
      el.parentNode.insertBefore(a,el);},()=>{});
-    await loadList();
+    // 从订单列表点进来：直接开那个工地
+    const want=params.get('project');
+    if(uuid(want)){const {data}=await sb.rpc('renovation_site_my');list=data||[];if(list.some(p=>p.project_id===want)){site={project:{id:want}};try{await reload();}catch(e){site=null;}}}
+    if(!site)await loadList();
    }
   }catch(e){msg.textContent=e.message;msg.classList.add('error');}
  });

@@ -1161,8 +1161,8 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-<script src="staff-greeting.js?v=20261228b"></script><script src="ui-lang.js?v=20261224e"></script><script src="assistant.js?v=20261225c"></script><script src="staff-i18n-more.js?v=20261223c"></script><script src="staff-i18n-phrases.js?v=ai-20261228"></script>
-<script src="renovation/store-performance.js?v=store-performance-20261025"></script><script src="renovation/order-list.js?v=status-del-20261203"></script>
+<script src="staff-greeting.js?v=20261228b"></script><script defer src="pull-refresh.js?v=20261228"></script><script src="ui-lang.js?v=20261224e"></script><script src="assistant.js?v=20261225c"></script><script src="staff-i18n-more.js?v=20261223c"></script><script src="staff-i18n-phrases.js?v=ai-20261228"></script>
+<script src="renovation/store-performance.js?v=store-performance-20261025"></script><script src="renovation/order-list.js?v=follow-20261228"></script>
 <script>
 // Excel、PDF、扫码这几个大工具很少用，用到时才下载，不拖慢打开后台
 const HZ_LIBS={xlsx:'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',pdf:'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js',qr:'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js'};
@@ -2973,6 +2973,13 @@ async function loadReferrers() {
   referrers.forEach(r => sel.add(new Option(`${r.name} (${r.type})`, r.id)));
 }
 
+// 手机下拉刷新：看单时重读这张单，看列表时重读列表；其他页整页重新载入
+window.HouzyPullRefresh = async () => {
+  const seen = v => !document.getElementById('v-' + v)?.classList.contains('hidden');
+  if (seen('detail') && _openDetailId) { await openDetail(_openDetailId); return true; }
+  if (seen('orders')) { await loadOrders(); filterOrders(); return true; }
+  return false;
+};
 async function loadOrders() {
   const renoP = RenoOrderList.load(sb); // 整装订单和普通订单同时读
   const { data, error } = await buildOrdersQuery();
