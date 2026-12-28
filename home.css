@@ -330,10 +330,15 @@ html:not([lang^="zh"]) .hz-dd>button{letter-spacing:.01em;font-size:14px}
   .ft{grid-template-columns:var(--side) repeat(4,1fr)}
 }
 /* 首页：套餐后面这一段，先讲清楚我们做设计和装修 */
-.v8.db{margin-top:clamp(56px,7vw,96px);padding:clamp(28px,3.4vw,48px) 0;border:solid var(--rule);border-width:1px 0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px clamp(28px,4vw,64px);align-items:center}
+.v8.db{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:22px clamp(28px,4vw,64px);align-items:center}
 .db h2{font:400 clamp(27px,3.2vw,44px)/1.4 var(--serif);letter-spacing:.05em;text-wrap:balance}
-html:not([lang^="zh"]) .db h2{letter-spacing:.01em}
-.db .ld{margin:0 0 16px;font-size:16px;line-height:1.75;color:var(--soft);text-wrap:pretty}
+html:not([lang^="zh"]) .db h2{font-size:clamp(27px,2.8vw,40px);letter-spacing:.01em}
+.db .ld{margin:12px 0 20px;font-size:16px;line-height:1.75;color:var(--soft);text-wrap:pretty}
 .db .v8-a{min-height:50px;padding:8px 24px;border:1px solid var(--ink);border-radius:8px;font-size:16px;text-decoration:none;transition:background-color .3s,color .3s}
 .db .v8-a:hover{background:var(--ink);color:var(--bg)}
-@media(max-width:899px){.v8.db{grid-template-columns:minmax(0,1fr);gap:10px}.db .v8-a{width:100%;justify-content:center;text-align:center}}
+.db .pic{position:relative}
+.db .ph{display:block;aspect-ratio:1680/988;background:var(--tile)}
+.db .ph img{display:block;width:100%;height:100%;object-fit:cover}
+.db .im{position:absolute;left:12px;top:12px;z-index:4;padding:3px 10px;background:rgba(20,20,18,.62);color:#fff;font-size:14px;line-height:1.5;letter-spacing:.02em;pointer-events:none}
+.db .rot-d{position:absolute;left:0;right:0;bottom:0;z-index:4;justify-content:center;color:#fff;pointer-events:none}.db .rot-d button{pointer-events:auto}
+@media(max-width:899px){.v8.db{grid-template-columns:minmax(0,1fr)}.db .v8-a{width:100%;justify-content:center;text-align:center}.db .pic{margin:0 calc(var(--pad)*-1)}}

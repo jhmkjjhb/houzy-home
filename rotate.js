@@ -1,10 +1,11 @@
-/* 自动轮换的完工照：「装修与设计」页第一屏。
-   要换图只改下面这张表：每行是 [大图, 大图宽度, 手机用的小图, 对准哪里（可以不写）]。
+/* 自动轮换的完工照：「装修与设计」页第一屏（design）和首页「不只卖材料」那一段（home）。
+   两页不要放同一张。要换图只改下面这张表：每行是 [大图, 大图宽度, 手机用的小图, 对准哪里（可以不写）]。
    只放老板确认可以用、来历清楚的图。现在全部是 Setia Eco Gardens 的完工照（老板 2026-12-28 确认是 HOUZY 做的、屋主同意）；
-   换成别的项目或效果图时，图上写的「完工照 · Setia Eco Gardens」也要跟着改：design.html 的 im_d。 */
+   换成别的项目或效果图时，图上写的「完工照 · Setia Eco Gardens」也要跟着改：design.html 的 im_d、首页的 db_1。 */
 (function () {
   var C = '/images/cases/detached-house/DH-', LIST = {
-    design: [[C + '06.webp', 1680, C + '06-800.webp'], [C + '09.webp', 1680, C + '09-800.webp'], [C + '14.webp', 1680, C + '14-800.webp', '100% 50%']]
+    design: [[C + '06.webp', 1680, C + '06-800.webp'], [C + '09.webp', 1680, C + '09-800.webp'], [C + '14.webp', 1680, C + '14-800.webp', '100% 50%']],
+    home: [[C + '03.webp', 1680, C + '03-800.webp'], [C + '07.webp', 1680, C + '07-800.webp'], [C + '11.webp', 1680, C + '11-800.webp'], [C + '13.webp', 1680, C + '13-800.webp']]
   }, STAY = 5000;
   var css = document.createElement('style');
   css.textContent = '.rot{position:relative;overflow:hidden;isolation:isolate;touch-action:pan-y}.rot img.rs{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.4s ease}.rot img.rs.on{opacity:1;z-index:1}.rot img.rs.rs-t{z-index:2}.rot>:not(img){z-index:3}' +

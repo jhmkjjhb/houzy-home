@@ -269,7 +269,7 @@ html:not([lang^="zh"]) :is(.sea-top,.sea-eb,.sea-en){letter-spacing:.06em}html:n
       })();
     </script>
 <link rel="stylesheet" href="/packages.css?v=20261226m">
-<link rel="stylesheet" href="/home.css?v=20261228s">
+<link rel="stylesheet" href="/home.css?v=20261228t">
 </head>
 <body>
 
@@ -349,10 +349,10 @@ html:not([lang^="zh"]) :is(.sea-top,.sea-eb,.sea-en){letter-spacing:.06em}html:n
       <p class="soft s campaign"><a href="/campaign/renewal-2026.html#calculator"><span data-i18n="campaign_title">Ready for a new home? Save 8% this season.</span> <span data-i18n="campaign_cta">See how much you save</span> →</a></p>
     </section>
 
-    <!-- 装修与设计：先讲清楚我们从设计做到交屋，再看材料。只有字和按钮，照片放在装修与设计页 -->
+    <!-- 装修与设计：先讲清楚我们从设计做到交屋，再看材料。右边轮播完工照，图在 rotate.js 的 home 那一行 -->
     <section class="v8 db" id="design" aria-labelledby="db-h">
-      <div><h2 id="db-h" data-i18n-html="db_h"></h2></div>
-      <div class="go"><p class="ld" data-i18n="db_p"></p><a class="v8-a" href="/design.html" data-i18n="db_a"></a></div>
+      <div><h2 id="db-h" data-i18n-html="db_h"></h2><p class="ld" data-i18n="db_p"></p><a class="v8-a" href="/design.html" data-i18n="db_a"></a></div>
+      <div class="pic"><a class="ph rot" data-rot="home" href="/design.html" tabindex="-1" aria-hidden="true"><img src="/images/cases/detached-house/DH-03-800.webp" srcset="/images/cases/detached-house/DH-03-800.webp 800w,/images/cases/detached-house/DH-03.webp 1680w" sizes="(max-width:899px) 100vw,50vw" width="1680" height="988" alt="" loading="lazy"></a><span class="im" data-i18n="db_1"></span><span class="rot-d" data-rot-dots="home"></span></div>
     </section>
 
     <!-- 产品类目：图、名字、一句话，点了进各自的页面 -->
@@ -892,11 +892,11 @@ const homeV8 = {
 Object.keys(homeV8).forEach(l => Object.assign(i18n[l], homeV8[l]));
 /* 三大块菜单和「装修与设计」那一段 */
 const navV9 = {
-  "zh-CN":{"s_g1": "装修与设计", "s_g2": "材料与应用", "s_g3": "软装与装饰", "nv_g4": "关于合屋", "nv_design": "设计与施工", "nv_tiles": "瓷砖", "nv_floor": "地板", "nv_furn": "家具", "nv_partner": "合作伙伴", "db_h": "不只卖材料，<br>从设计一直做到交屋", "db_p": "画图、报价、施工、交屋，找同一个团队就好。", "db_a": "看我们怎么做你的家"},
-  "zh-TW":{"s_g1": "裝修與設計", "s_g2": "材料與應用", "s_g3": "軟裝與裝飾", "nv_g4": "關於合屋", "nv_design": "設計與施工", "nv_tiles": "瓷磚", "nv_floor": "地板", "nv_furn": "家具", "nv_partner": "合作夥伴", "db_h": "不只賣材料，<br>從設計一直做到交屋", "db_p": "畫圖、報價、施工、交屋，找同一個團隊就好。", "db_a": "看我們怎麼做你的家"},
-  "en":{"s_g1": "Renovation & Design", "s_g2": "Materials & Fittings", "s_g3": "Furniture & Decor", "nv_g4": "About", "nv_design": "Design & Build", "nv_tiles": "Tiles", "nv_floor": "Flooring", "nv_furn": "Furniture", "nv_partner": "Partners", "db_h": "More than materials. <br>We design and build your home", "db_p": "Drawings, quote, building work and handover, all with one team.", "db_a": "See how we do it"},
-  "ms":{"s_g1": "Ubah Suai & Reka Bentuk", "s_g2": "Bahan & Pemasangan", "s_g3": "Perabot & Hiasan", "nv_g4": "Tentang Kami", "nv_design": "Reka Bentuk & Pembinaan", "nv_tiles": "Jubin", "nv_floor": "Lantai", "nv_furn": "Perabot", "nv_partner": "Rakan Kongsi", "db_h": "Bukan jual bahan sahaja. <br>Kami reka dan siapkan seluruh rumah", "db_p": "Lukisan, sebut harga, kerja binaan dan serahan, semuanya dengan satu pasukan.", "db_a": "Lihat cara kami buat"},
-  "th":{"s_g1": "รีโนเวทและออกแบบ", "s_g2": "วัสดุและงานติดตั้ง", "s_g3": "เฟอร์นิเจอร์และของแต่ง", "nv_g4": "เกี่ยวกับเรา", "nv_design": "ออกแบบและก่อสร้าง", "nv_tiles": "กระเบื้อง", "nv_floor": "วัสดุปูพื้น", "nv_furn": "เฟอร์นิเจอร์", "nv_partner": "พาร์ทเนอร์", "db_h": "ไม่ได้ขายแค่วัสดุ <br>เราออกแบบและทำบ้านให้ทั้งหลัง", "db_p": "แบบ ใบเสนอราคา งานก่อสร้าง และส่งมอบ จบกับทีมเดียว", "db_a": "ดูว่าเราทำบ้านให้คุณอย่างไร"}
+  "zh-CN":{"s_g1": "装修与设计", "s_g2": "材料与应用", "s_g3": "软装与装饰", "nv_g4": "关于合屋", "nv_design": "设计与施工", "nv_tiles": "瓷砖", "nv_floor": "地板", "nv_furn": "家具", "nv_partner": "合作伙伴", "db_h": "不只卖材料，<br>从设计一直做到交屋", "db_p": "画图、报价、施工、交屋，找同一个团队就好。", "db_a": "看我们怎么做你的家", "db_1": "完工照 · Setia Eco Gardens"},
+  "zh-TW":{"s_g1": "裝修與設計", "s_g2": "材料與應用", "s_g3": "軟裝與裝飾", "nv_g4": "關於合屋", "nv_design": "設計與施工", "nv_tiles": "瓷磚", "nv_floor": "地板", "nv_furn": "家具", "nv_partner": "合作夥伴", "db_h": "不只賣材料，<br>從設計一直做到交屋", "db_p": "畫圖、報價、施工、交屋，找同一個團隊就好。", "db_a": "看我們怎麼做你的家", "db_1": "完工照 · Setia Eco Gardens"},
+  "en":{"s_g1": "Renovation & Design", "s_g2": "Materials & Fittings", "s_g3": "Furniture & Decor", "nv_g4": "About", "nv_design": "Design & Build", "nv_tiles": "Tiles", "nv_floor": "Flooring", "nv_furn": "Furniture", "nv_partner": "Partners", "db_h": "More than materials. <br>We design and build your home", "db_p": "Drawings, quote, building work and handover, all with one team.", "db_a": "See how we do it", "db_1": "Finished home · Setia Eco Gardens"},
+  "ms":{"s_g1": "Ubah Suai & Reka Bentuk", "s_g2": "Bahan & Pemasangan", "s_g3": "Perabot & Hiasan", "nv_g4": "Tentang Kami", "nv_design": "Reka Bentuk & Pembinaan", "nv_tiles": "Jubin", "nv_floor": "Lantai", "nv_furn": "Perabot", "nv_partner": "Rakan Kongsi", "db_h": "Bukan jual bahan sahaja. <br>Kami reka dan siapkan seluruh rumah", "db_p": "Lukisan, sebut harga, kerja binaan dan serahan, semuanya dengan satu pasukan.", "db_a": "Lihat cara kami buat", "db_1": "Rumah siap · Setia Eco Gardens"},
+  "th":{"s_g1": "รีโนเวทและออกแบบ", "s_g2": "วัสดุและงานติดตั้ง", "s_g3": "เฟอร์นิเจอร์และของแต่ง", "nv_g4": "เกี่ยวกับเรา", "nv_design": "ออกแบบและก่อสร้าง", "nv_tiles": "กระเบื้อง", "nv_floor": "วัสดุปูพื้น", "nv_furn": "เฟอร์นิเจอร์", "nv_partner": "พาร์ทเนอร์", "db_h": "ไม่ได้ขายแค่วัสดุ <br>เราออกแบบและทำบ้านให้ทั้งหลัง", "db_p": "แบบ ใบเสนอราคา งานก่อสร้าง และส่งมอบ จบกับทีมเดียว", "db_a": "ดูว่าเราทำบ้านให้คุณอย่างไร", "db_1": "บ้านที่ทำเสร็จแล้ว · Setia Eco Gardens"}
 };
 Object.keys(navV9).forEach(l => Object.assign(i18n[l], navV9[l]));
 const V8_MSG = {
@@ -1079,5 +1079,6 @@ setLanguage(localStorage.getItem('houzy-lang') || 'en'); setInterval(applyTime, 
 <script src="/hooks.js?v=20261227k" defer></script>
 <script src="/coupon.js?v=20261226j" defer></script>
 <script src="/ad-ref.js?v=ads-20261224" defer></script>
+<script src="/rotate.js?v=20261228t" defer></script>
 </body>
 </html>
