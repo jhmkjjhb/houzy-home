@@ -4,7 +4,7 @@ const TK='a'.repeat(32),PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAA
 (async()=>{const b=await chromium.launch({channel:'chrome',headless:true});try{
  const page=async(w,state,o={})=>{const p=await (await b.newContext({viewport:{width:w,height:850},locale:o.locale||'zh-CN'})).newPage();p.sent=[];p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
   await p.route('**/*',r=>{const u=new URL(r.request().url()),q=r.request();
-   if(u.pathname==='/api/factory'){if(q.method()==='GET')return o.noFile?r.fulfill({status:404,body:'x'}):r.fulfill({contentType:'image/png',body:PNG});
+   if(u.pathname==='/api/factory'){if(q.method()==='GET')return o.hang?undefined:o.noFile?r.fulfill({status:404,body:'x'}):r.fulfill({contentType:'image/png',body:PNG});
     const body=JSON.parse(q.postData()),a=u.searchParams.get('a');p.sent.push([a,body,q.headers()['x-link']]);return r.fulfill({json:state(a,body)});}
    if(u.hostname!=='houzyhome.com')return r.abort();let f=path.join(root,decodeURIComponent(u.pathname));if(u.pathname.endsWith('/'))f+='index.html';
    return fs.existsSync(f)?r.fulfill({contentType:{'.html':'text/html','.svg':'image/svg+xml','.js':'application/javascript','.css':'text/css'}[path.extname(f)]||'application/octet-stream',body:fs.readFileSync(f)}):r.fulfill({status:404,body:''});});
@@ -22,6 +22,9 @@ const TK='a'.repeat(32),PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAA
   await p.locator('#go').click();await p.getByText('图纸已签名确认').waitFor();const s=p.sent.find(x=>x[0]==='sign_submit')[1];ok(s.version===2&&s.name==='陈先生'&&s.code==='6789'&&/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(s.sign)&&s.sign.length<400000,'送出版本、姓名、签名');
   ok(await p.locator('#sig').count()===0&&(await p.locator('main').innerText()).includes('陈先生'),'签完显示谁签的');ok(!p.errs.length,p.errs.join());}
  let p=await page(390,()=>doc,{noFile:true});await enter(p,'6789');await p.getByText('图纸打不开').waitFor();await p.fill('#who','陈');await draw(p);await p.locator('#go').click();ok((await p.locator('#err').innerText()).includes('没有全部显示')&&!p.sent.some(x=>x[0]==='sign_submit'),'看不到图不能签');
+ // 图还在加载、外部链接没点开：客户没看过，不能签
+ for(const [o,d] of [[{hang:1},doc],[{},{...doc,files:[{url:'https://example.com/a.pdf',name:'a'}]}]]){p=await page(390,()=>d,o);await enter(p,'6789');await p.locator('#go').waitFor();await p.fill('#who','陈');await draw(p);await p.locator('#go').click();ok((await p.locator('#err').innerText()).includes('请等图纸全部显示')&&!p.sent.some(x=>x[0]==='sign_submit'),'没看过图不能签');
+  if(!o.hang){await p.locator('[data-link]').evaluate(e=>{e.addEventListener('click',x=>x.preventDefault());e.click();});await p.locator('#go').click();await p.waitForTimeout(300);ok(p.sent.some(x=>x[0]==='sign_submit'),'点开过就能签');}}
  let k=0;p=await page(390,a=>a==='sign_submit'?{status:'changed'}:{...doc,version:k++?3:2});await enter(p,'6789');await p.locator('.g img').waitFor();await p.fill('#who','陈');await draw(p);await p.locator('#go').click();await p.getByText('图纸刚刚更新了').waitFor();ok((await p.locator('main').innerText()).includes('第 3 版'),'换图后重新看新版');
  p=await page(390,()=>({status:'updating',order_no:'T-1'}));await enter(p,'6789');await p.getByText('图纸正在更新').waitFor();n++;
  p=await page(390,()=>({status:'locked'}));await enter(p,'6789');await p.getByText('链接已锁').waitFor();n++;

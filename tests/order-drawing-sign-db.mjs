@@ -20,6 +20,9 @@ INSERT INTO orders VALUES('${O}','T-1','in_production','${C}','${U}',null);
 INSERT INTO order_items(order_id,supplier_id,product_name,model_spec,quantity,uom,unit_price,sort_order) VALUES('${O}','${S}','衣柜','2.4米',1,'套',5000,1),('${O}','${S}','优惠','',1,'',-200,2);
 INSERT INTO order_drawings(order_id,supplier_id,drawing_url,files) VALUES('${O}','${S}','factory/a.pdf','["factory/a.pdf","factory/b.jpg"]');`);
 const mig=fs.readFileSync('supabase/order_drawing_sign_migration.sql','utf8');await db.exec(mig);await db.exec(mig);
+const fix=fs.readFileSync('supabase/order_drawing_links_pkey_fix_migration.sql','utf8');await db.exec(fix);await db.exec(fix);
+// 主键不能同时是订单+工厂：那样接口会以为订单和工厂有两种关系，所有订单都打不开（2026-12-28 出过）
+ok((await db.query("SELECT pg_get_constraintdef(oid) d FROM pg_constraint WHERE conname='order_drawing_links_pkey'")).rows[0].d==='PRIMARY KEY (id)','主键只用 id');
 const v=async(s,p)=>(await db.query(s,p)).rows[0]?.v,set=s=>db.exec(`UPDATE order_drawings SET ${s}`);
 const as=u=>db.exec(`SET request.jwt.claim.sub='${u||''}'`);
 const link=r=>v('SELECT drawing_sign_link($1,$2,$3) v',[O,S,!!r]),open=(t,c)=>v('SELECT drawing_sign_open($1,$2) v',[t,c]);

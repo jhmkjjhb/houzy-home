@@ -5,7 +5,7 @@ const ok=(v,m)=>{assert(v,m);checks++;};const reject=async(fn,re)=>{await assert
 const store='10000000-0000-4000-8000-000000000001',other='10000000-0000-4000-8000-000000000002';
 const staff='20000000-0000-4000-8000-000000000001',manager='20000000-0000-4000-8000-000000000002',colleague='20000000-0000-4000-8000-000000000003',outsider='20000000-0000-4000-8000-000000000004',legacyOwner='20000000-0000-4000-8000-000000000005',customerUser='20000000-0000-4000-8000-000000000006',supplierUser='20000000-0000-4000-8000-000000000007';
 const id='30000000-0000-4000-8000-000000000001',oldId='30000000-0000-4000-8000-000000000002';
-await db.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE SCHEMA auth;CREATE SCHEMA storage;
+await db.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE service_role;CREATE SCHEMA auth;CREATE SCHEMA storage;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
 GRANT USAGE ON SCHEMA auth,storage TO authenticated,anon;GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated,anon;
 CREATE TABLE stores(id uuid PRIMARY KEY,name text,region text);CREATE TABLE profiles(id uuid PRIMARY KEY,name text DEFAULT '',active boolean,role text,store_id uuid,region text,phone text);
@@ -53,6 +53,11 @@ ok((await info(colleague))===null&&(await my(colleague)).length===0,'转之前�
 await reject(()=>set(colleague,colleague),/不能转/);await reject(()=>set(outsider,colleague),/不能转/);await reject(()=>set(staff,outsider),/不能转给/);await reject(()=>set(manager,supplierUser),/不能转给/);
 await set(staff,colleague,'等客户选花色');
 ok((await my(colleague))[0].duty==='follow','转了就在我的工地看到');
+// 付款合同和请款都靠 _expense_project_ok 把关：跟单员不行，同一个人是监理就照旧可以
+await sys(`CREATE OR REPLACE FUNCTION _is_finance() RETURNS boolean LANGUAGE sql AS $$SELECT false$$`);
+{const q=fs.readFileSync('supabase/anon_report_lockdown_migration.sql','utf8');await db.exec(q);await db.exec(q);const can=w=>as(w,'SELECT _expense_project_ok($1) v',[id]);
+ ok((await can(colleague))===false,'跟单员不能看付款合同、不能记支出');ok((await can(staff))===true,'负责人照旧');
+ await sys(`UPDATE renovation_site_supervisors SET duty='supervise' WHERE profile_id='${colleague}'`);ok((await can(colleague))===true,'监理照旧');await sys(`UPDATE renovation_site_supervisors SET duty='follow' WHERE profile_id='${colleague}'`);}
 const v=await view(colleague),text=JSON.stringify(v);
 ok(v.follow.customer_phone==='60101234567'&&v.follow.customer_name==='Owner'&&v.follow.note==='等客户选花色'&&v.follow.owner_name==='Ali'&&Array.isArray(v.follow.todos),'看得到客户电话、交代、待办');
 ok(v.work_orders.length>0&&v.work_orders.some(w=>w.items.some(x=>x.name==='衣柜')),'看得到工项');
