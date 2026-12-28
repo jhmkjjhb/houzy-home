@@ -58,10 +58,32 @@ await sys(`CREATE OR REPLACE FUNCTION _is_finance() RETURNS boolean LANGUAGE sql
 {const q=fs.readFileSync('supabase/anon_report_lockdown_migration.sql','utf8');await db.exec(q);await db.exec(q);const can=w=>as(w,'SELECT _expense_project_ok($1) v',[id]);
  ok((await can(colleague))===false,'跟单员不能看付款合同、不能记支出');ok((await can(staff))===true,'负责人照旧');
  await sys(`UPDATE renovation_site_supervisors SET duty='supervise' WHERE profile_id='${colleague}'`);ok((await can(colleague))===true,'监理照旧');await sys(`UPDATE renovation_site_supervisors SET duty='follow' WHERE profile_id='${colleague}'`);}
+// 跟单员登记下单和排期、看每期收了没有；价钱绝不能跟着回传
+{const q=fs.readFileSync('supabase/renovation_follower_fulfil_migration.sql','utf8');await db.exec('RESET ROLE');await db.exec(q);await db.exec(q);checks++;
+ const go=(who,act,d)=>as(who,'SELECT renovation_follow_fulfil($1,$2,$3::jsonb) v',[id,act,JSON.stringify(d)]),noMoney=o=>!/[:"]\s*(2400|1500|900)\b|"rate"|"net"|snapshot|current_total|"amount"|balance|"paid":|contract_path/.test(JSON.stringify(o));
+ const W=await wo('泥水'),C=await wo('全屋定制'),O={work_order_id:C.id,supplier:'龙头厂',order_no:'A1',ordered_on:today,expected_on:later,stock_confirmed:true};
+ await sys(`UPDATE renovation_work_orders SET assignee='' WHERE id='${W.id}'`);await reject(()=>go(colleague,'schedule',{work_order_id:W.id,line_ids:['W1'],on:later}),/先指定执行人/);
+ await sys(`UPDATE renovation_work_orders SET assignee='师傅' WHERE id IN ('${W.id}','${C.id}')`);
+ const a=await go(colleague,'schedule',{work_order_id:W.id,line_ids:['W1'],on:later});ok(a.ok&&(await items()).W1.stage==='scheduled','排上了');ok(noMoney(a),'跟单员能排期，不带价钱');
+ await reject(()=>go(colleague,'place_order',{...O,line_ids:['C1']}),/业主签名/);
+ const o=await go(colleague,'place_order',{...O,line_ids:['S1']});ok((await items()).S1.stage==='ordered'&&noMoney(o),'跟单员能登记现货下单，不带价钱');
+ ok((await sys(`SELECT actor FROM renovation_audit WHERE project_id=$1 AND action='fulfillment_place_order' ORDER BY created_at DESC LIMIT 1`,[id]))[0].actor===colleague,'记录写的是跟单员本人');
+ for(const w of [outsider,staff,supplierUser])await reject(()=>go(w,'schedule',{work_order_id:W.id,line_ids:['W1'],on:later}),/不是这个项目的跟单员/);
+ for(const x of ['finish','request_signature','legacy_order','correct_batch',null])await reject(()=>go(colleague,x,{work_order_id:W.id}),/不支持的操作/);
+ // 绕过页面直接叫原来的函数：能做的也拿不到价钱，不能做的照样挡
+ const direct=await run(colleague,'schedule',{work_order_id:W.id,line_ids:['W1'],on:later});ok(noMoney(direct)&&Object.keys(direct).sort().join()==='id,revision','直接调用也不回成交价');
+ await reject(()=>run(colleague,'correct_batch',{}),/无此项目权限/);await reject(()=>run(outsider,'schedule',{work_order_id:W.id}),/无此项目权限/);
+ ok((await run(staff,'schedule',{work_order_id:W.id,line_ids:['W1'],on:later})).snapshot.net===2400,'负责人照旧拿到整份项目');
+ const pay=async()=>(await view(colleague)).follow.payments;let ps=await pay();ok(ps.length===1&&ps[0].state==='unpaid'&&ps[0].name==='全款','未收');
+ const add=(amt,ver)=>sys(`INSERT INTO renovation_payments(id,project_id,kind,amount,method,paid_on,reference,note,created_by,installment,verified_by,verified_at) VALUES(gen_random_uuid(),$1,'receipt',$2,'bank_transfer',current_date,gen_random_uuid()::text,'',$3,1,$4,$5)`,[id,amt,staff,ver?manager:null,ver?new Date().toISOString():null]);
+ await sys('ALTER TABLE renovation_payments DISABLE TRIGGER USER');await add(900,true);ps=await pay();ok(ps[0].state==='partial'&&noMoney(ps)&&Object.keys(ps[0]).sort().join()==='is_addition,name,number,state','收了一部分，不回金额');
+ await add(1500,true);ok((await pay())[0].state==='paid','已收');await sys(`UPDATE renovation_projects SET snapshot=jsonb_set(snapshot,'{payments,0,name}','"首期 RM 2,400.00（30%）"') WHERE id=$1`,[id]);ok(!/2,?400/.test(JSON.stringify(await pay()))&&/30%/.test((await pay())[0].name),'名称里写了金额也抹掉');
+ await sys(`UPDATE renovation_projects SET snapshot=jsonb_set(snapshot,'{payments,0,name}','"全款"') WHERE id=$1`,[id]);await sys('DELETE FROM renovation_payments WHERE project_id=$1',[id]);await sys('ALTER TABLE renovation_payments ENABLE TRIGGER USER');
+ for(const f of ['renovation_follow_fulfil(uuid,text,jsonb)','_reno_follow_payments(uuid)','_reno_is_follower(uuid)'])ok((await sys(`SELECT has_function_privilege('anon','${f}','EXECUTE') v`))[0].v===false,'未登录不能用');}
 const v=await view(colleague),text=JSON.stringify(v);
 ok(v.follow.customer_phone==='60101234567'&&v.follow.customer_name==='Owner'&&v.follow.note==='等客户选花色'&&v.follow.owner_name==='Ali'&&Array.isArray(v.follow.todos),'看得到客户电话、交代、待办');
 ok(v.work_orders.length>0&&v.work_orders.some(w=>w.items.some(x=>x.name==='衣柜')),'看得到工项');
-ok(!/2400|"rate"|"net"|snapshot|payment|current_total|contract_path/.test(text),'资料里没有成交价和收款');
+ok(!/2400|"rate"|"net"|snapshot|"amount"|current_total|contract_path/.test(text),'资料里没有成交价和收款');
 for(const t of ['renovation_projects','renovation_payments','renovation_additions','renovation_audit'])ok(await count(colleague,t)===0,'直接读表也读不到：'+t);
 ok(/_reno_access/.test(fs.readFileSync('supabase/renovation_orders_migration.sql','utf8').match(/CREATE POLICY reno_files_select[\s\S]*?;/)?.[0]||''),'合同文件只给有项目权限的人');await actor(colleague);ok((await db.query('SELECT _reno_access(store_id,created_by) v FROM (SELECT $1::uuid store_id,$2::uuid created_by) x',[store,staff])).rows[0].v===false,'跟单员没有项目权限，所以合同打不开');
 ok((await sys('SELECT created_by::text c,sales_by::text s FROM renovation_projects WHERE id=$1',[id])).every(r=>r.c===staff&&r.s===staff),'负责人和业绩不变');

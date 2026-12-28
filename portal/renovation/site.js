@@ -6,7 +6,7 @@
  const URL_SB='https://csabbxiijzghooppayae.supabase.co',KEY='sb_publishable__9KY2RRSxb1excfVxBTH_Q_5HtFWxmH',BUCKET='renovation-fulfillment';
  const params=new URLSearchParams(location.search),sid=params.get('site'),token=params.get('t');
  const uuid=s=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s||'');
- const KIND={log:'工地日志',arrival:'到货点收',start:'开工',finish:'完工',inspection:'验收',issue:'问题',delay:'延误',pause:'停工'};
+ const KIND={log:'工地日志',arrival:'到货点收',start:'开工',finish:'完工',inspection:'验收',issue:'问题',delay:'延误',pause:'停工',order:'登记下单',schedule:'施工排期'};
  const REASON={factory:'工厂',owner:'业主',weather:'天气',crew:'施工方',other:'其他'};
  const STAGE={pending:'待处理',confirmed:'待下单',ordered:'已下单',arrived:'已到货',scheduled:'已排期',working:'施工中',done:'已完成'};
  // 验收节点：每个节点要拍照逐项打勾
@@ -172,7 +172,10 @@
   }
   return out.sort((a,b)=>a.date<b.date?-1:1);
  }
+ // 跟单员也能登记下单和排期；定制项要业主签了名（confirmed）才算可下单
+ const canOrder=i=>!i.issue&&(i.kind==='custom'?i.stage==='confirmed':i.kind==='stock'&&['pending','confirmed'].includes(i.stage)),canPlan=i=>!i.issue&&i.kind==='work'&&['pending','scheduled'].includes(i.stage);
  const woActs=w=>{const a=[];
+  if(site.follow&&site.project.state==='executing'){if(w.items.some(canOrder))a.push(['order','登记下单']);if(w.items.some(canPlan))a.push(['schedule','排期']);}
   if(w.items.some(i=>i.stage==='ordered'))a.push(['arrival','到货点收']);
   if(w.items.some(i=>i.kind==='work'&&['pending','scheduled'].includes(i.stage)))a.push(['start','开工']);
   if(w.items.some(i=>(['custom','stock'].includes(i.kind)&&i.stage==='arrived')||(i.kind==='work'&&i.stage==='working')))a.push(['finish','完工']);
@@ -215,13 +218,15 @@
  }
  const tabDocs=()=>`<section class="site-card"><h2>${window.HZLI?HZLI('drawing'):''}设计图纸（最新版）</h2>${(site.design||[]).length?`<div data-design>${designList()}</div>`:'<p class="sx-sub">还没有上传图纸。</p>'}</section>`;
  const tabLog=()=>`<section class="site-card"><h2>${window.HZLI?HZLI('mine'):''}最近记录</h2><ul class="site-log">${site.entries.slice(0,40).map(e=>`<li><b>${E(KIND[e.kind])}</b> · ${E(md(e.on_date))}${e.photo_count?` · 📷${e.photo_count}`:''}${e.kind==='delay'?` · ${E(REASON[e.data?.reason]||'')} ${e.data?.days||''} 天`:''}${e.kind==='inspection'?` · ${E(e.data?.milestone)} ${e.data?.pass?'通过':'不合格'}`:''}${['delay','pause'].includes(e.kind)?` · ${e.status==='confirmed'?'店长已确认':e.status==='rejected'?'店长已驳回':'等店长确认'}`:''}${e.kind==='issue'?` · ${e.status==='open'?(e.data?.rejected?'店长说没解决':'未处理'):e.status==='resolved'?'等店长确认':'已解决'}`:''}${e.note?`<br><small>${E(e.note)}</small>`:''}</li>`).join('')||'<li>还没有记录。</li>'}</ul></section>`;
- // 跟单员：客户联系方式、负责人交代、待办（下单和签字仍由负责人在整装订单里做）
+ // 跟单员：客户联系方式、负责人交代、待办、每期收了没有（不给金额）；业主签字仍由负责人在整装订单里做
+ const PAID={paid:'✓ 已收',partial:'收了一部分',review:'待财务核对',unpaid:'未收'};
  const TODO={issue:'有问题待处理',overdue_arrival:'到货已逾期',paper_review:'纸质确认单待审核',awaiting_signature:'等待业主签名',need_signature:'待发起业主签名',to_order:'待下单',arriving_soon:'3天内到货'};
  function followCard(){
   const f=site.follow;if(!f)return '';const tel=String(f.customer_phone||'').replace(/\D/g,'');
   return `<section class="site-card"><h2>客户 · ${E(f.customer_name)}</h2><p>${tel?`<a href="tel:+${tel}">+${tel}</a> · <a href="https://wa.me/${tel}" target="_blank" rel="noopener">WhatsApp</a>`:'没有电话'}</p>${f.note?`<p>交代：<ai-tr>${E(f.note)}</ai-tr></p>`:''}
    <h2>待办</h2>${f.todos?.length?`<ul>${f.todos.map(t=>`<li><b>${E(TODO[t.type]||t.type)}</b> · <ai-tr>${E(String(t.group_name||'').replace(/^增项-[0-9a-f-]{36} · ?/i,'增项 · '))}</ai-tr> · ${E(t.count)}项${t.due?` · ${E(t.due)}`:''}</li>`).join('')}</ul>`:'<p>暂时没有逾期或卡住的事。</p>'}
-   <p class="sx-sub">下单、发给业主签字由负责人${f.owner_name?` ${E(f.owner_name)} `:''}处理。</p><button type="button" class="site-back" data-giveback>不跟了，交回给负责人</button></section>`;
+   ${f.payments?.length?`<h2>收款</h2><ul>${f.payments.map(x=>`<li>${x.is_addition?'':`第 ${E(x.number)} 期 · `}<ai-tr>${E(String(x.name||'').replace(/^增项-[0-9a-f-]{36} · ?/i,'增项 · '))}</ai-tr> · <b>${PAID[x.state]||''}</b></li>`).join('')}</ul>`:''}
+   <p class="sx-sub">下单、排期、到货、开工、完工在「清单」里登记。发给业主签字由负责人${f.owner_name?` ${E(f.owner_name)} `:''}处理。</p><button type="button" class="site-back" data-giveback>不跟了，交回给负责人</button></section>`;
  }
  function render(){
   const P=site.project,t=today(),sm=summary(site),days=P.handover_on?dayDiff(t,P.handover_on):null,openN=site.entries.filter(e=>e.kind==='issue'&&e.status==='open').length;
@@ -253,6 +258,8 @@
   else if(act==='arrival')body=`<p>${E(w.group_name)}：勾选今天到的</p>${itemsFor(i=>i.stage==='ordered')}${photoBox('')}<label class="check"><input type="checkbox" data-f="bad"> 有缺件 / 破损</label><label>情况说明（有缺件或破损必填）<textarea data-f="note" rows="2"></textarea></label>`;
   else if(act==='start')body=`<p>${E(w.group_name)}：开工</p>${itemsFor(i=>i.kind==='work'&&['pending','scheduled'].includes(i.stage))}${photoBox('')}<label>说明（选填）<textarea data-f="note" rows="2"></textarea></label>`;
   else if(act==='finish')body=`<p>${E(w.group_name)}：完工</p>${itemsFor(i=>(['custom','stock'].includes(i.kind)&&i.stage==='arrived')||(i.kind==='work'&&i.stage==='working'))}${photoBox('完工')}<label>说明（选填）<textarea data-f="note" rows="2"></textarea></label>`;
+  else if(act==='order')body=`${w.assignee?'':'<p class="site-msg">这张子单还没指定执行人，请负责人先指定才能下单。</p>'}<p>${E(w.group_name)}：勾选这次下单的</p>${itemsFor(canOrder)}<label>厂家<input data-f="supplier"></label><label>厂家单号（定制必填）<input data-f="order_no"></label><label>下单日期<input type="date" data-f="ordered_on" value="${today()}"></label><label>预计到货日<input type="date" data-f="expected_on"></label>${w.items.some(i=>canOrder(i)&&i.kind==='stock')?'<label class="check"><input type="checkbox" data-f="stock_confirmed"> 现货的规格和数量已跟业主确认</label>':''}<label>说明（选填）<textarea data-f="note" rows="2"></textarea></label>`;
+  else if(act==='schedule')body=`${w.assignee?'':'<p class="site-msg">这张子单还没指定执行人，请负责人先指定才能排期。</p>'}<p>${E(w.group_name)}：勾选要排期的</p>${itemsFor(canPlan)}<label>排期日期<input type="date" data-f="on" value="${E(w.planned_start||'')}"></label>`;
   else if(act==='inspection')body=`<label>验收节点<select data-f="milestone">${Object.keys(CHECKS).map(k=>`<option>${E(k)}</option>`).join('')}</select></label><div data-checks></div>${photoBox('验收')}<label>不合格要返工什么（有不合格必填）<textarea data-f="note" rows="2"></textarea></label>`;
   else if(act==='issue')body=`${woSelect}<label>问题<textarea data-f="note" rows="2" placeholder="例如：主卧墙角瓷砖空鼓"></textarea></label><label>谁处理<input data-f="responsible" placeholder="例如：泥水师傅"></label><label>几号前处理<input type="date" data-f="due_on"></label>${photoBox('')}`;
   else if(act==='resolve'){const e=site.entries.find(x=>x.id===ds.id);body=`<p>问题：${E(e?.note)}</p>${photoBox('处理后')}<label>怎么处理的<textarea data-f="note" rows="2"></textarea></label>`;}
@@ -267,6 +274,10 @@
   const s=document.getElementById('sheet'),act=btn.dataset.submit,v=n=>s.querySelector(`[data-f="${n}"]`)?.value?.trim()||'',msg=s.querySelector('[data-sheet-msg]');
   if(busy)return;busy=true;btn.disabled=true;msg.textContent='正在上传照片…';
   try{
+   if(['order','schedule'].includes(act)){
+    const line_ids=[...s.querySelectorAll('[data-line]:checked')].map(x=>x.value);if(!line_ids.length)throw new Error('请至少勾选一项');msg.textContent='正在保存…';
+    const d=act==='order'?{supplier:v('supplier'),order_no:v('order_no'),ordered_on:v('ordered_on'),expected_on:v('expected_on'),note:v('note'),stock_confirmed:!!s.querySelector('[data-f="stock_confirmed"]')?.checked}:{on:v('on')};
+    const {data:r,error}=await sb.rpc('renovation_follow_fulfil',{p_project:site.project.id,p_action:act==='order'?'place_order':'schedule',p_data:{...d,work_order_id:btn.dataset.wo,line_ids}});if(error)throw new Error(error.message);site=r.site;render();say(`${KIND[act]}已保存`);return;}
    if(!['delay','pause'].includes(act)&&!shots.length)throw new Error(act==='resolve'?'请拍至少 1 张处理后的照片，店长要看照片确认':'请至少拍 1 张现场照片');
    const photos=[];for(const p of shots)photos.push(await upload(p));msg.textContent='正在保存…';
    const lines=[...s.querySelectorAll('[data-line]:checked')].map(x=>x.value);
