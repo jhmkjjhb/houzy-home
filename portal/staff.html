@@ -252,6 +252,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
 @media(max-width:767px){.ws{padding:16px 14px!important}.ws .ws-title{font-size:22px!important}.ws .card{border-radius:14px!important}}
 .dz-tabs{display:flex;gap:6px;margin:6px 0 14px}.dz-tabs button{border:1px solid #dce2dc;background:#fff;border-radius:999px;padding:6px 16px;font-size:13px;font-weight:600;color:#5b6a62;cursor:pointer}.dz-tabs button.on{background:var(--hz-green);border-color:var(--hz-green);color:#fff}
 /* 玫瑰配色时标志底色也换成玫瑰色 */body[data-theme=rose] img[src="/favicon.svg"]{content:url(/favicon-rose.svg)}/* 写死的绿/金改成变量：森林绿配色时跟原来一模一样，玫瑰配色时跟着变 */:root{--st-g:#1a3a2a;--st-g2:#2d5e43;--st-gold:#c8a96e;--st-on:#c8a96e}body[data-theme=rose]{--st-g:#754256;--st-g2:#9a6478;--st-gold:#b27c8e;--st-on:#f6e4ea}
+/* 侧栏大菜单：点开才显示里面的；收着时里面有待办就亮一个点 */.nav-group>summary{list-style:none}.nav-group>summary::-webkit-details-marker{display:none}.nav-group>summary::after{content:'';width:7px;height:7px;margin-left:auto;margin-right:4px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(-45deg);opacity:.6;flex:none}.nav-group[open]>summary::after{transform:rotate(45deg)}nav .nav-group>div.nav-link{margin-top:4px;padding-left:34px!important}.nav-group:not([open]):has(.nav-badge,#reg-badge:not(.hidden),#reg-badge-m:not(.hidden))>summary>span:nth-child(2)::after{content:'';display:inline-block;width:8px;height:8px;margin-left:8px;border-radius:50%;background:var(--hz-gold);vertical-align:middle}
 /* 侧栏图标：和财务同一套简洁符号 */.nav-ico{display:inline-flex;width:20px;height:20px;flex:0 0 20px;align-items:center;justify-content:center;opacity:.95}.nav-ico svg{width:20px;height:20px}
 #sidebar,#mobile-overlay{--li-acc:#c8a96e}body[data-theme=rose] #sidebar,body[data-theme=rose] #mobile-overlay{--li-acc:#e0b7c3}
 .st-dock{--li-acc:#b8935a}body[data-theme=rose] .st-dock{--li-acc:#b27c8e}.st-dock .ic{display:inline-flex;align-items:center;justify-content:center;height:26px}.st-dock .ic svg{width:22px;height:22px}
@@ -293,22 +294,28 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
       <div class="nav-link" onclick="openAllOrders();toggleMobileMenu()"><span class="nav-ico" data-li="orders" aria-hidden="true"></span><span data-i18n="nav_orders">订单管理</span></div>
       <div class="nav-link" onclick="goto('create');toggleMobileMenu()"><span class="nav-ico" data-li="create" aria-hidden="true"></span><span data-i18n="nav_new">新建订单</span></div>
       <div class="nav-link" onclick="goto('customers');toggleMobileMenu()"><span class="nav-ico" data-li="customers" aria-hidden="true"></span><span data-i18n="nav_customers">客户管理</span></div>
+      <details class="nav-group" data-group="tools"><summary class="nav-link"><span class="nav-ico" data-li="quote" aria-hidden="true"></span><span>销售工具</span></summary>
       <div class="nav-link" onclick="location.href='quote-v2.html'"><span class="nav-ico" data-li="quote" aria-hidden="true"></span><span>整装报价器</span></div>
-      <div class="nav-link" onclick="location.href='coupon.html'"><span class="nav-ico" data-li="registrations" aria-hidden="true"></span><span>体验券核销</span></div>
       <div class="nav-link" onclick="location.href='package-specs.html'"><span class="nav-ico" data-li="drawing" aria-hidden="true"></span><span>套餐规格</span></div>
+      <div class="nav-link" onclick="location.href='coupon.html'"><span class="nav-ico" data-li="registrations" aria-hidden="true"></span><span>体验券核销</span></div>
+      </details>
       <div class="nav-link" onclick="location.href='finance.html'"><span class="nav-ico" data-li="finance" aria-hidden="true"></span><span>财务 · 请款</span></div>
       <div class="nav-link hidden" id="nav-recon-m" onclick="location.href='finance.html?tab=recon'"><span class="nav-ico" data-li="recon" aria-hidden="true"></span><span>收款对账</span></div>
+      <details class="nav-group" data-group="site"><summary class="nav-link"><span class="nav-ico" data-li="site" aria-hidden="true"></span><span>工地与日程</span></summary>
       <div class="nav-link" onclick="location.href='site-feed.html'"><span class="nav-ico" data-li="feed" aria-hidden="true"></span><span>工地动态</span></div>
       <div class="nav-link" onclick="location.href='work-calendar.html'"><span class="nav-ico" data-li="month" aria-hidden="true"></span><span>工作日历</span></div>
       <div class="nav-link hidden" id="nav-site-m" onclick="location.href='renovation-site.html'"><span class="nav-ico" data-li="site" aria-hidden="true"></span><span>我的工地（监理）</span></div>
-      <div class="nav-sec hidden admin-nav" data-perm="pricing">经营</div>
+      </details>
+      <details class="nav-group hidden admin-nav" data-group="biz" data-perm="pricing"><summary class="nav-link"><span class="nav-ico" data-li="reports" aria-hidden="true"></span><span>经营</span></summary>
       <div class="nav-link hidden admin-nav" data-perm="pricing" onclick="goto('pricing');toggleMobileMenu()"><span class="nav-ico" data-li="pricing" aria-hidden="true"></span><span>商品价目</span></div>
       <div class="nav-link hidden admin-nav" data-perm="designers" onclick="goto('designers');toggleMobileMenu()"><span class="nav-ico" data-li="designer" aria-hidden="true"></span><span>设计师（档案 · 对账）</span></div>
       <div class="nav-link hidden admin-nav" data-perm="reports" onclick="goto('reports');toggleMobileMenu()"><span class="nav-ico" data-li="reports" aria-hidden="true"></span><span>经营报表</span></div>
       <div class="nav-link hidden admin-nav" data-perm="ads" onclick="location.href='ads.html'"><span class="nav-ico" data-li="inquiry" aria-hidden="true"></span><span>广告看板</span></div>
-      <div class="nav-sec hidden admin-nav" data-perm="registrations">管理</div>
+      </details>
+      <details class="nav-group hidden admin-nav" data-group="admin" data-perm="registrations"><summary class="nav-link"><span class="nav-ico" data-li="users" aria-hidden="true"></span><span>管理</span></summary>
       <div class="nav-link hidden admin-nav" data-perm="registrations" onclick="goto('registrations');toggleMobileMenu()"><span class="nav-ico" data-li="registrations" aria-hidden="true"></span><span>注册审核</span><span id="reg-badge-m" class="hidden ml-1 bg-red-500 text-white text-xs rounded-full px-1.5">0</span></div>
       <div class="nav-link hidden admin-nav" data-perm="users" onclick="goto('users');toggleMobileMenu()"><span class="nav-ico" data-li="users" aria-hidden="true"></span><span>用户管理</span></div>
+      </details>
       <!-- Language selector -->
       <div class="relative mt-2">
         <button onclick="toggleMobileLangDrop()" class="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-xs text-gray-400 hover:bg-white/10 hover:text-white transition">
@@ -364,17 +371,20 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
       <div class="nav-link" id="nav-customers" onclick="goto('customers')"><span class="nav-ico" data-li="customers" aria-hidden="true"></span>
         <span data-i18n="nav_customers">客户管理</span>
       </div>
+      <details class="nav-group" data-group="tools"><summary class="nav-link"><span class="nav-ico" data-li="quote" aria-hidden="true"></span><span>销售工具</span></summary>
       <div class="nav-link" id="nav-quote-tool" onclick="location.href='quote-v2.html'"><span class="nav-ico" data-li="quote" aria-hidden="true"></span>
         <span>整装报价器</span>
       </div>
-      <div class="nav-link" onclick="location.href='coupon.html'"><span class="nav-ico" data-li="registrations" aria-hidden="true"></span><span>体验券核销</span></div>
       <div class="nav-link" onclick="location.href='package-specs.html'"><span class="nav-ico" data-li="drawing" aria-hidden="true"></span><span>套餐规格</span></div>
+      <div class="nav-link" onclick="location.href='coupon.html'"><span class="nav-ico" data-li="registrations" aria-hidden="true"></span><span>体验券核销</span></div>
+      </details>
       <div class="nav-link" id="nav-finance" onclick="location.href='finance.html'"><span class="nav-ico" data-li="finance" aria-hidden="true"></span>
         <span>财务 · 请款</span>
       </div>
       <div class="nav-link hidden" id="nav-recon" onclick="location.href='finance.html?tab=recon'"><span class="nav-ico" data-li="recon" aria-hidden="true"></span>
         <span>收款对账</span>
       </div>
+      <details class="nav-group" data-group="site"><summary class="nav-link"><span class="nav-ico" data-li="site" aria-hidden="true"></span><span>工地与日程</span></summary>
       <div class="nav-link" id="nav-site-feed" onclick="location.href='site-feed.html'"><span class="nav-ico" data-li="feed" aria-hidden="true"></span>
         <span>工地动态</span>
       </div>
@@ -384,7 +394,8 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
       <div class="nav-link hidden" id="nav-site" onclick="location.href='renovation-site.html'"><span class="nav-ico" data-li="site" aria-hidden="true"></span>
         <span>我的工地（监理）</span>
       </div>
-      <div class="nav-sec hidden admin-nav" data-perm="pricing">经营</div>
+      </details>
+      <details class="nav-group hidden admin-nav" data-group="biz" data-perm="pricing"><summary class="nav-link"><span class="nav-ico" data-li="reports" aria-hidden="true"></span><span>经营</span></summary>
       <div class="nav-link hidden admin-nav" id="nav-pricing" data-perm="pricing" onclick="goto('pricing')"><span class="nav-ico" data-li="pricing" aria-hidden="true"></span>
         <span>商品价目</span>
       </div>
@@ -397,13 +408,15 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
       <div class="nav-link hidden admin-nav" id="nav-ads" data-perm="ads" onclick="location.href='ads.html'"><span class="nav-ico" data-li="inquiry" aria-hidden="true"></span>
         <span>广告看板</span>
       </div>
-      <div class="nav-sec hidden admin-nav" data-perm="registrations">管理</div>
+      </details>
+      <details class="nav-group hidden admin-nav" data-group="admin" data-perm="registrations"><summary class="nav-link"><span class="nav-ico" data-li="users" aria-hidden="true"></span><span>管理</span></summary>
       <div class="nav-link hidden admin-nav" id="nav-registrations" data-perm="registrations" onclick="goto('registrations')"><span class="nav-ico" data-li="registrations" aria-hidden="true"></span>
         <span>注册审核</span><span id="reg-badge" class="hidden ml-1 bg-red-500 text-white text-xs rounded-full px-1.5">0</span>
       </div>
       <div class="nav-link hidden admin-nav" id="nav-users" data-perm="users" onclick="goto('users')"><span class="nav-ico" data-li="users" aria-hidden="true"></span>
         <span>用户管理</span>
       </div>
+      </details>
     </nav>
 
     <!-- User info + Language picker -->
@@ -1161,7 +1174,7 @@ body[data-theme=rose] .bg-gc{background-color:#faf7f8!important}body[data-theme=
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-<script src="staff-greeting.js?v=20261228b"></script><script defer src="pull-refresh.js?v=20261228"></script><script src="ui-lang.js?v=20261224e"></script><script src="assistant.js?v=20261228"></script><script src="staff-i18n-more.js?v=20261223c"></script><script src="staff-i18n-phrases.js?v=ai-20261228"></script>
+<script src="staff-greeting.js?v=20261228b"></script><script defer src="pull-refresh.js?v=20261228"></script><script src="ui-lang.js?v=20261224e"></script><script src="assistant.js?v=20261228"></script><script src="staff-i18n-more.js?v=20261223c"></script><script src="staff-i18n-phrases.js?v=menu-20261228"></script>
 <script src="renovation/store-performance.js?v=store-performance-20261025"></script><script src="renovation/order-list.js?v=follow-20261228"></script>
 <script>
 // Excel、PDF、扫码这几个大工具很少用，用到时才下载，不拖慢打开后台
@@ -2714,6 +2727,12 @@ function saveStaffCache() {
     localStorage.setItem(STAFF_CACHE, JSON.stringify({ uid: profile.id, at: Date.now(), profile, stores, orders: allOrders, referrers, reno: RenoOrderList.projects }));
   } catch (e) { try { localStorage.removeItem(STAFF_CACHE); } catch (e2) {} }
 }
+// 大菜单开着还是收着，记在这台设备；电脑和手机菜单一起
+document.querySelectorAll('.nav-group').forEach(g => {
+  const key = 'houzy-nav-' + g.dataset.group;
+  try { g.open = localStorage.getItem(key) === '1'; } catch (e) {}
+  g.addEventListener('toggle', () => { try { localStorage.setItem(key, g.open ? '1' : '0'); } catch (e) {} document.querySelectorAll(`.nav-group[data-group="${g.dataset.group}"]`).forEach(x => { if (x.open !== g.open) x.open = g.open; }); });
+});
 function unlockNav() {
   [['registrations','nav_registrations'],['users','nav_users'],['pricing','nav_pricing'],['designers','nav_designers'],['settle','nav_settle'],['reports','nav_reports'],['ads','nav_ads']].forEach(([perm, key]) => {
     document.querySelectorAll(`.admin-nav[data-perm="${perm}"]`).forEach(el => { if (canDo(FIELD_MIN_LEVEL[key])) el.classList.remove('hidden'); });
@@ -3051,6 +3070,7 @@ function goto(view) {
     document.getElementById('nav-' + n)?.classList.toggle('active', n === curNav);
     document.querySelector(`.st-dock [data-dock="${n}"]`)?.classList.toggle('on', n === curNav);
   });
+  document.querySelectorAll('#sidebar .nav-group .nav-link.active').forEach(x => { x.closest('details').open = true; });   // 当前页在大菜单里就打开它
   if (view === 'dashboard') renderDashboard();
   if (view === 'dashboard') loadToday();
   if (view === 'orders') filterOrders();
