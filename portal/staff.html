@@ -6167,16 +6167,18 @@ function facWaited(iso) {
   const h = Math.floor((Date.now() - new Date(iso)) / 36e5);
   return h >= 24 ? `已等 ${Math.floor(h / 24)} 天` : h >= 1 ? `已等 ${h} 小时` : '刚刚';
 }
+// 发工厂链接：店长及以上，或这张单的跟单员；审核和代为开工仍只有店长
+const facCanSend = o => canDo(2) || (!!o.follower_id && o.follower_id === profile?.id);
 function renderFactoryLink(o, sid, sup, l) {
-  const edit = canDo(2), box = 'mt-2 pt-2 border-t border-gray-100', B = 'px-3 py-1.5 text-xs font-semibold rounded-lg ';
+  const edit = canDo(2), send = facCanSend(o), box = 'mt-2 pt-2 border-t border-gray-100', B = 'px-3 py-1.5 text-xs font-semibold rounded-lg ';
   const form = (d) => `
       <label class="flex items-center gap-2 text-sm mb-2"><input type="checkbox" id="fl-dwg-${sid}" ${d?.needs_drawing === false ? '' : 'checked'}> 这批货要先审核图纸（现成产品可以不勾）</label>
       <label class="block text-xs text-gray-500 mb-2">交货日期<input type="date" id="fl-due-${sid}" class="fac-in" value="${escHtml(d?.due_on || '')}"></label>
       <label class="block text-xs text-gray-500 mb-2">给工厂的说明（工厂看得到，不要写价钱和客户资料）<textarea id="fl-note-${sid}" class="fac-in" rows="2" maxlength="500">${escHtml(d?.note || '')}</textarea></label>`;
   if (!l) {
     if (['draft', 'pending_payment', 'shipped', 'in_transit', 'arrived', 'installing', 'after_sales'].includes(o.status)) return '';
-    return edit ? `<div class="${box}"><div class="text-sm font-semibold mb-2">工厂链接（对方不用登录）</div>${form()}<button type="button" onclick="facSave('${o.id}','${sid}',this)" class="${B}bg-hg text-white">生成工厂链接</button></div>`
-      : `<div class="${box} text-xs text-gray-500">还没发工厂链接，请店长来发。</div>`;
+    return send ? `<div class="${box}"><div class="text-sm font-semibold mb-2">工厂链接（对方不用登录）</div>${form()}<button type="button" onclick="facSave('${o.id}','${sid}',this)" class="${B}bg-hg text-white">生成工厂链接</button></div>`
+      : `<div class="${box} text-xs text-gray-500">还没发工厂链接，请店长或跟单员来发。</div>`;
   }
   const st = FAC_STATE[l.state]; if (!st) return '';
   const ev = l.events || [], last = k => ev.filter(e => e.kind === k).at(-1);
@@ -6194,24 +6196,24 @@ function renderFactoryLink(o, sid, sup, l) {
         ${edit ? `<textarea id="fl-rv-${rv.id}" class="fac-in mt-2" rows="2" maxlength="500" placeholder="退回时写清楚要改哪里"></textarea>
         <div class="flex gap-2 mt-2"><button type="button" onclick="facReview('${o.id}','${rv.id}',true,this)" class="${B}bg-hg text-white">通过</button><button type="button" onclick="facReview('${o.id}','${rv.id}',false,this)" class="${B}border border-red-300 text-red-600">退回修改</button></div>` : '<div class="text-xs text-gray-500 mt-2">等店长审核。</div>'}
       </div>` : ''}
-      ${edit && l.token ? `<div class="flex flex-wrap gap-2 mt-2">
+      ${send && l.token ? `<div class="flex flex-wrap gap-2 mt-2">
         ${l.state !== 'shipped' ? `<button type="button" onclick="facSend('${sid}','wa')" class="${B}bg-hg text-white">发链接 WhatsApp</button><button type="button" onclick="facSend('${sid}','copy',this)" class="${B}border border-hg text-hg">复制文字和链接</button>` : ''}
         ${l.expired ? '' : `<a href="${facUrl(l.token)}" target="_blank" rel="noopener" class="${B}text-gray-600 underline">打开工厂用的页面（只看，不要提交）</a>`}
       </div>` : ''}
-      ${edit && l.code && l.state !== 'shipped' ? `<div class="mt-2 rounded-lg px-3 py-2 text-sm" style="background:#f3f4f1">
+      ${send && l.code && l.state !== 'shipped' ? `<div class="mt-2 rounded-lg px-3 py-2 text-sm" style="background:#f3f4f1">
         ${l.locked ? '<b class="text-red-600">验证码输错 8 次，链接已锁。请在下面点「换新链接」。</b>' : `验证码 <b class="font-mono" style="font-size:18px;letter-spacing:.12em">${escHtml(l.code)}</b><span class="text-xs text-gray-600"> · ${l.devices ? `已有 ${l.devices} 部手机验证过` : '还没有手机验证过'}</span>
         <div class="text-xs text-gray-600 mt-1">链接和验证码分开发，只发给工厂负责人本人。</div>
         <div class="flex flex-wrap gap-2 mt-2"><button type="button" onclick="facSend('${sid}','wa',this,'code')" class="${B}border border-hg text-hg">发验证码 WhatsApp</button><button type="button" onclick="facSend('${sid}','copy',this,'code')" class="${B}border border-hg text-hg">复制验证码</button></div>`}
       </div>
       <span hidden data-fac-code="${sid}" data-phone="${escHtml(String(l.phone || '').replace(/\D/g, ''))}">${escHtml(`【HOUZY HOME】订单 ${o.order_no} 的验证码：${l.code}\n只给你本人使用，请不要转发。`)}</span>` : ''}
-      ${l.state === 'shipped' && edit ? `<div class="text-xs text-gray-600 mt-2">${l.expired ? '发货已满 30 天，工厂链接已自动失效。' : '发货满 30 天后，工厂链接自动失效。'}</div>` : ''}
+      ${l.state === 'shipped' && send ? `<div class="text-xs text-gray-600 mt-2">${l.expired ? '发货已满 30 天，工厂链接已自动失效。' : '发货满 30 天后，工厂链接自动失效。'}</div>` : ''}
       ${hist.length ? `<details class="mt-2 text-xs"><summary class="cursor-pointer text-gray-600 py-1">工厂记录（${hist.length}）</summary>${hist.map(e => `<div class="py-2 border-t border-gray-100">${fmtDateTime(e.created_at)} · ${KIND[e.kind] || ''}${e.signer ? ` · ${escHtml(e.signer)}` : ''}${e.review ? ` · ${{ pending: '待审核', approved: '已通过', returned: '已退回' }[e.review]}` : ''}${e.note ? `<div data-ai-tr>${escHtml(e.note)}</div>` : ''}${e.review_note ? `<div class="text-red-600">审核意见：<span data-ai-tr>${escHtml(e.review_note)}</span></div>` : ''}${facSign(e.strokes)}${e.files?.length ? facThumbs(e.files) : ''}</div>`).join('')}</details>` : ''}
-      ${edit && l.state !== 'shipped' ? `<details class="mt-1 text-xs"><summary class="cursor-pointer text-gray-600 py-1">改交货日期 / 换链接 / 其他</summary><div class="pt-2">${form(l)}
+      ${send && l.state !== 'shipped' ? `<details class="mt-1 text-xs"><summary class="cursor-pointer text-gray-600 py-1">改交货日期 / 换链接 / 其他</summary><div class="pt-2">${form(l)}
         <div class="flex flex-wrap gap-2"><button type="button" onclick="facSave('${o.id}','${sid}',this)" class="${B}border border-hg text-hg">保存</button>
         <button type="button" onclick="facManage('${o.id}','${l.id}','renew')" class="${B}border border-gray-300 text-gray-600">换新链接</button>
-        ${l.state === 'accept' ? `<button type="button" onclick="facManage('${o.id}','${l.id}','start')" class="${B}border border-gray-300 text-gray-600">工厂没法签名，代为开始</button>` : ''}
-        ${l.state === 'customer_wait' ? `<button type="button" onclick="facManage('${o.id}','${l.id}','skip_customer')" class="${B}border border-gray-300 text-gray-600">不等客户，直接生产</button>` : ''}</div></div></details>` : ''}
-      ${edit && l.token ? `<span hidden data-fac-msg="${sid}" data-phone="${escHtml(String(l.phone || '').replace(/\D/g, ''))}">${escHtml(`【HOUZY HOME】订单 ${o.order_no}\n${st[3] || '请点链接查看订单进度'}。\n${facUrl(l.token)}`)}</span>` : ''}
+        ${edit && l.state === 'accept' ? `<button type="button" onclick="facManage('${o.id}','${l.id}','start')" class="${B}border border-gray-300 text-gray-600">工厂没法签名，代为开始</button>` : ''}
+        ${edit && l.state === 'customer_wait' ? `<button type="button" onclick="facManage('${o.id}','${l.id}','skip_customer')" class="${B}border border-gray-300 text-gray-600">不等客户，直接生产</button>` : ''}</div></div></details>` : ''}
+      ${send && l.token ? `<span hidden data-fac-msg="${sid}" data-phone="${escHtml(String(l.phone || '').replace(/\D/g, ''))}">${escHtml(`【HOUZY HOME】订单 ${o.order_no}\n${st[3] || '请点链接查看订单进度'}。\n${facUrl(l.token)}`)}</span>` : ''}
     </div>`;
 }
 async function _facCall(orderId, fn, args, btn) {
@@ -6379,7 +6381,7 @@ function renderNextStepCard(o, items, supList) {
       ${steps.map(s => `<div class="mt-1">${s}</div>`).join('')}
       ${noSup.length || waitFac.length ? '<div class="text-xs mt-1" style="color:#5b6b60">每家工厂都签名接单后，订单会自动变成「生产中」。</div>' : ''}
       ${(noSup.length && canPick) || waitOut.length ? `<button type="button" onclick="goItemsFold()" class="mt-2 px-4 py-1.5 bg-hg text-white text-sm font-semibold rounded-lg">${noSup.length && canPick ? '去选工厂' : '去出库'}</button>` : ''}
-      ${waitFac.length && canDo(2) ? '<button type="button" onclick="goItemsFold(\'suppliers\')" class="mt-2 px-4 py-1.5 bg-hg text-white text-sm font-semibold rounded-lg">去发工厂链接</button>' : ''}
+      ${waitFac.length && facCanSend(o) ? '<button type="button" onclick="goItemsFold(\'suppliers\')" class="mt-2 px-4 py-1.5 bg-hg text-white text-sm font-semibold rounded-lg">去发工厂链接</button>' : ''}
     </div>`;
 }
 function goItemsFold(key = 'items') {
