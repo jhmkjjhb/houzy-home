@@ -3759,7 +3759,7 @@ function addItemRow(data = {}) {
       </div>
       <div>
         <input type="text" id="item-spec-${id}" value="${data.model_spec||''}"
-               placeholder="${t('oi_ph_spec')}" class="input text-sm w-full">
+               placeholder="${t('oi_ph_spec')}" oninput="calcItemSpecArea(${id})" class="input text-sm w-full">
       </div>
       <div>
         <input type="number" id="item-qty-${id}" value="${data.bundle ? (data.quantity||'') : (data.quantity||1)}"
@@ -3832,6 +3832,43 @@ function _skippedBundleRow(row) {
 
 // 单位换算：米/延米/尺 之间、平方米/平方尺 之间切换时，数量和单价一起换算，小计不变（1 呎（英尺）= 0.3048 米，1 平方英尺 = 0.0929 平方米）
 const UNIT_TO_BASE = { '米':['m',1], '延米':['m',1], '尺':['m',0.3048], '平方米':['m2',1], '平方尺':['m2',0.09290304] };
+// 规格里写了「宽 × 高」（可写 mm/cm/m/尺，后面可再写「× 4 片」），单位是平方尺/平方米时，数量自动算成面积。
+// 没写单位的，两个数都 ≥100 才当 mm；第三个数 ≤50mm 当厚度；看不准就不算，不动已填的数量。
+const SIZE_UNIT_M = { mm:0.001, 毫米:0.001, cm:0.01, 厘米:0.01, 公分:0.01, m:1, 米:1, ft:0.3048, 尺:0.3048, 呎:0.3048, "'":0.3048, inch:0.0254, in:0.0254, '"':0.0254 };
+function specAreaM2(spec) {
+  const u0 = `(?:mm|毫米|cm|厘米|公分|m(?![a-z])|米|ft|尺(?!寸)|呎|'|inch|in(?![a-z])|")`, u = `(${u0})?`, n = `(\\d+(?:\\.\\d+)?)\\s*${u}`, x = `\\s*[whld宽高长深厚:：]{0,2}\\s*[×x*＊✕]\\s*[whld宽高长深厚:：]{0,2}\\s*`;
+  let str = String(spec || '').toLowerCase().replace(/[’′]/g, "'").replace(/[”″]/g, '"').replace(/(\d),(?=\d{3}(?!\d))/g, '$1'), pcs = 1;
+  str = str.replace(/\s*[×x*＊✕]\s*(\d+)\s*(?:片|块|件|扇|樘|个|套|pcs?)(?![a-z])/, (_, c) => { pcs = Number(c); return ' '; });
+  const all = [...str.matchAll(new RegExp(`(?<![\\d.]|['尺呎]\\s?)${n}${x}${n}(?:${x}${n})?(?!\\.?\\d|\\s*[×x*＊✕]\\s*\\d|\\s*\\d+\\s*(?:"|in)|\\s*${u0})`, 'g'))];
+  if (all.length !== 1 || !(pcs > 0)) return 0;   // 写了几个尺寸，不知道按哪个算
+  const m = all[0], last = m[6] || m[4] || m[2] || (Number(m[1]) >= 100 && Number(m[3]) >= 100 ? 'mm' : '');
+  if (!last || (m[5] && !m[6] && m[4])) return 0;   // 「450 × 555 mm × 3」分不清是厚度还是片数
+  const w = m[1] * SIZE_UNIT_M[m[2] || last], h = m[3] * SIZE_UNIT_M[m[4] || last], d = m[5] ? m[5] * SIZE_UNIT_M[m[6] || last] : 0;
+  return w > 0 && h > 0 && w <= 30 && h <= 30 && d <= 0.0501 ? w * h * pcs : 0;
+}
+const specAreaQty = (spec, unit) => { const a = UNIT_TO_BASE[unit]?.[0] === 'm2' ? specAreaM2(spec) : 0; return a ? Math.max(0.01, +(a / UNIT_TO_BASE[unit][1]).toFixed(2)) : 0; };
+const specAreaHint = (spec, unit) => specAreaQty(spec, unit) ? `${String(spec).trim()} = ${specAreaQty(spec, '平方尺')} ${t('u_平方尺')} = ${specAreaQty(spec, '平方米')} ${t('u_平方米')}` : '';
+// 开单页的商品行
+function calcItemSpecArea(id) {
+  const v = k => document.getElementById(`item-${k}-${id}`), q = specAreaQty(v('spec').value, v('unit').value);
+  v('unit-hint').textContent = specAreaHint(v('spec').value, v('unit').value);
+  if (q) { v('qty').value = q; calcItemRow(id); updateItemSaveCount(); }
+}
+// 订单详情的商品明细：改规格或单位时重算；平方尺 ↔ 平方米 单价也一起换算，小计不变
+function calcEditItemArea(el) {
+  const f = k => document.querySelector(`[data-item-id="${CSS.escape(el.dataset.itemId)}"][data-field="${k}"]`);
+  const spec = f('model_spec'), unit = f('unit'), qty = f('quantity'), price = f('unit_price');
+  if (!spec || !unit || !qty) return;
+  const q = specAreaQty(spec.value, unit.value), from = UNIT_TO_BASE[unit.dataset.prev], to = UNIT_TO_BASE[unit.value];
+  if (q) {
+    qty.value = q;
+    if (el === unit && from?.[0] === 'm2' && from[1] !== to[1] && Number(price?.value) > 0) price.value = +(price.value * to[1] / from[1]).toFixed(2);
+  }
+  unit.dataset.prev = unit.value;
+  const hint = document.querySelector(`[data-item-area="${CSS.escape(el.dataset.itemId)}"]`);
+  if (hint) hint.textContent = specAreaHint(spec.value, unit.value);
+  updateOrderItemPreview(el.dataset.itemId);
+}
 function convertItemUnit(id) {
   const sel = document.getElementById('item-unit-' + id), from = UNIT_TO_BASE[sel.dataset.prev], to = UNIT_TO_BASE[sel.value];
   const qEl = document.getElementById('item-qty-' + id), pEl = document.getElementById('item-price-' + id), hint = document.getElementById('item-unit-hint-' + id);
@@ -3841,7 +3878,7 @@ function convertItemUnit(id) {
     if (p > 0) pEl.value = +(p / k).toFixed(2);
     if (hint) hint.textContent = (q > 0 ? `${q} ${t('u_' + sel.dataset.prev)} = ${qEl.value} ${t('u_' + sel.value)}` : '') + (p > 0 ? `；单价 ${p} → ${pEl.value}` : '');
     calcItemRow(id);
-  } else if (hint) hint.textContent = '';
+  } else { if (hint) hint.textContent = ''; calcItemSpecArea(id); }
   sel.dataset.prev = sel.value;
 }
 
@@ -6408,7 +6445,7 @@ function renderItemsCard(items, o, supList) {
           ${itemInfo(item)}
         </td>
         <td data-label="型号规格" class="py-2 pr-3 text-xs text-gray-500">${canEditItems ? `<input class="item-edit-field" data-item-id="${item.id}" data-field="model_spec" value="${escHtml(item.model_spec||'')}" aria-label="型号规格">${itemTr(item.model_spec)}` : escHtml(item.model_spec||'—')}</td>
-        <td data-label="数量" class="py-2 pr-3 text-sm text-center whitespace-nowrap">${canEditItems ? `<div class="item-qty-wrap"><input class="item-edit-field item-calc-input" data-item-id="${item.id}" data-field="quantity" type="number" min="0" step="0.01" value="${Number(item.quantity)||0}" aria-label="数量"><select class="item-edit-unit item-calc-input" data-item-id="${item.id}" data-field="unit" aria-label="单位">${['尺','平方尺','延尺','平方米','米','件','套','项','个','片','箱'].map(u=>`<option ${u===(item.unit||'项')?'selected':''}>${u}</option>`).join('')}</select></div>` : `${item.quantity} ${escHtml(item.unit||'')}`}</td>
+        <td data-label="数量" class="py-2 pr-3 text-sm text-center whitespace-nowrap">${canEditItems ? `<div class="item-qty-wrap"><input class="item-edit-field item-calc-input" data-item-id="${item.id}" data-field="quantity" type="number" min="0" step="0.01" value="${Number(item.quantity)||0}" aria-label="数量"><select class="item-edit-unit item-calc-input" data-item-id="${item.id}" data-field="unit" data-prev="${escHtml(item.unit||'项')}" aria-label="单位">${['尺','平方尺','延尺','平方米','米','件','套','项','个','片','箱'].map(u=>`<option ${u===(item.unit||'项')?'selected':''}>${u}</option>`).join('')}</select></div><div class="text-xs text-gray-500" style="white-space:normal;text-align:left" data-item-area="${item.id}">${escHtml(specAreaHint(item.model_spec,item.unit))}</div>` : `${item.quantity} ${escHtml(item.unit||'')}`}</td>
         ${isSupplier ? '' : `
           <td data-label="单价" class="py-2 pr-3 text-sm text-right whitespace-nowrap">${canEditItems ? `<input class="item-edit-field item-calc-input item-price-input" data-item-id="${item.id}" data-field="unit_price" type="number" min="0" step="0.01" value="${Number(item.unit_price)||0}" aria-label="单价">` : fmtAmt(item.unit_price,currency)}</td>
           <td data-label="小计" class="py-2 pr-3 text-sm text-right font-medium text-hg whitespace-nowrap"><span data-item-subtotal="${item.id}">${fmtAmt(sub,currency)}</span>${canEditItems ? `<button type="button" class="item-delete-btn" onclick="deleteOrderItem('${o.id}','${item.id}')" aria-label="删除商品">删除</button>` : ''}</td>
@@ -6784,7 +6821,8 @@ async function recalculateOrderItemsAmount(orderId, order) {
   if (rec?.length) await _recalcPaymentStatus(orderId);
 }
 
-document.addEventListener('input', ev => { const el=ev.target.closest?.('.item-calc-input'); if(el) updateOrderItemPreview(el.dataset.itemId); });
+document.addEventListener('input', ev => { const el=ev.target.closest?.('.item-calc-input'); if(el) updateOrderItemPreview(el.dataset.itemId);
+  if (ev.target.matches?.('.item-edit-field[data-field="model_spec"],.item-edit-unit')) calcEditItemArea(ev.target); });
 
 // 「一次选好工厂」：填同类、还没派过的；手动选过的不动，改主意重选会跟着换
 function fillItemSuppliers(bulk) {
