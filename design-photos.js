@@ -11,9 +11,9 @@
   var C = '/images/cases/', CASES = [
     { id: 'nq', kind: 'case', name: 'The Novelty Qaseh', photos: [['the-novelty-qaseh/NQ-02-living-room', 'living'], ['the-novelty-qaseh/NQ-01-living-entrance', 'living'], ['the-novelty-qaseh/NQ-03-dining-room', 'dining'], ['the-novelty-qaseh/NQ-04-dry-kitchen', 'kitchen'], ['the-novelty-qaseh/NQ-05-wet-kitchen', 'wet'], ['the-novelty-qaseh/NQ-06-study', 'study'], ['the-novelty-qaseh/NQ-07-bedroom-black', 'bed'], ['the-novelty-qaseh/NQ-08-wardrobe', 'ward'], ['the-novelty-qaseh/NQ-09-bedroom-beige', 'bed'], ['the-novelty-qaseh/NQ-10-bedroom-blue', 'bed'], ['the-novelty-qaseh/NQ-11-bedroom-arches', 'bed']] },
     { id: 'seg', kind: 'done', name: 'Setia Eco Gardens', photos: ['outside', 'living', 'living', 'dining', 'living', 'living', 'dining', 'kitchen', 'kitchen', 'bed', 'bed', 'bed', 'ward', 'bath', 'living', 'living'].map(function (r, i) { return ['detached-house/DH-' + (i < 9 ? '0' : '') + (i + 1), r]; }) }];
-  // 装修金额（马币）：老板给了、对过才写，名字要跟项目名一字不差；没有写的项目不出现金额。ABOUT 里的写「类似风格预算约」，不是那一间的造价
+  // 装修金额（马币）：老板给了、对过才写，名字要跟项目名一字不差；没有写的项目不出现金额。ABOUT 里的写「同款风格装修」，是做同样风格的价钱，不是那一间的造价
   var COST = { 'Setia Eco Gardens': 660000, 'The Novelty Qaseh': 185000, 'East Ledang 独栋': 360000 }, ABOUT = { 'The Novelty Qaseh': 1 };
-  var cost = function (s) { var n = COST[s.name], w = ABOUT[s.name] ? { 'zh-CN': '类似风格预算约', 'zh-TW': '類似風格預算約', en: 'Similar style, budget about', ms: 'Gaya serupa, bajet sekitar', th: 'สไตล์คล้ายกัน งบประมาณราว' } : { 'zh-CN': '装修', 'zh-TW': '裝修', en: 'Renovation', ms: 'Kos ubah suai', th: 'ค่ารีโนเวท' }; return n ? (w[document.documentElement.lang] || w.en) + ' RM\u00a0' + String(n).replace(/\B(?=(\d{3})+$)/g, ',') : ''; };
+  var cost = function (s) { var n = COST[s.name], w = ABOUT[s.name] ? { 'zh-CN': '同款风格装修', 'zh-TW': '同款風格裝修', en: 'Renovation in this style', ms: 'Ubah suai gaya serupa', th: 'ค่ารีโนเวทสไตล์เดียวกัน' } : { 'zh-CN': '装修', 'zh-TW': '裝修', en: 'Renovation', ms: 'Kos ubah suai', th: 'ค่ารีโนเวท' }; return n ? (w[document.documentElement.lang] || w.en) + ' RM\u00a0' + String(n).replace(/\B(?=(\d{3})+$)/g, ',') : ''; };
 
   CASES.reverse();   // 老板确认过的 Setia Eco Gardens 先出来
   CASES.forEach(function (c) { c.photos = c.photos.map(function (p) { return { src: C + p[0] + '.webp', room: p[1], note: '' }; }); });
