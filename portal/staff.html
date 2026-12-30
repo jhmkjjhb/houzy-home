@@ -139,7 +139,7 @@
   .item-edit-field:focus,.item-edit-unit:focus {outline:2px solid #b2925b;outline-offset:1px;}
   .item-qty-wrap {display:flex;gap:5px;min-width:120px;}
   .item-qty-wrap input {width:78px;}
-  .item-qty-wrap select {width:90px;}
+  .item-qty-wrap select {width:118px;}
   .item-price-input {width:112px;text-align:right;}
   .item-delete-btn {display:block;margin:5px 0 0 auto;border:0;background:none;color:#a34841;font-size:11px;text-decoration:underline;cursor:pointer;}
   .items-live-total {color:#173b2b;font-size:13px;white-space:nowrap;}
@@ -197,6 +197,8 @@
     .ow-main .fold[data-fold-key="items"] tbody tr:first-child {border-top:0;}
     .ow-main .fold[data-fold-key="items"] tbody td {display:block;min-width:0;padding:0!important;border:0!important;text-align:left!important;white-space:normal!important;font-size:12px;}
     .item-price-input {width:100%;text-align:left;}
+    .ow-main .fold[data-fold-key="items"] tbody td[data-label="数量"]:has(.item-qty-wrap) {grid-column:1/-1;}
+    .item-qty-wrap input,.item-qty-wrap select {width:auto;flex:1 1 0;min-width:0;}
     .ow-main .fold[data-fold-key="items"] tbody td[data-label="货品名称"],
     .ow-main .fold[data-fold-key="items"] tbody td[data-label="型号规格"],
     .ow-main .fold[data-fold-key="items"] tbody td[data-label="供应商"] {grid-column:1/-1;}
@@ -3708,44 +3710,61 @@ function bundleKindFromProduct(p) {
 }
 // 当前订单是否已带出某套模块(橱柜/衣柜)的行
 function hasBundleRows(kind) {
-  return Array.from(document.querySelectorAll('[id^="item-section-"]'))
+  return Array.from(document.querySelectorAll('#items-list [id^="item-section-"]'))
     .some(sel => String(sel.value || '').startsWith(kind + '·'));
 }
 
-function addItemRow(data = {}) {
+// 单位、模块、产品类型、型号都只有这一份：开单、AI 开单、补录商品、订单里改商品全部读这里，以后改一处就好。
+// 单子上已经有、清单里没有的（门窗带出的 m²、旧单的延尺、类型 MZ…）照样列出来并选中，不会一打开就变成清单第一个。
+const ITEM_UNITS = ['延米','尺','平方尺','米','平方米','套','件','片','个','箱','批','项'];
+const _tOr = (key, other) => { const v = t(key); return v === key ? other : v; };
+const _itemOpts = (list, cur, label) => (cur && !list.includes(cur) ? [...list, cur] : list)
+  .map(v => `<option value="${escHtml(v)}" ${v === cur ? 'selected' : ''}>${escHtml(label(v))}</option>`).join('');
+const unitLabel      = u => _tOr('u_' + u, u);
+const unitOptions    = cur => _itemOpts(ITEM_UNITS, cur, unitLabel);
+const typeOptions    = cur => _itemOpts(PRODUCT_TYPES.map(p => p.code), cur, c => c === 'MZ' ? sectionLabel('铝合金门窗') : _tOr('pt_' + c, ptLabel(c)));
+const sectionOptions = cur => _itemOpts(QUOTE_SECTIONS, cur, sectionLabel);
+const MODEL_GROUPS = [['door','门'],['case','平开窗'],['slide','推拉 / 升降窗'],['room','阳光房 / 天窗'],['stone','台面'],['island','岛台'],['canopy','车棚'],['glass','玻璃'],['bed','床']];
+function modelOptions(code) {
+  const specs = window.HOUZY_PRODUCT_SPECS || {};
+  return `<option value="">— 产品型号（客户会看到资料）—</option>${code && !specs[code] ? `<option value="${escHtml(code)}" selected>${escHtml(code)}</option>` : ''}` +
+    MODEL_GROUPS.map(([cat, label]) => `<optgroup label="${label}">${Object.entries(specs).filter(([, x]) => x.cat === cat).map(([c, x]) => `<option value="${c}" ${c === code ? 'selected' : ''}>${escHtml(x.name[0])}</option>`).join('')}</optgroup>`).join('');
+}
+
+// 开单和「补录商品明细」用同一种商品行；补录时 list 传 add-items-list
+function addItemRow(data = {}, list = document.getElementById('items-list')) {
   itemRowCount++;
   const id = itemRowCount;
   const row = document.createElement('div');
   row.className = 'item-row bg-gray-50 rounded-lg p-3 relative mb-2';
   row.dataset.rowId = id;
-  const units = ['延米','尺','平方尺','米','平方米','套','件','片','个','箱','批','项'];
   row.innerHTML = `
     <button type="button" onclick="removeItemRow(this)"
             class="absolute top-2 right-2 text-gray-300 hover:text-red-500 text-xl leading-none font-light w-6 h-6 flex items-center justify-center">×</button>
     <div id="item-summary-${id}" class="item-summary hidden pr-6"></div>
     <div id="item-body-${id}" class="grid grid-cols-2 gap-2 pr-6">
       <div class="col-span-2">
-        <input type="text" id="item-name-${id}" value="${data.sku_ref||data.product_name||''}"
+        <input type="text" id="item-name-${id}" value="${escHtml(data.sku_ref||data.product_name)}"
                placeholder="${t('oi_ph_name')}" list="staff-product-datalist-${id}"
                oninput="autoDetectProductType(${id}); autoDetectItemFT(${id}); onProductSelect(${id})"
                class="input text-sm w-full font-mono">
         <datalist id="staff-product-datalist-${id}"></datalist>
-        <input type="hidden" id="item-actual-name-${id}" value="${data.product_name||''}">
-        <div id="item-name-badge-${id}" class="text-xs text-green-800 mt-1 px-1 ${data.product_name&&data.sku_ref?'':'hidden'}">${data.product_name||''}</div>
+        <input type="hidden" id="item-actual-name-${id}" value="${escHtml(data.product_name)}">
+        <div id="item-name-badge-${id}" class="text-xs text-green-800 mt-1 px-1 ${data.product_name&&data.sku_ref?'':'hidden'}">${escHtml(data.product_name)}</div>
         <div id="item-stock-${id}" class="text-xs mt-1 px-1 hidden"></div>
       </div>
       <div class="col-span-2">
         <select id="item-section-${id}" onchange="onSectionChange(${id})" class="input text-sm w-full"
                 style="${data.section?'border-color:var(--st-g)':''}">
           <option value="">${t('oi_module_select')}</option>
-          ${QUOTE_SECTIONS.map(s => `<option value="${s}" ${data.section===s?'selected':''}>${sectionLabel(s)}</option>`).join('')}
+          ${sectionOptions(data.section)}
         </select>
       </div>
       <div>
         <select id="item-type-${id}" class="input text-sm w-full"
                 onchange="document.getElementById('item-type-${id}').classList.toggle('border-blue-400',!!this.value); refreshItemDatalist(${id})">
           <option value="">${t('oi_type_warn')}</option>
-          ${PRODUCT_TYPES.map(pt => `<option value="${pt.code}" ${data.product_type===pt.code?'selected':''}>${t('pt_'+pt.code)}</option>`).join('')}
+          ${typeOptions(data.product_type)}
         </select>
       </div>
       <div class="flex gap-1">
@@ -3758,7 +3777,7 @@ function addItemRow(data = {}) {
         <input type="hidden" id="item-ft-${id}" value="${data.fulfillment_type||'custom'}">
       </div>
       <div>
-        <input type="text" id="item-spec-${id}" value="${data.model_spec||''}"
+        <input type="text" id="item-spec-${id}" value="${escHtml(data.model_spec)}"
                placeholder="${t('oi_ph_spec')}" oninput="calcItemSpecArea(${id})" class="input text-sm w-full">
       </div>
       <div>
@@ -3767,8 +3786,8 @@ function addItemRow(data = {}) {
                oninput="calcItemRow(${id})" class="input text-sm w-full">
       </div>
       <div>
-        <select id="item-unit-${id}" class="input text-sm w-full" data-prev="${data.unit||'套'}" onchange="convertItemUnit(${id})">
-          ${units.map(u => `<option value="${u}" ${(data.unit||'套')===u?'selected':''}>${t('u_'+u)}</option>`).join('')}
+        <select id="item-unit-${id}" class="input text-sm w-full" data-prev="${escHtml(data.unit||'套')}" onchange="convertItemUnit(${id})">
+          ${unitOptions(data.unit||'套')}
         </select>
         <div id="item-unit-hint-${id}" class="text-xs text-gray-500 mt-1 px-1"></div>
       </div>
@@ -3785,7 +3804,7 @@ function addItemRow(data = {}) {
         <button type="button" onclick="confirmItemRow(${id})" class="text-xs font-semibold px-3 py-1.5 rounded-lg" style="background:var(--st-g);color:#fff">${t('oi_row_save')}</button>
       </div>
     </div>`;
-  document.getElementById('items-list').appendChild(row);
+  list.appendChild(row);
   _compactItemRow(id, data);
   refreshItemDatalist(id);
   updateItemSaveCount();
@@ -3831,7 +3850,7 @@ function _skippedBundleRow(row) {
 }
 
 // 单位换算：米/延米/尺 之间、平方米/平方尺 之间切换时，数量和单价一起换算，小计不变（1 呎（英尺）= 0.3048 米，1 平方英尺 = 0.0929 平方米）
-const UNIT_TO_BASE = { '米':['m',1], '延米':['m',1], '尺':['m',0.3048], '平方米':['m2',1], '平方尺':['m2',0.09290304] };
+const UNIT_TO_BASE = { '米':['m',1], '延米':['m',1], '尺':['m',0.3048], '延尺':['m',0.3048], '平方米':['m2',1], 'm²':['m2',1], '平方尺':['m2',0.09290304] };
 // 规格里写了「宽 × 高」（可写 mm/cm/m/尺，后面可再写「× 4 片」），单位是平方尺/平方米时，数量自动算成面积。
 // 没写单位的，两个数都 ≥100 才当 mm；第三个数 ≤50mm 当厚度；看不准就不算，不动已填的数量。
 const SIZE_UNIT_M = { mm:0.001, 毫米:0.001, cm:0.01, 厘米:0.01, 公分:0.01, m:1, 米:1, ft:0.3048, 尺:0.3048, 呎:0.3048, "'":0.3048, inch:0.0254, in:0.0254, '"':0.0254 };
@@ -3846,7 +3865,7 @@ function specAreaM2(spec) {
   const w = m[1] * SIZE_UNIT_M[m[2] || last], h = m[3] * SIZE_UNIT_M[m[4] || last], d = m[5] ? m[5] * SIZE_UNIT_M[m[6] || last] : 0;
   return w > 0 && h > 0 && w <= 30 && h <= 30 && d <= 0.0501 ? w * h * pcs : 0;
 }
-const specAreaQty = (spec, unit) => { const a = UNIT_TO_BASE[unit]?.[0] === 'm2' ? specAreaM2(spec) : 0; return a ? Math.max(0.01, +(a / UNIT_TO_BASE[unit][1]).toFixed(2)) : 0; };
+const specAreaQty = (spec, unit) => { if (unit === 'm²') return 0; /* 门窗模块带出的面积可能按「不足 1㎡ 算 1㎡」，不重算 */ const a = UNIT_TO_BASE[unit]?.[0] === 'm2' ? specAreaM2(spec) : 0; return a ? Math.max(0.01, +(a / UNIT_TO_BASE[unit][1]).toFixed(2)) : 0; };
 const specAreaHint = (spec, unit) => specAreaQty(spec, unit) ? `${String(spec).trim()} = ${specAreaQty(spec, '平方尺')} ${t('u_平方尺')} = ${specAreaQty(spec, '平方米')} ${t('u_平方米')}` : '';
 // 开单页的商品行
 function calcItemSpecArea(id) {
@@ -3876,7 +3895,7 @@ function convertItemUnit(id) {
     const k = from[1] / to[1], q = parseFloat(qEl.value), p = parseFloat(pEl.value);
     if (q > 0) qEl.value = +(q * k).toFixed(2);
     if (p > 0) pEl.value = +(p / k).toFixed(2);
-    if (hint) hint.textContent = (q > 0 ? `${q} ${t('u_' + sel.dataset.prev)} = ${qEl.value} ${t('u_' + sel.value)}` : '') + (p > 0 ? `；单价 ${p} → ${pEl.value}` : '');
+    if (hint) hint.textContent = (q > 0 ? `${q} ${unitLabel(sel.dataset.prev)} = ${qEl.value} ${unitLabel(sel.value)}` : '') + (p > 0 ? `；单价 ${p} → ${pEl.value}` : '');
     calcItemRow(id);
   } else { if (hint) hint.textContent = ''; calcItemSpecArea(id); }
   sel.dataset.prev = sel.value;
@@ -3927,39 +3946,39 @@ function refreshItemDatalist(id) {
 }
 
 // 一键带出整套模块行（橱柜/衣柜），员工逐项填数量单价、用不到的按 × 删
-function addBundle(kind) {
+function addBundle(kind, list = document.getElementById('items-list'), add = addItemRow) {
   const mods = QUOTE_BUNDLES[kind];
   if (!mods) return;
   const ptype = { '橱柜':'CG', '衣柜':'DZ' }[kind] || '';   // 橱柜→橱柜，衣柜→定制柜
   if (kind === '橱柜') {
     // 有标准单价的按报价单填；冰箱柜这类没定价的，沿用这台设备上次填的单价/单位
     CABINET_STD_ITEMS.forEach(({ body, ...it }) => {
-      addItemRow({ ...it, product_type: ptype, bundle: true,
+      add({ ...it, product_type: ptype, bundle: true,
         unit: it.unit_price !== '' ? it.unit : (_lastPrice(it.section)?.u || it.unit),
-        unit_price: it.unit_price !== '' ? it.unit_price : (_lastPrice(it.section)?.p || '') });
+        unit_price: it.unit_price !== '' ? it.unit_price : (_lastPrice(it.section)?.p || '') }, list);
       if (body) document.querySelector(`.item-row[data-row-id="${itemRowCount}"]`).dataset.cabBody = '1';
     });
     // 柜体优惠：地柜+吊柜金额的 30%，自动算成一行负数（用户 2026-12-06）；数量改了自动重算，不要就点 × 删掉
-    addItemRow({ section:'其他', product_name:`柜体优惠 ${CABINET_BODY_DISCOUNT_PCT}%（地柜+吊柜）`, unit:'项', unit_price:'', bundle:true, fulfillment_type:'custom' });
+    add({ section:'其他', product_name:`柜体优惠 ${CABINET_BODY_DISCOUNT_PCT}%（地柜+吊柜）`, unit:'项', unit_price:'', bundle:true, fulfillment_type:'custom' }, list);
     document.querySelector(`.item-row[data-row-id="${itemRowCount}"]`).dataset.cabDisc = '1';
-    calcItemsTotal(); return;
+    _calcTotalOf(list); return;
   }
   mods.forEach(section => {
     const sub = section.split('·')[1] || section;
-    addItemRow({
+    add({
       section,
       product_name: `${kind} ${sub}`,                         // 默认名，员工可改成实际规格
       product_type: ptype,
       unit:        _lastPrice(section)?.u || QUOTE_SECTION_UNIT[section] || '套',
       unit_price:  _lastPrice(section)?.p || QUOTE_SECTION_REF_PRICE[section] || '',
       bundle:      true,
-    });
+    }, list);
   });
-  calcItemsTotal();
+  _calcTotalOf(list);
 }
 
 // ── AI 开单：截图 / 照片 / 粘贴文字 → AI 读出商品行 → 店员核对 → 放进商品明细（不会自动提交订单）──
-const AO_UNITS = ['延米','尺','平方尺','米','平方米','套','件','片','个','箱','批','项'], AO_MAX = 4;
+const AO_MAX = 4;
 let _ao = null;
 const _aoCents = n => Math.round(Number(n || 0) * 100);
 const _aoLine = r => _aoCents((parseFloat(r.quantity) || 0) * (parseFloat(r.unit_price) || 0));
@@ -4053,7 +4072,7 @@ function drawAiOrder() {
       <div class="ao-g mb-1" style="grid-template-columns:3fr 2fr"><input class="input text-sm" aria-label="${t('ao_name')}" placeholder="${t('ao_name')}" value="${escHtml(r.name)}" oninput="aoSet(${i},'name',this.value)">
         <input class="input text-sm" aria-label="${t('ao_spec')}" placeholder="${t('ao_spec')}" value="${escHtml(r.spec)}" oninput="aoSet(${i},'spec',this.value)"></div>
       <div class="ao-g" style="grid-template-columns:1fr 1.2fr 1fr"><input type="number" step="0.01" class="input text-sm" aria-label="${t('ao_qty')}" placeholder="${t('ao_qty')}" value="${r.quantity ?? ''}" oninput="aoSet(${i},'quantity',this.value)">
-        <select class="input text-sm" onchange="aoSet(${i},'unit',this.value)">${AO_UNITS.map(u => `<option value="${u}" ${u === r.unit ? 'selected' : ''}>${t('u_' + u)}</option>`).join('')}</select>
+        <select class="input text-sm" onchange="aoSet(${i},'unit',this.value)">${unitOptions(r.unit)}</select>
         <input type="number" step="0.01" class="input text-sm" aria-label="${t('ao_price')}" placeholder="${t('ao_price')}" value="${r.unit_price ?? ''}" oninput="aoSet(${i},'unit_price',this.value)"></div>
       <div id="ao-line-${i}" class="text-xs mt-1 text-right"></div></div>`).join('')}
     ${a.currency !== cur ? warn(t('ao_cur').replace('{c}', escHtml(a.currency)).replace('{o}', escHtml(cur))) : ''}
@@ -4164,10 +4183,10 @@ function _ensureWinDatalists() {
   box.innerHTML = mk('win-dl-series',WIN_DL.series)+mk('win-dl-glass',WIN_DL.glass)+mk('win-dl-hw',WIN_DL.hw)+mk('win-dl-addon',WIN_DL.addon)+mk('win-dl-wall',WIN_DL.wall);
   document.body.appendChild(box);
 }
-function addWindowRow() {
+function addWindowRow(wrap = document.getElementById('windows-list')) {
   _ensureWinDatalists();
   _winSeq++; const id = _winSeq;
-  const wrap = document.getElementById('windows-list'); if (!wrap) return;
+  if (!wrap) return;
   const div = document.createElement('div');
   div.className = 'window-row'; div.dataset.winId = id;
   div.style.cssText = 'border:1px solid #e5d9c0;border-radius:10px;padding:12px;margin-bottom:10px;background:#fcfaf5;position:relative';
@@ -4258,19 +4277,19 @@ function calcWindowRow(id) {
     total += sub;
   });
   const tEl = document.getElementById(`win-total-${id}`); if (tEl) tEl.textContent = total.toFixed(2);
-  calcItemsTotal();
+  _calcTotalOf(tEl);
 }
-function removeWindowRow(id) { document.querySelector(`.window-row[data-win-id="${id}"]`)?.remove(); calcItemsTotal(); }
-function _windowsTotal() {
+function removeWindowRow(id) { const row = document.querySelector(`.window-row[data-win-id="${id}"]`), list = row?.parentElement; row?.remove(); _calcTotalOf(list); }
+function _windowsTotal(list = '#windows-list') {
   let t = 0;
-  document.querySelectorAll('.window-row').forEach(div => {
+  document.querySelectorAll(list + ' .window-row').forEach(div => {
     t += parseFloat(document.getElementById(`win-total-${div.dataset.winId}`)?.textContent || '0') || 0;
   });
   return t;
 }
-function collectWindowRows() {
+function collectWindowRows(list = '#windows-list') {
   const out = [];
-  document.querySelectorAll('.window-row').forEach((div, idx) => {
+  document.querySelectorAll(list + ' .window-row').forEach((div, idx) => {
     const id = div.dataset.winId;
     const series = (document.getElementById(`win-series-${id}`)?.value || '').trim();
     if (!series) return;
@@ -4303,7 +4322,9 @@ function collectWindowRows() {
 }
 
 function removeItemRow(btn) {
-  btn.closest('.item-row').remove();
+  const row = btn.closest('.item-row'), list = row.parentElement;
+  row.remove();
+  if (_isAddRow(list)) { recalcAddTotal(); return; }
   calcItemsTotal();
   updateItemSaveCount();
 }
@@ -4335,10 +4356,10 @@ function calcItemRow(id) {
   const price = parseFloat(document.getElementById(`item-price-${id}`)?.value) || 0;
   const sub   = qty * price;
   const subEl = document.getElementById(`item-sub-${id}`);
-  if (subEl) subEl.value = sub > 0 ? sub.toFixed(2) : '';
+  if (subEl) subEl.value = sub ? sub.toFixed(2) : '';
   // 卖价 vs 成本检测(只有店长 L2+ 能看到成本提示;店员看不到敏感数据但提交会被拦)
   _flagCostState(id, price);
-  calcItemsTotal();
+  _calcTotalOf(subEl);
 }
 
 // 卖跌破成本:实付 < 成本 红;< 成本×110% 黄;否则正常。
@@ -4376,20 +4397,22 @@ function _flagCostState(id, price) {
 }
 
 // 柜体优惠行跟着地柜、吊柜的数量和单价走：金额 = −(地柜+吊柜) × 30%；没有柜体就清空（这一行不进订单）
-function _syncCabinetDiscount() {
-  const disc = document.querySelector('#items-list .item-row[data-cab-disc="1"]');
+function _syncCabinetDiscount(list = '#items-list') {
+  const disc = document.querySelector(list + ' .item-row[data-cab-disc="1"]');
   if (!disc) return;
   const num = (k, id) => parseFloat(document.getElementById(`item-${k}-${id}`)?.value) || 0;
-  const body = [...document.querySelectorAll('#items-list .item-row[data-cab-body="1"]')].reduce((a, r) => a + num('qty', r.dataset.rowId) * num('price', r.dataset.rowId), 0);
+  const body = [...document.querySelectorAll(list + ' .item-row[data-cab-body="1"]')].reduce((a, r) => a + num('qty', r.dataset.rowId) * num('price', r.dataset.rowId), 0);
   const id = disc.dataset.rowId, off = Math.round(body * CABINET_BODY_DISCOUNT_PCT) / 100;
   document.getElementById(`item-qty-${id}`).value = off > 0 ? '1' : '';
   document.getElementById(`item-price-${id}`).value = off > 0 ? (-off).toFixed(2) : '';
   const sub = document.getElementById(`item-sub-${id}`); if (sub) sub.value = off > 0 ? (-off).toFixed(2) : '';
 }
+// 商品行和门窗行在开单页、补录窗口都会出现：各算各的合计
+const _calcTotalOf = el => _isAddRow(el) ? recalcAddTotal() : calcItemsTotal();
 function calcItemsTotal() {
   _syncCabinetDiscount();
   let total = 0;
-  document.querySelectorAll('.item-row').forEach(row => {
+  document.querySelectorAll('#items-list .item-row').forEach(row => {
     const id    = row.dataset.rowId;
     const name  = _getItemName(id);
     if (!name || _skippedBundleRow(row)) return; // only count rows that will actually be saved
@@ -4474,29 +4497,31 @@ function populateDesignerDropdown() {
   if (cur) sel.value = cur;
 }
 
+// 把一行商品读成要存的资料（开单和补录共用）
+function readItemRow(id, sortOrder) {
+  // 不再把空白/0 默认成 1：保留真实值，由提交前的校验拦截
+  const qty   = parseFloat(document.getElementById(`item-qty-${id}`)?.value)   || 0;
+  const price = parseFloat(document.getElementById(`item-price-${id}`)?.value) || 0;
+  const unitVal = document.getElementById(`item-unit-${id}`)?.value || '套';
+  return {
+    product_name: _getItemName(id),
+    model_spec:   document.getElementById(`item-spec-${id}`)?.value.trim() || null,
+    quantity:     qty,
+    unit:         unitVal,
+    unit_price:   price,
+    total_price:  qty * price,
+    sort_order:        sortOrder,
+    product_type:      document.getElementById(`item-type-${id}`)?.value || null,
+    fulfillment_type:  document.getElementById(`item-ft-${id}`)?.value || 'custom',
+    section:           document.getElementById(`item-section-${id}`)?.value || null,
+    uom:               unitVal,
+  };
+}
+
 function getItemRows() {
   const rows = [];
-  document.querySelectorAll('.item-row').forEach((row, idx) => {
-    const id   = row.dataset.rowId;
-    const name = _getItemName(id);
-    if (!name || _skippedBundleRow(row)) return;
-    // 不再把空白/0 默认成 1：保留真实值，由 submitOrder 做提交前校验拦截
-    const qty   = parseFloat(document.getElementById(`item-qty-${id}`)?.value)   || 0;
-    const price = parseFloat(document.getElementById(`item-price-${id}`)?.value) || 0;
-    const unitVal = document.getElementById(`item-unit-${id}`)?.value || '套';
-    rows.push({
-      product_name: name,
-      model_spec:   document.getElementById(`item-spec-${id}`)?.value.trim() || null,
-      quantity:     qty,
-      unit:         unitVal,
-      unit_price:   price,
-      total_price:  qty * price,
-      sort_order:        idx,
-      product_type:      document.getElementById(`item-type-${id}`)?.value || null,
-      fulfillment_type:  document.getElementById(`item-ft-${id}`)?.value || 'custom',
-      section:           document.getElementById(`item-section-${id}`)?.value || null,
-      uom:               unitVal,
-    });
+  document.querySelectorAll('#items-list .item-row').forEach((row, idx) => {
+    if (_getItemName(row.dataset.rowId) && !_skippedBundleRow(row)) rows.push(readItemRow(row.dataset.rowId, idx));
   });
   collectWindowRows().forEach(r => rows.push(r));
   return rows;
@@ -4854,7 +4879,7 @@ async function submitOrder() {
     }
   }
   // 店长 L2+:本地实时边框已标记,二次确认才放行
-  const underRows = Array.from(document.querySelectorAll('.item-row'))
+  const underRows = Array.from(document.querySelectorAll('#items-list .item-row'))
     .filter(r => r.dataset.costState === 'under');
   if (underRows.length) {
     if (!canDo(2)) {
@@ -5684,7 +5709,7 @@ const ptBadge = code => `<span class="text-xs px-1.5 py-0.5 rounded-full bg-blue
 const QUOTE_SECTIONS = [
   '橱柜·地柜', '橱柜·吊柜', '橱柜·冰箱柜', '橱柜·台面', '橱柜·五金升级', '橱柜·电器开孔', '橱柜·安装人工',
   '衣柜·柜体', '衣柜·柜门', '衣柜·内部配件', '衣柜·五金升级', '衣柜·安装人工',
-  '厨房橱柜', '瓷砖', '楼梯踏步砖', '全屋定制', '卫浴洁具',
+  '厨房橱柜', '瓷砖', '楼梯踏步砖', '全屋定制', '卫浴洁具', '铝合金门窗',
   '其他',
 ];
 // 参考单价（S59 确认：地柜 RM 1,800/延米，员工可手改）；仅在单价空白时预填
@@ -5879,12 +5904,14 @@ function _getItemName(id) {
     || '';
 }
 
+// 复制来的行：改名称时保留原来的类型和定制/现货，不再照名称重猜
+const _copiedRow = id => document.querySelector(`.item-row[data-row-id="${id}"]`)?.dataset.copied === '1';
 function autoDetectProductType(id) {
   const name = _getItemName(id);
   const sel  = document.getElementById(`item-type-${id}`);
   if (!sel) return;
   const detected = detectProductType(name);
-  if (detected) sel.value = detected;
+  if (detected && !_copiedRow(id)) sel.value = detected;
 }
 
 const STOCK_KEYWORDS = ['瓷砖','地砖','墙砖','马桶','花洒','龙头','卫浴','洁具','浴室柜','灯具','涂料','油漆','壁纸','五金','锁具','铰链'];
@@ -5892,7 +5919,7 @@ const CUSTOM_KEYWORDS = ['橱柜','铝合金门','铝合金窗','淋浴房','推
 
 function autoDetectItemFT(id) {
   const name = _getItemName(id).toLowerCase();
-  if (!name) return;
+  if (!name || _copiedRow(id)) return;
   if (STOCK_KEYWORDS.some(kw => name.includes(kw))) setItemFT(id, 'stock');
   else if (CUSTOM_KEYWORDS.some(kw => name.includes(kw))) setItemFT(id, 'custom');
 }
@@ -5910,7 +5937,7 @@ function setItemFT(id, val) {
 
 function autoSuggestFulfillmentMode() {
   let hasCustom = false, hasStock = false;
-  document.querySelectorAll('.item-row').forEach(row => {
+  document.querySelectorAll('#items-list .item-row').forEach(row => {
     const ft = document.getElementById(`item-ft-${row.dataset.rowId}`)?.value;
     if (ft === 'custom') hasCustom = true;
     if (ft === 'stock')  hasStock  = true;
@@ -6362,7 +6389,9 @@ function goItemsFold(key = 'items') {
   target.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
+let _cardItems = null;
 function renderItemsCard(items, o, supList) {
+  _cardItems = { orderId: o.id, items: items || [] };   // 补录时「复制上面的商品」从这里拿
   if (!items || items.length === 0) return '';
   const isSupplier = profile?.role === 'supplier';
   const canAssign  = canDo(FIELD_MIN_LEVEL.assign_supplier) && !['completed','closed','cancelled'].includes(o.status);
@@ -6403,11 +6432,9 @@ function renderItemsCard(items, o, supList) {
     if (isSupplier || !('product_model' in item)) return '';
     const m = specs[item.product_model], code = item.product_model || '';
     if (!canEditInfo) return (code || item.customer_note) ? `<div class="text-xs text-gray-500 mt-1">${code ? `型号：${escHtml(m?.name[0] || code)}` : ''}${code && item.customer_note ? '<br>' : ''}${item.customer_note ? `<span>说明：</span><span>${escHtml(item.customer_note)}</span>` : ''}</div>` : '';
-    const group = (cat, label) => `<optgroup label="${label}">${Object.entries(specs).filter(([,x]) => x.cat === cat).map(([c,x]) => `<option value="${c}" ${c===code?'selected':''}>${escHtml(x.name[0])}</option>`).join('')}</optgroup>`;
     return `<div class="item-info">
       <select class="item-edit-field item-model-sel" data-item-id="${item.id}" data-field="product_model" data-saved="${escHtml(code)}" onchange="syncItemModel(this)" aria-label="产品型号">
-        <option value="">— 产品型号（客户会看到资料）—</option>${code && !m ? `<option value="${escHtml(code)}" selected>${escHtml(code)}</option>` : ''}
-        ${group('door','门')}${group('case','平开窗')}${group('slide','推拉 / 升降窗')}${group('room','阳光房 / 天窗')}${group('stone','台面')}${group('island','岛台')}${group('canopy','车棚')}${group('glass','玻璃')}${group('bed','床')}</select>
+        ${modelOptions(code)}</select>
       <label><input type="checkbox" class="item-model-same" data-item-id="${item.id}"> 同款一起选</label>
       <input class="item-edit-field" data-item-id="${item.id}" data-field="customer_note" data-saved="${escHtml(item.customer_note||'')}" value="${escHtml(item.customer_note||'')}" maxlength="300" placeholder="补充说明（客户会看到，选填）" aria-label="补充说明">${itemTr(item.customer_note)}
     </div>`;
@@ -6445,7 +6472,7 @@ function renderItemsCard(items, o, supList) {
           ${itemInfo(item)}
         </td>
         <td data-label="型号规格" class="py-2 pr-3 text-xs text-gray-500">${canEditItems ? `<input class="item-edit-field" data-item-id="${item.id}" data-field="model_spec" value="${escHtml(item.model_spec||'')}" aria-label="型号规格">${itemTr(item.model_spec)}` : escHtml(item.model_spec||'—')}</td>
-        <td data-label="数量" class="py-2 pr-3 text-sm text-center whitespace-nowrap">${canEditItems ? `<div class="item-qty-wrap"><input class="item-edit-field item-calc-input" data-item-id="${item.id}" data-field="quantity" type="number" min="0" step="0.01" value="${Number(item.quantity)||0}" aria-label="数量"><select class="item-edit-unit item-calc-input" data-item-id="${item.id}" data-field="unit" data-prev="${escHtml(item.unit||'项')}" aria-label="单位">${['尺','平方尺','延尺','平方米','米','件','套','项','个','片','箱'].map(u=>`<option ${u===(item.unit||'项')?'selected':''}>${u}</option>`).join('')}</select></div><div class="text-xs text-gray-500" style="white-space:normal;text-align:left" data-item-area="${item.id}">${escHtml(specAreaHint(item.model_spec,item.unit))}</div>` : `${item.quantity} ${escHtml(item.unit||'')}`}</td>
+        <td data-label="数量" class="py-2 pr-3 text-sm text-center whitespace-nowrap">${canEditItems ? `<div class="item-qty-wrap"><input class="item-edit-field item-calc-input" data-item-id="${item.id}" data-field="quantity" type="number" min="0" step="0.01" value="${Number(item.quantity)||0}" aria-label="数量"><select class="item-edit-unit item-calc-input" data-item-id="${item.id}" data-field="unit" data-prev="${escHtml(item.unit||'项')}" data-saved="${escHtml(item.unit||'项')}" aria-label="单位">${unitOptions(item.unit||'项')}</select></div><div class="text-xs text-gray-500" style="white-space:normal;text-align:left" data-item-area="${item.id}">${escHtml(specAreaHint(item.model_spec,item.unit))}</div>` : `${item.quantity} ${escHtml(item.unit?unitLabel(item.unit):'')}`}</td>
         ${isSupplier ? '' : `
           <td data-label="单价" class="py-2 pr-3 text-sm text-right whitespace-nowrap">${canEditItems ? `<input class="item-edit-field item-calc-input item-price-input" data-item-id="${item.id}" data-field="unit_price" type="number" min="0" step="0.01" value="${Number(item.unit_price)||0}" aria-label="单价">` : fmtAmt(item.unit_price,currency)}</td>
           <td data-label="小计" class="py-2 pr-3 text-sm text-right font-medium text-hg whitespace-nowrap"><span data-item-subtotal="${item.id}">${fmtAmt(sub,currency)}</span>${canEditItems ? `<button type="button" class="item-delete-btn" onclick="deleteOrderItem('${o.id}','${item.id}')" aria-label="删除商品">删除</button>` : ''}</td>
@@ -6785,8 +6812,11 @@ async function saveEditedOrderItems(orderId, button) {
     const info = val('product_model') === undefined ? {} : {product_model:val('product_model')||null, customer_note:val('customer_note')?.trim()||null};
     if (val('product_name') === undefined) return {id, ...info}; // 店员：只存型号和说明
     const qty = Number(val('quantity')), price = Number(val('unit_price'));
-    if (!val('product_name')?.trim() || !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(price) || price < 0) throw new Error('请检查货品名称、数量和单价。');
-    return {id, ...info, product_name:val('product_name').trim(), model_spec:val('model_spec')?.trim()||null, quantity:qty, unit:document.querySelector(`.item-edit-unit[data-item-id="${CSS.escape(id)}"]`)?.value||'项', unit_price:price, total_price:Math.round(qty*price*100)/100};
+    if (!val('product_name')?.trim() || !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(price) || (price < 0 && !(_cardItems?.items.find(i => i.id === id)?.unit_price < 0))) throw new Error('请检查货品名称、数量和单价。');
+    const unitSel = document.querySelector(`.item-edit-unit[data-item-id="${CSS.escape(id)}"]`), unit = unitSel?.value||'项';
+    // PDF 和对账单先看 uom，所以改了单位两格要一起改；没改单位的不碰
+    const uom = unitSel && unit !== unitSel.dataset.saved && _cardItems?.items.some(i => i.id === id && 'uom' in i) ? {uom:unit} : {};
+    return {id, ...info, ...uom, product_name:val('product_name').trim(), model_spec:val('model_spec')?.trim()||null, quantity:qty, unit, unit_price:price, total_price:Math.round(qty*price*100)/100};
   });
     const results = await Promise.all(updates.map(({id,...patch})=>sb.from('order_items').update(patch).eq('id',id)));
     const failed = results.filter(r=>r.error);
@@ -9862,114 +9892,138 @@ async function logout() {
 init();
 
 // ── Add Items to Existing Order ──
-let _addItemsOrderId = '', _addItemsRowCount = 0, _addItemsCurrency = 'MYR';
+// 商品行就是开单用的那一行（addItemRow），选项和格子跟开单同一份；另外多两格：产品型号、补充说明（跟订单里的商品一样）
+let _addItemsOrderId = '', _addItemsCurrency = 'MYR', _addItemsFrom = [];
+const _isAddRow = el => !!el?.closest('#add-items-modal');
+const _addRows = () => [...document.querySelectorAll('#add-items-list .item-row')];
+const _addHasInfo = () => _addItemsFrom.some(i => 'product_model' in i);   // 数据库有这两格才显示
 
 function openAddItemsPanel(orderId, currency) {
   _addItemsOrderId = orderId;
   _addItemsCurrency = currency || 'MYR';
-  _addItemsRowCount = 0;
-  const list = document.getElementById('add-items-list');
-  if (list) { list.innerHTML = ''; addExtraItemRow(); }
+  _addItemsFrom = _cardItems?.orderId === orderId ? _cardItems.items.map(_itemAsShown) : [];
+  _clearAddRows();
+  addExtraItemRow();
+  drawCopyList();
+  document.querySelectorAll('#add-items-modal [data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
   document.getElementById('add-items-modal').classList.remove('hidden');
+  loadStaffProducts().catch(e => console.warn('[products]', e));   // 跟开单一样，打开时重新读产品档案，输编号或名称会带出来
 }
 
 function closeAddItemsPanel() {
   document.getElementById('add-items-modal').classList.add('hidden');
+  _clearAddRows();
+}
+function _clearAddRows() { ['add-items-list', 'add-windows-list'].forEach(id => { document.getElementById(id).innerHTML = ''; }); }
+
+// 上面的商品如果正在改、还没保存，照画面上看到的复制
+function _itemAsShown(item) {
+  const out = { ...item };
+  document.querySelectorAll(`#v-detail [data-field][data-item-id="${CSS.escape(String(item.id))}"]`).forEach(el => {
+    const k = el.dataset.field;
+    out[k] = k === 'quantity' || k === 'unit_price' ? Number(el.value) || 0 : el.value;
+  });
+  return out;
 }
 
 function addExtraItemRow(data = {}) {
-  _addItemsRowCount++;
-  const id = 'x' + _addItemsRowCount;
-  const row = document.createElement('div');
-  row.className = 'item-row bg-gray-50 rounded-lg p-3 relative mb-2';
-  row.dataset.rowId = id;
-  const units = ['套','米','平方米','个','件','批'];
-  row.innerHTML = `
-    <button type="button" onclick="this.closest('.item-row').remove(); recalcAddTotal()"
-            class="absolute top-2 right-2 text-gray-300 hover:text-red-500 text-xl leading-none font-light w-6 h-6 flex items-center justify-center">×</button>
-    <div class="grid grid-cols-2 gap-2 pr-6">
-      <div class="col-span-2">
-        <input type="text" id="add-item-name-${id}" value="${data.product_name||''}"
-               placeholder="货品名称 *" class="input text-sm w-full">
-      </div>
-      <div>
-        <select id="add-item-type-${id}" class="input text-sm w-full">
-          <option value="">⚠ 产品类型</option>
-          ${PRODUCT_TYPES.map(pt => `<option value="${pt.code}" ${data.product_type===pt.code?'selected':''}>${pt.label}</option>`).join('')}
-        </select>
-      </div>
-      <div>
-        <input type="text" id="add-item-spec-${id}" value="${data.model_spec||''}"
-               placeholder="型号规格（选填）" class="input text-sm w-full">
-      </div>
-      <div>
-        <input type="number" id="add-item-qty-${id}" value="${data.quantity||1}"
-               placeholder="数量" min="0.01" step="0.01"
-               oninput="recalcAddItemRow('${id}')" class="input text-sm w-full">
-      </div>
-      <div>
-        <select id="add-item-unit-${id}" class="input text-sm w-full">
-          ${units.map(u => `<option ${(data.unit||'套')===u?'selected':''}>${u}</option>`).join('')}
-        </select>
-      </div>
-      <div>
-        <input type="number" id="add-item-price-${id}" value="${data.unit_price||''}"
-               placeholder="单价" min="0" step="0.01"
-               oninput="recalcAddItemRow('${id}')" class="input text-sm w-full">
-      </div>
-      <div>
-        <input type="text" id="add-item-sub-${id}" value=""
-               placeholder="小计" class="input text-sm w-full bg-gray-100 font-bold text-hg" readonly>
-      </div>
-    </div>`;
-  document.getElementById('add-items-list').appendChild(row);
+  addItemRow(data, document.getElementById('add-items-list'));
+  const id = itemRowCount, more = document.getElementById('item-more-' + id);
+  // 这里最后一次保存，所以不要每行的「保存这一项」。单件商品把模块、类型、定制/现货、规格直接摊开；整套带出的行多，照开单收在「更多」里
+  if (data.bundle) more.previousElementSibling.lastElementChild.remove();
+  else { more.previousElementSibling.remove(); more.classList.remove('hidden'); }
+  document.getElementById('item-spec-' + id).parentElement.className = 'col-span-2';   // 尺寸写在规格里，手机上要看得完整
+  if (_addHasInfo()) {
+    const info = document.createElement('div');
+    info.className = 'col-span-2 grid gap-2';
+    info.innerHTML = `<select id="item-model-${id}" class="input text-sm w-full" aria-label="产品型号">${modelOptions(data.product_model || '')}</select>
+      <input id="item-note-${id}" class="input text-sm w-full" maxlength="300" placeholder="补充说明（客户会看到，选填）" aria-label="补充说明" value="${escHtml(data.customer_note)}">`;
+    more.append(info);
+  }
+  if (data.copied) {
+    // 目录里的产品，复制来的一样要能提醒卖价低过成本
+    const row = document.querySelector(`.item-row[data-row-id="${id}"]`);
+    row.dataset.copied = '1';
+    row.dataset.unitCost = String(_findProductMatch(data.product_name)?.unit_cost || 0);
+    calcItemRow(id);
+  }
+  return id;
 }
 
-function recalcAddItemRow(id) {
-  const qty   = parseFloat(document.getElementById(`add-item-qty-${id}`)?.value)   || 0;
-  const price = parseFloat(document.getElementById(`add-item-price-${id}`)?.value) || 0;
-  const sub   = qty * price;
-  const el = document.getElementById(`add-item-sub-${id}`);
-  if (el) el.value = sub > 0 ? sub.toFixed(2) : '';
-  recalcAddTotal();
+// ── 复制上面的商品：勾一件或几件，资料带进来再改。供应商和生产状态不带，新的一行重新派 ──
+function drawCopyList(open = false) {
+  const box = document.getElementById('add-items-copy'), n = _addItemsFrom.length;
+  if (!n) { box.innerHTML = ''; return; }
+  box.innerHTML = `<button type="button" class="aic-open" onclick="drawCopyList(${!open})" aria-expanded="${open}"><span>复制上面的商品（${n} 项）</span><span>${open ? '▴' : '▾'}</span></button>` + (open ? `
+    <div class="aic-list">${_addItemsFrom.map((it, i) => `<label><input type="checkbox" value="${i}" onchange="countCopyItems()"><span><b>${escHtml(it.product_name)}</b>${it.model_spec ? `<small>${escHtml(it.model_spec)}</small>` : ''}<small>${escHtml(String(it.quantity))} ${escHtml(unitLabel(it.unit || '项'))} × ${fmtAmt(it.unit_price, _addItemsCurrency)}</small></span></label>`).join('')}</div>
+    <div class="aic-foot"><label><input type="checkbox" id="aic-all" onchange="document.querySelectorAll('.aic-list input').forEach(c => c.checked = this.checked); countCopyItems()"> 全选</label><button type="button" id="aic-go" onclick="copyItemsIn()" disabled>复制选中的</button></div>` : '');
 }
+function countCopyItems() {
+  const all = [...document.querySelectorAll('.aic-list input')], n = all.filter(c => c.checked).length, go = document.getElementById('aic-go');
+  go.disabled = !n; go.textContent = n ? `复制选中的 ${n} 项` : '复制选中的';
+  document.getElementById('aic-all').checked = n === all.length;
+}
+function copyItemsIn() {
+  const picked = [...document.querySelectorAll('.aic-list input:checked')].map(c => _addItemsFrom[c.value]);
+  if (!picked.length) return;
+  _addRows().forEach(r => { if (_addRowBlank(r.dataset.rowId)) r.remove(); });
+  const ids = picked.map(it => addExtraItemRow({
+    product_name: it.product_name, model_spec: it.model_spec, quantity: it.quantity, unit: it.unit || '项', unit_price: it.unit_price,
+    section: it.section, product_type: it.product_type, fulfillment_type: it.fulfillment_type || 'custom',
+    product_model: it.product_model, customer_note: it.customer_note, copied: true,
+  }));
+  recalcAddTotal();
+  drawCopyList();
+  document.querySelector(`.item-row[data-row-id="${ids[0]}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+const _addVal = (k, id) => document.getElementById(`item-${k}-${id}`)?.value.trim() || '';
+// 加整套橱柜/衣柜、铝合金门窗（宽 × 高自动算面积）：跟开单的按钮同一套
+function addToOrder(what) {
+  _addRows().forEach(r => { if (_addRowBlank(r.dataset.rowId) && r.dataset.bundle !== '1') r.remove(); });
+  const list = document.getElementById(what === 'window' ? 'add-windows-list' : 'add-items-list'), had = list.children.length;
+  if (what === 'window') addWindowRow(list);
+  else if (what) addBundle(what, list, addExtraItemRow);
+  else addExtraItemRow();
+  list.children[had]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+const _addRowBlank = id => !['name', 'spec', 'price', 'note'].some(k => _addVal(k, id));
 
 function recalcAddTotal() {
-  let total = 0;
-  document.querySelectorAll('#add-items-list .item-row').forEach(row => {
-    const id = row.dataset.rowId;
-    total += parseFloat(document.getElementById(`add-item-sub-${id}`)?.value) || 0;
-  });
+  _syncCabinetDiscount('#add-items-list');
+  const total = _windowsTotal('#add-windows-list') + _addRows().reduce((sum, r) => sum + (parseFloat(_addVal('qty', r.dataset.rowId)) || 0) * (parseFloat(_addVal('price', r.dataset.rowId)) || 0), 0);
   const el = document.getElementById('add-items-total');
-  if (el) el.textContent = total > 0 ? fmtAmt(total, _addItemsCurrency) : '—';
+  if (el) el.textContent = total ? fmtAmt(total, _addItemsCurrency) : '—';
+}
+
+// 卖价低过成本：跟开单同一条规则——店员要店长账号才能存，店长确认后存并写进操作记录
+async function _addItemsCostOk(rows) {
+  if (!canDo(2)) {
+    const { data, error } = await sb.rpc('cost_check_lines', { p_lines: rows.map(r => ({ name: r.product_name, price: r.unit_price })) });
+    if (!error && data && Number(data.under) > 0) { alert(`有 ${data.under} 行卖跌破成本,需店长账号才能提交`); return { ok: false }; }
+    return { ok: true };
+  }
+  const under = _addRows().filter(r => r.dataset.costState === 'under').map(r => _getItemName(r.dataset.rowId)).filter(Boolean);
+  if (!under.length) return { ok: true };
+  return { ok: confirm(`⚠ 以下 ${under.length} 行单价低于成本:\n  ${under.join('、')}\n\n确认按此价格提交?(会写入操作日志)`), note: `补录商品含 ${under.length} 件跌破成本(店长确认):${under.join('、')}` };
 }
 
 async function saveAddedItems() {
-  const rows = [];
-  let idx = 0;
-  document.querySelectorAll('#add-items-list .item-row').forEach(row => {
-    const id = row.dataset.rowId;
-    const name = document.getElementById(`add-item-name-${id}`)?.value.trim();
-    if (!name) return;
-    const qty   = parseFloat(document.getElementById(`add-item-qty-${id}`)?.value)   || 1;
-    const price = parseFloat(document.getElementById(`add-item-price-${id}`)?.value) || 0;
-    rows.push({
-      order_id:        _addItemsOrderId,
-      product_name:    name,
-      model_spec:      document.getElementById(`add-item-spec-${id}`)?.value.trim() || null,
-      quantity:        qty,
-      unit:            document.getElementById(`add-item-unit-${id}`)?.value || '套',
-      unit_price:      price,
-      total_price:     qty * price,
-      sort_order:      1000 + idx,
-      product_type:    document.getElementById(`add-item-type-${id}`)?.value || null,
-      fulfillment_type: 'custom',
-    });
-    idx++;
-  });
-  if (!rows.length) { alert(t('err_fill_product_row')); return; }
+  const used = _addRows().filter(r => !_addRowBlank(r.dataset.rowId) && !_skippedBundleRow(r)).map(r => r.dataset.rowId);
+  const wins = collectWindowRows('#add-windows-list');
+  if ([...document.querySelectorAll('#add-windows-list .window-row')].some(w => !document.getElementById('win-series-' + w.dataset.winId).value.trim() && Number(document.getElementById('win-total-' + w.dataset.winId).textContent) > 0)) { alert('有一樘门窗还没填窗型系列，请补上或删掉。'); return; }
+  if (!used.length && !wins.length) { alert(t('err_fill_product_row')); return; }
+  if (used.some(id => !_getItemName(id))) { alert('有一行还没填货品名称，请补上或删掉那一行。'); return; }
+  if (used.some(id => !(parseFloat(_addVal('qty', id)) > 0)) || wins.some(w => !(w.quantity > 0))) { alert('有商品行数量为空或为 0，请填写有效数量'); return; }
+  // 接在原有商品后面，分几次补录也按先后排
+  const after = Math.max(999, ..._addItemsFrom.map(i => Number(i.sort_order) || 0)) + 1, info = _addHasInfo();
+  const rows = [
+    ...used.map(id => ({ ...readItemRow(id), ...(info ? { product_model: _addVal('model', id) || null, customer_note: _addVal('note', id) || null } : {}) })),
+    ...wins.map(w => ({ ...w, ...(info ? { product_model: null, customer_note: null } : {}) })),
+  ].map((row, idx) => ({ ...row, order_id: _addItemsOrderId, sort_order: after + idx }));
   const btn = document.getElementById('add-items-save-btn');
   btn.disabled = true; btn.textContent = '保存中…';
+  const cost = await _addItemsCostOk(rows);
+  if (!cost.ok) { btn.disabled = false; btn.textContent = '保存'; return; }
   // 补录后重算订单金额：全部商品（扣设计师折扣）+ 安装费；只往上调，避免老单只补明细时重复加钱
   const [{ data: o }, { data: all }] = await Promise.all([
     sb.from('orders').select('amount,install_fee,designer_discount_pct,order_discount_amount,payment_status,status,draft_pending').eq('id', _addItemsOrderId).single(),
@@ -9998,24 +10052,48 @@ async function saveAddedItems() {
     const { error: aErr } = await sb.from('orders').update(upd).eq('id', _addItemsOrderId);
     if (aErr) alert('商品已保存，但订单金额没更新：' + aErr.message);
   }
+  if (cost.note) {
+    const { error: logErr } = await sb.from('order_logs').insert({ order_id: _addItemsOrderId, status: o?.status || 'paid', operator_id: profile.id, operator_role: profile.role, operator_name: profile.name, notes: cost.note });
+    if (logErr) console.warn('[saveAddedItems] log insert failed:', logErr.message);
+  }
+  btn.disabled = false; btn.textContent = '保存';   // 这个窗口会重复用，存好后按钮要还原
   closeAddItemsPanel();
   openDetail(_addItemsOrderId, 'orders');
 }
 </script>
 
 <!-- Add Items Modal -->
+<style>
+  #add-items-modal .ws{padding:0!important}
+  @media(max-width:767px){#add-items-modal .ws .input{font-size:16px}}
+  .aic-open{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;padding:9px 14px;margin-bottom:10px;border:1px solid var(--st-g);border-radius:9px;background:#eef6f0;color:var(--st-g);font-size:14px;font-weight:600}
+  .aic-list{border:1px solid #dce2dc;border-radius:9px;overflow:hidden}
+  .aic-list label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-top:1px solid #eef1ee;font-size:14px;color:#1f2d26;cursor:pointer}
+  .aic-list label:first-child{border-top:0}
+  .aic-list input,.aic-foot input{width:18px;height:18px;flex:none;margin-top:1px;accent-color:var(--st-g)}
+  .aic-list span{min-width:0;overflow-wrap:anywhere}.aic-list b{font-weight:600}.aic-list small{display:block;font-size:12px;color:#65736a;margin-top:2px}
+  .aic-add{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+  .aic-add button{min-height:44px;padding:8px;border:1px dashed #b9c6bc;border-radius:9px;background:#fff;color:var(--st-g);font-size:13px;font-weight:600}
+  .aic-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0 14px;font-size:14px}
+  .aic-foot label{display:flex;gap:8px;align-items:center;padding-left:13px}
+  .aic-foot button{min-height:42px;padding:8px 16px;border-radius:9px;background:var(--st-g);color:#fff;font-weight:600}.aic-foot button:disabled{opacity:.45}
+</style>
 <div id="add-items-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" style="background:rgba(0,0,0,.4)">
   <div class="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-2xl shadow-xl flex flex-col max-h-[90vh]">
     <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
       <h3 class="font-semibold text-gray-800">补录商品明细</h3>
-      <button onclick="closeAddItemsPanel()" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">×</button>
+      <button onclick="closeAddItemsPanel()" aria-label="关闭" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">×</button>
     </div>
     <div class="flex-1 overflow-y-auto p-4">
-      <div id="add-items-list"></div>
-      <button onclick="addExtraItemRow()"
-              class="w-full py-2 border-2 border-dashed border-gray-200 rounded-lg text-sm text-gray-400 hover:border-hg hover:text-hg transition mt-1">
-        ＋ 再加一行
-      </button>
+      <div id="add-items-copy"></div>
+      <div id="add-items-list" class="ws"></div>
+      <div id="add-windows-list" class="ws"></div>
+      <div class="aic-add">
+        <button type="button" onclick="addToOrder('')">+ <span data-i18n="oi_add_single">单个商品</span></button>
+        <button type="button" onclick="addToOrder('window')" data-i18n="oi_add_window">+ 铝合金门窗</button>
+        <button type="button" onclick="addToOrder('橱柜')" data-i18n="oi_add_cabinet">+ 橱柜（全套模块）</button>
+        <button type="button" onclick="addToOrder('衣柜')" data-i18n="oi_add_wardrobe">+ 衣柜（全套模块）</button>
+      </div>
       <div class="mt-3 text-right text-sm text-gray-500">合计：<span id="add-items-total" class="font-bold text-hg">—</span></div>
     </div>
     <div class="px-5 py-4 border-t border-gray-100 flex gap-2 justify-end">
