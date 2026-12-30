@@ -36,6 +36,8 @@ try{
    const all=[{total_price:3000}];
    sb.from=(t=>{const f={_t:t,select(){return f},eq(){return f},single(){f.s=1;return f},insert(r){all.push(...r.map(x=>({total_price:x.total_price})));return f},update(u){Object.assign(order,u);return f},
     then(ok){return Promise.resolve({data:t==="orders"?order:all,error:null}).then(ok)}};return f});
+   // 草稿由数据库 order_draft_items 整笔存（order-draft-items-db.mjs 验真的规则），这里照它的算法回
+   sb.rpc=async(f,a)=>{if(f==='order_draft_items'){a.p_add.forEach(x=>all.push({total_price:x.quantity*x.unit_price}));order.amount=all.reduce((s,x)=>s+x.total_price,0);return {data:{amount:order.amount},error:null};}return {data:null,error:null};};
    openAddItemsPanel('o1','MYR');
 
    document.querySelectorAll('#add-items-list input').forEach(i=>{if(/name/.test(i.id))i.value='优惠';if(/qty/.test(i.id))i.value='1';if(/price/.test(i.id))i.value='-500';});

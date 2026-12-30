@@ -6818,6 +6818,9 @@ async function saveEditedOrderItems(orderId, button) {
     const uom = unitSel && unit !== unitSel.dataset.saved && _cardItems?.items.some(i => i.id === id && 'uom' in i) ? {uom:unit} : {};
     return {id, ...info, ...uom, product_name:val('product_name').trim(), model_spec:val('model_spec')?.trim()||null, quantity:qty, unit, unit_price:price, total_price:Math.round(qty*price*100)/100};
   });
+    if (order.status === 'draft' && updates.some(u => 'unit_price' in u) && await saveDraftItems(orderId, { p_update: updates }, true)) {
+      setMsg('已保存，订单金额已更新。'); openDetail(orderId); return;
+    }
     const results = await Promise.all(updates.map(({id,...patch})=>sb.from('order_items').update(patch).eq('id',id)));
     const failed = results.filter(r=>r.error);
     if (failed.length) throw new Error('商品保存失败：'+failed.map(r=>r.error.message).join('；'));
@@ -6833,10 +6836,24 @@ async function deleteOrderItem(orderId, itemId) {
   if (!canDo(2) || !confirm('确定删除这项商品？订单总额会重新计算。')) return;
   const { data: order } = await sb.from('orders').select('status,install_fee,designer_discount_pct,order_discount_amount').eq('id',orderId).single();
   if (!['draft','pending_payment'].includes(order?.status)) { alert('仅未付款订单可以删除商品。'); return; }
+  if (order.status === 'draft') {
+    let done; try { done = await saveDraftItems(orderId, { p_delete: [itemId] }, true); } catch (e) { alert('删除失败：' + e.message); return; }
+    if (done) { openDetail(orderId); return; }
+  }
   const { error } = await sb.from('order_items').delete().eq('id',itemId).eq('order_id',orderId);
   if (error) { alert('删除失败：'+error.message); return; }
   await recalculateOrderItemsAmount(orderId, order);
   openDetail(orderId);
+}
+
+// 草稿的商品和金额一起存（数据库 order_draft_items）：任何一步不行就整笔不存，优惠和税照原来的算
+// orOld：数据库还没跑 order_draft_items_migration.sql 时回 null，改和删照旧方法做；补录没有旧方法可用
+async function saveDraftItems(orderId, change, orOld) {
+  const { data, error } = await sb.rpc('order_draft_items', { p_order: orderId, ...change });
+  if (orOld && error?.code === 'PGRST202') return null;
+  if (error) throw new Error(error.code === 'PGRST202' ? '系统还没开通草稿改商品。请先点「确认正式订单」，改好再「转为草稿并暂停付款」。' : error.message);
+  if (data?.check_tax) alert('已保存。这张单是含税单，系统看不出原来的总额怎么算，请核对新的订单金额：RM ' + Number(data.amount).toFixed(2));
+  return data || {};
 }
 
 async function recalculateOrderItemsAmount(orderId, order) {
@@ -10022,43 +10039,51 @@ async function saveAddedItems() {
   ].map((row, idx) => ({ ...row, order_id: _addItemsOrderId, sort_order: after + idx }));
   const btn = document.getElementById('add-items-save-btn');
   btn.disabled = true; btn.textContent = '保存中…';
-  const cost = await _addItemsCostOk(rows);
-  if (!cost.ok) { btn.disabled = false; btn.textContent = '保存'; return; }
+  // 存不了、断网都会回到这里：按钮还原，填好的内容留着
+  try {
+    if (await _writeAddedItems(rows)) { closeAddItemsPanel(); openDetail(_addItemsOrderId, 'orders'); }
+  } catch (e) {
+    const offline = /fetch|network|load failed/i.test(e.message || '');
+    alert(t('err_save_failed') + (offline ? '网络断了，不确定有没有存进去。请先刷新订单看看，再决定要不要重存。' : e.message));
+  } finally { btn.disabled = false; btn.textContent = '保存'; }
+}
+
+// 存好了回 true；要店员改的（低过成本、单已完成）自己提示后回 false；存不了就抛错
+async function _writeAddedItems(rows) {
+  const orderId = _addItemsOrderId, cost = await _addItemsCostOk(rows);
+  if (!cost.ok) return false;
   // 补录后重算订单金额：全部商品（扣设计师折扣）+ 安装费；只往上调，避免老单只补明细时重复加钱
-  const [{ data: o }, { data: all }] = await Promise.all([
-    sb.from('orders').select('amount,install_fee,designer_discount_pct,order_discount_amount,payment_status,status,draft_pending').eq('id', _addItemsOrderId).single(),
-    sb.from('order_items').select('total_price').eq('order_id', _addItemsOrderId),
+  const [{ data: o, error: oErr }, { data: all, error: allErr }] = await Promise.all([
+    sb.from('orders').select('amount,install_fee,designer_discount_pct,order_discount_amount,payment_status,status,draft_pending').eq('id', orderId).single(),
+    sb.from('order_items').select('total_price').eq('order_id', orderId),
   ]);
-  const items = [...(all || []), ...rows].reduce((t, i) => t + Number(i.total_price || 0), 0);
-  // 草稿还没定价，金额按全部商品重算（加了负数优惠行也会往下调）；正式订单只往上调
-  const draft = o && (o.status === 'draft' || o.draft_pending);
-  const next  = o ? Math.round((items * (1 - Number(o.designer_discount_pct || 0) / 100) + Number(o.install_fee || 0) - Number(o.order_discount_amount || 0)) * 100) / 100 : 0;
-  const amountChanges = o && (draft ? Math.abs(next - Number(o.amount || 0)) > 0.005 : next > Number(o.amount || 0) + 0.005);
-  // 已签收或关闭的单不能再加钱收款；只补明细、金额不变的照旧可以
-  if (amountChanges && ['completed', 'after_sales', 'closed', 'cancelled'].includes(o.status)) {
-    alert('这张单已经完成或关闭，不能再加钱。请另开补件单。商品没有保存。');
-    btn.disabled = false; btn.textContent = '保存';
-    return;
-  }
-  const { error } = await sb.from('order_items').insert(rows);
-  if (error) {
-    alert(t('err_save_failed') + error.message);
-    btn.disabled = false; btn.textContent = '保存';
-    return;
-  }
-  if (amountChanges) {
-    const upd = { amount: draft ? Math.max(0, next) : next };
-    if (o.payment_status === 'paid') upd.payment_status = 'partial';
-    const { error: aErr } = await sb.from('orders').update(upd).eq('id', _addItemsOrderId);
-    if (aErr) alert('商品已保存，但订单金额没更新：' + aErr.message);
+  if (oErr || allErr || !o) throw new Error((oErr || allErr)?.message || '读不到这张订单');
+  if (o.status === 'draft') {
+    await saveDraftItems(orderId, { p_add: rows.map(({ order_id, total_price, ...r }) => r) });
+  } else {
+    const items = [...(all || []), ...rows].reduce((t, i) => t + Number(i.total_price || 0), 0);
+    // 正在转草稿的还没定价，金额按全部商品重算（加了负数优惠行也会往下调）；正式订单只往上调
+    const next = Math.round((items * (1 - Number(o.designer_discount_pct || 0) / 100) + Number(o.install_fee || 0) - Number(o.order_discount_amount || 0)) * 100) / 100;
+    const amountChanges = o.draft_pending ? Math.abs(next - Number(o.amount || 0)) > 0.005 : next > Number(o.amount || 0) + 0.005;
+    // 已签收或关闭的单不能再加钱收款；只补明细、金额不变的照旧可以
+    if (amountChanges && ['completed', 'after_sales', 'closed', 'cancelled'].includes(o.status)) {
+      alert('这张单已经完成或关闭，不能再加钱。请另开补件单。商品没有保存。');
+      return false;
+    }
+    const { error } = await sb.from('order_items').insert(rows);
+    if (error) throw new Error(error.message);
+    if (amountChanges) {
+      const upd = { amount: o.draft_pending ? Math.max(0, next) : next };
+      if (o.payment_status === 'paid') upd.payment_status = 'partial';
+      const { error: aErr } = await sb.from('orders').update(upd).eq('id', orderId);
+      if (aErr) alert('商品已保存，请不要再按一次保存。但订单金额没更新：' + aErr.message);
+    }
   }
   if (cost.note) {
-    const { error: logErr } = await sb.from('order_logs').insert({ order_id: _addItemsOrderId, status: o?.status || 'paid', operator_id: profile.id, operator_role: profile.role, operator_name: profile.name, notes: cost.note });
+    const { error: logErr } = await sb.from('order_logs').insert({ order_id: orderId, status: o.status || 'paid', operator_id: profile.id, operator_role: profile.role, operator_name: profile.name, notes: cost.note });
     if (logErr) console.warn('[saveAddedItems] log insert failed:', logErr.message);
   }
-  btn.disabled = false; btn.textContent = '保存';   // 这个窗口会重复用，存好后按钮要还原
-  closeAddItemsPanel();
-  openDetail(_addItemsOrderId, 'orders');
+  return true;
 }
 </script>
 
