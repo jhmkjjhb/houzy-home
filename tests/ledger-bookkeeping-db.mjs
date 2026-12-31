@@ -55,4 +55,20 @@ await assert.rejects(db.query('SELECT public.company_ledger_set_docs($1,$2::json
 await assert.rejects(xfer({ from_account: 'A', from_currency: 'MYR', from_amount: 1, to_account: 'B', to_currency: 'CNY', to_amount: 1, docs: [`${FIN}/missing.jpg`] }), /还没上传好/); checks++;
 await as(STAFF);
 await assert.rejects(db.query('SELECT public.company_ledger_set_docs($1,$2::jsonb)', [id, '[]']), /仅公司财务/); checks++;
+// 换汇先入账、发票后补：只有没传凭证的换汇要补；补上或作废就不再提醒；普通转账、以前的换汇不追
+await root(); await db.exec(`CREATE TABLE IF NOT EXISTS renovation_expenses(id uuid, status text, paid_account text, source text, bank_status text, paid_on date);
+ ALTER TABLE company_ledger_entries ADD COLUMN IF NOT EXISTS asset_id uuid, ADD COLUMN IF NOT EXISTS expense_id uuid, ADD COLUMN IF NOT EXISTS income_project_id uuid, ADD COLUMN IF NOT EXISTS income_order_id uuid, ADD COLUMN IF NOT EXISTS income_note text DEFAULT '';
+ CREATE FUNCTION _ledger_open_uob(text,text,text,numeric,date,text) RETURNS uuid LANGUAGE sql AS 'SELECT NULL::uuid';
+ CREATE TABLE sent(title text, url text); CREATE FUNCTION _push_finance() RETURNS uuid[] LANGUAGE sql AS 'SELECT NULL::uuid[]';
+ CREATE FUNCTION _push_send(uuid[],text,text,text,text) RETURNS void LANGUAGE sql AS 'INSERT INTO sent VALUES($2,$4)';`);
+const mig = await readFile(new URL('../supabase/fx_doc_later_migration.sql', import.meta.url), 'utf8'); await db.exec(mig); await db.exec(mig);
+const due = async () => { await root(); return (await db.query("SELECT (public._finance_unattributed()->>'fx_no_doc')::int n")).rows[0].n; };
+ok(await due() === 0, 'exchanges recorded before are not chased');
+const fx = d => xfer({ from_account: 'UOB 马币', from_currency: 'MYR', from_amount: 100, to_account: '国内银行', to_currency: 'CNY', to_amount: 154, ...d });
+await as(FIN); const f1 = await fx(); ok(await due() === 1, 'an exchange without an invoice is recorded once as due'); ok(Number((await bal())['国内银行/CNY']) === 15554, 'and already counts in the balance');
+await as(FIN); await fx({ docs: [`${FIN}/r.jpg`] }); await as(FIN); await xfer({ from_account: 'UOB 马币', from_currency: 'MYR', from_amount: 5, to_account: '马币现金', to_currency: 'MYR', to_amount: 5 }); ok(await due() === 1, 'not with an invoice, not for a plain transfer');
+await root(); await db.exec('SELECT _push_unattributed_digest()'); const mon = (await db.query("SELECT extract(isodow FROM now() AT TIME ZONE 'Asia/Kuala_Lumpur')::int d")).rows[0].d === 1; ok((await db.query("SELECT count(*)::int n FROM sent WHERE url LIKE '%todo=doc'")).rows[0].n === (mon ? 1 : 0), 'reminder is sent on Mondays only');
+await as(FIN); await db.query('SELECT public.company_ledger_set_docs($1,$2::jsonb)', [f1.out_id, JSON.stringify([`${FIN}/r.jpg`])]); ok(await due() === 0, 'adding the invoice clears it');
+await as(FIN); const f2 = await fx(); await root(); await db.query("UPDATE company_ledger_entries SET status='void' WHERE id=$1", [f2.out_id]); ok(await due() === 0, 'so does voiding it');
+await as(STAFF); await assert.rejects(fx(), /仅公司财务/); checks++; await assert.rejects(db.query('SELECT public._finance_unattributed()'), /permission/); checks++;
 console.log('ledger bookkeeping db: ' + checks + ' checks passed');

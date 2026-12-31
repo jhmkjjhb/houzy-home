@@ -8,8 +8,9 @@ window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{u
  channel(){const c={on(){return c},subscribe(){return c}};return c},removeChannel(){},functions:{invoke:async()=>({data:null,error:null})},
  storage:{from:()=>({upload:async()=>({error:null}),createSignedUrl:async()=>({data:{signedUrl:''},error:null})})},
  rpc:async(name,args)=>{calls.push({rpc:name,args});
-  if(name==='finance_boot')return {data:{targets:{role:'${role==='finance'?'superadmin':role}',finance:${role==='finance'},all_stores:[],stores:[],projects:[]},counts:{}},error:null};
+  if(name==='finance_boot')return {data:{targets:{role:'${role==='finance'?'superadmin':role}',finance:${role==='finance'},all_stores:[],stores:[{id:'s1',name:'JB'}],projects:[]},counts:{unattr:{fx_no_doc:2}}},error:null};
   if(name==='renovation_expense_list')return {data:args.p_scope==='all'?[oh]:[],error:null};
+  if(name==='company_ledger_transfer')return {data:{pair_key:'FX-1',rate:'汇率 1 马币 = 1.55 人民币'},error:null};
   if(name==='expense_to_fx_exchange')return {data:{rate:'1 MYR = 1.55 CNY'},error:null};
   return {data:null,error:null};}})};})();`;
 const server=http.createServer((q,s)=>{const p=path.join(process.cwd(),decodeURIComponent(new URL(q.url,'http://x').pathname));fs.readFile(p,(e,b)=>{if(e){s.writeHead(404);s.end();return;}s.writeHead(200,{'content-type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':'image/png'});s.end(b);});});
@@ -39,6 +40,14 @@ try{
   await page.waitForFunction(()=>/最近 60 天已付记录 · 1 笔/.test(document.getElementById('paid-recent')?.innerText||''));ok(true,'recent paid list shows paid items');
   await page.locator('#subnav [data-tab="new"]').click();await page.waitForTimeout(300);ok(/新的请款/.test(await page.locator('#view').innerText()),'switching to 请款 gives a normal request form');
   ok(!errors.length,'no page errors: '+errors.join(' | '));await page.close();}
+ for(const tab of['new','record']){const {page,errors}=await open('finance','overview');ok(await page.locator('a[href="company-ledger.html?todo=doc"]').count()===1&&/补 2 笔换汇的发票/.test(await page.locator('#view').innerText()),'home reminds about missing invoices');
+  await page.locator('#tabs [data-area="out"]').click();await page.locator(`#subnav [data-tab="${tab}"]`).click();await page.locator('[data-store="0"]').click();ok(await page.locator('[data-doctype]').count()>0,'a normal expense still asks for its document');
+  await page.locator('[data-otype="fx_cny"]').click();ok(await page.locator('[data-doctype],[data-proof],[data-f="payee"]').count()===0,'an exchange asks for no payee, document type or slip');
+  await page.locator('[data-submit]').click();ok(/收到多少人民币、付出多少马币/.test(await page.locator('#msg').textContent()),'amounts are still required');
+  await page.locator('[data-ocny]').fill('15,500');await page.locator('[data-part="0"]').fill('10,000');if(process.env.SHOT){for(const w of[1100,390]){await page.setViewportSize({width:w,height:900});await page.screenshot({path:process.env.SHOT+`/fx-${tab}-${w}.png`,fullPage:true});ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'fits '+w);}}
+  await page.locator('[data-submit]').click();await page.waitForFunction(()=>__calls.some(c=>c.rpc==='company_ledger_transfer'));const p=await page.evaluate(()=>__calls.find(c=>c.rpc==='company_ledger_transfer').args.p_data);
+  ok(p.from_amount===10000&&p.to_amount===15500&&p.from_account==='UOB 马币'&&p.to_account==='国内银行'&&p.from_currency==='MYR'&&p.to_currency==='CNY'&&p.docs.length===0,'recorded without an invoice');ok(!(await page.evaluate(()=>__calls.some(c=>c.rpc==='renovation_expense_submit'))),'and not as an expense');
+  await page.waitForFunction(()=>/待补发票/.test(document.getElementById('msg').textContent));ok(!errors.length,'no page errors: '+errors.join(' | '));await page.close();}
  {const {page}=await open('store_manager','overview');ok(!(await page.locator('#subnav [data-tab="record"]').count()),'non-finance has no 记支付');await page.close();}
  console.log('fx + record: '+checks+' checks passed');
 }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exit(1);});

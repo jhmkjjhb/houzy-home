@@ -6,8 +6,8 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const IMG='portal/pay-duitnow-qr.png';
 const E=(id,cur,dir,amt,st,desc,extra={})=>({id,currency:cur,direction:dir,amount:amt,status:st,description:desc,entry_date:'2026-12-03',entry_kind:'operating_expense',account_name:cur==='CNY'?'国内银行':'UOB 马币',source_key:'k'+id,...extra});
-const entries=[E('c1','CNY','out',10000,'confirmed','佛山瓷砖厂',{expense_id:'e1',expense_where:'整装 JB-001'}),E('m1','MYR','in',5000,'confirmed','客户 Tan',{entry_kind:'income',income_note:'JB-001',entry_date:'2026-11-20'}),E('m2','MYR','out',300,'confirmed','电费',{expense_id:'e2',expense_where:'Austin 门店开销'}),E('m3','MYR','out',80,'review','停车')];
-const stub=`(()=>{const calls=window.__calls=[];const ENTRIES=window.__entries=${JSON.stringify(entries)};
+const entries=[E('c1','CNY','out',10000,'confirmed','佛山瓷砖厂',{expense_id:'e1',expense_where:'整装 JB-001'}),E('m1','MYR','in',5000,'confirmed','客户 Tan',{entry_kind:'income',income_note:'JB-001',entry_date:'2026-11-20'}),E('m2','MYR','out',300,'confirmed','电费',{expense_id:'e2',expense_where:'Austin 门店开销'}),E('m3','MYR','out',80,'review','停车')];const due=E('x1','MYR','out',900,'confirmed','换汇：UOB 马币 → 国内银行',{entry_kind:'fx_exchange',counterparty:'国内银行',pair_key:'FX-9',doc_due:true});
+const stub=`(()=>{const calls=window.__calls=[];const ENTRIES=window.__entries=${JSON.stringify(entries)};if(/todo=doc/.test(location.search))ENTRIES.push(${JSON.stringify(due)});
 const EXPS=[{id:'e1',amount:6493.51,currency:'MYR',fx_rate:0.649351},{id:'e2',amount:300,currency:'MYR',fx_rate:null}];
 window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{user:{id:'fin'}}}})},
  from(t){const st={};const f={select(){return f},eq(k,v){st[k]=v;return f},neq(k,v){st['!'+k]=v;return f},in(k,v){st.in=v;return f},order(){return f},limit(){return f},range(){return f},maybeSingle(){return f},
@@ -34,6 +34,10 @@ try{
  // 4. 折合
  await page.waitForFunction(()=>document.getElementById('rows').innerText.includes('折合'));
  const t=await page.locator('#rows').innerText();ok(/折合 RM 6,493\.51（1 马币 = 1\.54 人民币）/.test(t),'RMB cost attributed to a ringgit job shows the converted amount and rate: '+t.match(/已归到[^\n]*/)?.[0]);
+ // 换汇待补发票：提醒点进来直接看到那几笔（不管现在看哪一边），传了就消掉
+ {const q=await browser.newPage({viewport:{width:1200,height:900}});q.on('pageerror',e=>errors.push(e.message));await q.addInitScript(()=>{try{localStorage.setItem('houzy-ledger-side','CNY')}catch{}});await q.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname==='127.0.0.1')return r.continue();return r.fulfill({contentType:'application/javascript',body:u.pathname.includes('supabase')?stub:''});});
+  await q.goto(base+'/portal/company-ledger.html?todo=doc');await q.waitForSelector('[data-adddoc]',{state:'attached'});ok(await q.locator('#rows tr').count()===1&&/待补发票/.test(await q.locator('#rows').innerText()),'the reminder opens exactly the exchanges that need an invoice');if(process.env.SHOT)await q.screenshot({path:process.env.SHOT+'/fx-led.png'});
+  await q.locator('[data-adddoc="x1"]').setInputFiles(IMG);await q.waitForFunction(()=>__calls.some(c=>c.rpc==='company_ledger_set_docs'));const a=await q.evaluate(()=>__calls.find(c=>c.rpc==='company_ledger_set_docs').args);ok(a.p_id==='x1'&&a.p_docs.length===1,'the invoice goes to that exchange');await q.close();}
  // 1. 记一笔
  await page.locator('[data-side="MYR"]').click();await page.locator('#toggle-new').click();
  ok(await page.locator('#f-currency').inputValue()==='MYR','form follows the side');
