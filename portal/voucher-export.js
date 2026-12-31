@@ -57,7 +57,7 @@ async function load(c) {
     rows.push({ no: no(x.spent_on, x.id), kind: '支出', side: '付', day: x.spent_on, paid: x.paid_on, store: n.store_name || store[x.store_id] || '', where: x.project_id ? '整装单' : x.order_id ? '普通订单' : '门店开销',
       ref: x.project_id ? n.contract_no || refs[x.project_id] || '单号没读到' : x.order_id ? n.order_no || refs[x.order_id] || '单号没读到' : '', customer: n.customer_name || n.order_customer || '',
       cat: x.category === 'overhead' ? c.OTYPE[x.overhead_type] || c.CAT.overhead : c.CAT[x.category] || x.category, payee: x.payee, cur: x.currency || 'MYR', amount: Number(x.amount), sst: Number(x.sst) || 0,
-      ocur: x.orig_currency || '', oamt: x.orig_currency ? Number(x.orig_amount) : '', doc: c.DOC[x.doc_type] || x.doc_type || '', docNo: x.doc_no || '', st: c.ST[x.status] || x.status, acct: x.paid_account || '', payRef: x.paid_ref || '', note: x.note || '', files, miss });
+      ocur: x.orig_currency || '', oamt: x.orig_currency ? Number(x.orig_amount) : '', doc: c.docName?.(x) || c.DOC[x.doc_type] || x.doc_type || '', docNo: x.doc_no || '', st: c.ST[x.status] || x.status, acct: x.paid_account || '', payRef: x.paid_ref || '', note: x.note || '', files, miss });
   }
   // 总账里没有连到请款的凭证（换汇、转账、股东投入等）；没传凭证的银行流水不列，只列标了「待补发票」的
   for (const g of led) {

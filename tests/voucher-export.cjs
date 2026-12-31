@@ -10,7 +10,7 @@ const base=(n,o)=>({id:uid(n),status:'paid',category:'labour',payee:'测试水�
 const E=[
  base(256*1,{docs:['u/a1.jpg','u/a2.pdf'],paid_proof:'f/p1.jpg',amount:1250.5,project_id:'p1',note:'=1+1'}),
  base(256*2,{docs:['u/share.jpg'],paid_proof:'f/p2.jpg',order_id:'o1',payee:'假/厂:家*<b>'}),
- base(256*3,{docs:['u/share.jpg'],paid_proof:'f/p2.jpg',order_id:'o1',payee:'假厂家'}),
+ base(256*3,{docs:['u/share.jpg'],paid_proof:'f/p2.jpg',order_id:'o1',payee:'假厂家',doc_type:'voucher',note:'中国厂家没有发票，凭厂家单据付款'}),
  base(256*4,{docs:['u/gone.jpg'],paid_proof:'f/p4.jpg'}),
  base(256*5,{docs:['u/empty.jpg'],paid_proof:'f/p5.jpg'}),
  base(256*6,{docs:[],source:'bank',category:'overhead',overhead_type:'rent'}),
@@ -66,6 +66,7 @@ async function unpack(s,name){const buf=Buffer.from(await new Promise((r,j)=>{co
  ok(z.files.every(f=>f.split('/')[1].startsWith(z.rows.find(r=>f.includes(r['编号']))['编号'])),'文件名开头就是编号');
  for(const l of new Set(z.links)){const t=fs.readFileSync(path.join(z.d,l));ok(t.length>4,'文件有内容');}
  ok(by(1)['金额']===1250.5&&by(1)['单号']==='TEST-R1'&&by(1)['凭证情况']==='齐全'&&by(1)['备注']==='=1+1','金额、单号、备注照原样');
+ ok(by(3)['单据类型']==='中国厂家单据（没有发票）'&&by(1)['单据类型']==='正式发票','没有发票的写明没有发票：'+by(3)['单据类型']);
  ok(z.files.some(f=>f.includes(h(256))&&f.endsWith('_单据2.pdf')),'PDF 还是 PDF');ok(!z.files.some(f=>/[\\:*?"<>|]/.test(f)),'文件名没有怪符号');
  ok(z.files.filter(f=>f.includes(h(512))).length===2&&!z.files.some(f=>f.includes(h(768)))&&by(3)['文件1']==='单据1','同一张单据只放一份，两笔都指到');
  ok(/单据1没下载到：系统里找不到这个文件/.test(by(4)['凭证情况'])&&/没下载到/.test(by(4)['文件1']),'找不到的文件写在清单里');ok(/文件是空的/.test(by(5)['凭证情况']),'空文件写在清单里');
