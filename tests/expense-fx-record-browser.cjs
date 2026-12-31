@@ -10,6 +10,7 @@ window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{u
  rpc:async(name,args)=>{calls.push({rpc:name,args});
   if(name==='finance_boot')return {data:{targets:{role:'${role==='finance'?'superadmin':role}',finance:${role==='finance'},all_stores:[],stores:[{id:'s1',name:'JB'}],projects:[]},counts:{unattr:{fx_no_doc:2}}},error:null};
   if(name==='renovation_expense_list')return {data:args.p_scope==='all'?[oh]:[],error:null};
+  if(name==='renovation_expense_search')return {data:[{kind:'order',id:'o1',no:'JBN-1',customer_name:'客户甲',currency:'MYR'}],error:null};
   if(name==='company_ledger_transfer')return {data:{pair_key:'FX-1',rate:'汇率 1 马币 = 1.55 人民币'},error:null};
   if(name==='expense_to_fx_exchange')return {data:{rate:'1 MYR = 1.55 CNY'},error:null};
   return {data:null,error:null};}})};})();`;
@@ -44,10 +45,17 @@ try{
   await page.locator('#tabs [data-area="out"]').click();await page.locator(`#subnav [data-tab="${tab}"]`).click();await page.locator('[data-store="0"]').click();ok(await page.locator('[data-doctype]').count()>0,'a normal expense still asks for its document');
   await page.locator('[data-otype="fx_cny"]').click();ok(await page.locator('[data-doctype],[data-proof],[data-f="payee"]').count()===0,'an exchange asks for no payee, document type or slip');
   await page.locator('[data-submit]').click();ok(/收到多少人民币、付出多少马币/.test(await page.locator('#msg').textContent()),'amounts are still required');
+  if(tab==='new'){await page.locator('[data-fxq]').fill('JB');await page.locator('[data-fxhit="0"]').click();ok(await page.locator('[data-fxdrop]').count()===1,'the order it was exchanged for can be picked');}
   await page.locator('[data-ocny]').fill('15,500');await page.locator('[data-part="0"]').fill('10,000');if(process.env.SHOT){for(const w of[1100,390]){await page.setViewportSize({width:w,height:900});await page.screenshot({path:process.env.SHOT+`/fx-${tab}-${w}.png`,fullPage:true});ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'fits '+w);}}
   await page.locator('[data-submit]').click();await page.waitForFunction(()=>__calls.some(c=>c.rpc==='company_ledger_transfer'));const p=await page.evaluate(()=>__calls.find(c=>c.rpc==='company_ledger_transfer').args.p_data);
-  ok(p.from_amount===10000&&p.to_amount===15500&&p.from_account==='UOB 马币'&&p.to_account==='国内银行'&&p.from_currency==='MYR'&&p.to_currency==='CNY'&&p.docs.length===0,'recorded without an invoice');ok(!(await page.evaluate(()=>__calls.some(c=>c.rpc==='renovation_expense_submit'))),'and not as an expense');
+  ok(tab==='new'?/^为订单 JBN-1 客户甲/.test(p.note):p.note==='','the picked order is written down, and it is optional');ok(p.from_amount===10000&&p.to_amount===15500&&p.from_account==='UOB 马币'&&p.to_account==='国内银行'&&p.from_currency==='MYR'&&p.to_currency==='CNY'&&p.docs.length===0,'recorded without an invoice');ok(!(await page.evaluate(()=>__calls.some(c=>c.rpc==='renovation_expense_submit'))),'and not as an expense');
   await page.waitForFunction(()=>/待补发票/.test(document.getElementById('msg').textContent));ok(!errors.length,'no page errors: '+errors.join(' | '));await page.close();}
+ // 请款默认归订单；「其他」要写明为什么不属于订单，写进备注给批的人看；房租不用写
+ {const {page,errors}=await open('finance','pay');await page.locator('#view [data-go="new"]').click();await page.waitForSelector('[data-search]');ok(/哪张订单（一定要选）/.test(await page.locator('#view').innerText()),'finance starts a request from the payments page and is asked for an order first');if(process.env.SHOT)await page.screenshot({path:process.env.SHOT+'/new-pick.png',fullPage:true});
+  await page.locator('[data-store="0"]').click();await page.locator('[data-otype="rent"]').click();ok(await page.locator('[data-f="why"]').count()===0,'rent needs no reason');
+  await page.locator('[data-otype="other"]').click();await page.locator('[data-part="0"]').fill('50');await page.locator('[data-f="payee"]').fill('文具店');await page.locator('[data-doctype="receipt"]').click();await page.locator('input[multiple][data-shot]').setInputFiles({name:'a.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64')});
+  await page.locator('[data-submit]').click();ok(/为什么不属于任何订单/.test(await page.locator('#msg').textContent()),'other needs a reason');if(process.env.SHOT)await page.screenshot({path:process.env.SHOT+'/new-why.png',fullPage:true});
+  await page.locator('[data-f="why"]').fill('店里打印纸');await page.locator('[data-submit]').click();await page.waitForFunction(()=>__calls.some(c=>c.rpc==='renovation_expense_submit'));ok((await page.evaluate(()=>__calls.find(c=>c.rpc==='renovation_expense_submit').args.p_data.note))==='不属于订单：店里打印纸','the approver sees the reason');ok(!errors.length,'no page errors '+errors.join('|'));await page.close();}
  {const {page}=await open('store_manager','overview');ok(!(await page.locator('#subnav [data-tab="record"]').count()),'non-finance has no 记支付');await page.close();}
  console.log('fx + record: '+checks+' checks passed');
 }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exit(1);});
