@@ -600,7 +600,7 @@ function drawNew() {
   const f = form, s = f.sel, proj = s?.kind === 'project' ? s : null, wos = proj ? proj.work_orders : [], total = f.parts.reduce((t, p) => t + (Number(p.amount) || 0), 0), C = cur();
   const cats = s?.kind === 'store' ? [] : Object.keys(CAT).filter(k => k !== 'overhead');
   $('view').innerHTML = `<div class="card"><h2>${f.record ? '记支付（已经付了的款）' : '新的请款'}</h2>${f.record ? '<p class="hint" style="margin:-2px 0 10px">登记公司已经付出去的钱：付款日期、金额、币种、付款户口、收款方、用途和凭证。直接记成「已付」。只有总经理 / 管理员能用，其他人要先请款、批准后再付。</p>' : ''}
-   <label>这笔钱属于哪张订单（一定要选）</label>
+   <label>${s ? '这笔钱属于' : '这笔钱属于哪张订单（一定要选）'}</label>
    ${s ? `<div class="card" style="background:#f3f8f4;border-color:#cfe6d7;margin:0 0 10px;padding:10px"><div class="item-head"><b><span class="tag">${KIND[s.kind]}</span> ${selLabel(s)}</b><button type="button" class="btn sec" data-unpick style="min-height:32px;padding:4px 10px;font-size:13px">换一张</button></div><small style="color:var(--muted)">${selSub(s)}</small>
       ${s.kind === 'store' && f.cur === 'CNY' ? `<p class="hint" style="margin:8px 0 0">国内公司开销：币种人民币（CNY），由总经理批准、财务付款，不计入马来西亚门店利润。</p>` : s.kind === 'store' ? `<label style="margin:8px 0 0">币种<select data-f="cur"><option value="MYR" ${f.cur === 'MYR' ? 'selected' : ''}>RM 马币</option><option value="SGD" ${f.cur === 'SGD' ? 'selected' : ''}>SGD 新币</option></select></label>` : ''}</div>`
     : `<input data-search value="${E(f.q)}" placeholder="搜合同号 / 单号 / 客户名 / 电话后 4 位 / 地址" style="display:block;width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid #d0c8b8;border-radius:10px" autocomplete="off">
