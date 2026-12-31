@@ -19,7 +19,7 @@
   CASES.forEach(function (c) { c.photos = c.photos.map(function (p) { return { src: C + p[0] + '.webp', room: p[1], note: '' }; }); });
   var pv = document.getElementById('pv'), cur = '', at = 0, open = false, TOP = 5;
   var img = function (p, k) { return p.src ? '<img src="' + p.src + '" alt="' + k + '" loading="lazy">' : '<img src="' + esc(HP.url(HP.small(p.path))) + '" srcset="' + esc(HP.url(HP.small(p.path))) + ' 900w,' + esc(HP.url(p.path)) + ' 1800w" sizes="(max-width:899px) 100vw,800px" alt="' + k + '" loading="lazy">'; };
-  var word = function (p) { var t = window.houzyT; return [t['m_' + p.room], p.note].filter(Boolean).join(' · '); };
+  var word = function (p) { var t = window.houzyT; if (p.cap) return p.cap; return [t['m_' + p.room], p.note].filter(Boolean).join(' · '); };
   // 每一间都标明是什么图：做好的家、效果图、设计效果图，完工照，几种不混
   var tag = function (s) { var t = window.houzyT; return s.kind === 'home' ? t.o_h : s.kind === 'render' ? t.im : s.kind === 'done' ? t.pj_d : t.pj_e; };
   function mark() { var s = pv._s; if (!s) return; pv.querySelector('.vb b').textContent = word(s.photos[at]); pv.querySelector('.vb span').textContent = (at + 1) + ' / ' + s.photos.length; }
@@ -40,7 +40,7 @@
   }
   function turn(d) { var v = pv.querySelector('.vs'), n = pv._s.photos.length, i = (at + d + n) % n; v.scrollTo({ left: i * v.clientWidth, behavior: Math.abs(i - at) > 1 || matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }
   // 看大图：点照片（或「看大图」）铺满屏幕，翻同一个项目的照片；再点一下照片放大，点旁边、叉或 Esc 关掉。大图翻到哪张才载哪张
-  var Z, zs, zn = 0, zset, zy = 0, still = function () { return matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'; };
+  var Z, zs, zn = 0, zset, zback, zy = 0, still = function () { return matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'; };
   function zfit(m) { var r = m.naturalWidth / m.naturalHeight || 1.5, W = zs.clientWidth, H = zs.clientHeight, w = Math.min(W, H * r); m._w = w; m._r = r; m.style.width = w + 'px'; m.style.height = w / r + 'px'; m.classList.toggle('zi', m._big && m.naturalWidth > w * 1.25); }
   function zload(i) {
     var b = zs.children[i], p = zset.photos[i]; if (!b || b.firstChild) return;
@@ -48,11 +48,11 @@
     m.onload = function () { zfit(m); if (m._big) return; var n = new Image(); m._big = 1; n.onload = function () { m.src = n.src; }; n.src = HP.url(p.path); };   // 后台的图：先放已经载过的小图，大图到了再换
     m.src = p.src || HP.url(HP.small(p.path)); zfit(m);
   }
-  function zmark() { zload(zn); zload(zn + 1); zload(zn - 1); Z.querySelector('.zc').textContent = word(zset.photos[zn]); Z.querySelector('.zk').textContent = (zn + 1) + ' / ' + zset.photos.length; }
+  function zmark() { zload(zn); zload(zn + 1); zload(zn - 1); var p = zset.photos[zn]; Z.querySelector('.zc').textContent = word(p); if (p.tag) { Z.querySelector('.zt').textContent = p.tag; Z.querySelector('header b').textContent = p.name; } Z.querySelector('.zk').textContent = (zn + 1) + ' / ' + zset.photos.length; }
   function zout() { var m = zs.querySelector('.zz img'); if (!m) return; m.parentNode.classList.remove('zz'); zs.style.overflowX = ''; zfit(m); }
   function zturn(d) { zout(); var n = zset.photos.length, i = (zn + d + n) % n; zs.scrollTo({ left: i * zs.clientWidth, behavior: Math.abs(i - zn) > 1 ? 'auto' : still() }); }
-  function zopen() {
-    var t = window.houzyT, s = zset = pv._s;
+  function zopen(set, i, back) {
+    var t = window.houzyT, s = zset = set || pv._s; zback = back;
     if (!Z) {
       Z = document.createElement('dialog'); Z.className = 'zm'; document.body.appendChild(Z);
       Z.addEventListener('click', function (e) {
@@ -67,15 +67,16 @@
       Z.addEventListener('keydown', function (e) { var d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); zturn(d); } });
       Z.addEventListener('close', function () {   // 回到原来的位置，看图框停在刚才那一张
         document.documentElement.style.overflow = ''; if (pv._s.id === zset.id && pv._s.photos[zn]) { at = zn; var v = pv.querySelector('.vs'); v.scrollLeft = at * v.clientWidth; mark(); }
-        zs.textContent = ''; scrollTo({ top: zy, behavior: 'instant' }); pv.querySelector('.zo').focus({ preventScroll: true }); });
+        zs.textContent = ''; scrollTo({ top: zy, behavior: 'instant' }); (zback || pv.querySelector('.zo')).focus({ preventScroll: true }); });
       addEventListener('resize', function () { if (!Z.open) return; var n = zn; zout(); [].forEach.call(zs.querySelectorAll('img'), zfit); zs.scrollLeft = n * zs.clientWidth; });
     }
     Z.setAttribute('aria-label', s.name);
-    Z.innerHTML = '<header><span class="zt">' + esc(tag(s)) + '</span><b>' + esc(s.name) + '</b><button type="button" class="zx" aria-label="' + esc(t.z_x) + '">×</button></header><div class="zs" tabindex="-1">' + s.photos.map(function () { return '<div></div>'; }).join('') + '</div>' +
+    Z.innerHTML = '<header><span class="zt">' + esc(set ? '' : tag(s)) + '</span><b>' + esc(s.name) + '</b><button type="button" class="zx" aria-label="' + esc(t.z_x) + '">×</button></header><div class="zs" tabindex="-1">' + s.photos.map(function () { return '<div></div>'; }).join('') + '</div>' +
       '<footer aria-live="polite"><span class="zc"></span><span class="zk"></span></footer>' + (s.photos.length > 1 ? '<button type="button" class="zp" data-zd="-1" aria-label="' + esc(t.o_pv) + '">‹</button><button type="button" class="zp zr" data-zd="1" aria-label="' + esc(t.o_nx) + '">›</button>' : '');
-    zs = Z.querySelector('.zs'); zn = at; zy = scrollY; document.documentElement.style.overflow = 'hidden'; Z.showModal(); zs.scrollLeft = zn * zs.clientWidth; zmark();
+    zs = Z.querySelector('.zs'); zn = set ? i : at; zy = scrollY; document.documentElement.style.overflow = 'hidden'; Z.showModal(); zs.scrollLeft = zn * zs.clientWidth; zmark();
     zs.addEventListener('scroll', function () { var i = Math.round(zs.scrollLeft / zs.clientWidth); if (Z.open && i !== zn && zset.photos[i]) { zn = i; zmark(); } }, { passive: true });
   }
+  HP.zoom = zopen;   // 「从图纸到新家」也用同一个看大图
   if (pv) {
     pv.addEventListener('click', function (e) { if (e.target.closest('.vs img,[data-z]')) return zopen(); var b = e.target.closest('[data-v],[data-p],[data-all]'); if (!b) return;
       if (b.dataset.v) return turn(+b.dataset.v); if (b.dataset.p) cur = b.dataset.p; else open = true;
