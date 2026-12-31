@@ -6,7 +6,7 @@
   <title>装修与设计 | 新山 | HOUZY HOME</title>
   <meta name="description" content="HOUZY HOME 在新山做装修与设计：画图、报价、施工、交屋，找同一个团队就好。发户型图，先看你家可以怎么做。">
   <link rel="icon" href="/favicon.svg">
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500&family=Noto+Sans+SC:wght@300;400;500&family=Noto+Sans+Thai:wght@300;400;500&family=Noto+Serif+SC:wght@400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500&family=Noto+Sans+SC:wght@300;400;500&family=Noto+Sans+Thai:wght@300;400;500&family=Noto+Serif+SC:wght@300;400&display=swap" rel="stylesheet">
   <script src="/site-lang.js"></script>
   <script src="/site-time.js?v=20261227n"></script>
   <link rel="stylesheet" href="/site.css?v=20261228p">
@@ -112,6 +112,17 @@
     .ph-p,.ph-t{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin-top:16px!important}.ph-p img,.ph-t img{width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--rule)}.ph-p div,.ph-t div{padding-top:6px;display:grid;gap:6px}.ph-t b{font-weight:400}.ph-i{position:relative;display:block}.ph-i em{position:absolute;left:8px;top:8px;padding:2px 10px;border-radius:99px;background:#5b5a52;color:#fff;font:400 13px/1.6 var(--sans)}.ph-i em.pending{background:#8a5a00}.ph-i em.public{background:#153927}.ph-i em.back{background:#a4321c}
     .ph-c{display:flex;align-items:center;gap:12px;min-height:48px;margin-top:16px}.ph-c input{flex:none;width:24px;height:24px;accent-color:#153927}.ph-e{margin-top:12px}
     .ph-l{padding:22px 0;border-top:1px solid var(--rule);margin-top:12px}.ph-l+.ph-l{margin-top:0}.ph-l header{display:flex;flex-wrap:wrap;align-items:start;justify-content:space-between;gap:8px 16px;margin-bottom:10px}.ph-l header p{font-size:14px;color:var(--soft)}
+    /* 草图和设计左右拖 */
+    #sketch,#light{padding-top:144px}#light{padding-bottom:32px}
+    .kg{display:grid;grid-template-columns:minmax(0,1fr) min(640px,50vw,max(460px,100vh - 230px));gap:0 48px}
+    :is(#sketch,#light) .kv{font:300 clamp(18px,1.55vw,22px)/2.2 var(--serif);letter-spacing:.12em;color:var(--ink)}html:not([lang^="zh"]) :is(#sketch,#light) .kv{letter-spacing:.01em;line-height:2}.kv i{display:block;font-style:normal}.kv i.b{margin-top:1.1em}#sketch .km{margin-top:112px;text-wrap:balance}
+    .kt{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between}.kt .kv,#light .kv{margin-top:-.6em}.kt .wa{margin-bottom:72px}
+    .kf{position:relative;aspect-ratio:1;overflow:hidden;background:var(--tile);cursor:ew-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none;--x:50%}.kf img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%;pointer-events:none}.ka{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+    .kf .im,.lp .im{left:auto;right:10px;top:auto;bottom:10px;padding:1px 7px;background:rgba(244,240,230,.8);color:#1c1c1a;font-size:12px}.ka .im,.lp .im{left:10px;right:auto}
+    .kl{position:absolute;top:0;bottom:0;left:var(--x);width:44px;margin-left:-22px;outline:0}.kl::before{content:"";position:absolute;left:22px;top:0;bottom:0;width:1px;background:#fff}.kl::after{content:"‹ ›";position:absolute;left:5px;top:50%;width:34px;height:34px;margin-top:-17px;border-radius:50%;background:#fff;color:#1c1c1a;font:400 15px/32px var(--sans);text-align:center}.kl:focus-visible::after{outline:2px solid var(--ink);outline-offset:2px}
+    .kc{display:flex;align-items:center;justify-content:space-between;margin-top:12px}.ks{display:flex;gap:10px}.ks button{display:block;width:48px;height:48px;opacity:.5;transition:opacity .3s}.ks button:hover,.ks [aria-pressed=true]{opacity:1}.ks [aria-pressed=true]{box-shadow:0 5px 0 -4px var(--ink)}.ks img{display:block;width:48px;height:48px;object-fit:cover;object-position:50% 100%}
+    .kz{display:grid;place-items:center;width:44px;height:44px;margin-right:-14px;color:var(--soft)}.kz svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.2}
+    .lp{position:relative}.lp img{display:block;width:100%;height:auto;aspect-ratio:1680/988;object-fit:cover;transition:filter 2.6s ease}.lp.dim img{filter:brightness(.6)}
     /* 最怕哪一样 */
     .ch{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ch button{display:flex;align-items:center;gap:14px;min-height:80px;padding:12px 20px;border:1px solid var(--rule);border-radius:8px;background:var(--tile);text-align:start;font-size:17px;line-height:1.4}
     .ch button::before{content:"";flex:none;width:20px;height:20px;border:1px solid var(--soft);border-radius:4px}.ch [aria-pressed=true]{border-color:#153927;background:#153927;color:#fff}.ch [aria-pressed=true]::before{content:"✓";border-color:#fff;font:14px/19px var(--sans);text-align:center}
@@ -133,6 +144,7 @@
       .sx{min-height:82px;margin:4px 0 0;border:0}.sx li{display:none;border:0}.sx .on{display:block}.sx .on button{min-height:0;font-size:21px}.sx button span{width:24px}.sx p{padding:2px 0 0;line-height:1.55}#steps .pa .wa{margin-top:8px}#steps .pa .wt{align-self:center;margin-top:2px;font-size:15px}.dk .go2{margin-top:16px}
       .hp{gap:36px}.pj-s{margin-inline:-16px;padding-inline:16px;scroll-padding-left:16px}.pj h3{font-size:21px}.pj-n{display:none}.pj figure{width:78vw}.sp{padding-top:40px}
       .ph-g{grid-template-columns:minmax(0,1fr)}.ph-p,.ph-t{grid-template-columns:minmax(0,1fr)}.ph-p li{display:grid;grid-template-columns:112px minmax(0,1fr);gap:0 12px;align-items:start}.ph-p div{padding:0}.ph-p img{aspect-ratio:1}#photos .ph-e .b1{flex:1}
+      #sketch,#light{padding-top:96px}#light{padding-bottom:24px}.kg{display:block}:is(#sketch,#light) .kv{font-size:min(4.7vw,21px);line-height:2.1;letter-spacing:.08em}.kt{display:contents}.kr,.lp{margin-top:48px}.kg{position:relative}#sketch .kg{display:flex;flex-direction:column}.kt .wa{order:3;margin:36px 0 0}#sketch .km{margin-top:88px}.lp img{aspect-ratio:4/3}
       .ch{gap:8px}.ch button{min-height:68px;padding:8px 12px;gap:10px;font-size:15px}.an{min-height:104px;padding:20px 0 16px;font-size:19px}
       .en{padding-top:80px;padding-bottom:56px}.mm{margin-top:48px;gap:0 20px}.mm span{width:100%}
     }
@@ -151,6 +163,16 @@
       <!-- 自动轮换，图在 rotate.js 的表里；第一张写在这里先载。-->
       <div class="st"><div class="rot" data-rot="design"><img src="/images/cases/detached-house/DH-06.webp" srcset="/images/cases/detached-house/DH-06-800.webp 800w,/images/cases/detached-house/DH-06.webp 1680w" sizes="(max-width:899px) 100vw,60vw" width="1680" height="988" alt="" fetchpriority="high"><span class="im" data-t="im_d"></span></div><div class="rot-d" data-rot-dots="design"></div></div>
     </div>
+
+    <!-- 设计草图和 HOUZY 设计对比：两张同一个角度，左右拖分界线 -->
+    <section class="w s" id="sketch"><div class="kg"><div class="kt"><h2 class="kv" id="kv1"></h2>
+          <a class="wa" id="kw" href="https://wa.me/60105898786" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg><span data-t="o_w"></span></a></div>
+        <div class="kr"><div class="kf" id="kf"><img id="kb" alt="" draggable="false"><span class="im" data-t="k_b"></span><div class="ka" id="ka"><img id="ki" alt="" draggable="false"><span class="im" data-t="k_a"></span></div><i class="kl" id="kl" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100"></i></div>
+          <div class="kc"><ul class="ks" id="ks"></ul><button type="button" class="kz" id="kz"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2H14v4.5M14 2 9 7M6.5 14H2V9.5M2 14l5-5"/></svg></button></div></div></div>
+      <p class="kv km" data-t="k_c"></p></section>
+
+    <!-- 第二幕：光和影子。图是 Setia Eco Gardens 的完工照（首屏轮换里没有这一张） -->
+    <section class="w s" id="light"><div class="kg"><p class="kv" id="kl1"></p><div class="lp" id="lp"><img src="/images/cases/detached-house/DH-10.webp" srcset="/images/cases/detached-house/DH-10-800.webp 800w,/images/cases/detached-house/DH-10.webp 1680w" sizes="(max-width:899px) 100vw,640px" width="1680" height="988" alt="" loading="lazy"><span class="im" data-t="im_d"></span></div></div></section>
 
     <!-- 案例和做好的家：全部由 design-photos.js 排进同一个看图框，每间都标明是效果图还是做好的家 -->
     <section class="w s" id="projects"><h2 data-t="pj_h"></h2><div class="g" id="pv"></div></section>
@@ -182,6 +204,14 @@
     };
     const $ = i => document.getElementById(i), all = q => document.querySelectorAll(q), picks = [];
     let t, last = 0;
+    // 厨房对比和光影那两段的文字；简体是老板写的原话，一字不改
+    Object.entries({
+      "zh-CN":{"k_h": "现代白色极简装修", "k_p": "左右拖，看草图里的厨房长什么样。", "k_v1": "对于一个家的想象|是每个人或多或少都会有的憧憬", "k_v2": "也或许是大多数人|人生清单里最重要的一项", "k_c": "体现的是居住者本身的喜好、品味与对生活的美好愿景。", "k_l": "阳光透过进入室内的第一道皮层|形成了影子|也感受到这样简单的存在", "k_a": "设计草图", "k_b": "HOUZY 设计", "k_1": "餐桌正面", "k_2": "从侧面看", "k_3": "中岛和水槽"},
+      "zh-TW":{"k_h": "現代白色極簡裝修", "k_p": "左右拖，看草圖裡的廚房長什麼樣。", "k_v1": "對於一個家的想像|是每個人或多或少都會有的憧憬", "k_v2": "也或許是大多數人|人生清單裡最重要的一項", "k_c": "體現的是居住者本身的喜好、品味與對生活的美好願景。", "k_l": "陽光透過進入室內的第一道皮層|形成了影子|也感受到這樣簡單的存在", "k_a": "設計草圖", "k_b": "HOUZY 設計", "k_1": "餐桌正面", "k_2": "從側面看", "k_3": "中島和水槽"},
+      "en":{"k_h": "Modern white minimalist", "k_p": "Drag sideways to see the kitchen in the sketch.", "k_v1": "We all carry, somewhere inside,|a dream of what home could be.", "k_v2": "And for most of us, perhaps,|it tops the list of a lifetime.", "k_c": "A home shows what the people in it love, their taste, and the good life they hope for.", "k_l": "Sunlight slips through|the first skin of a room|and turns into shadow.|So simple, and still you feel it.", "k_a": "Design sketch", "k_b": "HOUZY design", "k_1": "Dining table", "k_2": "From the side", "k_3": "Island and sink"},
+      "ms":{"k_h": "Moden putih minimalis", "k_p": "Seret ke sisi, lihat dapur dalam lakaran itu.", "k_v1": "Dalam hati setiap orang,|ada impian tentang sebuah rumah.", "k_v2": "Dan bagi kebanyakan kita, mungkin|teratas dalam senarai hidup.", "k_c": "Rumah mencerminkan kegemaran dan cita rasa penghuninya, serta harapan mereka untuk hidup yang indah.", "k_l": "Cahaya matahari menembusi|lapisan pertama rumah|lalu menjadi bayang.|Begitu ringkas, namun terasa hadirnya.", "k_a": "Lakaran reka bentuk", "k_b": "Reka bentuk HOUZY", "k_1": "Meja makan", "k_2": "Dari sisi", "k_3": "Pulau dan sinki"},
+      "th":{"k_h": "โมเดิร์นมินิมอลสีขาว", "k_p": "ลากซ้ายขวา ดูครัวในแบบร่าง", "k_v1": "ในใจของทุกคน|ล้วนมีภาพบ้านที่ใฝ่ฝัน", "k_v2": "และสำหรับใครหลายคน|อาจเป็นข้อสำคัญที่สุดของชีวิต", "k_c": "บ้านสะท้อนตัวตนของคนอยู่ ทั้งสิ่งที่ชอบ รสนิยม และชีวิตดี ๆ ที่หวังไว้", "k_l": "แสงแดดลอดผ่านชั้นแรกเข้ามาในห้อง|กลายเป็นเงา|เรียบง่ายเพียงนี้ ก็รู้สึกได้", "k_a": "แบบร่าง", "k_b": "ออกแบบโดย HOUZY", "k_1": "โต๊ะอาหาร", "k_2": "มุมด้านข้าง", "k_3": "ไอส์แลนด์และซิงก์"}
+    }).forEach(([l, w]) => Object.assign(T[l], w));
     const wa = window.houzyWa = (msg, c) => 'https://wa.me/60105898786?text=' + encodeURIComponent(msg + '\n[' + ({ 'zh-CN': '官网', 'zh-TW': '官網' }[document.documentElement.lang] || 'Web') + ' D' + c + ']');
     const worry = () => { $('an').textContent = t['a' + last];
       all('#ch button').forEach(b => b.setAttribute('aria-pressed', picks.includes(+b.dataset.w)));
@@ -233,6 +263,28 @@
     // 右下角的 WhatsApp 图标碰到按钮时让开
     const near = () => { const w = document.querySelector('.hz-waf'); if (!w) return; const a = w.getBoundingClientRect(); document.documentElement.classList.toggle('near', [...all('main :is(a,button),.hz-ft a')].some(e => { const b = e.getBoundingClientRect(); return b.width && b.left < a.right && b.right > a.left && b.top < a.bottom + 12 && b.bottom > a.top - 12; })); };
     let nt = 0; const soon = () => { nt = nt || setTimeout(() => { nt = 0; near(); }, 60); }; ['scroll', 'resize', 'load', 'click'].forEach(k => addEventListener(k, soon, { passive: true }));
+    // 草图对设计：同一个角度两张叠着，分界线跟着手指走
+    { const KF = $('kf'), KN = [1, 2, 3], kf = (n, k) => `/images/sketch/white-${n}${k}.webp`; let kx = 50, kn = 1, kr = 0, kd = 0, kp = 0;
+      const set = x => { kx = Math.min(100, Math.max(0, x)); KF.style.setProperty('--x', kx + '%'); $('kl').setAttribute('aria-valuenow', Math.round(kx)); };
+      const show = n => { kn = n; $('kb').src = kf(n, 'b'); $('ki').src = kf(n, 'a'); all('#ks button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === n)); };
+      const cut = s => s.split('|').map(x => `<i>${x}</i>`).join('');
+      const text = () => { $('kv1').innerHTML = cut(t.k_v1) + cut(t.k_v2).replace('<i>', '<i class="b">'); $('kl1').innerHTML = cut(t.k_l); $('kz').setAttribute('aria-label', t.z_o); $('kl').setAttribute('aria-label', t.k_p); $('ks').innerHTML = KN.map(n => `<li><button type="button" data-n="${n}" aria-pressed="${n === kn}"><img src="${kf(n, 'b')}" alt="${t['k_' + n]}" loading="lazy"></button></li>`).join(''); $('kw').href = wa(t.q5.replace('{n}', t.k_h), 6); };
+      const glide = (to, ms, then) => { cancelAnimationFrame(kr); if (matchMedia('(prefers-reduced-motion:reduce)').matches) { set(to); return then && then(); } const a = kx; let z = 0; const go = now => { z = z || now; const f = Math.min(1, (now - z) / ms); set(a + (to - a) * f * f * (3 - 2 * f)); f < 1 ? kr = requestAnimationFrame(go) : then && then(); }; kr = requestAnimationFrame(go); };
+      const at = e => { const r = KF.getBoundingClientRect(); return (e.clientX - r.left) / r.width * 100; }, halt = () => { kd = 1; cancelAnimationFrame(kr); };
+      let id = null, x0 = 0, mv = 0, off = 0;
+      KF.addEventListener('pointerdown', e => { if (e.button) return; id = e.pointerId; x0 = e.clientX; mv = 0; off = e.target.closest('.kl') ? kx - at(e) : 0; });
+      KF.addEventListener('pointermove', e => { if (e.pointerId !== id) return; if (!mv) { if (Math.abs(e.clientX - x0) < 6) return; mv = 1; halt(); KF.setPointerCapture(id); } set(at(e) + off); });
+      const up = e => { if (e.pointerId !== id) return; id = null; if (mv) { kp = 1; setTimeout(() => { kp = 0; }, 0); } }; KF.addEventListener('pointerup', up); KF.addEventListener('pointercancel', up);
+      KF.addEventListener('click', e => { if (kp || e.target.closest('.kl')) return; halt(); glide(at(e), 350); });
+      $('kl').addEventListener('keydown', e => { const x = { ArrowRight: kx + 5, ArrowUp: kx + 5, ArrowLeft: kx - 5, ArrowDown: kx - 5, Home: 0, End: 100 }[e.key]; if (x === undefined) return; e.preventDefault(); halt(); set(x); });
+      $('ks').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) { halt(); show(+b.dataset.n); if (kx < 15 || kx > 85) glide(50, 350); } });
+      $('kz').addEventListener('click', e => { if (!window.HP || !HP.zoom) return; halt(); const ps = KN.flatMap(n => ['a', 'b'].map(k => ({ src: kf(n, k), tag: t['k_' + k], name: t.k_h, cap: t['k_' + n] }))); HP.zoom({ id: 'sketch', name: t.k_h, photos: ps }, (kn - 1) * 2 + (kx < 50 ? 1 : 0), e.currentTarget); });
+      addEventListener('houzy-lang', text); text(); set(50);
+      new IntersectionObserver((e, o) => { if (e.some(x => x.isIntersecting)) { o.disconnect(); show(kn); } }, { rootMargin: '500px 0px' }).observe(KF);
+      // 第二幕：照片先暗，看到了才慢慢亮起来，像光走进来
+      if (!matchMedia('(prefers-reduced-motion:reduce)').matches) { $('lp').classList.add('dim'); new IntersectionObserver((e, o) => { if (e.some(x => x.isIntersecting)) { o.disconnect(); $('lp').classList.remove('dim'); } }, { threshold: .45 }).observe($('lp')); }
+      // 第一次看到时，线自己左右走一趟，让客户知道可以拖
+      new IntersectionObserver((e, o) => { if (!e.some(x => x.intersectionRatio > .7)) return; o.disconnect(); if (kd) return; Promise.all([$('kb'), $('ki')].map(x => x.decode().catch(() => 0))).then(() => { if (!kd) glide(72, 1100, () => glide(28, 1700, () => glide(50, 1100))); }); }, { threshold: [.75] }).observe(KF); }
   }
   </script>
   <script src="/site-chrome.js?v=20261228p" defer></script>
