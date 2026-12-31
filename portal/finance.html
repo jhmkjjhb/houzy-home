@@ -233,7 +233,7 @@ header{position:relative}
 <nav class="mobile-dock" id="mobile-tabs" aria-label="财务快捷导航"></nav>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script><script src="staff-greeting.js?v=20261228b"></script>
-<script src="houzy-line-icons.js?v=20261204c"></script><script src="push.js?v=issue-20261224"></script><script src="expense-types.js?v=20261220"></script>
+<script src="houzy-line-icons.js?v=20261204c"></script><script src="push.js?v=issue-20261224"></script><script src="expense-types.js?v=20261220"></script><script src="voucher-export.js?v=20270101"></script>
 <script>
 'use strict';
 (() => {
@@ -320,7 +320,7 @@ const AREAS = () => {
   return [{ k: 'home', n: '今天要做', subs: [['overview', '今天要做']] }, { k: 'in', n: '收钱', subs: f ? [['recon', '收款对账']] : [] },
     { k: 'out', n: '付钱', subs: [m && ['approve', '待批准'], f && ['pay', '待付款'], ['payable', '应付'], ['new', '新请款'], ['mine', '我的请款'], f && ['advance', '垫付'], f && ['payroll', '工资', 'payroll.html'], isOwner() && ['record', '记支付']].filter(Boolean) },
     { k: 'bank', n: '银行核对', subs: f ? [['bankout', '导入流水 · 付款对账'], ['close', '月底对账'], ['ledger', '公司总账', 'company-ledger.html']] : [] },
-    { k: 'rep', n: '报表', subs: [['sum', '总览'], ['board', '每月收支 · 欠款'], ['profit', '每单利润'], ['month', '门店月账'], f && ['people', '人员'], f && ['otype', '开销分类'], f && ['budget', '预算', 'budget.html'], m && ['perf', '业绩', 'staff.html?view=reports']].filter(Boolean) }].filter(a => a.subs.length);
+    { k: 'rep', n: '报表', subs: [['sum', '总览'], ['board', '每月收支 · 欠款'], ['profit', '每单利润'], ['month', '门店月账'], f && ['vouchers', '导出凭证'], f && ['people', '人员'], f && ['otype', '开销分类'], f && ['budget', '预算', 'budget.html'], m && ['perf', '业绩', 'staff.html?view=reports']].filter(Boolean) }].filter(a => a.subs.length);
 };
 // 「记支付」和「新请款」同一张表单；整装单看板算在「每单利润」里
 const curTab = () => tab === 'new' && form?.record ? 'record' : tab === 'project' ? 'profit' : tab;
@@ -2103,6 +2103,12 @@ VIEWS.month = async () => {
   });
 };
 
+// ---------- 一键导出凭证（只有财务）：单据、付款回单、总账凭证打包 + Excel 清单，做法在 voucher-export.js ----------
+VIEWS.vouchers = async () => {
+  if (!isFin()) { $('view').innerHTML = '<p class="hint">只有财务能用。</p>'; return; }
+  await VoucherExport.open({ sb, rpc, el: () => tab === 'vouchers' ? $('view') : null, E, money, today, stores: T.all_stores, CAT, DOC, ST, OTYPE, loadXLSX, guarded });
+};
+
 // ---------- 人员看板（总经理、公司财务、管理员）----------
 const ROLE_NAME = { staff: '店员', store_manager: '店长', regional_manager: '区域负责人', general_manager: '总经理', admin: '管理员', superadmin: '超级管理员', supervisor: '施工监理', finance: '公司财务', warehouse: '仓库' };
 const EXTRA_NAME = { staff: '店员', finance: '公司财务', supervisor: '施工监理', installments: '开 3–5 期付款' };
@@ -2163,7 +2169,7 @@ $('view').addEventListener('change', e => { if (tab === 'people' && e.target.mat
     $('who').textContent = { finance: '公司财务：所有门店的付款和利润', supervisor: '监理：给自己的工地请款' }[T.role] || (isMgr() ? '店长 / 管理：批准请款、看利润' : '请款，并查看自己提交的记录');
     const want = new URLSearchParams(location.search).get('tab');
     const deep = new URLSearchParams(location.search).has('project') || new URLSearchParams(location.search).has('order');
-    tab = deep ? 'new' : want && (want !== 'overview' || isMgr() || isFin()) && (want !== 'pay' || isFin()) && (want !== 'approve' || isMgr()) && (want !== 'people' || isFin()) && (want !== 'recon' || isFin()) && (want !== 'bankout' || isFin()) && (want !== 'close' || isFin()) && (want !== 'advance' || isFin()) && (want !== 'payable' || isMgr() || isFin()) && (!['board', 'sum'].includes(want) || isMgr() || isFin()) ? want : isMgr() || isFin() ? 'overview' : 'new';
+    tab = deep ? 'new' : want && (want !== 'overview' || isMgr() || isFin()) && (want !== 'pay' || isFin()) && (want !== 'approve' || isMgr()) && (want !== 'people' || isFin()) && (want !== 'vouchers' || isFin()) && (want !== 'recon' || isFin()) && (want !== 'bankout' || isFin()) && (want !== 'close' || isFin()) && (want !== 'advance' || isFin()) && (want !== 'payable' || isMgr() || isFin()) && (!['board', 'sum'].includes(want) || isMgr() || isFin()) ? want : isMgr() || isFin() ? 'overview' : 'new';
     if (isMgr() || isFin()) getOV().catch(() => {});
     await own;
     if (boot?.counts) applyCounts(boot.counts); else await refreshCounts();
