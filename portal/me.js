@@ -137,15 +137,32 @@
   if (navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.png', { type: 'image/png' })] })) $('share').hidden = false;
  }
 
- // 我的工资单：只列已发的月份（数据库只给本人）；工资功能没开通就不显示
- let slips = [];
+ // 工资确认单和已发工资单均由数据库按 auth.uid() 只返回本人记录。
+ let slips = [], pendingSlips = [];
  async function loadSlips() {
-  const { data, error } = await sb.rpc('my_payslips'); if (error || !Array.isArray(data) || !data.length) return;
-  slips = data; $('pay-panel').hidden = false;
+  const [paidRes, pendingRes] = await Promise.all([sb.rpc('my_payslips'), sb.rpc('my_payroll_confirmations')]);
+  slips = Array.isArray(paidRes.data) ? paidRes.data : [];
+  pendingSlips = Array.isArray(pendingRes.data) ? pendingRes.data : [];
+  if (!slips.length && !pendingSlips.length) return;
+  $('pay-panel').hidden = false;
   const rm = v => (Number(v) || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  $('slips').innerHTML = slips.map((d, i) => `<div class="dir-row"><div><b>${esc(d.month)}</b><small>实发 RM ${rm(window.PayrollCalc.totals(d).net)} · ${esc(d.paid_on || '')} 发放</small></div><button type="button" class="btn sec" data-slip="${i}">看工资单</button></div>`).join('');
+  $('pending-slips').innerHTML = pendingSlips.map((d, i) => `<div class="dir-row"><div><b>${esc(d.month)} 工资确认单</b><small>实发 RM ${rm(window.PayrollCalc.totals(d).net)} · ${d.confirmed_at ? '已确认' : '待你核对确认'}</small></div><button type="button" class="btn sec" data-pending-slip="${i}">核对工资单</button>${d.confirmed_at ? '' : `<button type="button" class="btn" data-confirm-payroll="${i}">确认工资</button>`}</div>`).join('');
+  $('slips').innerHTML = slips.map((d, i) => `<div class="dir-row"><div><b>${esc(d.month)}</b><small>实发 RM ${rm(window.PayrollCalc.totals(d).net)} · ${esc(d.paid_on || '')} 发放</small></div><button type="button" class="btn sec" data-paid-slip="${i}">看工资单</button></div>`).join('');
  }
- document.addEventListener('click', e => { const b = e.target.closest('[data-slip]'); if (!b) return; const w = window.open('', '_blank'); if (!w) return say('浏览器拦住了新窗口，请允许弹出窗口', true); w.document.write(window.PayrollCalc.slipHtml(slips[+b.dataset.slip])); w.document.close(); });
+ document.addEventListener('click', e => {
+  const pending = e.target.closest('[data-pending-slip]');
+  if (pending) { const w = window.open('', '_blank'); if (!w) return say('浏览器拦住了新窗口，请允许弹出窗口', true); w.document.write(window.PayrollCalc.slipHtml({ ...pendingSlips[+pending.dataset.pendingSlip], confirmation_preview: true })); w.document.close(); return; }
+  const paid = e.target.closest('[data-paid-slip]');
+  if (paid) { const w = window.open('', '_blank'); if (!w) return say('浏览器拦住了新窗口，请允许弹出窗口', true); w.document.write(window.PayrollCalc.slipHtml(slips[+paid.dataset.paidSlip])); w.document.close(); return; }
+  const confirmBtn = e.target.closest('[data-confirm-payroll]'); if (!confirmBtn) return;
+  const d = pendingSlips[+confirmBtn.dataset.confirmPayroll], net = window.PayrollCalc.totals(d).net;
+  if (!confirm(`确认已核对 ${d.month} 工资确认单？\n实发 RM ${rm(net)}\n确认后财务才可进入付款流程。`)) return;
+  confirmBtn.disabled = true;
+  sb.rpc('payroll_employee_confirm', { p_run: d.run_id, p_net: net }).then(async ({ error }) => {
+   if (error) return say(error.message, true);
+   say('已确认，等待其他员工核对及管理层批准。'); await loadSlips();
+  }).finally(() => { confirmBtn.disabled = false; });
+ });
  FIELDS.forEach(k => $(k).addEventListener('input', redraw));
  $('photo').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; try { newPhoto = await squarePhoto(f); const u = URL.createObjectURL(newPhoto); photoImg = await loadImg(u); $('av').style.backgroundImage = `url("${u}")`; redraw(); say('照片已选好，点「保存资料」才会存上。'); } catch (err) { say('这张照片读不了，换一张试试', true); } e.target.value = ''; });
  $('save').onclick = save;
