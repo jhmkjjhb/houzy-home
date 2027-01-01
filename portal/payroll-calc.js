@@ -69,7 +69,7 @@ th{text-align:left;color:#153927;border-bottom:2px solid #153927;padding:4px 0}.
 <table><tr><th colspan="2">扣款 Deductions (RM)</th></tr>${row('公积金', 'EPF', d.epf_ee)}${row('社险', 'SOCSO', d.socso_ee)}${row('就业保险', 'EIS', d.eis_ee)}${row('预扣税', 'PCB', d.pcb)}${row(esc(d.deduction_note || '其他扣款'), 'Other deduction', d.deduction)}<tr class="sum"><td>扣款合计 Total</td><td>${rm(t.deductions)}</td></tr></table></div>
 <div class="net"><span>实发工资 Net pay</span><b>RM ${rm(t.net)}</b></div>
 <div class="er">公司另付 Employer contributions：EPF RM ${rm(d.epf_er)} · SOCSO RM ${rm(d.socso_er)} · EIS RM ${rm(d.eis_er)}</div>
-<div class="ft">本工资单由系统生成，无需签名。This payslip is computer-generated and requires no signature.</div></div></body></html>`;
+<div class="ft">${d.confirmation_preview ? '此单用于员工核对；请在系统中点击「确认工资」完成确认。 This statement is for review; confirm it in the HOUZY system.' : '本工资单由系统生成，无需签名。This payslip is computer-generated and requires no signature.'}</div></div></body></html>`;
  }
  const api = { compute, totals, epf, socso, eis, slipHtml };
  if (typeof module !== 'undefined') module.exports = api; else root.PayrollCalc = api;

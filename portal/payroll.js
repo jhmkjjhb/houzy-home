@@ -9,7 +9,7 @@
  const ROLE = { staff: '店员', store_manager: '店长', regional_manager: '区域经理', general_manager: '总经理', admin: '管理员', superadmin: '管理员', supervisor: '监理', finance: '财务', warehouse: '仓库' };
  const EARN = ['base', 'allowance', 'commission', 'ot', 'bonus', 'other_add'], STAT = ['epf_ee', 'socso_ee', 'eis_ee', 'epf_er', 'socso_er', 'eis_er'];
  const EDIT = [...EARN, ...STAT, 'pcb', 'deduction', 'deduction_note', 'category', 'note'];
- let staff = [], run = null, lines = [], sales = {}, dirty = false;
+ let staff = [], run = null, lines = [], sales = {}, dirty = false, confirmStatus = null;
  const say = (t, err) => { $('msg').textContent = t || ''; $('msg').className = 'msg' + (err ? ' err' : ''); };
  const thisMonth = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }).slice(0, 7);
  const locked = () => run?.status === 'paid';
@@ -46,7 +46,7 @@
  function fillStat(l) { Object.assign(l, P.compute(l, over(l.profile_id))); }
  function drawRun() {
   const m = $('month').value;
-  $('run-status').innerHTML = run ? (locked() ? `<span class="tag">已发 ${esc(run.paid_on || '')}</span>` : `<span class="tag draft">${run.approved_at ? '已批准，可以发' : run.submitted_at ? '等总经理 / 管理员批准' : '草稿'}</span>`) : '<span class="hint">这个月还没有工资表</span>';
+  $('run-status').innerHTML = run ? (locked() ? `<span class="tag">已发 ${esc(run.paid_on || '')}</span>` : `<span class="tag draft">${run.approved_at ? '已批准，可以发' : run.submitted_at ? (confirmStatus?.all_confirmed ? '员工已确认，等总经理 / 管理员批准' : `员工确认中 ${confirmStatus?.confirmed || 0}/${confirmStatus?.people ?? lines.length}`) : '草稿'}</span>`) : '<span class="hint">这个月还没有工资表</span>';
   $('gen').hidden = locked(); $('gen').textContent = run ? '补上还没在表里的员工' : `生成 ${m} 工资表`;
   ['save', 'recalc', 'pay'].forEach(k => { $(k).hidden = !run || locked(); });
   // 没批准不能标记已发；数据库还没开通审批时（没有这一栏）照旧
@@ -70,7 +70,7 @@
   return `<tr><td>合计 ${lines.length} 人</td><td></td>${EARN.map(k => `<td>${rm(sum(k))}</td>`).join('')}<td>${rm(tsum('gross'))}</td>${['epf_ee', 'socso_ee', 'eis_ee', 'pcb', 'deduction'].map(k => `<td>${rm(sum(k))}</td>`).join('')}<td></td><td>${rm(tsum('net'))}</td>${['epf_er', 'socso_er', 'eis_er'].map(k => `<td>${rm(sum(k))}</td>`).join('')}<td>${rm(tsum('cost'))}</td><td></td></tr>`;
  }
  async function loadRun() {
-  const m = $('month').value; dirty = false; lines = []; sales = {};
+  const m = $('month').value; dirty = false; lines = []; sales = {}; confirmStatus = null;
   const { data, error } = await sb.from('payroll_runs').select('*').eq('month', m).maybeSingle();
   if (error) throw error; run = data;
   if (run) {
@@ -78,6 +78,7 @@
    if (e2) throw e2; lines = (ls || []).map(l => ({ ...l, store_name: staff.find(s => s.profile_id === l.profile_id)?.store_name || '' }));
    const { data: ref } = await sb.rpc('payroll_sales_reference', { p_month: m });
    (ref || []).forEach(r => { sales[r.profile_id] = (sales[r.profile_id] ? sales[r.profile_id] + '，' : '') + `${r.orders} 单 ${r.currency} ${rm(r.amount)}`; });
+   if (run.submitted_at && !locked()) { const { data: cs } = await sb.rpc('payroll_confirmation_status', { p_run: run.id }); confirmStatus = cs || null; }
   }
   drawRun();
  }
