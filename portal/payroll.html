@@ -49,7 +49,7 @@ small.ref{display:block;color:var(--muted);font-size:11px}
  </section>
  <section id="tab-staff" hidden>
   <div class="card">
-   <p class="hint">这里填每个人的底薪、固定津贴、类别（本地 / 60 岁以上 / 外籍）和银行户口。生成工资表时自动带出。只有财务和管理层能看。<br>EPF 比例一般留空按规则算；有特别约定的（比如员工自愿多扣）才填。</p>
+   <p class="hint">这里填每个人的底薪、固定津贴、类别（本地 / 60 岁以上 / 外籍）和银行户口。生成工资表时自动带出。只有财务和管理层能看。<br>没有公积金的员工，「公积金」选「没有」，员工和公司两边都不算。EPF 比例一般留空按规则算；有特别约定的（比如员工自愿多扣）才填。</p>
    <div class="tbl"><table id="staff-table"></table></div>
    <div class="row" style="margin-top:10px"><button class="btn" id="save-staff" type="button">保存员工资料</button></div>
   </div>
@@ -57,5 +57,5 @@ small.ref{display:block;color:var(--muted);font-size:11px}
 </main>
 <dialog id="log"><h2 id="log-title"></h2><div class="log" id="log-body"></div><button class="btn sec" type="button" id="log-close">关闭</button></dialog>
 <script src="payroll-calc.js?v=20270102a"></script>
-<script src="payroll.js?v=20270102a"></script>
+<script src="payroll.js?v=20270102epf"></script>
 <script defer src="pull-refresh.js?v=20261228"></script><script src="ui-lang.js?v=20261224e"></script><script src="assistant.js?v=20261228p"></script></body></html>

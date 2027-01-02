@@ -10,7 +10,7 @@ const q=t=>{const b={_t:t,_f:{},select(){return b},eq(k,v){b._f[k]=v;return b},o
  maybeSingle:async()=>({data:t==='payroll_runs'&&run&&run.month===b._f.month?run:null,error:null}),
  single:async()=>({data:b._ins,error:null}),
  insert(r){calls.push({insert:t,rows:r});if(t==='payroll_runs'){run={id:'r1',status:'draft',...r};b._ins=run;}else{lines.push(...[].concat(r).map((x,i)=>({id:'l'+(lines.length+i+1),...x})));}return b},
- upsert:async(r,o)=>{calls.push({upsert:t,rows:r,opt:o});if(t==='payroll_lines')r.forEach(x=>Object.assign(lines.find(l=>l.id===x.id),x));return {error:null}},
+ upsert:async(r,o)=>{calls.push({upsert:t,rows:r,opt:o});if(t==='payroll_staff')r.forEach(x=>{staff.find(s=>s.profile_id===x.profile_id).pay=x});if(t==='payroll_lines')r.forEach(x=>Object.assign(lines.find(l=>l.id===x.id),x));return {error:null}},
  delete(){return b},then(res){res({data:t==='payroll_lines'?lines:[],error:null})}};return b;};
 window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{user:{id:'f'}}}})},from:q,
  rpc:async(n,a)=>{calls.push({rpc:n,args:a});if(n==='payroll_staff_list')return {data:staff,error:null};if(n==='payroll_sales_reference')return {data:[{profile_id:'u1',currency:'MYR',orders:2,amount:18000}],error:null};
@@ -43,6 +43,13 @@ try{
  const slipText=await pop.textContent('body');ok(/工资单 Payslip/.test(slipText)&&slipText.includes('5,378.35'),'payslip shows net pay incl. overtime 200 (5,178.35 + 200 = 5,378.35)');
  ok(slipText.includes('•••• 7890')&&!slipText.includes('1234567890'),'payslip masks the bank account');await pop.close();
  ok(await page.locator('#pay').count()===0&&await page.locator('#submit-run').isHidden()&&/payslip_sign_migration/.test(await page.textContent('#flow')),'not switched on yet: can prepare, cannot submit or pay');
+ // 有的员工没有公积金：选「没有」→ 两边比例存 0，重算后不扣 EPF，别的员工不受影响；选回「有」就按规则
+ await page.click('[data-tab="staff"]');const sr=page.locator('#staff-table tr[data-pid="u1"]');ok(await sr.locator('[data-epf]').inputValue()==='1','EPF is on unless switched off');
+ await sr.locator('[data-epf]').selectOption('0');ok(await sr.locator('[data-s="epf_ee_rate"]').inputValue()==='0'&&await sr.locator('[data-s="epf_er_rate"]').inputValue()==='0','no EPF = both sides 0');if(process.env.SHOT)await page.screenshot({path:process.env.SHOT+'/epf.png'});
+ await page.click('#save-staff');await page.waitForFunction(()=>/按规则重算/.test(document.getElementById('msg').textContent));
+ const su=await page.evaluate(()=>__calls.find(c=>c.upsert==='payroll_staff').rows);ok(su.length===1&&su[0].epf_ee_rate===0&&su[0].epf_er_rate===0,'saved for that person only');
+ ok(await sr.locator('[data-epf]').inputValue()==='0','still off after reload');await page.click('[data-tab="run"]');await page.click('#recalc');ok(await row.locator('[data-l="epf_ee"]').inputValue()==='0'&&await row.locator('[data-l="epf_er"]').inputValue()==='0'&&Number(await row.locator('[data-l="socso_ee"]').inputValue())>0&&Number(await page.locator('#run-table tbody tr').nth(1).locator('[data-l="epf_ee"]').inputValue())===50,'recalculated without EPF; SOCSO and the other person unchanged');
+ await page.click('[data-tab="staff"]');await sr.locator('[data-epf]').selectOption('1');ok(await sr.locator('[data-s="epf_ee_rate"]').inputValue()==='','back on = by the rules');
  ok(!errors.length,'no page errors: '+errors.join(' | '));
  console.log('payroll browser: '+checks+' checks passed');
 }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exit(1);});

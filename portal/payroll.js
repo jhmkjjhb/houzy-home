@@ -21,10 +21,13 @@
 
  // ---------- 员工工资资料 ----------
  const SF = [['base_salary', '底薪', 'n'], ['allowance', '固定津贴', 'n'], ['epf_ee_rate', 'EPF员工%', 'n'], ['epf_er_rate', 'EPF雇主%', 'n'], ['ic_no', '身份证/护照', 't'], ['epf_no', 'EPF号', 't'], ['socso_no', 'SOCSO号', 't'], ['tax_no', '税号', 't'], ['bank_name', '银行', 't'], ['bank_account', '户口号', 't'], ['note', '备注', 't']];
+ // 有没有公积金：不扣 = EPF 员工、雇主两个比例都是 0；有 = 留空按规则（或填特别约定的比例）
+ const noEpf = p => p.epf_ee_rate != null && p.epf_er_rate != null && Number(p.epf_ee_rate) === 0 && Number(p.epf_er_rate) === 0;
  function drawStaff() {
-  $('staff-table').innerHTML = `<thead><tr><th>员工</th><th>发工资</th><th>类别</th>${SF.map(f => `<th>${f[1]}</th>`).join('')}</tr></thead><tbody>${staff.map(s => { const p = s.pay || {}; return `<tr data-pid="${esc(s.profile_id)}"><td>${esc(s.name)}<small class="ref">${esc(ROLE[s.role] || s.role)}${s.store_name ? ' · ' + esc(s.store_name) : ''}</small></td>
+  $('staff-table').innerHTML = `<thead><tr><th>员工</th><th>发工资</th><th>类别</th><th>公积金</th>${SF.map(f => `<th>${f[1]}</th>`).join('')}</tr></thead><tbody>${staff.map(s => { const p = s.pay || {}; return `<tr data-pid="${esc(s.profile_id)}"><td>${esc(s.name)}<small class="ref">${esc(ROLE[s.role] || s.role)}${s.store_name ? ' · ' + esc(s.store_name) : ''}</small></td>
    <td style="text-align:center"><input type="checkbox" data-s="on_payroll" ${p.on_payroll === false ? '' : 'checked'} style="width:auto"></td>
    <td><select data-s="category">${Object.entries(CAT).map(([k, v]) => `<option value="${k}" ${(p.category || 'local') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
+   <td><select data-epf style="width:auto"><option value="1">有</option><option value="0" ${noEpf(p) ? 'selected' : ''}>没有</option></select></td>
    ${SF.map(([k, , t]) => `<td><input ${t === 'n' ? 'type="number" min="0" step="0.01"' : 'type="text"'} data-s="${k}" value="${esc(p[k] ?? '')}" ${k.startsWith('epf_') ? 'placeholder="按规则" style="width:70px"' : ''}></td>`).join('')}</tr>`; }).join('')}</tbody>`;
  }
  async function saveStaff() {
@@ -38,7 +41,7 @@
   if (rows.some(r => r.base_salary < 0 || r.allowance < 0)) return say('底薪、津贴不能是负数', true);
   const { error } = await sb.from('payroll_staff').upsert(rows, { onConflict: 'profile_id' });
   if (error) return say('保存失败：' + error.message, true);
-  await loadStaff(); say(`已保存 ${rows.length} 人的工资资料`);
+  await loadStaff(); say(`已保存 ${rows.length} 人的工资资料${run && !locked() ? '。这个月的工资表已经做好了，要按新资料算，请到「每月工资表」点「按规则重算」再保存' : ''}`);
  }
  async function loadStaff() {
   const { data, error } = await sb.rpc('payroll_staff_list');
@@ -171,7 +174,8 @@
  // ---------- 事件 ----------
  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b)); $('tab-run').hidden = b.dataset.tab !== 'run'; $('tab-staff').hidden = b.dataset.tab !== 'staff'; say(''); });
  $('staff-table').addEventListener('input', e => e.target.closest('tr')?.setAttribute('data-dirty', '1'));
- $('staff-table').addEventListener('change', e => e.target.closest('tr')?.setAttribute('data-dirty', '1'));
+ $('staff-table').addEventListener('change', e => { const tr = e.target.closest('tr'); tr?.setAttribute('data-dirty', '1'); const k = ['epf_ee_rate', 'epf_er_rate'].map(x => tr?.querySelector(`[data-s="${x}"]`));
+  if (e.target.matches('[data-epf]')) k.forEach(i => { i.value = e.target.value === '0' ? '0' : ''; }); else if (k.includes(e.target)) tr.querySelector('[data-epf]').value = k.every(i => i.value !== '' && Number(i.value) === 0) ? '0' : '1'; });
  $('save-staff').onclick = () => saveStaff().catch(e => say(e.message, true));
  $('run-table').addEventListener('input', e => {
   const tr = e.target.closest('tr[data-i]'), k = e.target.dataset.l; if (!tr || !k) return;
