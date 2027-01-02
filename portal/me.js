@@ -132,20 +132,74 @@
   isTop = ['general_manager', 'admin', 'superadmin'].includes(mine.role);
   if (mine.role === 'supervisor') { $('back').href = 'renovation-site.html'; }
   if (mine.role === 'finance') { $('back').href = 'finance.html'; }
+  if (mine.role === 'warehouse') { $('back').href = 'warehouse.html'; }
   $('dir-hint').textContent = isTop ? '你是管理层：可以帮还没填的同事补资料。' : '点「看名片」可以下载同事的名片，转给客户。';
   await open(mine); drawDir();
   if (navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.png', { type: 'image/png' })] })) $('share').hidden = false;
  }
 
- // 我的工资单：只列已发的月份（数据库只给本人）；工资功能没开通就不显示
- let slips = [];
+ // 我的工资单：批准后就列出来（数据库只给本人）；核对 → 手写签收，或写原因退回；工资功能没开通就不显示
+ let slips = [], cur = null, strokes = [], busy = false;
+ const rm = v => (Number(v) || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+ const PST = { sign: ['等你签收', 'wait'], disputed: ['已退回，等财务处理', 'bad'], signed: ['已签，等财务付款', ''], paid: ['已付', ''] };
  async function loadSlips() {
-  const { data, error } = await sb.rpc('my_payslips'); if (error || !Array.isArray(data) || !data.length) return;
-  slips = data; $('pay-panel').hidden = false;
-  const rm = v => (Number(v) || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  $('slips').innerHTML = slips.map((d, i) => `<div class="dir-row"><div><b>${esc(d.month)}</b><small>实发 RM ${rm(window.PayrollCalc.totals(d).net)} · ${esc(d.paid_on || '')} 发放</small></div><button type="button" class="btn sec" data-slip="${i}">看工资单</button></div>`).join('');
+  const { data, error } = await sb.rpc('my_payslips'); if (error || !Array.isArray(data)) return;
+  slips = data; $('payslips').hidden = !slips.length;
+  const st = d => d.state || 'paid', wait = slips.filter(d => st(d) === 'sign');
+  $('todo-sign').hidden = !wait.length;
+  $('todo-sign').innerHTML = wait.map(d => `<div><b>📄 ${esc(d.month)} 工资单等你签收</b><small>${d.dispute_reply ? '财务已回复你提的问题。' : ''}核对数字，没问题就签名；签好财务才能付款。</small></div><button type="button" class="btn" data-sign="${slips.indexOf(d)}">核对并签收</button>`).join('');
+  $('slips').innerHTML = slips.map((d, i) => `<div class="dir-row"><div><b>${esc(d.month)} <span class="tag ${PST[st(d)][1]}">${PST[st(d)][0]}</span></b><small>实发 RM ${rm(window.PayrollCalc.totals(d).net)}${d.paid_on ? ` · ${esc(d.paid_on)} 付` : ''}</small></div><button type="button" class="btn sec" data-${st(d) === 'sign' ? 'sign' : 'slip'}="${i}">${st(d) === 'sign' ? '核对并签收' : '看工资单'}</button></div>`).join('');
+  if (location.hash === '#payslips' && !loadSlips.done && slips.length) $(wait.length ? 'todo-sign' : 'payslips').scrollIntoView({ block: 'center' });
+  loadSlips.done = true;
  }
- document.addEventListener('click', e => { const b = e.target.closest('[data-slip]'); if (!b) return; const w = window.open('', '_blank'); if (!w) return say('浏览器拦住了新窗口，请允许弹出窗口', true); w.document.write(window.PayrollCalc.slipHtml(slips[+b.dataset.slip])); w.document.close(); });
+ function paint() {
+  const c = $('sign-pad'); if (!c) return; const w = c.clientWidth, h = c.clientHeight, k = Math.min(devicePixelRatio || 1, 2), x = c.getContext('2d');
+  c.width = Math.round(w * k); c.height = Math.round(h * k); x.scale(k, k); x.lineWidth = 2.4; x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#1f2d26';
+  strokes.forEach(s => { if (s.length < 2) return; x.beginPath(); s.forEach((p, i) => i ? x.lineTo(p[0] * w, p[1] * h) : x.moveTo(p[0] * w, p[1] * h)); x.stroke(); });
+ }
+ // 签名图：固定大小，存档和打印都清楚
+ function signPng() {
+  const c = document.createElement('canvas'), r = $('sign-pad'), ratio = r.clientWidth / r.clientHeight; c.height = 200; c.width = Math.round(200 * ratio); const x = c.getContext('2d');
+  x.lineWidth = 3; x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#1f2d26'; strokes.forEach(s => { if (s.length < 2) return; x.beginPath(); s.forEach((p, i) => i ? x.lineTo(p[0] * c.width, p[1] * c.height) : x.moveTo(p[0] * c.width, p[1] * c.height)); x.stroke(); });
+  return c.toDataURL('image/png');
+ }
+ function openSign(d) {
+  cur = d; strokes = []; const t = window.PayrollCalc.totals(d), l = (n, v, s = '') => Number(v) ? `<div class="ps-l"><span>${n}</span><span>${s}RM ${rm(v)}</span></div>` : '';
+  const acct = String(d.bank_account || '');
+  $('sign-body').innerHTML = `<h2>${esc(d.month)} 工资单</h2><p class="hint" style="margin:2px 0 0">${esc(d.staff_name)}${d.store_name ? ' · ' + esc(d.store_name) : ''} · ${esc(d.approved_name || '')} 已批准</p>
+   ${d.dispute_reply ? `<p class="editing" style="margin:10px 0 0">你说：${esc(d.dispute_note)}<br><b>财务回复：${esc(d.dispute_reply)}</b></p>` : ''}
+   <h3>收入</h3>${l('底薪', d.base)}${l('津贴', d.allowance)}${l('提成', d.commission)}${l('加班', d.ot)}${l('奖金', d.bonus)}${l('其他', d.other_add)}<div class="ps-l sum"><span>应发合计</span><span>RM ${rm(t.gross)}</span></div>
+   <h3>扣款</h3>${l('公积金 EPF', d.epf_ee, '− ')}${l('社险 SOCSO', d.socso_ee, '− ')}${l('就业保险 EIS', d.eis_ee, '− ')}${l('预扣税 PCB', d.pcb, '− ')}${l(esc(d.deduction_note || '其他扣款'), d.deduction, '− ')}<div class="ps-l sum"><span>扣款合计</span><span>− RM ${rm(t.deductions)}</span></div>
+   <div class="ps-net"><span>实发工资</span><b>RM ${rm(t.net)}</b></div>
+   ${acct ? `<p class="hint">转到：${esc(d.bank_name || '银行')} 尾号 ${esc(acct.slice(-4))}。户口不对请先告诉财务。</p>` : ''}
+   <div id="sign-step"><p style="margin:0 0 6px;font-weight:600">没问题的话，在下面手写签名</p><canvas id="sign-pad" aria-label="手写签名"></canvas>
+    <div class="acts"><button type="button" class="btn" id="do-sign">确认金额无误，签收</button><button type="button" class="btn sec" id="re-sign">清除重签</button><button type="button" class="btn red" id="not-ok">金额不对</button></div></div>
+   <div id="bad-step" hidden><label>哪里不对？（财务会看到）<textarea id="bad-note" maxlength="300" placeholder="例：11 月加班 6 小时没有算进去"></textarea></label><div class="acts"><button type="button" class="btn" id="do-bad">退回给财务</button><button type="button" class="btn sec" id="bad-back">返回</button></div></div>
+   <p class="msg" id="sign-msg" role="status"></p><button type="button" class="btn sec" id="sign-close" style="width:100%">先关掉，晚点再签</button>`;
+  $('sign-box').showModal(); $('sign-box').scrollTop = 0; paint();
+  const c = $('sign-pad'); let id = null; const at = e => { const r = c.getBoundingClientRect(); return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))]; };
+  c.onpointerdown = e => { if (busy || id !== null || e.button) return; e.preventDefault(); c.setPointerCapture(e.pointerId); id = e.pointerId; strokes.push([at(e)]); };
+  c.onpointermove = e => { if (e.pointerId !== id) return; e.preventDefault(); strokes.at(-1).push(at(e)); paint(); };
+  c.onpointerup = c.onpointercancel = e => { if (e.pointerId === id) id = null; };
+ }
+ const sayS = (t, err) => { const m = $('sign-msg'); m.textContent = t || ''; m.className = 'msg' + (err ? ' err' : ''); };
+ async function send(fn, args, done) {
+  if (busy) return; busy = true; $('sign-body').querySelectorAll('button').forEach(b => { b.disabled = true; }); sayS('正在提交…');
+  try { const { error } = await sb.rpc(fn, args); if (error) throw error; $('sign-box').close(); say(done); await loadSlips(); $('payslips').scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  catch (e) { sayS(e.message || String(e), true); loadSlips().catch(() => {}); } finally { busy = false; $('sign-body').querySelectorAll('button').forEach(b => { b.disabled = false; }); }
+ }
+ $('sign-body').addEventListener('click', e => {
+  const k = e.target.id; if (!k || busy) return;
+  if (k === 'sign-close') $('sign-box').close();
+  if (k === 're-sign') { strokes = []; paint(); sayS(''); }
+  if (k === 'not-ok' || k === 'bad-back') { $('bad-step').hidden = k === 'bad-back'; $('sign-step').hidden = k === 'not-ok'; sayS(''); if (k === 'bad-back') paint(); else $('bad-note').focus(); }
+  if (k === 'do-sign') { if (strokes.reduce((n, s) => n + s.length, 0) < 8) return sayS('请先在框里手写签名', true); return send('payroll_sign', { p_line: cur.id, p_fp: cur.fp, p_signature: signPng() }, '已签收，财务可以付款了。'); }
+  if (k === 'do-bad') { const t = $('bad-note').value.trim(); if (!t) return sayS('请写哪里不对', true); return send('payroll_dispute', { p_line: cur.id, p_fp: cur.fp, p_note: t }, '已退回给财务，处理好会再请你签。'); }
+ });
+ document.addEventListener('click', e => {
+  const g = e.target.closest('[data-sign]'); if (g) return openSign(slips[+g.dataset.sign]);
+  const b = e.target.closest('[data-slip]'); if (!b) return; const w = window.open('', '_blank'); if (!w) return say('浏览器拦住了新窗口，请允许弹出窗口', true); w.document.write(window.PayrollCalc.slipHtml(slips[+b.dataset.slip])); w.document.close();
+ });
  FIELDS.forEach(k => $(k).addEventListener('input', redraw));
  $('photo').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; try { newPhoto = await squarePhoto(f); const u = URL.createObjectURL(newPhoto); photoImg = await loadImg(u); $('av').style.backgroundImage = `url("${u}")`; redraw(); say('照片已选好，点「保存资料」才会存上。'); } catch (err) { say('这张照片读不了，换一张试试', true); } e.target.value = ''; });
  $('save').onclick = save;

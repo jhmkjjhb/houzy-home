@@ -18,13 +18,18 @@ td input{width:84px;font:inherit;font-size:13px;text-align:right;border:1px soli
 td input:disabled,td select:disabled{background:#f4f1ea;border-color:transparent;color:var(--ink)}
 .auto{color:var(--muted)}.net{font-weight:700;color:var(--green)}.neg{color:var(--red)}tfoot td{font-weight:700;background:#f7f3ea}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.msg{min-height:20px;font-size:13px;color:var(--ok)}.msg.err{color:var(--red)}
-.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#eef6f0;color:var(--ok)}.tag.draft{background:#fbf4e4;color:#92400e}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.steps div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fbf9f4}.steps b{display:block;font-size:20px;color:var(--green)}.steps span{font-size:12px;color:var(--muted)}.steps .hot{border-color:#ecd9ae;background:#fbf4e4}
+@media(max-width:640px){.steps{grid-template-columns:1fr 1fr}}
+.who{font-size:13px;margin:0 0 6px}.who b{font-weight:600}.paybar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.paybar input{font:inherit;border:1px solid #d6cfc1;border-radius:8px;padding:6px 8px}
+td.st{text-align:left;white-space:normal;min-width:150px}td.st small{display:block;color:var(--muted);font-size:11px;line-height:1.4}td.st small.bad{color:var(--red)}
+dialog{border:0;border-radius:14px;padding:18px;max-width:520px;width:calc(100% - 32px);color:var(--ink)}dialog::backdrop{background:rgba(20,35,28,.45)}dialog h2{margin:0 0 8px;font-size:17px}.log{border-left:2px solid var(--gold);margin:0 0 14px;padding-left:12px}.log p{margin:0 0 10px;font-size:13px}.log small{color:var(--muted)}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#eef6f0;color:var(--ok)}.tag.draft{background:#fbf4e4;color:#92400e}.tag.bad{background:#fdecea;color:var(--red)}.tag.plain{background:#f0eee8;color:var(--muted)}
 small.ref{display:block;color:var(--muted);font-size:11px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head><body>
-<header><a href="finance.html">← 返回财务</a><h1>工资</h1><p>每月工资表：底薪、津贴自动带出，EPF / SOCSO / EIS 自动算，PCB 手填；已发后员工可在「我的资料」看到工资单。</p></header>
+<header><a href="finance.html">← 返回财务</a><h1>工资</h1><p>做工资条 → 店长或以上批准 → 员工签收 → 财务付款。底薪、津贴自动带出，EPF / SOCSO / EIS 自动算，PCB 手填。</p></header>
 <main>
  <nav><button type="button" data-tab="run" class="on">每月工资表</button><button type="button" data-tab="staff">员工工资资料</button></nav>
  <p class="msg" id="msg" role="status"></p>
@@ -36,8 +41,8 @@ small.ref{display:block;color:var(--muted);font-size:11px}
     <button class="btn sec" id="recalc" type="button" hidden>按规则重算 EPF / SOCSO / EIS</button>
     <button class="btn sec" id="export" type="button" hidden>导出 Excel</button>
     <button class="btn" id="submit-run" type="button" hidden>提交批准</button>
-    <button class="btn" id="pay" type="button" hidden>标记已发</button>
-    <button class="btn sec" id="reopen" type="button" hidden>重新打开（改错）</button></div>
+    <button class="btn sec" id="reopen" type="button" hidden>重新打开（补人 / 改错）</button></div>
+   <div id="flow" hidden></div>
    <p class="hint">灰字是系统自动算的，可以直接改。EPF 按公积金第三附表算；SOCSO / EIS 按比例估，可能和 PERKESO 官方表差几仙，请以官方表为准。PCB（扣税）请按 LHDN 计算器填。签单金额只是参考，提成自己填。</p>
    <div class="tbl"><table id="run-table"></table></div>
   </div>
@@ -50,6 +55,7 @@ small.ref{display:block;color:var(--muted);font-size:11px}
   </div>
  </section>
 </main>
-<script src="payroll-calc.js?v=20261205a"></script>
-<script src="payroll.js?v=20261226a"></script>
+<dialog id="log"><h2 id="log-title"></h2><div class="log" id="log-body"></div><button class="btn sec" type="button" id="log-close">关闭</button></dialog>
+<script src="payroll-calc.js?v=20270102a"></script>
+<script src="payroll.js?v=20270102a"></script>
 <script defer src="pull-refresh.js?v=20261228"></script><script src="ui-lang.js?v=20261224e"></script><script src="assistant.js?v=20261228p"></script></body></html>

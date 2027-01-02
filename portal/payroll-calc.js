@@ -47,6 +47,12 @@
  // 工资单（中英对照），打印 / 存 PDF 用。d：工资行 + month、store_name、ic_no、epf_no、socso_no、tax_no、bank_name、bank_account、paid_on
  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
  const rm = v => (Number(v) || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+ // 签了的显示批准人和手写签名；签名制度之前的旧月份照旧写「无需签名」
+ const when = t => t ? new Date(t).toLocaleString('zh-CN', { timeZone: 'Asia/Kuala_Lumpur', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : '';
+ function signHtml(d) {
+  if (!d.approved_at) return `<div class="ft">${d.paid_on ? '本工资单由系统生成，无需签名。This payslip is computer-generated and requires no signature.' : '草稿，还没批准。Draft, not approved yet.'}</div>`;
+  return `<div class="sg"><div><span>批准 Approved by</span><b>${esc(d.approved_name || '—')}</b><small>${esc(when(d.approved_at))}</small></div><div><span>员工签收 Received by</span>${d.signature ? `<img src="${esc(d.signature)}" alt="员工签名">` : '<b>还没签</b>'}<small>${esc(d.signed_at ? d.staff_name + ' · ' + when(d.signed_at) : '')}</small></div></div>`;
+ }
  function slipHtml(d) {
   const t = totals(d), row = (zh, en, v) => Number(v) ? `<tr><td>${zh}<small>${en}</small></td><td>${rm(v)}</td></tr>` : '';
   const acct = String(d.bank_account || ''), acctMask = acct.length > 4 ? '•••• ' + acct.slice(-4) : acct;
@@ -57,19 +63,19 @@ h1{margin:0;font:600 22px Georgia,"Songti SC",serif;color:#153927;letter-spacing
 .ttl{text-align:right}.ttl b{font-size:16px;color:#9a7a3f}.info{display:grid;grid-template-columns:1fr 1fr;gap:2px 20px;margin-bottom:14px}.info span{color:#6b756f}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}table{width:100%;border-collapse:collapse}td{padding:5px 0;border-bottom:1px solid #eee8db}td:last-child{text-align:right;font-variant-numeric:tabular-nums}td small{display:block;color:#8a8f88;font-size:11px}
 th{text-align:left;color:#153927;border-bottom:2px solid #153927;padding:4px 0}.sum td{font-weight:700;border-bottom:0}.net{margin-top:16px;background:#153927;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-radius:6px}.net b{font-size:22px;color:#e4cf9b}
-.er{margin-top:14px;color:#6b756f;font-size:12px}.ft{margin-top:20px;color:#8a8f88;font-size:11px}.pr{text-align:center;margin:12px}.pr button{font:inherit;padding:8px 18px;border:0;border-radius:8px;background:#153927;color:#fff}
+.er{margin-top:14px;color:#6b756f;font-size:12px}.ft{margin-top:20px;color:#8a8f88;font-size:11px}.sg{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px}.sg>div{border-top:1px solid #c8a96e;padding-top:8px;min-height:92px}.sg span,.sg small{display:block;color:#6b756f;font-size:11px}.sg b{display:block;font-size:15px;margin:10px 0 4px}.sg img{display:block;height:56px;max-width:100%;object-fit:contain;object-position:left}.pr{text-align:center;margin:12px}.pr button{font:inherit;padding:8px 18px;border:0;border-radius:8px;background:#153927;color:#fff}
 @media print{body{background:#fff}.pg{margin:0;box-shadow:none}.pr{display:none}}</style></head><body>
 <div class="pr"><button onclick="print()">打印 / 存成 PDF</button></div><div class="pg">
 <div class="hd"><div><h1>HOUZY HOME</h1><div class="co">HOUZY HOME SDN. BHD. · 合屋整装</div></div><div class="ttl"><b>工资单 Payslip</b><br>${esc(d.month)}</div></div>
 <div class="info"><div><span>姓名 Name：</span>${esc(d.staff_name)}</div><div><span>门店 Branch：</span>${esc(d.store_name || '—')}</div>
 <div><span>身份证 / 护照 IC：</span>${esc(d.ic_no || '—')}</div><div><span>类别 Category：</span>${cat}</div>
 <div><span>EPF No：</span>${esc(d.epf_no || '—')}</div><div><span>SOCSO No：</span>${esc(d.socso_no || '—')}</div>
-<div><span>税号 Tax No：</span>${esc(d.tax_no || '—')}</div><div><span>发放 Paid：</span>${esc(d.paid_on || '—')}${d.bank_name ? ' · ' + esc(d.bank_name) + ' ' + esc(acctMask) : ''}</div></div>
+<div><span>税号 Tax No：</span>${esc(d.tax_no || '—')}</div><div><span>发放 Paid：</span>${esc(d.paid_on || '还没付')}${d.bank_name ? ' · ' + esc(d.bank_name) + ' ' + esc(acctMask) : ''}</div></div>
 <div class="cols"><table><tr><th colspan="2">收入 Earnings (RM)</th></tr>${row('底薪', 'Basic salary', d.base)}${row('津贴', 'Allowance', d.allowance)}${row('提成', 'Commission', d.commission)}${row('加班', 'Overtime', d.ot)}${row('奖金', 'Bonus', d.bonus)}${row('其他', 'Other', d.other_add)}<tr class="sum"><td>应发合计 Gross</td><td>${rm(t.gross)}</td></tr></table>
 <table><tr><th colspan="2">扣款 Deductions (RM)</th></tr>${row('公积金', 'EPF', d.epf_ee)}${row('社险', 'SOCSO', d.socso_ee)}${row('就业保险', 'EIS', d.eis_ee)}${row('预扣税', 'PCB', d.pcb)}${row(esc(d.deduction_note || '其他扣款'), 'Other deduction', d.deduction)}<tr class="sum"><td>扣款合计 Total</td><td>${rm(t.deductions)}</td></tr></table></div>
 <div class="net"><span>实发工资 Net pay</span><b>RM ${rm(t.net)}</b></div>
 <div class="er">公司另付 Employer contributions：EPF RM ${rm(d.epf_er)} · SOCSO RM ${rm(d.socso_er)} · EIS RM ${rm(d.eis_er)}</div>
-<div class="ft">本工资单由系统生成，无需签名。This payslip is computer-generated and requires no signature.</div></div></body></html>`;
+${signHtml(d)}</div></body></html>`;
  }
  const api = { compute, totals, epf, socso, eis, slipHtml };
  if (typeof module !== 'undefined') module.exports = api; else root.PayrollCalc = api;

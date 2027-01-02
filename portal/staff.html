@@ -2784,6 +2784,7 @@ function drawToday(t, stale) {
   const items = [
     ['contract_wait', '📝', '份整装合同等你审批', 'renovation.html'],
     ['contract_back', '↩️', '份你提交的整装合同被退回', 'renovation.html'],
+    ['payslip_sign', '📄', '张工资单等你签收', 'me.html#payslips'],
     ['approve', '🧾', '笔请款待你批准', 'finance.html?tab=approve'],
     ['refund_approve', '↩️', '笔退款 / 工资 / 补批待你批准', 'finance.html?tab=approve'],
     ['recon', '🏦', '笔收款待查银行到账', 'finance.html?tab=recon'],
@@ -2848,7 +2849,7 @@ async function init() {
     if (storeName) profile._storeName = storeName;
     const userHtml = `<div class="font-medium text-white text-sm">${profile?.name || 'User'}</div>
      <div class="text-gray-500 text-xs">${roleLabel}${storeName ? ' · ' + storeName : ''}</div>
-     <a href="me.html" class="inline-block mt-1 text-xs" style="color:var(--hz-gold,#c8a96e)">👤 我的资料 · 电子名片 ›</a>`;
+     <a href="me.html" class="inline-block mt-1 text-xs" style="color:var(--hz-gold,#c8a96e)">👤 我的资料 · 工资单 · 电子名片 ›</a>`;
     document.getElementById('user-info').innerHTML = userHtml;
     const mobileInfo = document.getElementById('mobile-user-info');
     if (mobileInfo) mobileInfo.innerHTML = userHtml;

@@ -864,9 +864,19 @@ function refundApproveHTML(x) {
       <label class="wide">少退或不退的原因（全部退不用填）<input name="why" maxlength="300" placeholder="例如：已开始生产，订金不退"></label>
       <div class="wide"><button type="submit" class="btn">批准退款</button> <button type="button" class="btn red" data-ra-none="${x.id}">不退款</button></div></form></article>`;
 }
+// 工资条：按月份、门店分组，一人一张，点开看明细；店长只会拿到本店的（数据库挡）
+const PS_ADD = [['base', '底薪'], ['allowance', '津贴'], ['commission', '提成'], ['ot', '加班'], ['bonus', '奖金'], ['other_add', '其他']], PS_CUT = [['epf_ee', 'EPF'], ['socso_ee', 'SOCSO'], ['eis_ee', 'EIS'], ['pcb', 'PCB 扣税']];
+function payslipsHTML(list) {
+  const g = {}; list.forEach(x => { (g[x.month + '|' + x.store] ||= []).push(x); });
+  return Object.entries(g).map(([k, L]) => `<div class="card" data-ps-group="${E(k)}"><h2>${E(L[0].month)} 工资条待批准 · ${E(L[0].store || '公司')}</h2><p class="hint">${E(L[0].submitted_by || '财务')} 提交。点名字看明细。批准后员工会收到通知去签收，签好财务才能付款。</p>
+   ${L.map(x => { const row = (n, v, s = '') => Number(v) ? `<div style="display:flex;justify-content:space-between;gap:12px"><span>${n}</span><span>${s}${money(v)}</span></div>` : '';
+     return `<div class="item"><details><summary><span class="item-head" style="display:inline-flex;width:calc(100% - 20px);vertical-align:middle"><b>${E(x.staff_name)}</b><span class="money">${money(x.net)}</span></span></summary><div style="font-size:13px;padding:8px 0 2px 18px;max-width:420px">${PS_ADD.map(([f, n]) => row(n, x[f])).join('')}${row('<b>应发</b>', x.gross)}${PS_CUT.map(([f, n]) => row(n, x[f], '− ')).join('')}${row(E(x.deduction_note || '其他扣款'), x.deduction, '− ')}${row('<b>实发</b>', x.net)}</div></details>
+     <div class="acts"><button type="button" class="btn sec" data-ps-ok="${x.id}">批准</button><button type="button" class="btn red" data-ps-no="${x.id}">退回</button></div></div>`; }).join('')}
+   ${L.length > 1 ? `<div class="acts"><button type="button" class="btn" data-ps-all="${E(k)}">全部批准 ${L.length} 人 · 实发合计 ${money(L.reduce((s, x) => s + Number(x.net), 0))}</button></div>` : ''}</div>`).join('');
+}
 function approvals2HTML(a) {
   return `${(a.refunds || []).length ? `<h3 class="rc-h">退款待批准 · ${a.refunds.length} 笔</h3><p class="hint" style="margin:0 0 8px">批准之后才会到财务那边付款。</p><section class="rc-list">${a.refunds.map(refundApproveHTML).join('')}</section>` : ''}
-   ${(a.payroll || []).length ? `<div class="card"><h2>工资待批准</h2>${a.payroll.map(p => `<div class="item"><div class="item-head"><b>${E(p.month)} 工资 · ${p.people} 人</b><span class="money">${money(p.net)}</span></div><small>实发合计 · ${E(p.submitted_by || '')} 提交 · <a href="payroll.html?month=${E(p.month)}">看明细</a></small><div class="acts"><button type="button" class="btn" data-pr-ok="${p.id}" data-net="${p.net}">批准发工资</button><button type="button" class="btn red" data-pr-no="${p.id}" data-net="${p.net}">退回</button></div></div>`).join('')}</div>` : ''}
+   ${payslipsHTML(a.payslips || [])}
    ${(a.late || []).length ? `<div class="card"><h2>已经付掉的支出，等你补批</h2><p class="hint">财务从银行流水或总账补记的，钱已经出去了。认得就点「认可」，不认得就点「有问题」，财务会去查。</p>${a.late.map(x => `<div class="item"><div class="item-head"><b>${E(x.payee)}</b><span class="money">${money(x.amount, x.currency)}</span></div><small>${E(x.where || '')} · ${E(x.paid_on)} 付 · ${E(x.created_by || '')} 记</small>${x.note ? `<small>备注：<ai-tr>${E(x.note)}</ai-tr></small>` : ''}<div class="acts"><button type="button" class="btn" data-late-ok="${x.id}">认可</button><button type="button" class="btn red" data-late-bad="${x.id}">有问题</button></div></div>`).join('')}</div>` : ''}`;
 }
 async function approveRefund(x, amt, payee, why) {
@@ -882,13 +892,14 @@ $('view').addEventListener('submit', e => {
   guarded(async () => { const b = f.querySelector('[type=submit]'); b.disabled = true; try { await approveRefund(apprCache.refunds.find(r => r.id === f.dataset.raForm), Number(f.elements.amount.value), f.elements.payee.value.trim(), f.elements.why.value.trim()); } finally { b.disabled = false; } });
 });
 $('view').addEventListener('click', e => {
-  const b = e.target.closest('[data-ra-none],[data-pr-ok],[data-pr-no],[data-late-ok],[data-late-bad]'); if (!b) return; const d = b.dataset;
+  const b = e.target.closest('[data-ra-none],[data-ps-ok],[data-ps-no],[data-ps-all],[data-late-ok],[data-late-bad]'); if (!b) return; const d = b.dataset;
   guarded(async () => {
     if (d.raNone) { const why = (prompt('为什么不退？（门店会看到）') || '').trim(); if (!why) return; return approveRefund(apprCache.refunds.find(r => r.id === d.raNone), 0, '', why); }
-    if (d.prOk || d.prNo) {
-      const why = d.prNo ? (prompt('退回原因（财务会看到）') || '').trim() : ''; if (d.prNo && !why) return;
-      if (d.prOk && !confirm(`批准发工资，实发合计 ${money(d.net)}？`)) return;
-      await rpc('payroll_approve', { p_run: d.prOk || d.prNo, p_net: Number(d.net), p_ok: !!d.prOk, p_note: why }); say(d.prOk ? '已批准，财务可以发工资了。' : '已退回给财务。');
+    if (d.psOk || d.psNo || d.psAll) {
+      const P = apprCache.payslips || [], L = d.psAll ? P.filter(x => x.month + '|' + x.store === d.psAll) : P.filter(x => x.id === (d.psOk || d.psNo)); if (!L.length) return;
+      const why = d.psNo ? (prompt(`退回 ${L[0].staff_name} 的工资条，哪里不对？（财务会看到）`) || '').trim() : ''; if (d.psNo && !why) return;
+      if (!d.psNo && !confirm(`批准 ${L.map(x => x.staff_name).join('、')} 的 ${L[0].month} 工资条，实发合计 ${money(L.reduce((s, x) => s + Number(x.net), 0))}？`)) return;
+      await rpc('payroll_review', { p_items: L.map(x => ({ id: x.id, fp: x.fp })), p_ok: !d.psNo, p_note: why }); say(d.psNo ? '已退回给财务。' : '已批准，员工会收到通知去签收。');
     } else {
       const why = d.lateBad ? (prompt('哪里不对？（财务会看到）') || '').trim() : ''; if (d.lateBad && !why) return;
       await rpc('expense_late_act', { p_id: d.lateOk || d.lateBad, p_ok: !!d.lateOk, p_note: why }); say(d.lateOk ? '已认可。' : '已标记有问题，财务会去查。');
@@ -1844,10 +1855,10 @@ VIEWS.overview = async () => {
   const row = (n, title, sub, amt, act, go, late) => n ? `<div class="td-row"><div><b>${title}</b>${sub ? `<small${late ? ' class="late"' : ''}>${sub}</small>` : ''}</div><div class="td-amt">${amt || ''}</div>${/\.html/.test(go) ? `<a class="btn" href="${go}">${act}</a>` : `<button type="button" class="btn" data-go="${go}">${act}</button>`}</div>` : '';
   const amt = (a, k = 'amount') => byCurrency(a, x => (x.kind === 'refund' ? -1 : 1) * Number(x[k] || 0));
   const old = age(recon, 'paid_on'), un = [['expense_no_dest', '支出没归处'], ['income_no_source', '进账没来由'], ['unclassified', '没分类'], ['no_person', '没写是谁'], ['no_pair', '换汇 / 转账没配对']].filter(([k]) => Number(u[k])), unN = un.reduce((s, [k]) => s + Number(u[k]), 0);
-  const R = ap.refunds || [], L = ap.late || [], W = ap.payroll || [];
+  const R = ap.refunds || [], L = ap.late || [], W = ap.payslips || [];
   const c = lists.close, cN = c && !c.closed ? c.accounts.filter(a => a.actual == null || a.stale).length : 0, cT = c ? Object.values(c.todo).reduce((s, v) => s + Number(v), 0) : 0;
   const grp = {
-    appr: (isOwner() && c && !c.closed && !cN && !cT && c.accounts.length ? row(1, `${ymZh(c.month)}可以关账了`, '都核对完了，关账后旧数字不能再改', '', '去关账', 'close') : '') + row(R.length, `批 ${R.length} 笔退款`, '批准后财务才能付款', amt(R, 'due'), '去批', 'approve') + row(W.length, `批 ${W.map(p => E(p.month)).join('、')} 工资`, W.map(p => p.people + ' 个人').join('、'), amt(W.map(p => ({ ...p, currency: 'MYR' })), 'net'), '去批', 'approve')
+    appr: (isOwner() && c && !c.closed && !cN && !cT && c.accounts.length ? row(1, `${ymZh(c.month)}可以关账了`, '都核对完了，关账后旧数字不能再改', '', '去关账', 'close') : '') + row(R.length, `批 ${R.length} 笔退款`, '批准后财务才能付款', amt(R, 'due'), '去批', 'approve') + row(W.length, `批 ${[...new Set(W.map(p => E(p.month)))].join('、')} 工资条`, W.length + ' 个人，批准后员工才能签收', amt(W.map(p => ({ ...p, currency: 'MYR' })), 'net'), '去批', 'approve')
       + (isMgr() ? row(appr.length, `批 ${appr.length} 笔请款`, '批准后财务才能付款', amt(appr), '去批', 'approve') : '') + row(L.length, `补批 ${L.length} 笔已经付掉的支出`, '看看认不认可', amt(L), '去看', 'approve'),
     in: isFin() ? row(recon.length, `查 ${recon.length} 笔收款有没有到账`, old > 0 ? `最久一笔 ${old} 天` : '今天刚登记', amt(recon), '去查', 'recon', old > 3) + row(refunds.length, `付 ${refunds.length} 笔退款`, '店长已经批准', amt(refunds, 'approved'), '去付', 'recon') : '',
     out: isFin() ? row(pay.length, `付 ${pay.length} 笔请款`, '都已经批准', amt(pay), '去付', 'pay') : '',
@@ -2172,7 +2183,7 @@ $('view').addEventListener('change', e => { if (tab === 'people' && e.target.mat
     if (new URLSearchParams(location.search).get('app') && T.role !== 'finance') { location.replace(T.role === 'supervisor' ? 'renovation-site.html' : ['customer', 'supplier', 'logistics', 'warehouse'].includes(T.role) ? T.role + '.html' : 'staff.html'); return; }
     if (!T.role || ['customer', 'supplier', 'logistics', 'warehouse'].includes(T.role)) throw new Error('这个页面只给公司员工、监理和财务用');
     if (T.role === 'supervisor') { $('back').href = 'renovation-site.html'; $('back').textContent = '← 返回我的工地'; }
-    if (T.role === 'finance') { $('back').hidden = true; (async () => { const { data } = await sb.from('profiles').select('name').eq('id', me.id).maybeSingle(); window.StaffGreeting?.show(data?.name, sb); })().catch(() => {}); /* 问候出错不能影响财务页 */ }
+    if (T.role === 'finance') { $('back').href = 'me.html#payslips'; $('back').textContent = '👤 我的资料 · 我的工资单'; (async () => { const { data } = await sb.from('profiles').select('name').eq('id', me.id).maybeSingle(); window.StaffGreeting?.show(data?.name, sb); })().catch(() => {}); /* 问候出错不能影响财务页 */ }
     $('who').textContent = { finance: '公司财务：所有门店的付款和利润', supervisor: '监理：给自己的工地请款' }[T.role] || (isMgr() ? '店长 / 管理：批准请款、看利润' : '请款，并查看自己提交的记录');
     const want = new URLSearchParams(location.search).get('tab');
     const deep = new URLSearchParams(location.search).has('project') || new URLSearchParams(location.search).has('order');
