@@ -563,7 +563,7 @@
 <script src="quote-v2-pricebook.js?v=20261126onelay"></script>
 <script src="order-pdf-company.js?v=20261206"></script>
 <script src="renovation/packages.js?v=20261227cover"></script>
-<script src="quote-v2-rules.js?v=20261227gift"></script>
+<script src="quote-v2-rules.js?v=20270102size"></script>
 <script src="quote-v2-ai.js?v=20261228"></script>
 <script src="quote-v2-measure.js?v=20261224c"></script>
 <script src="quote-v2-plan.js?v=20261120restore"></script>
@@ -2162,6 +2162,9 @@
   // ---------- 人工增加项：价目表没有或不确定的项目，可挂在房间或全屋 ----------
   // 用户 2026-12-16：按平方尺算的（玻璃门等）填宽 × 高（可填 mm）× 块数，面积自动算成数量
   const extraArea = x => { if (x.unit === '平方尺' && num(x.w) > 0 && num(x.h) > 0) x.qty = Math.round(num(x.w) * num(x.h) * (num(x.n) || 1) * 100) / 100; };
+  // 用户 2027-01-02：不用先改单位，填了宽和高就按平方尺算。已经填了单价 / 成本的不自动改（原来是按项的价），给按钮让人点
+  const toArea = x => { x.n = num(x.qty) || 1; x.unit = '平方尺'; extraArea(x); };
+  const extraSize = x => { if (x.unit === '平方尺') extraArea(x); else if (num(x.w) > 0 && num(x.h) > 0 && !(num(x.price) > 0) && !(num(x.cost) > 0)) toArea(x); };
   const extraDone = x => !!String(x.name || '').trim() && num(x.qty) > 0 && num(x.price) > 0;
   function extrasEditor(rid, which) {
     const ex = (P.extras || []).map((x, i) => [x, i]).filter(([x]) => (x.roomId || '') === (rid || '') && (!which || (which === 'done') === extraDone(x)));
@@ -2170,7 +2173,7 @@
         <label class="fld">材料/规格<input class="cust" style="min-width:180px" data-extra="${i}" data-ek="spec" value="${esc(x.spec || '')}" placeholder="例如：8 mm 钢化玻璃 + 铝框"></label>
         <label class="fld">单位<select class="cust" data-extra="${i}" data-ek="unit">${[...new Set([...Q.EXTRA_UNITS, x.unit || '项'])].map(u => `<option ${x.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></label>
         <label class="fld">归属阶段<select class="cust" data-extra="${i}" data-ek="stage">${STAGES.map(st => `<option value="${st.id}" ${x.stage === st.id ? 'selected' : ''}>${st.no}. ${st.name}</option>`).join('')}</select></label>
-        <button class="x" style="margin-left:auto" data-delextra="${i}" title="删除">✕</button><div class="pkbreak"></div>${x.unit === '平方尺' ? `${field('宽', '尺', stepper(`data-extra="${i}" data-ek="w"`, x.w ?? '', 0.5))}${field('高', '尺', stepper(`data-extra="${i}" data-ek="h"`, x.h ?? '', 0.5))}${field('块/樘数', '', stepper(`data-extra="${i}" data-ek="n"`, x.n ?? 1, 1))}<label class="fld">面积<span class="mono" style="padding:10px 0;font-weight:700;white-space:nowrap">${nf(num(x.qty))} 平方尺</span></label>` : field('数量', esc(x.unit || '项'), stepper(`data-extra="${i}" data-ek="qty"`, x.qty ?? 1, 1))}${field('成本（员工看）', 'RM/' + esc(x.unit || '项'), stepper(`data-extra="${i}" data-ek="cost"`, x.cost ?? 0, 50))}${field('单价', 'RM/' + esc(x.unit || '项'), stepper(`data-extra="${i}" data-ek="price"`, x.price ?? 0, 50))}
+        <button class="x" style="margin-left:auto" data-delextra="${i}" title="删除">✕</button><div class="pkbreak"></div>${x.unit !== '平方尺' && x.unit !== '延尺' ? `${field('宽（按面积算才填）', '尺', stepper(`data-extra="${i}" data-ek="w"`, x.w ?? '', 0.5))}${field('高（按面积算才填）', '尺', stepper(`data-extra="${i}" data-ek="h"`, x.h ?? '', 0.5))}${num(x.w) > 0 && num(x.h) > 0 ? `<button type="button" class="chip" style="align-self:center" data-extraarea="${i}">改成按面积算：${nf(num(x.w) * num(x.h) * (num(x.qty) || 1))} 平方尺（单价要改成每平方尺的价）</button>` : ''}<div class="pkbreak"></div>` : ''}${x.unit === '平方尺' ? `${field('宽', '尺', stepper(`data-extra="${i}" data-ek="w"`, x.w ?? '', 0.5))}${field('高', '尺', stepper(`data-extra="${i}" data-ek="h"`, x.h ?? '', 0.5))}${field('块/樘数', '', stepper(`data-extra="${i}" data-ek="n"`, x.n ?? 1, 1))}<label class="fld">面积<span class="mono" style="padding:10px 0;font-weight:700;white-space:nowrap">${nf(num(x.qty))} 平方尺</span></label>` : field('数量', esc(x.unit || '项'), stepper(`data-extra="${i}" data-ek="qty"`, x.qty ?? 1, 1))}${field('成本（员工看）', 'RM/' + esc(x.unit || '项'), stepper(`data-extra="${i}" data-ek="cost"`, x.cost ?? 0, 50))}${field('单价', 'RM/' + esc(x.unit || '项'), stepper(`data-extra="${i}" data-ek="price"`, x.price ?? 0, 50))}
         <span class="mono" style="margin-left:auto;align-self:center;color:var(--accent);font-weight:700">${rm(num(x.qty) * num(x.price))}</span></div></div>`).join('') + (which === 'done' ? '' : `<button class="btn" data-addextra="${rid || ''}">＋ 人工增加项</button> <button type="button" class="btn" data-aiorder="${rid || ''}">🤖 AI 开单</button>`);
   }
   // AI 开单（用户 2026-12-23）：截图 / 文字读成明细，核对后放进人工增加项；rid = 从哪一间点的，认不出房间的就放那一间
@@ -3301,7 +3304,7 @@
     else if (ds.door !== undefined) { r.doorList[+ds.door][ds.dk] = v; }
     else if (ds.pv) { r.vals = r.vals || {}; (r.vals[ds.pv] = r.vals[ds.pv] || {})[ds.pk] = v; }
     else if (ds.item !== undefined) { r.items[+ds.item][ds.ik] = v; }
-    else if (ds.extra !== undefined) { const x = P.extras[+ds.extra]; x[ds.ek] = v; if (ds.ek === 'cost' && num(v) > 0) x.price = Q.extraSale(v); if (['w', 'h', 'n'].includes(ds.ek)) extraArea(x); }
+    else if (ds.extra !== undefined) { const x = P.extras[+ds.extra]; x[ds.ek] = v; if (ds.ek === 'cost' && num(v) > 0) x.price = Q.extraSale(v); if (['w', 'h', 'n'].includes(ds.ek)) extraSize(x); }
     else if (ds.hv) { (P.house[ds.hv] = P.house[ds.hv] || {})[ds.hk] = v; }
     else if (ds.price !== undefined) { pobj('prices')[ds.price] = { mat: 0, aux: 0, waste: 0, lab: ds.priceM2 === '1' ? Math.round(num(v) / SQM * 1000000) / 1000000 : v }; (P.priceOverrideBookAt = P.priceOverrideBookAt || {})[ds.price] = P.pricebookAppliedAt || ''; }
     else if (el.hasAttribute('data-discount')) plan().discount = v;
@@ -3343,7 +3346,7 @@
   const renderSoon = () => { if (pressing) pending = true; else render(); };
   document.addEventListener('pointerdown', () => { pressing = true; }, true);
   document.addEventListener('pointerup', () => setTimeout(() => { pressing = false; if (pending) { pending = false; render(); } }, 0), true);
-  document.addEventListener('change', e => { const ds = e.target.dataset; if (ds.extra !== undefined && (ds.ek === 'unit' || ds.ek === 'stage')) { const x = P.extras[+ds.extra]; x[ds.ek] = e.target.value; if (ds.ek === 'unit') extraArea(x); render(); return; } if (e.target.closest('.stp') || ds.rname || ds.mm) renderSoon(); if (e.target.hasAttribute('data-design')) { plan().design = e.target.checked; render(); } if (e.target.hasAttribute('data-designgift')) { plan().designGift = e.target.checked; render(); } if (ds.clsname) { plan().clsOffName = { ...(pget('clsOffName', {}) || {}), [ds.clsname]: e.target.value.trim() }; render(); return; } if (ds.cdn !== undefined || ds.cda !== undefined) { const pl = plan(), L = (pget('discounts', []) || []).map(x => ({ ...x })), i = +(ds.cdn ?? ds.cda); if (L[i]) { if (ds.cdn !== undefined) L[i].name = e.target.value.trim(); else L[i].amt = Math.max(0, Math.round(num(String(e.target.value).replace(/[^\d.]/g, '')))); pl.discounts = L; render(); } return; } if (e.target.hasAttribute('data-discnote')) { plan().discountNote = e.target.value.trim(); render(); } });
+  document.addEventListener('change', e => { const ds = e.target.dataset; if (ds.extra !== undefined && (ds.ek === 'unit' || ds.ek === 'stage')) { const x = P.extras[+ds.extra], was = x.unit; x[ds.ek] = e.target.value; if (ds.ek === 'unit') { if (was === '平方尺' && x.unit !== was && num(x.w) > 0 && num(x.h) > 0) x.qty = num(x.n) || 1; else if (x.unit === '平方尺' && was !== x.unit && num(x.w) > 0 && num(x.h) > 0) toArea(x); } render(); return; } if (ds.extra !== undefined && (ds.ek === 'name' || ds.ek === 'spec')) { const x = P.extras[+ds.extra], z = Q.sizeOf(e.target.value); if (z) { x.w = z.w; x.h = z.h; if (z.n) x[x.unit === '平方尺' ? 'n' : 'qty'] = z.n; extraSize(x); save(); renderSoon(); } return; } if (e.target.closest('.stp') || ds.rname || ds.mm) renderSoon(); if (e.target.hasAttribute('data-design')) { plan().design = e.target.checked; render(); } if (e.target.hasAttribute('data-designgift')) { plan().designGift = e.target.checked; render(); } if (ds.clsname) { plan().clsOffName = { ...(pget('clsOffName', {}) || {}), [ds.clsname]: e.target.value.trim() }; render(); return; } if (ds.cdn !== undefined || ds.cda !== undefined) { const pl = plan(), L = (pget('discounts', []) || []).map(x => ({ ...x })), i = +(ds.cdn ?? ds.cda); if (L[i]) { if (ds.cdn !== undefined) L[i].name = e.target.value.trim(); else L[i].amt = Math.max(0, Math.round(num(String(e.target.value).replace(/[^\d.]/g, '')))); pl.discounts = L; render(); } return; } if (e.target.hasAttribute('data-discnote')) { plan().discountNote = e.target.value.trim(); render(); } });
   document.addEventListener('change', e => {
     if (e.target.hasAttribute('data-import-project')) { importQuoteProject(e.target.files?.[0]); e.target.value = ''; }
     if (e.target.hasAttribute('data-import-plan-file')) { importPlanFile(e.target.files?.[0]); e.target.value = ''; }
@@ -3572,6 +3575,7 @@
     if (b.hasAttribute('data-measure')) { openMeasure(); return; }
     if (b.hasAttribute('data-measure-ok')) { delete P.measureNote; render(); return; }
     if (ds.aiorder !== undefined) { openAiOrder(ds.aiorder); return; }
+    if (ds.extraarea !== undefined) { toArea(P.extras[+ds.extraarea]); render(); return; }
     if (b.hasAttribute('data-addextra')) { const rid = ds.addextra || ''; (P.extras = P.extras || []).push({ ...(rid ? { roomId: rid } : {}), name: '', unit: '项', stage: rid ? 'custom' : 'outdoor', qty: 1, price: 0 }); render(); const ins = document.querySelectorAll('[data-ek="name"]'); ins[ins.length - 1]?.focus(); return; }
     if (ds.delextra !== undefined) { P.extras.splice(+ds.delextra, 1); render(); return; }
     if (ds.delitem !== undefined) { room(roomId).items.splice(+ds.delitem, 1); render(); return; }

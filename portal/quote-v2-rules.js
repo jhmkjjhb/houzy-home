@@ -584,6 +584,20 @@
     { k: 'drain_ch', landed: true, grp: 'out', label: '户外排水沟', icon: '〰️', inputs: [{ k: 'len', label: '长度', unit: '尺', def: () => 40 }], lines: v => [['drain_ch', v.len, '排水沟长度']] }
   ];
   // 手动增项：价目表没有的项目，员工自己填名称、单位、数量、单价和归属阶段
+  // 从名称 / 规格里读出「宽 × 高」（可写 mm/cm/m/尺，后面可再写「× 4 片」），换成尺。读法和 staff.html 开单页的 specAreaM2 一样，改一边要改另一边。
+  // 没写单位的，两个数都 ≥100 才当 mm；第三个数 ≤50mm 当厚度；看不准就返回 null，不动已填的数。
+  const SIZE_UNIT_M = { mm: 0.001, 毫米: 0.001, cm: 0.01, 厘米: 0.01, 公分: 0.01, m: 1, 米: 1, ft: 0.3048, 尺: 0.3048, 呎: 0.3048, "'": 0.3048, inch: 0.0254, in: 0.0254, '"': 0.0254 };
+  function sizeOf(text) {
+    const u0 = `(?:mm|毫米|cm|厘米|公分|m(?![a-z])|米|ft|尺(?!寸)|呎|'|inch|in(?![a-z])|")`, u = `(${u0})?`, n = `(\\d+(?:\\.\\d+)?)\\s*${u}`, x = `\\s*[whld宽高长深厚:：]{0,2}\\s*[×x*＊✕]\\s*[whld宽高长深厚:：]{0,2}\\s*`;
+    let str = String(text || '').toLowerCase().replace(/[’′]/g, "'").replace(/[”″]/g, '"').replace(/(\d),(?=\d{3}(?!\d))/g, '$1'), pcs = 0;
+    str = str.replace(/\s*[×x*＊✕]\s*(\d+)\s*(?:片|块|件|扇|樘|个|套|pcs?)(?![a-z])/, (_, c) => { pcs = Number(c); return ' '; });
+    const all = [...str.matchAll(new RegExp(`(?<![\\d.]|['尺呎]\\s?)${n}${x}${n}(?:${x}${n})?(?!\\.?\\d|\\s*[×x*＊✕]\\s*\\d|\\s*\\d+\\s*(?:"|in)|\\s*${u0})`, 'g'))];
+    if (all.length !== 1) return null;
+    const m = all[0], last = m[6] || m[4] || m[2] || (Number(m[1]) >= 100 && Number(m[3]) >= 100 ? 'mm' : '');
+    if (!last || (m[5] && !m[6] && m[4])) return null;
+    const w = m[1] * SIZE_UNIT_M[m[2] || last], h = m[3] * SIZE_UNIT_M[m[4] || last], d = m[5] ? m[5] * SIZE_UNIT_M[m[6] || last] : 0;
+    return w > 0 && h > 0 && w <= 30 && h <= 30 && d <= 0.0501 ? { w: r2(w / 0.3048), h: r2(h / 0.3048), n: pcs } : null;
+  }
   const EXTRA_UNITS = ['项', '平方尺', '延尺', '个', '套', '樘', '处'];
   // 人工增加项可填成本（只给员工看）：填了成本，售价按下面的系数算，取整到 RM10
   const EXTRA_MARKUP = 1.43;
@@ -1294,7 +1308,7 @@
       from_quote: { plan: pl.name || planId, at: new Date().toISOString() }
     };
   }
-  const api = { groupTarget, pctOf, lineKey, isCabSet, isCustomCab, kitchenKind, cabKind, setKitchenKind, KITCHEN_KIND, toReno, stageTitle, stagePart, groupOffs, lineParts, offsOf, importPlan, switchPlan, roomSnapshot, houseSnapshot, specApplies, CLS, clsOf, HOUSES, ROOMS, PACKS, GROUPS, HOUSE_ITEMS, HOUSE_GROUPS, EXTRA_UNITS, EXTRA_MARKUP, extraSale, extraMargin, SPEC_CATS, SETTINGS, PRICE: P, STAGES, OPTION_PRICES, OPTION_REF, TILE_PIECE_PRICES, TILE_PIECE_REF, geo, inputsOf, packValues, houseValues, unitPrice, buildLines, totals, checks, specOf, stdOf, specKeysFor, specStatus, placesOf, plans, activePlan, LAYOUTS, layoutsFor, layoutRooms, DEFAULT_LAYOUT, roomsFor, kinOf, kinLabel, AUTO_FEES, wallUnconfirmed, SPACE_GROUPS, sortRooms, roomGroup, setPackFor, copyPack, copyRoom, newRoom, presetRooms, migrate, roomLabel, num, r2 };
+  const api = { sizeOf, groupTarget, pctOf, lineKey, isCabSet, isCustomCab, kitchenKind, cabKind, setKitchenKind, KITCHEN_KIND, toReno, stageTitle, stagePart, groupOffs, lineParts, offsOf, importPlan, switchPlan, roomSnapshot, houseSnapshot, specApplies, CLS, clsOf, HOUSES, ROOMS, PACKS, GROUPS, HOUSE_ITEMS, HOUSE_GROUPS, EXTRA_UNITS, EXTRA_MARKUP, extraSale, extraMargin, SPEC_CATS, SETTINGS, PRICE: P, STAGES, OPTION_PRICES, OPTION_REF, TILE_PIECE_PRICES, TILE_PIECE_REF, geo, inputsOf, packValues, houseValues, unitPrice, buildLines, totals, checks, specOf, stdOf, specKeysFor, specStatus, placesOf, plans, activePlan, LAYOUTS, layoutsFor, layoutRooms, DEFAULT_LAYOUT, roomsFor, kinOf, kinLabel, AUTO_FEES, wallUnconfirmed, SPACE_GROUPS, sortRooms, roomGroup, setPackFor, copyPack, copyRoom, newRoom, presetRooms, migrate, roomLabel, num, r2 };
   root.QV2 = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
