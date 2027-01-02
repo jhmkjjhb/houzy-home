@@ -140,9 +140,8 @@
  }
  async function slip(i) {
   const l = lines[i], p = staff.find(s => s.profile_id === l.profile_id)?.pay || {};
-  const w = window.open('', '_blank'); if (!w) return say('浏览器拦住了新窗口，请允许弹出窗口', true);
   if (l.signature_id && !sigs[l.signature_id]) { const { data } = await sb.from('payroll_signatures').select('signature').eq('id', l.signature_id).maybeSingle(); sigs[l.signature_id] = data?.signature || ''; }
-  w.document.write(P.slipHtml({ ...p, ...l, month: run.month, paid_on: l.paid_on || run.paid_on || '', approved_name: flow?.[l.id]?.approved_name, signature: sigs[l.signature_id] })); w.document.close();
+  P.showSlip({ ...p, ...l, month: run.month, paid_on: l.paid_on || run.paid_on || '', approved_name: flow?.[l.id]?.approved_name, signature: sigs[l.signature_id] });
  }
  // 一个人的每一步记录
  const ACT = { submitted: '提交批准', approved: '批准', returned: '退回', signed: '员工签收', disputed: '员工说不对', replied: '财务回复', changed: '改了数字', paid: '标记已付', reopened: '改错重发', removed: '移出工资表' };

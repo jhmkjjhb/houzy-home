@@ -65,7 +65,7 @@ h1{margin:0;font:600 22px Georgia,"Songti SC",serif;color:#153927;letter-spacing
 th{text-align:left;color:#153927;border-bottom:2px solid #153927;padding:4px 0}.sum td{font-weight:700;border-bottom:0}.net{margin-top:16px;background:#153927;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-radius:6px}.net b{font-size:22px;color:#e4cf9b}
 .er{margin-top:14px;color:#6b756f;font-size:12px}.ft{margin-top:20px;color:#8a8f88;font-size:11px}.sg{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px}.sg>div{border-top:1px solid #c8a96e;padding-top:8px;min-height:92px}.sg span,.sg small{display:block;color:#6b756f;font-size:11px}.sg b{display:block;font-size:15px;margin:10px 0 4px}.sg img{display:block;height:56px;max-width:100%;object-fit:contain;object-position:left}.pr{text-align:center;margin:12px}.pr button{font:inherit;padding:8px 18px;border:0;border-radius:8px;background:#153927;color:#fff}
 @media print{body{background:#fff}.pg{margin:0;box-shadow:none}.pr{display:none}}</style></head><body>
-<div class="pr"><button onclick="print()">打印 / 存成 PDF</button></div><div class="pg">
+<div class="pg">
 <div class="hd"><div><h1>HOUZY HOME</h1><div class="co">HOUZY HOME SDN. BHD. · 合屋整装</div></div><div class="ttl"><b>工资单 Payslip</b><br>${esc(d.month)}</div></div>
 <div class="info"><div><span>姓名 Name：</span>${esc(d.staff_name)}</div><div><span>门店 Branch：</span>${esc(d.store_name || '—')}</div>
 <div><span>身份证 / 护照 IC：</span>${esc(d.ic_no || '—')}</div><div><span>类别 Category：</span>${cat}</div>
@@ -77,6 +77,20 @@ th{text-align:left;color:#153927;border-bottom:2px solid #153927;padding:4px 0}.
 <div class="er">公司另付 Employer contributions：EPF RM ${rm(d.epf_er)} · SOCSO RM ${rm(d.socso_er)} · EIS RM ${rm(d.eis_er)}</div>
 ${signHtml(d)}</div></body></html>`;
  }
- const api = { compute, totals, epf, socso, eis, slipHtml };
+ // 工资单盖在原页面上看，顶上有「← 返回」，手机返回键 / Esc 也能回。不开新窗口：从桌面图标打开时新窗口没有返回键，会卡在工资单里
+ function showSlip(d) {
+  document.getElementById('slip-view')?.remove();
+  const doc = new DOMParser().parseFromString(slipHtml(d), 'text/html'), box = document.createElement('div'), title = document.title, flow = document.documentElement.style.overflow;
+  box.id = 'slip-view'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', '工资单'); box.style.cssText = 'position:fixed;inset:0;z-index:9000;overflow:auto;background:#f4f1ea;-webkit-overflow-scrolling:touch';
+  const css = [...doc.querySelectorAll('style')].map(s => s.textContent).join('').replace(/(^|[{}])body\{/g, '$1:host{');
+  box.attachShadow({ mode: 'open' }).innerHTML = `<style>${css}.bar{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;background:#153927}.bar button{font:inherit;font-size:16px;min-height:44px;padding:8px 16px;border:1px solid #e4cf9b;border-radius:999px;background:none;color:#fff;cursor:pointer}@media(max-width:560px){.pg{padding:20px 16px;margin:0}.cols,.info{grid-template-columns:1fr}}@media print{.bar{display:none}.cols,.info{grid-template-columns:1fr 1fr}}</style><div class="bar"><button type="button" data-back>← 返回</button><button type="button" data-print>打印 / 存成 PDF</button></div>${doc.querySelector('.pg').outerHTML}`;
+  const pr = document.createElement('style'); pr.textContent = '@media print{html,body{background:#fff!important}body>*:not(#slip-view){display:none!important}#slip-view{position:static!important;overflow:visible!important;background:#fff!important}}'; box.append(pr);
+  const esc = e => { if (e.key === 'Escape') history.back(); };
+  const close = () => { box.remove(); document.title = title; document.documentElement.style.overflow = flow; removeEventListener('popstate', close); document.removeEventListener('keydown', esc); };
+  history.pushState({ slip: 1 }, ''); addEventListener('popstate', close); document.addEventListener('keydown', esc);
+  box.shadowRoot.querySelector('[data-back]').onclick = () => history.back(); box.shadowRoot.querySelector('[data-print]').onclick = () => print();
+  document.title = doc.title; document.documentElement.style.overflow = 'hidden'; document.body.append(box); box.shadowRoot.querySelector('[data-back]').focus();
+ }
+ const api = { compute, totals, epf, socso, eis, slipHtml, showSlip };
  if (typeof module !== 'undefined') module.exports = api; else root.PayrollCalc = api;
 })(typeof window !== 'undefined' ? window : globalThis);

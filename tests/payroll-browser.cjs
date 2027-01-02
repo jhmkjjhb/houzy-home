@@ -39,9 +39,13 @@ try{
  await page.click('#save');await page.waitForFunction(()=>/已保存/.test(document.getElementById('msg').textContent));
  const up=await page.evaluate(()=>__calls.find(c=>c.upsert==='payroll_lines'));
  ok(up.rows.length===1&&!('net' in up.rows[0])&&!('gross' in up.rows[0])&&Number(up.rows.find(r=>r.profile_id==='u1').commission)===3000,'save sends editable fields only (database works out gross/net)');
- const [pop]=await Promise.all([page.waitForEvent('popup'),row.locator('[data-slip]').click()]);await pop.waitForLoadState();
- const slipText=await pop.textContent('body');ok(/工资单 Payslip/.test(slipText)&&slipText.includes('5,378.35'),'payslip shows net pay incl. overtime 200 (5,178.35 + 200 = 5,378.35)');
- ok(slipText.includes('•••• 7890')&&!slipText.includes('1234567890'),'payslip masks the bank account');await pop.close();
+ const pages0=ctx.pages().length;await row.locator('[data-slip]').click();await page.waitForSelector('#slip-view');ok(ctx.pages().length===pages0,'no new window: an installed app has no way back from one');
+ const slipText=await page.locator('#slip-view .pg').innerText();ok(/工资单 Payslip/.test(slipText)&&slipText.includes('5,378.35'),'payslip shows net pay incl. overtime 200 (5,178.35 + 200 = 5,378.35)');
+ ok(slipText.includes('•••• 7890')&&!slipText.includes('1234567890'),'payslip masks the bank account');
+ await page.emulateMedia({media:'print'});ok(await page.locator('main').isHidden()&&await page.locator('#slip-view .pg').isVisible()&&await page.locator('#slip-view [data-back]').isHidden(),'prints only the payslip');await page.emulateMedia({media:'screen'});
+ await page.locator('#slip-view [data-back]').click();await page.waitForSelector('#slip-view',{state:'detached'});ok(await page.locator('#run-table').isVisible()&&Number(await row.locator('[data-l="ot"]').inputValue())===200&&!/Payslip/.test(await page.title()),'back button returns to the table with what was typed');
+ await row.locator('[data-slip]').click();await page.waitForSelector('#slip-view');await page.goBack();await page.waitForSelector('#slip-view',{state:'detached'});ok(/payroll\.html/.test(page.url())&&await page.locator('#run-table').isVisible(),'phone back button also works');
+ await row.locator('[data-slip]').click();await page.keyboard.press('Escape');await page.waitForSelector('#slip-view',{state:'detached'});ok(true,'Esc');
  ok(await page.locator('#pay').count()===0&&await page.locator('#submit-run').isHidden()&&/payslip_sign_migration/.test(await page.textContent('#flow')),'not switched on yet: can prepare, cannot submit or pay');
  // 有的员工没有公积金：选「没有」→ 两边比例存 0，重算后不扣 EPF，别的员工不受影响；选回「有」就按规则
  await page.click('[data-tab="staff"]');const sr=page.locator('#staff-table tr[data-pid="u1"]');ok(await sr.locator('[data-epf]').inputValue()==='1','EPF is on unless switched off');

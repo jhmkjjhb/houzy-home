@@ -198,7 +198,7 @@
  });
  document.addEventListener('click', e => {
   const g = e.target.closest('[data-sign]'); if (g) return openSign(slips[+g.dataset.sign]);
-  const b = e.target.closest('[data-slip]'); if (!b) return; const w = window.open('', '_blank'); if (!w) return say('浏览器拦住了新窗口，请允许弹出窗口', true); w.document.write(window.PayrollCalc.slipHtml(slips[+b.dataset.slip])); w.document.close();
+  const b = e.target.closest('[data-slip]'); if (!b) return; window.PayrollCalc.showSlip(slips[+b.dataset.slip]);
  });
  FIELDS.forEach(k => $(k).addEventListener('input', redraw));
  $('photo').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; try { newPhoto = await squarePhoto(f); const u = URL.createObjectURL(newPhoto); photoImg = await loadImg(u); $('av').style.backgroundImage = `url("${u}")`; redraw(); say('照片已选好，点「保存资料」才会存上。'); } catch (err) { say('这张照片读不了，换一张试试', true); } e.target.value = ''; });
